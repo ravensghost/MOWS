@@ -33,6 +33,15 @@
                                 :tooltip="lexicon('tooltip_divisions_Search', 'Filter divisions and assignments by title or synopsis')" />
 
                     @can('manage_sections')
+                        <x-button type="button"
+                                  variant="secondary"
+                                  size="sm"
+                                  icon="bi-folder2-open"
+                                  :tooltip="lexicon('tooltip_divisions_ManageCatalogues', 'Manage division catalogues and sub-rosters')"
+                                  @click="openModal('create', {}, 'catalogue')">
+                            {{ lexicon('btn_divisions_Catalogues', 'Manage Catalogues') }}
+                        </x-button>
+
                         <x-button tag="a"
                                   href="{{ route('admin.divisions.export') }}"
                                   variant="secondary"
@@ -101,6 +110,12 @@
                                :open="true">
                             <x-slot:top>
                                 <div class="flex flex-row flex-wrap items-center gap-xs" @click.stop>
+                                    @if($division->divisionCatalogue)
+                                        <x-badge type="pill" variant="primary">
+                                            {{ $division->divisionCatalogue->catalogue_title }}
+                                        </x-badge>
+                                    @endif
+
                                     @if($division->insigniaCatalogue)
                                         <x-badge type="pill" variant="info">
                                             {{ $division->insigniaCatalogue->catalogue_title }}
@@ -281,6 +296,17 @@
 
                     <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
                         <x-metadata type="select"
+                                    name="division_catalogue_id"
+                                    xModel="modals.division.division_catalogue_id"
+                                    :label="lexicon('label_divisions_Catalogue', 'Division Catalogue')"
+                                    :tooltip="lexicon('tooltip_divisions_Catalogue', 'Assign this division to a parent catalogue or sub-roster')">
+                            <option value="">{{ lexicon('option_common_None', '— None —') }}</option>
+                            @foreach($divisionCatalogues as $dc)
+                                <option value="{{ $dc->id }}">{{ $dc->catalogue_title }}</option>
+                            @endforeach
+                        </x-metadata>
+
+                        <x-metadata type="select"
                                     name="insignia_catalogue_id"
                                     xModel="modals.division.insignia_catalogue_id"
                                     :label="lexicon('label_divisions_RankSet', 'Linked Insignia Catalogue')"
@@ -290,13 +316,13 @@
                                 <option value="{{ $rc->id }}">{{ $rc->catalogue_title }}</option>
                             @endforeach
                         </x-metadata>
-
-                        <x-metadata type="number"
-                                    name="division_sort_order"
-                                    xModel="modals.division.division_sort_order"
-                                    :label="lexicon('label_common_SortOrder', 'Sort Order')"
-                                    :tooltip="lexicon('tooltip_common_SortOrder', 'Numeric display order (lower numbers appear first)')" />
                     </div>
+
+                    <x-metadata type="number"
+                                name="division_sort_order"
+                                xModel="modals.division.division_sort_order"
+                                :label="lexicon('label_common_SortOrder', 'Sort Order')"
+                                :tooltip="lexicon('tooltip_common_SortOrder', 'Numeric display order (lower numbers appear first)')" />
 
                     <x-metadata type="checkbox"
                                 name="is_visible"
@@ -439,6 +465,130 @@
                               variant="secondary"
                               @click="closeModal('import')">
                         {{ lexicon('btn_common_Cancel', 'Cancel') }}
+                    </x-button>
+                </x-slot:bottom>
+            </x-modal>
+
+            {{-- MODAL 4: MANAGE DIVISION CATALOGUES --}}
+            <x-modal show="modals.catalogue.open" onClose="closeModal('catalogue')" maxWidth="max-w-lg">
+                <x-slot:top>
+                    <div class="flex flex-row items-center gap-xs">
+                        <i class="bi bi-folder2-open text-accent"></i>
+                        <span x-text="modals.catalogue.mode === 'edit'
+                            ? '{{ addslashes(lexicon('modal_divisions_EditCatalogue', 'Edit Division Catalogue')) }}'
+                            : '{{ addslashes(lexicon('modal_divisions_ManageCatalogues', 'Manage Division Catalogues')) }}'"></span>
+                    </div>
+                </x-slot:top>
+
+                <div class="flex flex-col gap-md">
+                    <x-meta type="default" xAction="modals.catalogue.action" xMethod="modals.catalogue.method">
+                        <x-metadata type="text"
+                                    name="catalogue_title"
+                                    xModel="modals.catalogue.catalogue_title"
+                                    :label="lexicon('label_divisions_CatalogueTitle', 'Catalogue Title')"
+                                    :placeholder="lexicon('placeholder_divisions_CatalogueTitle', 'e.g. Primary Crew, Starbase Command, Civilian Roster')"
+                                    :tooltip="lexicon('tooltip_divisions_CatalogueTitle', 'Name of the division catalogue or sub-roster grouping')"
+                                    :required="true" />
+
+                        <x-metadata type="textarea"
+                                    name="catalogue_synopsis"
+                                    xModel="modals.catalogue.catalogue_synopsis"
+                                    :label="lexicon('label_common_Synopsis', 'Catalogue Synopsis')"
+                                    :tooltip="lexicon('tooltip_divisions_CatalogueSynopsis', 'Optional summary describing this division catalogue')" />
+
+                        <div class="flex flex-row flex-wrap items-center justify-between gap-sm">
+                            <x-metadata type="checkbox"
+                                        name="is_visible"
+                                        value="1"
+                                        xModel="modals.catalogue.is_visible"
+                                        :label="lexicon('label_common_ShowOnSite', 'Show on Site (Visible)')"
+                                        :tooltip="lexicon('tooltip_divisions_CatalogueVisible', 'Toggle whether this catalogue is visible on public rosters')" />
+
+                            <div class="flex flex-row items-center gap-xs">
+                                <template x-if="modals.catalogue.mode === 'edit'">
+                                    <x-button type="button"
+                                              variant="secondary"
+                                              size="sm"
+                                              @click="openModal('create', {}, 'catalogue')">
+                                        {{ lexicon('btn_common_CancelEdit', 'Cancel Edit') }}
+                                    </x-button>
+                                </template>
+
+                                <x-button type="submit"
+                                          variant="primary"
+                                          size="sm"
+                                          icon="bi-save"
+                                          :tooltip="lexicon('tooltip_common_Save', 'Save division catalogue')">
+                                    <span x-text="modals.catalogue.mode === 'edit'
+                                        ? '{{ addslashes(lexicon('btn_divisions_UpdateCatalogue', 'Update Catalogue')) }}'
+                                        : '{{ addslashes(lexicon('btn_divisions_CreateCatalogue', 'Create Catalogue')) }}'"></span>
+                                </x-button>
+                            </div>
+                        </div>
+                    </x-meta>
+
+                    <x-table type="admin"
+                             :headers="[
+                                 lexicon('col_divisions_CatalogueTitle', 'Catalogue'),
+                                 lexicon('col_common_Status', 'Status'),
+                                 lexicon('col_common_Actions', 'Actions')
+                             ]"
+                             :emptyText="lexicon('msg_divisions_NoCatalogues', 'No division catalogues have been created yet.')">
+                        @foreach($divisionCatalogues as $catalogue)
+                            @php
+                                $catalogueSynopsis = $catalogue->catalogue_synopsis ?? $catalogue->catalogue_description ?? '';
+                            @endphp
+                            <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
+                                <td class="p-3">
+                                    <div class="flex flex-col gap-xs">
+                                        <span class="font-bold text-h">{{ $catalogue->catalogue_title }}</span>
+                                        @if($catalogueSynopsis !== '')
+                                            <span class="text-xs text-muted">{{ $catalogueSynopsis }}</span>
+                                        @endif
+                                    </div>
+                                </td>
+                                <td class="p-3">
+                                    <x-badge type="pill" :variant="$catalogue->is_visible ? 'success' : 'muted'">
+                                        {{ $catalogue->is_visible ? lexicon('status_common_Visible', 'Visible') : lexicon('status_common_Hidden', 'Hidden') }}
+                                    </x-badge>
+                                </td>
+                                <td class="p-3 text-right">
+                                    <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
+                                        <x-button type="button"
+                                                  variant="ghost"
+                                                  size="sm"
+                                                  icon="bi-pencil"
+                                                  :tooltip="lexicon('tooltip_divisions_EditCatalogue', 'Edit this division catalogue')"
+                                                  @click="openModal('edit', {{ Js::from([
+                                                      'id' => $catalogue->id,
+                                                      'catalogue_title' => $catalogue->catalogue_title,
+                                                      'catalogue_synopsis' => $catalogueSynopsis,
+                                                      'is_visible' => (bool) $catalogue->is_visible,
+                                                  ]) }}, 'catalogue')">
+                                            {{ lexicon('btn_common_Edit', 'Edit') }}
+                                        </x-button>
+
+                                        <x-button type="button"
+                                                  variant="danger"
+                                                  size="sm"
+                                                  icon="bi-trash"
+                                                  :tooltip="lexicon('tooltip_divisions_DeleteCatalogue', 'Delete this division catalogue')"
+                                                  x-data="deleteAction('{{ route('admin.divisions.catalogues.destroy', $catalogue) }}', 'DELETE', '{{ addslashes($catalogue->catalogue_title) }}')"
+                                                  @click="confirmDelete()">
+                                            {{ lexicon('btn_common_Delete', 'Delete') }}
+                                        </x-button>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                </div>
+
+                <x-slot:bottom>
+                    <x-button type="button"
+                              variant="secondary"
+                              @click="closeModal('catalogue')">
+                        {{ lexicon('btn_common_Close', 'Close') }}
                     </x-button>
                 </x-slot:bottom>
             </x-modal>
