@@ -17,7 +17,7 @@
     $settingsCatalog = [
         'general' => [
             'title' => lexicon('heading_settings_General', 'General & Lore Governance'),
-            'icon'  => 'bi-Sliders',
+            'icon'  => 'bi-sliders',
             'items' => [
                 ['token' => 'game_setting', 'label' => lexicon('label_setting_GameSetting', 'Game Setting / Franchise'), 'hint' => lexicon('hint_setting_GameSetting', 'Primary universe or franchise name used across the portal and AI prompts.')],
                 ['token' => 'lore_context', 'label' => lexicon('label_setting_LoreContext', 'Lore & Era Context'), 'hint' => lexicon('hint_setting_LoreContext', 'Canonical era, year, or campaign summary injected into lore-aware tools.')],
@@ -71,13 +71,13 @@
 @section('title', lexicon('admin_label_settings', 'Global Settings'))
 
 @section('content')
-<x-grid-wrapper :book="$systemBook">
-    <x-slot:content>
-        <div class="flex flex-col gap-lg"
-             x-data="configurationManager('{{ addslashes($settings['ai_mode'] ?? 'cloud') }}', '{{ addslashes($settings['mail_mailer'] ?? 'smtp') }}')"
-             @ajax-success.window="refreshDOM()"
-             x-ref="configurationsWrapper">
+<div class="flex flex-col gap-lg"
+     x-data="configurationManager('{{ addslashes($settings['ai_mode'] ?? 'cloud') }}', '{{ addslashes($settings['mail_mailer'] ?? 'smtp') }}')"
+     @ajax-success.window="refreshDOM()"
+     x-ref="configurationsWrapper">
 
+    <x-grid-wrapper :book="$systemBook">
+        <x-slot:top>
             {{-- Page Header --}}
             <x-page-header :title="lexicon('admin_label_settings', 'Global Settings & Chronological Engines')"
                            :subtitle="lexicon('desc_admin_settings', 'Configure system-wide governance, AI integration, multi-channel webhooks, and in-universe time engines.')"
@@ -102,133 +102,139 @@
                     @endcan
                 </x-slot:actions>
             </x-page-header>
+        </x-slot:top>
 
-            {{-- Configuration Groups --}}
-            @foreach($settingsCatalog as $groupKey => $group)
+        <x-slot:middle>
+            <div class="flex flex-col gap-lg">
+                {{-- Configuration Groups --}}
+                @foreach($settingsCatalog as $groupKey => $group)
+                    <x-tab type="accordion"
+                           :title="$group['title']"
+                           :icon="$group['icon']"
+                           :open="true">
+                        <x-table type="admin"
+                                 :headers="[
+                                     lexicon('col_settings_Parameter', 'Configuration Parameter'),
+                                     lexicon('col_settings_CurrentValue', 'Current Payload'),
+                                     lexicon('col_common_Actions', 'Actions')
+                                 ]">
+                            @foreach($group['items'] as $item)
+                                @php
+                                    $token = $item['token'];
+                                    $rawVal = $settings[$token] ?? '';
+                                    $displayVal = $rawVal !== '' && $rawVal !== null ? $rawVal : $notConfiguredText;
+                                    if ($token === 'ai_api_key' && !empty($rawVal)) {
+                                        $displayVal = '••••••••' . substr((string) $rawVal, -4);
+                                    } elseif ($token === 'universe_time_system') {
+                                        $displayVal = $tsOptions[$rawVal] ?? $notConfiguredText;
+                                    } elseif ($token === 'global_lexicon_setting') {
+                                        $displayVal = $langOptions[$rawVal] ?? $rawVal ?: $notConfiguredText;
+                                    }
+                                @endphp
+                                <x-table type="config"
+                                         :label="$item['label']"
+                                         :hint="$item['hint']"
+                                         :tooltip="$token"
+                                         data-search-item
+                                         data-config-item
+                                         data-id="{{ $token }}"
+                                         data-configuration_token="{{ $token }}"
+                                         data-label="{{ $item['label'] }}"
+                                         x-show="isItemVisible('{{ $token }}')"
+                                         :editClick="'openModal(\'edit\', ' . Js::from([
+                                             'configuration_token' => $token,
+                                             'configuration_payload' => $token === 'ai_api_key' ? '' : (string) $rawVal,
+                                             'label' => $item['label'],
+                                             'hint' => $item['hint'],
+                                         ]) . ', \'config\')'">
+                                    @if($rawVal === '' || $rawVal === null)
+                                        <span class="text-xs text-muted font-italic">{{ $notConfiguredText }}</span>
+                                    @elseif(in_array((string) $rawVal, ['1', 'true', 'enabled'], true))
+                                        <x-badge type="pill" variant="success">{{ $displayVal }}</x-badge>
+                                    @elseif(in_array((string) $rawVal, ['0', 'false', 'disabled'], true))
+                                        <x-badge type="pill" variant="muted">{{ $displayVal }}</x-badge>
+                                    @else
+                                        <span class="font-mono text-xs text-accent">{{ $displayVal }}</span>
+                                    @endif
+                                </x-table>
+                            @endforeach
+                        </x-table>
+                    </x-tab>
+                @endforeach
+
+                {{-- Chronological Engines Section --}}
                 <x-tab type="accordion"
-                       :title="$group['title']"
-                       :icon="$group['icon']"
+                       :title="lexicon('heading_ts_ChronologicalEngines', 'Chronological Time Engines')"
+                       icon="bi-hourglass-split"
                        :open="true">
-                    <x-table type="admin"
-                             :headers="[
-                                 lexicon('col_settings_Parameter', 'Configuration Parameter'),
-                                 lexicon('col_settings_CurrentValue', 'Current Payload'),
-                                 lexicon('col_common_Actions', 'Actions')
-                             ]">
-                        @foreach($group['items'] as $item)
-                            @php
-                                $token = $item['token'];
-                                $rawVal = $settings[$token] ?? '';
-                                $displayVal = $rawVal !== '' && $rawVal !== null ? $rawVal : $notConfiguredText;
-                                if ($token === 'ai_api_key' && !empty($rawVal)) {
-                                    $displayVal = '••••••••' . substr((string) $rawVal, -4);
-                                } elseif ($token === 'universe_time_system') {
-                                    $displayVal = $tsOptions[$rawVal] ?? $notConfiguredText;
-                                } elseif ($token === 'global_lexicon_setting') {
-                                    $displayVal = $langOptions[$rawVal] ?? $rawVal ?: $notConfiguredText;
-                                }
-                            @endphp
-                            <x-table type="config"
-                                     :label="$item['label']"
-                                     :hint="$item['hint']"
-                                     :tooltip="$token"
-                                     data-search-item
-                                     data-config-item
-                                     data-id="{{ $token }}"
-                                     data-configuration_token="{{ $token }}"
-                                     data-label="{{ $item['label'] }}"
-                                     x-show="isItemVisible('{{ $token }}')"
-                                     :editClick="'openModal(\'edit\', ' . Js::from([
-                                         'configuration_token' => $token,
-                                         'configuration_payload' => $token === 'ai_api_key' ? '' : (string) $rawVal,
-                                         'label' => $item['label'],
-                                         'hint' => $item['hint'],
-                                     ]) . ', \'config\')'">
-                                @if($rawVal === '' || $rawVal === null)
-                                    <span class="text-xs text-muted font-italic">{{ $notConfiguredText }}</span>
-                                @elseif(in_array((string) $rawVal, ['1', 'true', 'enabled'], true))
-                                    <x-badge type="pill" variant="success">{{ $displayVal }}</x-badge>
-                                @elseif(in_array((string) $rawVal, ['0', 'false', 'disabled'], true))
-                                    <x-badge type="pill" variant="muted">{{ $displayVal }}</x-badge>
-                                @else
-                                    <span class="font-mono text-xs text-accent">{{ $displayVal }}</span>
-                                @endif
-                            </x-table>
-                        @endforeach
-                    </x-table>
+                    <div x-ref="enginesTableContent">
+                        <x-table type="admin"
+                                 :headers="[
+                                     lexicon('col_ts_Title', 'Engine Title'),
+                                     lexicon('col_ts_Algorithm', 'Algorithm'),
+                                     lexicon('col_ts_Format', 'Prefix / Suffix'),
+                                     lexicon('col_ts_BaseYear', 'Base Earth Year'),
+                                     lexicon('col_ts_Multiplier', 'Multiplier'),
+                                     lexicon('col_common_Status', 'Status'),
+                                     lexicon('col_common_Actions', 'Actions')
+                                 ]"
+                                 :emptyText="lexicon('msg_ts_NoEngines', 'No custom chronological engines configured.')">
+                            @foreach($timeSystems ?? [] as $engine)
+                                <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
+                                    <td class="p-4 font-bold text-h">{{ $engine->engine_title }}</td>
+                                    <td class="p-4 font-mono text-xs text-accent">{{ $engine->calculation_algorithm }}</td>
+                                    <td class="p-4 text-xs text-muted">
+                                        {{ $engine->date_prefix ?: '—' }} / {{ $engine->date_suffix ?: '—' }}
+                                    </td>
+                                    <td class="p-4 text-sm text-p">{{ $engine->base_earth_year }}</td>
+                                    <td class="p-4 text-sm text-p">×{{ $engine->temporal_multiplier }}</td>
+                                    <td class="p-4">
+                                        <x-badge type="pill" :variant="$engine->is_active ? 'success' : 'muted'">
+                                            {{ $engine->is_active ? lexicon('status_common_Active', 'Active') : lexicon('status_common_Inactive', 'Inactive') }}
+                                        </x-badge>
+                                    </td>
+                                    <td class="p-4 text-right">
+                                        <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
+                                            <x-button type="button"
+                                                      variant="ghost"
+                                                      size="sm"
+                                                      icon="bi-pencil"
+                                                      :tooltip="lexicon('tooltip_ts_EditEngine', 'Edit this chronological engine')"
+                                                      @click="openModal('edit', {{ Js::from([
+                                                          'id' => $engine->id,
+                                                          'engine_title' => $engine->engine_title,
+                                                          'calculation_algorithm' => $engine->calculation_algorithm,
+                                                          'date_prefix' => $engine->date_prefix ?? '',
+                                                          'date_suffix' => $engine->date_suffix ?? '',
+                                                          'base_earth_year' => $engine->base_earth_year,
+                                                          'base_earth_modifier' => $engine->base_earth_modifier,
+                                                          'base_system_value' => $engine->base_system_value,
+                                                          'temporal_multiplier' => $engine->temporal_multiplier,
+                                                          'is_active' => (bool) $engine->is_active,
+                                                      ]) }}, 'engine')">
+                                                {{ lexicon('btn_common_Edit', 'Edit') }}
+                                            </x-button>
+
+                                            <x-button type="button"
+                                                      variant="danger"
+                                                      size="sm"
+                                                      icon="bi-trash"
+                                                      :tooltip="lexicon('tooltip_ts_DeleteEngine', 'Delete this chronological engine')"
+                                                      x-data="deleteAction('{{ route('admin.chronological_engines.destroy', $engine) }}', 'DELETE', '{{ addslashes($engine->engine_title) }}')"
+                                                      @click="confirmDelete()">
+                                                {{ lexicon('btn_common_Delete', 'Delete') }}
+                                            </x-button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </x-table>
+                    </div>
                 </x-tab>
-            @endforeach
+            </div>
+        </x-slot:middle>
 
-            {{-- Chronological Engines Section --}}
-            <x-tab type="accordion"
-                   :title="lexicon('heading_ts_ChronologicalEngines', 'Chronological Time Engines')"
-                   icon="bi-hourglass-split"
-                   :open="true">
-                <div x-ref="enginesTableContent">
-                    <x-table type="admin"
-                             :headers="[
-                                 lexicon('col_ts_Title', 'Engine Title'),
-                                 lexicon('col_ts_Algorithm', 'Algorithm'),
-                                 lexicon('col_ts_Format', 'Prefix / Suffix'),
-                                 lexicon('col_ts_BaseYear', 'Base Earth Year'),
-                                 lexicon('col_ts_Multiplier', 'Multiplier'),
-                                 lexicon('col_common_Status', 'Status'),
-                                 lexicon('col_common_Actions', 'Actions')
-                             ]"
-                             :emptyText="lexicon('msg_ts_NoEngines', 'No custom chronological engines configured.')">
-                        @foreach($timeSystems ?? [] as $engine)
-                            <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
-                                <td class="p-4 font-bold text-h">{{ $engine->engine_title }}</td>
-                                <td class="p-4 font-mono text-xs text-accent">{{ $engine->calculation_algorithm }}</td>
-                                <td class="p-4 text-xs text-muted">
-                                    {{ $engine->date_prefix ?: '—' }} / {{ $engine->date_suffix ?: '—' }}
-                                </td>
-                                <td class="p-4 text-sm text-p">{{ $engine->base_earth_year }}</td>
-                                <td class="p-4 text-sm text-p">×{{ $engine->temporal_multiplier }}</td>
-                                <td class="p-4">
-                                    <x-badge type="pill" :variant="$engine->is_active ? 'success' : 'muted'">
-                                        {{ $engine->is_active ? lexicon('status_common_Active', 'Active') : lexicon('status_common_Inactive', 'Inactive') }}
-                                    </x-badge>
-                                </td>
-                                <td class="p-4 text-right">
-                                    <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
-                                        <x-button type="button"
-                                                  variant="ghost"
-                                                  size="sm"
-                                                  icon="bi-pencil"
-                                                  :tooltip="lexicon('tooltip_ts_EditEngine', 'Edit this chronological engine')"
-                                                  @click="openModal('edit', {{ Js::from([
-                                                      'id' => $engine->id,
-                                                      'engine_title' => $engine->engine_title,
-                                                      'calculation_algorithm' => $engine->calculation_algorithm,
-                                                      'date_prefix' => $engine->date_prefix ?? '',
-                                                      'date_suffix' => $engine->date_suffix ?? '',
-                                                      'base_earth_year' => $engine->base_earth_year,
-                                                      'base_earth_modifier' => $engine->base_earth_modifier,
-                                                      'base_system_value' => $engine->base_system_value,
-                                                      'temporal_multiplier' => $engine->temporal_multiplier,
-                                                      'is_active' => (bool) $engine->is_active,
-                                                  ]) }}, 'engine')">
-                                            {{ lexicon('btn_common_Edit', 'Edit') }}
-                                        </x-button>
-
-                                        <x-button type="button"
-                                                  variant="danger"
-                                                  size="sm"
-                                                  icon="bi-trash"
-                                                  :tooltip="lexicon('tooltip_ts_DeleteEngine', 'Delete this chronological engine')"
-                                                  x-data="deleteAction('{{ route('admin.chronological_engines.destroy', $engine) }}', 'DELETE', '{{ addslashes($engine->engine_title) }}')"
-                                                  @click="confirmDelete()">
-                                            {{ lexicon('btn_common_Delete', 'Delete') }}
-                                        </x-button>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </x-table>
-                </div>
-            </x-tab>
-
+        <x-slot:bottom>
             {{-- MODAL 1: EDIT CONFIGURATION SETTING --}}
             <x-modal show="modals.config.open" onClose="closeModal('config')" maxWidth="max-w-lg">
                 <x-slot:top>
@@ -363,8 +369,7 @@
                     </x-slot:footer>
                 </x-meta>
             </x-modal>
-
-        </div>
-    </x-slot:content>
-</x-grid-wrapper>
+        </x-slot:bottom>
+    </x-grid-wrapper>
+</div>
 @endsection

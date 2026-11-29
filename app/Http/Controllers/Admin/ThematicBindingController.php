@@ -68,7 +68,7 @@ class ThematicBindingController extends Controller
         $structuralOptions = $this->getStructuralOptions();
         $groupedVars = $this->buildGroupedVariables($themeVariables, $themeUsage);
 
-        return view('admin.themes', compact(
+        return view('admin.thematic-bindings', compact(
             'skins',
             'themeVariables',
             'themeUsage',

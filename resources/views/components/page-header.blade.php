@@ -5,6 +5,9 @@
     'icon' => null,
     'xData' => null,
     'showBack' => null,
+    'showContext' => false,
+    'contextModel' => null,
+    'contextName' => 'display_target',
 ])
 
 @php
@@ -42,6 +45,14 @@
     </div>
 
     <div class="flex flex-row flex-wrap items-center gap-sm">
+        @if($showContext)
+            <x-metadata type="context-select"
+                        :name="$contextName"
+                        :bare="true"
+                        :xModel="$contextModel"
+                        :tooltip="lexicon('tooltip_common_ScopeFilter', 'Filter display scope (Both, IC Only, or OOC Only)')" />
+        @endif
+
         @isset($actions)
             {{ $actions }}
         @endisset

@@ -27,7 +27,7 @@
         $type = 'dynamic';
     } elseif ($midShapes !== null || $topShapes !== null || in_array($type, ['layer', 'insignia', 'insignia-layer'], true)) {
         $type = 'layer';
-    } elseif ($type === 'context' || $type === 'context-select' || $name === 'display_target' || $bare || $detailedLabels) {
+    } elseif ($type === 'context' || $type === 'context-select' || ($type === null && ($name === 'display_target' || $detailedLabels))) {
         $type = 'context-select';
     } else {
         $type = $type ?? ($inputType ?? 'text');

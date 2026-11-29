@@ -1,10 +1,5 @@
 // resources/js/managers/bookBuilderManager.js
-
-export default function bookBuilderManager(
-    initialGrids = [],
-    availableModules = [],
-    moduleRegistry = {}
-) {
+export default function bookBuilderManager(initialGrids = [], availableModules = [], moduleRegistry = {}) {
     return {
         // 1. State Properties Upfront (Unified Modals & State Contract)
         modals: {
@@ -15,6 +10,9 @@ export default function bookBuilderManager(
                 id: '',
                 grid_title: '',
                 grid_synopsis: '',
+                grid_modules: [
+                    { id: '', grid_module_title: 'content', column_span: 12, row_span: 1 }
+                ],
                 action: '/admin/grids',
                 method: 'POST'
             },
@@ -85,7 +83,34 @@ export default function bookBuilderManager(
             return this.filteredIds.includes(Number(id));
         },
 
-        // 4. Modal & Action Handlers (Using window.Modal & window.Fetch)
+        // 4. Grid Cell Repeater Helpers
+        addGridModule() {
+            if (!Array.isArray(this.modals.grid.grid_modules)) {
+                this.modals.grid.grid_modules = [];
+            }
+            this.modals.grid.grid_modules.push({
+                id: '',
+                grid_module_title: '',
+                column_span: 12,
+                row_span: 1
+            });
+        },
+
+        removeGridModule(index) {
+            if (Array.isArray(this.modals.grid.grid_modules) && this.modals.grid.grid_modules.length > 1) {
+                this.modals.grid.grid_modules.splice(index, 1);
+            }
+        },
+
+        applyThreeSlotPreset() {
+            this.modals.grid.grid_modules = [
+                { id: '', grid_module_title: 'top', column_span: 12, row_span: 1 },
+                { id: '', grid_module_title: 'middle', column_span: 12, row_span: 1 },
+                { id: '', grid_module_title: 'bottom', column_span: 12, row_span: 1 }
+            ];
+        },
+
+        // 5. Modal & Action Handlers (Using window.Modal & window.Fetch)
         openModal(mode = 'create', data = {}, target = 'grid') {
             if (target === 'book') {
                 const baseUrl = '/admin/books';
@@ -110,11 +135,26 @@ export default function bookBuilderManager(
 
             const baseUrl = '/admin/grids';
             if (mode === 'edit') {
-                window.Modal.edit(this.modals.grid, data, (id) => `${baseUrl}/${id}`);
+                const clonedCells = Array.isArray(data.grid_modules) && data.grid_modules.length > 0
+                    ? data.grid_modules.map((cell) => ({
+                        id: cell.id ?? '',
+                        grid_module_title: cell.grid_module_title ?? '',
+                        column_span: Number(cell.column_span ?? 12),
+                        row_span: Number(cell.row_span ?? 1)
+                    }))
+                    : [{ id: '', grid_module_title: 'content', column_span: 12, row_span: 1 }];
+
+                window.Modal.edit(this.modals.grid, {
+                    ...data,
+                    grid_modules: clonedCells
+                }, (id) => `${baseUrl}/${id}`);
             } else {
                 window.Modal.create(this.modals.grid, {
                     grid_title: '',
-                    grid_synopsis: ''
+                    grid_synopsis: '',
+                    grid_modules: [
+                        { id: '', grid_module_title: 'content', column_span: 12, row_span: 1 }
+                    ]
                 }, baseUrl);
             }
         },
@@ -147,7 +187,7 @@ export default function bookBuilderManager(
             }
         },
 
-        // 5. DOM Refresh Handler (sanitize = false)
+        // 6. DOM Refresh Handler (sanitize = false)
         async refreshDOM() {
             if (typeof window.updateDOM === 'function') {
                 await window.updateDOM(this.$refs, ['bookBuilderWrapper', 'booksTableContent', 'gridsTableContent'], () => {

@@ -26,7 +26,7 @@ class BookController extends Controller
         $books = Book::with(['modules', 'grid'])->orderBy('book_title')->get();
         $grids = Grid::with('gridModules')->orderBy('grid_title')->get();
         $modules = Module::orderBy('module_title')->get();
-        $availableModules = get_widget_manifest();
+        $availableModules = get_module_manifest();
         $forms = Metadata::where('meta_mode', 'form')->orderBy('metadata_title')->get();
         $permissions = Permission::orderBy('name')->get();
 
@@ -47,7 +47,7 @@ class BookController extends Controller
 
         $grids = Grid::with('gridModules')->orderBy('grid_title')->get();
         $modules = Module::orderBy('module_title')->get();
-        $availableModules = get_widget_manifest();
+        $availableModules = get_module_manifest();
         $permissions = Permission::orderBy('name')->get();
         $forms = Metadata::where('meta_mode', 'form')->orderBy('metadata_title')->get();
         $book = new Book();
@@ -72,7 +72,7 @@ class BookController extends Controller
         $book->load('modules');
         $grids = Grid::with('gridModules')->orderBy('grid_title')->get();
         $modules = Module::orderBy('module_title')->get();
-        $availableModules = get_widget_manifest();
+        $availableModules = get_module_manifest();
         $permissions = Permission::orderBy('name')->get();
         $forms = Metadata::where('meta_mode', 'form')->orderBy('metadata_title')->get();
 

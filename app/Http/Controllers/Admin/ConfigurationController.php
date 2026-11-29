@@ -38,7 +38,12 @@ class ConfigurationController extends Controller
             })
             ->toArray();
 
-        return view('admin.configurations', compact('globalSettings', 'systemBook', 'timeSystems', 'customLanguages'));
+        return view('admin.configurations', [
+            'settings'        => $globalSettings,
+            'systemBook'      => $systemBook,
+            'timeSystems'     => $timeSystems,
+            'customLanguages' => $customLanguages,
+        ]);
     }
 
     public function update(Request $request): JsonResponse
