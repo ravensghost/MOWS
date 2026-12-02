@@ -65,12 +65,7 @@
                :open="true"
                :style="'--section-color: ' . $deptColour . ';'"
                headerClass="border-l-divisions">
-            @if(! empty($divisionSynopsis))
-                <p class="text-sm text-muted font-italic m-0 pb-2 border-b-panel">
-                    {{ $divisionSynopsis }}
-                </p>
-            @endif
-
+           
             <div class="grid grid-cols-1 md-grid-cols-2 lg-grid-cols-3 gap-md w-full">
                 @foreach($division->assignments ?? [] as $assignment)
                     @php
