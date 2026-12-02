@@ -480,7 +480,10 @@
                 </x-slot:top>
 
                 <div class="flex flex-col gap-md">
-                    <x-meta type="default" action="{{ route('admin.divisions.catalogues.store') }}"xAction="modals.catalogue.action" xMethod="modals.catalogue.method">
+                    <x-meta type="default"
+                            action="{{ route('admin.divisions.catalogues.store') }}"
+                            xAction="modals.catalogue.action"
+                            xMethod="modals.catalogue.method">
                         <x-metadata type="text"
                                     name="catalogue_title"
                                     xModel="modals.catalogue.catalogue_title"
@@ -525,17 +528,20 @@
                             </div>
                         </div>
                     </x-meta>
+
                     <div x-ref="cataloguesTableWrapper">
                         <x-table type="admin"
-                                :headers="[
-                                    lexicon('col_divisions_CatalogueTitle', 'Catalogue'),
-                                    lexicon('col_common_Status', 'Status'),
-                                    lexicon('col_common_Actions', 'Actions')
-                                ]"
-                                :emptyText="lexicon('msg_divisions_NoCatalogues', 'No division catalogues have been created yet.')">
+                                 :headers="[
+                                     lexicon('col_divisions_CatalogueTitle', 'Catalogue'),
+                                     lexicon('col_divisions_LinkedDivisions', 'Divisions'),
+                                     lexicon('col_common_Status', 'Status'),
+                                     lexicon('col_common_Actions', 'Actions')
+                                 ]"
+                                 :emptyText="lexicon('msg_divisions_NoCatalogues', 'No division catalogues have been created yet.')">
                             @foreach($divisionCatalogues as $catalogue)
                                 @php
                                     $catalogueSynopsis = $catalogue->catalogue_synopsis ?? $catalogue->catalogue_description ?? '';
+                                    $assignedDivisionIds = $catalogue->divisions?->pluck('id')->map(fn ($id) => (string) $id)->values()->all() ?? [];
                                 @endphp
                                 <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
                                     <td class="p-3">
@@ -547,6 +553,11 @@
                                         </div>
                                     </td>
                                     <td class="p-3">
+                                        <x-badge type="pill" variant="info">
+                                            {{ count($assignedDivisionIds) }}
+                                        </x-badge>
+                                    </td>
+                                    <td class="p-3">
                                         <x-badge type="pill" :variant="$catalogue->is_visible ? 'success' : 'muted'">
                                             {{ $catalogue->is_visible ? lexicon('status_common_Visible', 'Visible') : lexicon('status_common_Hidden', 'Hidden') }}
                                         </x-badge>
@@ -554,26 +565,39 @@
                                     <td class="p-3 text-right">
                                         <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
                                             <x-button type="button"
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    icon="bi-pencil"
-                                                    :tooltip="lexicon('tooltip_divisions_EditCatalogue', 'Edit this division catalogue')"
-                                                    @click="openModal('edit', {{ Js::from([
-                                                        'id' => $catalogue->id,
-                                                        'catalogue_title' => $catalogue->catalogue_title,
-                                                        'catalogue_synopsis' => $catalogueSynopsis,
-                                                        'is_visible' => (bool) $catalogue->is_visible,
-                                                    ]) }}, 'catalogue')">
+                                                      variant="secondary"
+                                                      size="sm"
+                                                      icon="bi-diagram-3"
+                                                      :tooltip="lexicon('tooltip_divisions_AssignToCatalogue', 'Link or unlink divisions for this catalogue')"
+                                                      @click="openModal('edit', {{ Js::from([
+                                                          'id' => $catalogue->id,
+                                                          'catalogue_title' => $catalogue->catalogue_title,
+                                                          'division_ids' => $assignedDivisionIds,
+                                                      ]) }}, 'assignCatalogue')">
+                                                {{ lexicon('btn_divisions_AssignDivisions', 'Assign Divisions') }}
+                                            </x-button>
+
+                                            <x-button type="button"
+                                                      variant="ghost"
+                                                      size="sm"
+                                                      icon="bi-pencil"
+                                                      :tooltip="lexicon('tooltip_divisions_EditCatalogue', 'Edit this division catalogue')"
+                                                      @click="openModal('edit', {{ Js::from([
+                                                          'id' => $catalogue->id,
+                                                          'catalogue_title' => $catalogue->catalogue_title,
+                                                          'catalogue_synopsis' => $catalogueSynopsis,
+                                                          'is_visible' => (bool) $catalogue->is_visible,
+                                                      ]) }}, 'catalogue')">
                                                 {{ lexicon('btn_common_Edit', 'Edit') }}
                                             </x-button>
 
                                             <x-button type="button"
-                                                    variant="danger"
-                                                    size="sm"
-                                                    icon="bi-trash"
-                                                    :tooltip="lexicon('tooltip_divisions_DeleteCatalogue', 'Delete this division catalogue')"
-                                                    x-data="deleteAction('{{ route('admin.divisions.catalogues.destroy', $catalogue) }}', 'DELETE', '{{ addslashes($catalogue->catalogue_title) }}')"
-                                                    @click="confirmDelete()">
+                                                      variant="danger"
+                                                      size="sm"
+                                                      icon="bi-trash"
+                                                      :tooltip="lexicon('tooltip_divisions_DeleteCatalogue', 'Delete this division catalogue')"
+                                                      x-data="deleteAction('{{ route('admin.divisions.catalogues.destroy', $catalogue) }}', 'DELETE', '{{ addslashes($catalogue->catalogue_title) }}')"
+                                                      @click="confirmDelete()">
                                                 {{ lexicon('btn_common_Delete', 'Delete') }}
                                             </x-button>
                                         </div>
@@ -592,6 +616,7 @@
                     </x-button>
                 </x-slot:bottom>
             </x-modal>
+
             {{-- MODAL 5: ASSIGN DIVISIONS TO CATALOGUE --}}
             <x-modal show="modals.assignCatalogue.open" onClose="closeModal('assignCatalogue')" maxWidth="max-w-lg">
                 <x-slot:top>
@@ -607,7 +632,8 @@
                         {{ lexicon('msg_divisions_AssignCatalogueHint', 'Tick the divisions that should belong to this catalogue. Unticking a division will unlink it from this catalogue.') }}
                     </p>
 
-                    <div class="bg-panel-sub border-panel border-rounded p-4 flex flex-col gap-sm max-h-64 overflow-y-auto">
+                    <div x-ref="assignCatalogueList"
+                         class="bg-panel-sub border-panel border-rounded p-4 flex flex-col gap-sm max-h-64 overflow-y-auto">
                         @forelse($divisionsList as $divOpt)
                             <div class="flex flex-row items-center justify-between gap-sm">
                                 <label for="cat_div_{{ $divOpt->id }}" class="flex flex-row items-center gap-sm cursor-pointer">
