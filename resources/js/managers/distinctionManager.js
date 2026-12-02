@@ -146,6 +146,11 @@ export default function distinctionManager() {
             const baseUrl = '/admin/distinctions';
             if (mode === 'edit') {
                 const synopsis = data.distinction_synopsis ?? data.distinction_description ?? '';
+                const normMidMod = String(data.mid_layer_modifier ?? '').replace(/^(award|distinction)-ml-/, '');
+                const normTopMod = String(data.top_layer_modifier ?? '').replace(/^(award|distinction)-tl-/, '');
+                const savedMidAsset = data.mid_layer_asset || '';
+                const savedTopAsset = data.top_layer_asset || '';
+
                 window.Modal.edit(this.modals.distinction, {
                     ...defaultDistinctionState,
                     ...data,
@@ -153,18 +158,25 @@ export default function distinctionManager() {
                     distinction_description: synopsis,
                     distinction_catalogue_id: data.distinction_catalogue_id ? String(data.distinction_catalogue_id) : '',
                     distinction_base_colour: data.distinction_base_colour || '#1a1a1aFF',
+                    mid_layer_mode: (data.mid_layer_mode || 'none').toLowerCase(),
+                    mid_layer_asset: savedMidAsset,
+                    mid_layer_modifier: normMidMod,
                     mid_layer_hue: data.mid_layer_hue || '#1a1a1aFF',
+                    top_layer_mode: (data.top_layer_mode || 'none').toLowerCase(),
+                    top_layer_asset: savedTopAsset,
+                    top_layer_modifier: normTopMod,
                     top_layer_hue: data.top_layer_hue || '#ffffffFF',
                     available_images: this.available_images,
                     loading_images: false
                 }, (id) => `${baseUrl}/${id}`);
-            } else {
-                window.Modal.create(this.modals.distinction, {
-                    ...defaultDistinctionState,
-                    available_images: this.available_images,
-                    loading_images: false,
-                    ...data
-                }, baseUrl);
+
+                // Re-sync selects after Alpine finishes rendering x-for options
+                this.$nextTick(() => {
+                    this.modals.distinction.mid_layer_asset = savedMidAsset;
+                    this.modals.distinction.top_layer_asset = savedTopAsset;
+                    this.modals.distinction.mid_layer_modifier = normMidMod;
+                    this.modals.distinction.top_layer_modifier = normTopMod;
+                });
             }
         },
 

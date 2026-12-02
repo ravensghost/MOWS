@@ -89,6 +89,8 @@ class DistinctionController extends Controller
             'top_layer_mode'           => 'nullable|string|max:50',
             'top_layer_asset'          => 'nullable|string|max:255',
             'top_layer_modifier'       => 'nullable|string|max:255',
+            'mid_layer_hue'            => 'nullable|string|max:50',
+            'top_layer_hue'            => 'nullable|string|max:50',
         ]);
 
         $distinction = Distinction::create($validated);
@@ -131,6 +133,8 @@ class DistinctionController extends Controller
             'top_layer_mode'           => 'nullable|string|max:50',
             'top_layer_asset'          => 'nullable|string|max:255',
             'top_layer_modifier'       => 'nullable|string|max:255',
+            'mid_layer_hue' => 'nullable|string|max:50',
+            'top_layer_hue' => 'nullable|string|max:50',
         ]);
 
         $distinction->update($validated);
@@ -170,9 +174,11 @@ class DistinctionController extends Controller
         );
 
         $activeSkinArray = Cache::get('active_skin_default_array');
-        $activeSkin = $activeSkinArray['folder_name'] ?? 'default';
+        $activeSkin = $activeSkinArray['directory_name'] ?? $activeSkinArray['folder_name'] ?? 'default';
 
-        $path = public_path("skins/{$activeSkin}/images/distinctions");
+        $path = File::exists(public_path("skins/{$activeSkin}/images/distinctions"))
+            ? public_path("skins/{$activeSkin}/images/distinctions")
+            : public_path("skins/{$activeSkin}/images/awards");
 
         if (! File::exists($path)) {
             return response()->json([

@@ -170,7 +170,7 @@
             </div>
             @break
 
-        @case('layer')
+            @case('layer')
             @php
                 $resolvedMidShapes = $midShapes ?? [];
                 $resolvedTopShapes = $topShapes ?? [];
@@ -224,7 +224,7 @@
                                 class="w-full h-input p-input bg-input text-input border-input border-rounded text-sm transition-colors hover-border-accent">
                             <option value="">{{ lexicon('label_common_SelectImage', 'Select Image...') }}</option>
                             <template x-for="img in modals.{{ $modalKey }}.available_images" :key="'mid_' + img">
-                                <option :value="img" x-text="img"></option>
+                                <option :value="img" :selected="img === modals.{{ $modalKey }}.mid_layer_asset" x-text="img"></option>
                             </template>
                         </select>
                     </div>
@@ -258,7 +258,7 @@
                                 class="w-full h-input p-input bg-input text-input border-input border-rounded text-sm transition-colors hover-border-accent">
                             <option value="">{{ lexicon('label_common_SelectImage', 'Select Image...') }}</option>
                             <template x-for="img in modals.{{ $modalKey }}.available_images" :key="'top_' + img">
-                                <option :value="img" x-text="img"></option>
+                                <option :value="img" :selected="img === modals.{{ $modalKey }}.top_layer_asset" x-text="img"></option>
                             </template>
                         </select>
                     </div>

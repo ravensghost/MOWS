@@ -157,18 +157,17 @@
                     <div class="grid grid-cols-1 lg-grid-cols-12 gap-md items-start">
                         <div class="lg-col-span-8 flex flex-col gap-md">
                             <x-metadata type="text"
-                                        name="distinction_title"
-                                        xModel="modals.distinction.distinction_title"
-                                        :label="lexicon('label_awards_AwardName', 'Distinction Title')"
-                                        :tooltip="lexicon('tooltip_awards_NameInput', 'Enter the full title of the distinction')"
-                                        :required="true" />
+                                name="distinction_title"
+                                xModel="modals.distinction.distinction_title"
+                                :label="lexicon('label_distinctions_Title', 'Distinction Title')"
+                                :tooltip="lexicon('tooltip_awards_NameInput', 'Enter the full title of the distinction')"
+                                :required="true" />
 
                             <x-metadata type="textarea"
                                         name="distinction_synopsis"
                                         xModel="modals.distinction.distinction_synopsis"
-                                        :label="lexicon('label_common_Synopsis', 'Citation / Synopsis')"
+                                        :label="lexicon('label_distinctions_Synopsis', 'Citation / Synopsis')"
                                         :tooltip="lexicon('tooltip_awards_DescriptionInput', 'Provide a brief explanation or citation for this distinction')" />
-
                             <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
                                 <x-metadata type="context-select"
                                             name="scope_target"
