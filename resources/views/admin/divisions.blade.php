@@ -331,21 +331,21 @@
                                 :label="lexicon('label_common_ShowOnSite', 'Show on Site (Visible)')"
                                 :tooltip="lexicon('tooltip_divisions_Visible', 'Toggle whether this division appears on public rosters')" />
 
-                    <x-slot:footer>
-                        <x-button type="button"
-                                  variant="secondary"
-                                  :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
-                                  @click="closeModal('division')">
-                            {{ lexicon('btn_common_Cancel', 'Cancel') }}
-                        </x-button>
-
-                        <x-button type="submit"
-                                  variant="primary"
-                                  icon="bi-save"
-                                  :tooltip="lexicon('tooltip_common_Save', 'Save division changes')">
-                            {{ lexicon('btn_common_Save', 'Save Division') }}
-                        </x-button>
-                    </x-slot:footer>
+                                <x-slot:bottom>
+                                    <x-button type="button"
+                                              variant="secondary"
+                                              :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
+                                              @click="closeModal('division')">
+                                        {{ lexicon('btn_common_Cancel', 'Cancel') }}
+                                    </x-button>
+            
+                                    <x-button type="submit"
+                                              variant="primary"
+                                              icon="bi-save"
+                                              :tooltip="lexicon('tooltip_common_Save', 'Save division changes')">
+                                        {{ lexicon('btn_common_Save', 'Save Division') }}
+                                    </x-button>
+                                </x-slot:bottom>
                 </x-meta>
             </x-modal>
 
@@ -416,7 +416,7 @@
                                     :tooltip="lexicon('tooltip_assignments_Visible', 'Display this assignment on the public manifest')" />
                     </div>
 
-                    <x-slot:footer>
+                    <x-slot:bottom>
                         <x-button type="button"
                                   variant="secondary"
                                   :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
@@ -430,7 +430,7 @@
                                   :tooltip="lexicon('tooltip_common_Save', 'Save duty assignment')">
                             {{ lexicon('btn_common_Save', 'Save Assignment') }}
                         </x-button>
-                    </x-slot:footer>
+                    </x-slot:bottom>
                 </x-meta>
             </x-modal>
 
@@ -592,7 +592,64 @@
                     </x-button>
                 </x-slot:bottom>
             </x-modal>
+            {{-- MODAL 5: ASSIGN DIVISIONS TO CATALOGUE --}}
+            <x-modal show="modals.assignCatalogue.open" onClose="closeModal('assignCatalogue')" maxWidth="max-w-lg">
+                <x-slot:top>
+                    <div class="flex flex-row items-center gap-xs">
+                        <i class="bi bi-diagram-3 text-accent"></i>
+                        <span>{{ lexicon('modal_divisions_AssignCatalogue', 'Assign Divisions to') }}:</span>
+                        <span class="text-accent" x-text="modals.assignCatalogue.catalogue_title"></span>
+                    </div>
+                </x-slot:top>
 
+                <x-meta type="modal" xAction="modals.assignCatalogue.action" xMethod="modals.assignCatalogue.method">
+                    <p class="text-xs text-muted m-0">
+                        {{ lexicon('msg_divisions_AssignCatalogueHint', 'Tick the divisions that should belong to this catalogue. Unticking a division will unlink it from this catalogue.') }}
+                    </p>
+
+                    <div class="bg-panel-sub border-panel border-rounded p-4 flex flex-col gap-sm max-h-64 overflow-y-auto">
+                        @forelse($divisionsList as $divOpt)
+                            <div class="flex flex-row items-center justify-between gap-sm">
+                                <label for="cat_div_{{ $divOpt->id }}" class="flex flex-row items-center gap-sm cursor-pointer">
+                                    <input type="checkbox"
+                                           name="division_ids[]"
+                                           id="cat_div_{{ $divOpt->id }}"
+                                           value="{{ $divOpt->id }}"
+                                           x-model="modals.assignCatalogue.division_ids"
+                                           class="w-4 h-4 m-0 bg-input border-input border-rounded-sm grid items-center justify-center checkbox-engine cursor-pointer">
+                                    <span class="text-sm font-bold text-p">{{ $divOpt->division_title }}</span>
+                                </label>
+
+                                @if($divOpt->divisionCatalogue)
+                                    <x-badge type="pill" variant="muted">
+                                        {{ $divOpt->divisionCatalogue->catalogue_title }}
+                                    </x-badge>
+                                @endif
+                            </div>
+                        @empty
+                            <span class="text-sm text-muted font-italic">
+                                {{ lexicon('msg_divisions_Empty', 'No organisational divisions have been created yet.') }}
+                            </span>
+                        @endforelse
+                    </div>
+
+                    <x-slot:bottom>
+                        <x-button type="button"
+                                  variant="secondary"
+                                  :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
+                                  @click="closeModal('assignCatalogue')">
+                            {{ lexicon('btn_common_Cancel', 'Cancel') }}
+                        </x-button>
+
+                        <x-button type="submit"
+                                  variant="primary"
+                                  icon="bi-save"
+                                  :tooltip="lexicon('tooltip_divisions_SaveAssignments', 'Save linked divisions for this catalogue')">
+                            {{ lexicon('btn_common_Save', 'Save Links') }}
+                        </x-button>
+                    </x-slot:bottom>
+                </x-meta>
+            </x-modal>
         </div>
     </x-slot:content>
 </x-grid-wrapper>
