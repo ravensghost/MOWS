@@ -14,6 +14,13 @@ const resolveColour = (varName, fallback) => {
 
 window.Swal = {
     ...Swal,
+    fire(...args) {
+        return Swal.fire(...args);
+    },
+
+    close(...args) {
+        return Swal.close(...args);
+    },
 
     themeConfig() {
         return {

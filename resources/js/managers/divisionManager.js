@@ -344,13 +344,22 @@ export default function divisionManager(config = {}) {
         // 5. DOM Refresh Handler (sanitize = false)
         async refreshDOM() {
             if (typeof window.updateDOM === 'function') {
-                await window.updateDOM(this.$refs, ['sectionsContainer', 'divisionsContainer'], () => {
-                    this.closeModal();
-                    this.$nextTick(() => {
-                        this.initSearch();
-                        this.initTomSelect();
-                    });
-                }, false);
+                await window.updateDOM(
+                    this.$refs,
+                    [
+                        'sectionsContainer',
+                        'cataloguesTableWrapper',
+                        'divisionCatalogueSelectWrapper',
+                        'assignCatalogueList'
+                    ],
+                    () => {
+                        this.closeModal();
+                        this.$nextTick(() => {
+                            this.initSearch();
+                        });
+                    },
+                    false
+                );
             } else {
                 this.closeModal();
             }

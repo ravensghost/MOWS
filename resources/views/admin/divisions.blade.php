@@ -17,7 +17,6 @@
                  emptyNameMsg: '{{ addslashes(lexicon('msg_divisions_EnterTitleFirst', 'Please enter a Division Title first.')) }}'
              })"
              @ajax-success.window="refreshDOM()"
-             x-ref="divisionsContainer"
              class="flex flex-col gap-lg">
 
             {{-- Page Header --}}
@@ -481,7 +480,7 @@
                 </x-slot:top>
 
                 <div class="flex flex-col gap-md">
-                    <x-meta type="default" xAction="modals.catalogue.action" xMethod="modals.catalogue.method">
+                    <x-meta type="default" action="{{ route('admin.divisions.catalogues.store') }}"xAction="modals.catalogue.action" xMethod="modals.catalogue.method">
                         <x-metadata type="text"
                                     name="catalogue_title"
                                     xModel="modals.catalogue.catalogue_title"
@@ -526,62 +525,63 @@
                             </div>
                         </div>
                     </x-meta>
+                    <div x-ref="cataloguesTableWrapper">
+                        <x-table type="admin"
+                                :headers="[
+                                    lexicon('col_divisions_CatalogueTitle', 'Catalogue'),
+                                    lexicon('col_common_Status', 'Status'),
+                                    lexicon('col_common_Actions', 'Actions')
+                                ]"
+                                :emptyText="lexicon('msg_divisions_NoCatalogues', 'No division catalogues have been created yet.')">
+                            @foreach($divisionCatalogues as $catalogue)
+                                @php
+                                    $catalogueSynopsis = $catalogue->catalogue_synopsis ?? $catalogue->catalogue_description ?? '';
+                                @endphp
+                                <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
+                                    <td class="p-3">
+                                        <div class="flex flex-col gap-xs">
+                                            <span class="font-bold text-h">{{ $catalogue->catalogue_title }}</span>
+                                            @if($catalogueSynopsis !== '')
+                                                <span class="text-xs text-muted">{{ $catalogueSynopsis }}</span>
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td class="p-3">
+                                        <x-badge type="pill" :variant="$catalogue->is_visible ? 'success' : 'muted'">
+                                            {{ $catalogue->is_visible ? lexicon('status_common_Visible', 'Visible') : lexicon('status_common_Hidden', 'Hidden') }}
+                                        </x-badge>
+                                    </td>
+                                    <td class="p-3 text-right">
+                                        <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
+                                            <x-button type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    icon="bi-pencil"
+                                                    :tooltip="lexicon('tooltip_divisions_EditCatalogue', 'Edit this division catalogue')"
+                                                    @click="openModal('edit', {{ Js::from([
+                                                        'id' => $catalogue->id,
+                                                        'catalogue_title' => $catalogue->catalogue_title,
+                                                        'catalogue_synopsis' => $catalogueSynopsis,
+                                                        'is_visible' => (bool) $catalogue->is_visible,
+                                                    ]) }}, 'catalogue')">
+                                                {{ lexicon('btn_common_Edit', 'Edit') }}
+                                            </x-button>
 
-                    <x-table type="admin"
-                             :headers="[
-                                 lexicon('col_divisions_CatalogueTitle', 'Catalogue'),
-                                 lexicon('col_common_Status', 'Status'),
-                                 lexicon('col_common_Actions', 'Actions')
-                             ]"
-                             :emptyText="lexicon('msg_divisions_NoCatalogues', 'No division catalogues have been created yet.')">
-                        @foreach($divisionCatalogues as $catalogue)
-                            @php
-                                $catalogueSynopsis = $catalogue->catalogue_synopsis ?? $catalogue->catalogue_description ?? '';
-                            @endphp
-                            <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
-                                <td class="p-3">
-                                    <div class="flex flex-col gap-xs">
-                                        <span class="font-bold text-h">{{ $catalogue->catalogue_title }}</span>
-                                        @if($catalogueSynopsis !== '')
-                                            <span class="text-xs text-muted">{{ $catalogueSynopsis }}</span>
-                                        @endif
-                                    </div>
-                                </td>
-                                <td class="p-3">
-                                    <x-badge type="pill" :variant="$catalogue->is_visible ? 'success' : 'muted'">
-                                        {{ $catalogue->is_visible ? lexicon('status_common_Visible', 'Visible') : lexicon('status_common_Hidden', 'Hidden') }}
-                                    </x-badge>
-                                </td>
-                                <td class="p-3 text-right">
-                                    <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
-                                        <x-button type="button"
-                                                  variant="ghost"
-                                                  size="sm"
-                                                  icon="bi-pencil"
-                                                  :tooltip="lexicon('tooltip_divisions_EditCatalogue', 'Edit this division catalogue')"
-                                                  @click="openModal('edit', {{ Js::from([
-                                                      'id' => $catalogue->id,
-                                                      'catalogue_title' => $catalogue->catalogue_title,
-                                                      'catalogue_synopsis' => $catalogueSynopsis,
-                                                      'is_visible' => (bool) $catalogue->is_visible,
-                                                  ]) }}, 'catalogue')">
-                                            {{ lexicon('btn_common_Edit', 'Edit') }}
-                                        </x-button>
-
-                                        <x-button type="button"
-                                                  variant="danger"
-                                                  size="sm"
-                                                  icon="bi-trash"
-                                                  :tooltip="lexicon('tooltip_divisions_DeleteCatalogue', 'Delete this division catalogue')"
-                                                  x-data="deleteAction('{{ route('admin.divisions.catalogues.destroy', $catalogue) }}', 'DELETE', '{{ addslashes($catalogue->catalogue_title) }}')"
-                                                  @click="confirmDelete()">
-                                            {{ lexicon('btn_common_Delete', 'Delete') }}
-                                        </x-button>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </x-table>
+                                            <x-button type="button"
+                                                    variant="danger"
+                                                    size="sm"
+                                                    icon="bi-trash"
+                                                    :tooltip="lexicon('tooltip_divisions_DeleteCatalogue', 'Delete this division catalogue')"
+                                                    x-data="deleteAction('{{ route('admin.divisions.catalogues.destroy', $catalogue) }}', 'DELETE', '{{ addslashes($catalogue->catalogue_title) }}')"
+                                                    @click="confirmDelete()">
+                                                {{ lexicon('btn_common_Delete', 'Delete') }}
+                                            </x-button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </x-table>
+                    </div>
                 </div>
 
                 <x-slot:bottom>

@@ -30,15 +30,14 @@ class DivisionController extends Controller
         Cache::forget('widget_manifest_sections');
     }
 
-    public function index(): View
+    public function index()
     {
-        abort_unless(
-            auth()->user()?->can('manage_sections'),
-            403,
-            lexicon('msg_SectionsPositions_Unauthorised', 'Unauthorised access to Sections & Positions.')
-        );
+        abort_unless(auth()->user()?->can('manage_sections'), 403, lexicon('msg_SectionsPositions_Unauthorised', 'Unauthorised access to Sections & Positions.'));
 
-        $systemBook = Book::forUrl('/admin/divisions')->publishedWithLayout()->firstOrFail();
+        $systemBook = Book::whereIn('book_url', ['/admin/divisions', 'admin/divisions', '/admin/sections', 'admin/sections'])
+            ->where('is_published', true)
+            ->with(['grid.gridModules', 'modules'])
+            ->firstOrFail();
 
         $sections = Division::with([
             'insigniaCatalogue',
@@ -49,8 +48,9 @@ class DivisionController extends Controller
         ])->orderBy('division_sort_order')->get();
 
         $catalogues = DivisionCatalogue::with('divisions')->orderBy('catalogue_title')->get();
+        $insigniaCatalogues = InsigniaCatalogue::orderBy('catalogue_title')->get();
 
-        return view('admin.divisions', compact('sections', 'catalogues', 'systemBook'));
+        return view('admin.divisions', compact('sections', 'catalogues', 'insigniaCatalogues', 'systemBook'));
     }
 
     public function store(Request $request): JsonResponse
@@ -124,7 +124,7 @@ class DivisionController extends Controller
             'division_sort_order'   => $validated['division_sort_order'],
             'is_visible'            => $request->boolean('is_visible', false),
             'division_catalogue_id' => $validated['division_catalogue_id'] ?? null,
-            'insignia_catalogue_id' => $validated['insignia_catalogue_id'] ?? $division->insignia_catalogue_id,
+            'insignia_catalogue_id' => $validated['insignia_catalogue_id'] ?? null
         ]);
 
         $this->clearDivisionCaches();

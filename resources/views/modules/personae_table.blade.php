@@ -16,9 +16,6 @@
     $divisionsArray = \Illuminate\Support\Facades\Cache::rememberForever('widget_personae_table_sections', function () {
         return \App\Models\Division::where('is_visible', true)
             ->with([
-                'divisionCatalogue' => function ($q) {
-                    $q->where('is_visible', true);
-                },
                 'assignments' => function ($q) {
                     $q->where('is_visible', true)->orderBy('assignment_sort_order');
                 },
@@ -43,20 +40,22 @@
         ->when($divisionCatalogueId, fn ($c) => $c->where('division_catalogue_id', $divisionCatalogueId))
         ->values();
 
-    // Collect unique visible Division Catalogues present in this manifest
-    $availableCatalogues = $divisions
-        ->map(function ($d) {
-            $catalogue = $d->division_catalogue ?? $d->divisionCatalogue ?? null;
-            return ($catalogue && ($catalogue->is_visible ?? true)) ? $catalogue : null;
-        })
-        ->filter()
-        ->unique('id')
-        ->sortBy('catalogue_title')
-        ->values();
+    // Load visible Division Catalogues directly (skipped if widget is already pinned to one catalogue ID)
+    $availableCatalogues = $divisionCatalogueId
+        ? collect()
+        : \App\Models\DivisionCatalogue::where('is_visible', true)
+            ->orderBy('catalogue_title')
+            ->get();
 
-    // Only display the switcher bar when more than one Division Catalogue is present
+    // Only display the switcher bar when more than one visible Division Catalogue exists
     $showCatalogueBar = $availableCatalogues->count() > 1;
     $defaultCatalogueId = $showCatalogueBar ? (int) $availableCatalogues->first()->id : null;
+
+    // Track how many visible divisions belong to each catalogue (for empty-state handling)
+    $catalogueDivisionCounts = $divisions
+        ->groupBy(fn ($d) => (int) ($d->division_catalogue_id ?? 0))
+        ->map(fn ($group) => $group->count())
+        ->toArray();
 
     // 3. Reuse the settings cache from AppServiceProvider (0 database queries)
     $skinSettings = \Illuminate\Support\Facades\Cache::get('skin_settings', []);
@@ -68,10 +67,10 @@
 @endphp
 
 <div class="flex flex-col gap-md w-full"
-     x-data="{ activeCatalogueId: @js($defaultCatalogueId) }"
+     x-data="{ activeCatalogueId: @js($defaultCatalogueId), catalogueCounts: @js($catalogueDivisionCounts) }"
      x-init="if (window.Lightbox && typeof window.Lightbox.init === 'function') { $nextTick(() => window.Lightbox.init()); }">
 
-    {{-- Division Catalogue Switcher Bar (only shown if more than one catalogue exists) --}}
+    {{-- Division Catalogue Switcher Bar (only shown if more than one visible catalogue exists) --}}
     @if($showCatalogueBar)
         <div class="bg-panel-sub border-panel border-rounded p-3 flex flex-row flex-wrap items-center gap-xs"
              role="tablist"
@@ -220,4 +219,15 @@
             </div>
         </x-tab>
     @endforelse
+
+    {{-- Empty state when switching to a catalogue that has no visible divisions yet --}}
+    @if($showCatalogueBar && $divisions->isNotEmpty())
+        <div x-show="!(catalogueCounts[activeCatalogueId] > 0)" x-cloak>
+            <x-tab type="panel">
+                <div class="bg-panel-sub border-dashed-panel border-rounded p-panel-body text-center">
+                    <span class="text-sm text-muted font-italic">{{ lexicon('msg_common_NoManifestEntries', 'No divisions or personae found in the manifest.') }}</span>
+                </div>
+            </x-tab>
+        </div>
+    @endif
 </div>
