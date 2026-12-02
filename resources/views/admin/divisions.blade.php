@@ -294,16 +294,18 @@
                     </div>
 
                     <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
-                        <x-metadata type="select"
-                                    name="division_catalogue_id"
-                                    xModel="modals.division.division_catalogue_id"
-                                    :label="lexicon('label_divisions_Catalogue', 'Division Catalogue')"
-                                    :tooltip="lexicon('tooltip_divisions_Catalogue', 'Assign this division to a parent catalogue or sub-roster')">
-                            <option value="">{{ lexicon('option_common_None', '— None —') }}</option>
-                            @foreach($divisionCatalogues as $dc)
-                                <option value="{{ $dc->id }}">{{ $dc->catalogue_title }}</option>
-                            @endforeach
-                        </x-metadata>
+                        <div x-ref="divisionCatalogueSelectWrapper">
+                            <x-metadata type="select"
+                                        name="division_catalogue_id"
+                                        xModel="modals.division.division_catalogue_id"
+                                        :label="lexicon('label_divisions_Catalogue', 'Division Catalogue')"
+                                        :tooltip="lexicon('tooltip_divisions_Catalogue', 'Assign this division to a parent catalogue or sub-roster')">
+                                <option value="">{{ lexicon('option_common_None', '— None —') }}</option>
+                                @foreach($divisionCatalogues as $dc)
+                                    <option value="{{ $dc->id }}">{{ $dc->catalogue_title }}</option>
+                                @endforeach
+                            </x-metadata>
+                        </div>
 
                         <x-metadata type="select"
                                     name="insignia_catalogue_id"

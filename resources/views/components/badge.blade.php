@@ -54,52 +54,89 @@
 
 @switch($type)
     @case('distinction')
-        @php
-            $dTitle = $award->distinction_title ?? $distinctionTitle;
-            $dDesc = $award->distinction_description ?? $distinctionDescription;
-            $dBase = $award->distinction_base_colour ?? $distinctionBaseColour;
-            $dMidMode = $award->mid_layer_mode ?? $midLayerMode;
-            $dMidAsset = $award->mid_layer_asset ?? $midLayerAsset;
-            $dMidMod = $award->mid_layer_modifier ?? $midLayerModifier;
-            $dTopMode = $award->top_layer_mode ?? $topLayerMode;
-            $dTopAsset = $award->top_layer_asset ?? $topLayerAsset;
-            $dTopMod = $award->top_layer_modifier ?? $topLayerModifier;
+    @php
+        $dTitle = $award->distinction_title ?? $distinctionTitle;
+        $dDesc = $award->distinction_synopsis ?? $award->distinction_description ?? $distinctionDescription;
+        $dBase = $award->distinction_base_colour ?? $distinctionBaseColour;
+        $dMidMode = $award->mid_layer_mode ?? $midLayerMode;
+        $dMidAsset = $award->mid_layer_asset ?? $midLayerAsset;
+        $dMidMod = $award->mid_layer_modifier ?? $midLayerModifier;
+        $dMidHue = $award->mid_layer_hue ?? $midLayerHue;
+        $dTopMode = $award->top_layer_mode ?? $topLayerMode;
+        $dTopAsset = $award->top_layer_asset ?? $topLayerAsset;
+        $dTopMod = $award->top_layer_modifier ?? $topLayerModifier;
+        $dTopHue = $award->top_layer_hue ?? $topLayerHue;
 
-            $resolvedMidClass = $dMidMod ? (str_starts_with($dMidMod, 'award-ml-') || str_starts_with($dMidMod, 'distinction-ml-') ? $dMidMod : 'award-ml-' . $dMidMod) : '';
-            $resolvedTopClass = $dTopMod ? (str_starts_with($dTopMod, 'award-tl-') || str_starts_with($dTopMod, 'distinction-tl-') ? $dTopMod : 'award-tl-' . $dTopMod) : '';
-            $dTooltip = $tooltip ?: ($dDesc ? $dDesc . ' (' . $dTitle . ')' : $dTitle);
-        @endphp
-        <div @if($dTooltip)
-                 x-tooltip="'{{ addslashes($dTooltip) }}'"
-                 title="{{ $dTooltip }}"
-                 aria-label="{{ $dTooltip }}"
-             @endif
-             x-data="{ imgError: false }"
-             {{ $attributes->merge(['class' => 'ui-award-badge relative inline-block flex items-center justify-center drop-shadow-badge select-none']) }}
-             :style="`--badge-base: {{ $dBase }};`">
-            @if($slot->isNotEmpty())
-                {{ $slot }}
-            @else
-                @if($dMidMode === 'image' && $dMidAsset)
-                    <img src="/skins/{{ $skin }}/images/distinctions/{{ rawurlencode($dMidAsset) }}"
-                         class="ui-award-layer ui-award-layer-mid absolute inset-0 w-full h-full object-contain"
-                         alt="{{ $dTitle }}">
-                @elseif($dMidMode === 'css' && $resolvedMidClass)
-                    <div class="ui-award-layer ui-award-layer-mid {{ $resolvedMidClass }}"></div>
-                @endif
+        $resolvedMidClass = $dMidMod
+            ? (str_starts_with($dMidMod, 'award-ml-') || str_starts_with($dMidMod, 'distinction-ml-') ? $dMidMod : 'award-ml-' . $dMidMod)
+            : '';
+        $resolvedTopClass = $dTopMod
+            ? (str_starts_with($dTopMod, 'award-tl-') || str_starts_with($dTopMod, 'distinction-tl-') ? $dTopMod : 'award-tl-' . $dTopMod)
+            : '';
+        $dTooltip = $tooltip ?: ($dDesc ? $dDesc . ' (' . $dTitle . ')' : $dTitle);
+    @endphp
 
-                @if($dTopMode === 'image' && $dTopAsset)
-                    <img src="/skins/{{ $skin }}/images/distinctions/{{ rawurlencode($dTopAsset) }}"
-                         x-show="!imgError"
-                         x-on:error="imgError = true"
-                         class="ui-award-layer ui-award-layer-top absolute inset-0 w-full h-full object-contain"
-                         alt="{{ $dTopAsset }}">
-                @elseif($dTopMode === 'css' && $resolvedTopClass)
-                    <div class="ui-award-layer ui-award-layer-top {{ $resolvedTopClass }}"></div>
-                @endif
+    <div @if(!$reactive && $dTooltip)
+            x-tooltip="'{{ addslashes($dTooltip) }}'"
+            title="{{ $dTooltip }}"
+            aria-label="{{ $dTooltip }}"
+        @endif
+        x-data="{ midImgError: false, topImgError: false }"
+        {{ $attributes->merge(['class' => 'ui-award-badge relative inline-block flex items-center justify-center drop-shadow-badge select-none overflow-hidden border-rounded shadow-panel w-24 h-12']) }}
+        @if($reactive)
+            :style="`--badge-base: ${modals.distinction.distinction_base_colour || '#1a1a1aFF'}; --badge-mid-color: ${modals.distinction.mid_layer_hue || '#1a1a1aFF'}; --badge-top-color: ${modals.distinction.top_layer_hue || '#ffffffFF'};`"
+        @else
+            :style="`--badge-base: {{ $dBase }}; --badge-mid-color: {{ $dMidHue ?: $dBase }}; --badge-top-color: {{ $dTopHue ?: '#ffffffFF' }};`"
+        @endif>
+        @if($slot->isNotEmpty())
+            {{ $slot }}
+        @elseif($reactive)
+            {{-- Reactive Middle Layer --}}
+            <div class="ui-award-layer ui-award-layer-mid absolute inset-0 w-full h-full z-10 block"
+                x-show="modals.distinction.mid_layer_mode === 'css' && modals.distinction.mid_layer_modifier"
+                :class="modals.distinction.mid_layer_modifier && (modals.distinction.mid_layer_modifier.startsWith('award-ml-') || modals.distinction.mid_layer_modifier.startsWith('distinction-ml-')) ? modals.distinction.mid_layer_modifier : (modals.distinction.mid_layer_modifier ? 'award-ml-' + modals.distinction.mid_layer_modifier : '')"></div>
+            <img x-show="midImageUrl !== '' && !midImgError"
+                :src="midImageUrl"
+                x-on:load="midImgError = false"
+                x-on:error="if (midImageUrl) midImgError = true"
+                class="ui-award-layer ui-award-layer-mid absolute inset-0 w-full h-full z-10 object-contain"
+                alt="{{ lexicon('label_awards_MidLayerAlt', 'Middle Distinction Layer') }}">
+
+            {{-- Reactive Top Layer --}}
+            <div class="ui-award-layer ui-award-layer-top absolute inset-0 w-full h-full z-20 block"
+                x-show="modals.distinction.top_layer_mode === 'css' && modals.distinction.top_layer_modifier"
+                :class="modals.distinction.top_layer_modifier && (modals.distinction.top_layer_modifier.startsWith('award-tl-') || modals.distinction.top_layer_modifier.startsWith('distinction-tl-')) ? modals.distinction.top_layer_modifier : (modals.distinction.top_layer_modifier ? 'award-tl-' + modals.distinction.top_layer_modifier : '')"></div>
+            <img x-show="topImageUrl !== '' && !topImgError"
+                :src="topImageUrl"
+                x-on:load="topImgError = false"
+                x-on:error="if (topImageUrl) topImgError = true"
+                class="ui-award-layer ui-award-layer-top absolute inset-0 w-full h-full z-20 object-contain"
+                alt="{{ lexicon('label_awards_TopLayerAlt', 'Top Distinction Layer') }}">
+        @else
+            {{-- Static Middle Layer --}}
+            @if($dMidMode === 'image' && $dMidAsset)
+                <img src="/skins/{{ $skin }}/images/distinctions/{{ rawurlencode($dMidAsset) }}"
+                    x-show="!midImgError"
+                    x-on:error="midImgError = true"
+                    class="ui-award-layer ui-award-layer-mid absolute inset-0 w-full h-full z-10 object-contain"
+                    alt="{{ $dTitle }}">
+            @elseif($dMidMode === 'css' && $resolvedMidClass)
+                <div class="ui-award-layer ui-award-layer-mid absolute inset-0 w-full h-full z-10 block {{ $resolvedMidClass }}"></div>
             @endif
-        </div>
-        @break
+
+            {{-- Static Top Layer --}}
+            @if($dTopMode === 'image' && $dTopAsset)
+                <img src="/skins/{{ $skin }}/images/distinctions/{{ rawurlencode($dTopAsset) }}"
+                    x-show="!topImgError"
+                    x-on:error="topImgError = true"
+                    class="ui-award-layer ui-award-layer-top absolute inset-0 w-full h-full z-20 object-contain"
+                    alt="{{ $dTopAsset }}">
+            @elseif($dTopMode === 'css' && $resolvedTopClass)
+                <div class="ui-award-layer ui-award-layer-top absolute inset-0 w-full h-full z-20 block {{ $resolvedTopClass }}"></div>
+            @endif
+        @endif
+    </div>
+    @break
 
     @case('insignia')
         @php

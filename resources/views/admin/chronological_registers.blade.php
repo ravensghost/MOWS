@@ -2,30 +2,25 @@
 @extends('layouts.app')
 
 @php
-    $recordsList = $chronologicalRegisters ?? $serviceRecords ?? collect();
+    $recordsList = $chronologicalRegisters ?? $serviceRecords ?? $recentRecords ?? collect();
     $awardsList = $distinctions ?? $awards ?? collect();
     $personaeList = $personae ?? $characters ?? collect();
     $usersList = $users ?? collect();
     $insigniasList = $insignias ?? $ranks ?? collect();
     $assignmentsList = $assignments ?? $positions ?? collect();
-    $eventGroups = \App\Models\ChronologicalRegister::eventTypeGroups();
+    $eventGroups = $eventTypeGroups ?? \App\Models\ChronologicalRegister::eventTypeGroups();
 @endphp
 
 @section('title', lexicon('admin_label_ServiceRecords', 'Service Records Hub'))
 
 @section('content')
-<x-grid-wrapper :book="$systemBook">
-    <x-slot:content>
-        <div class="flex flex-col gap-lg"
-             x-data="chronologicalRegisterManager(@js($awardsList))"
-             @ajax-success.window="refreshDOM()"
-             x-ref="chronologicalRegistersWrapper">
+<div class="flex flex-col gap-lg"
+     x-data="chronologicalRegisterManager(@js($awardsList))"
+     @ajax-success.window="refreshDOM()">
 
-            <script type="application/json" x-ref="serviceRecordsSearchData" class="hidden">
-                @json($recordsList)
-            </script>
-
-            {{-- Page Header & Quick Issue Actions --}}
+    <x-grid-wrapper :book="$systemBook">
+        {{-- TOP SLOT: Page Header & Quick Issue Actions --}}
+        <x-slot:top>
             <x-page-header :title="lexicon('admin_label_ServiceRecords', 'Service Records Hub')"
                            :subtitle="lexicon('desc_admin_ServiceRecords', 'Issue distinctions, promotions, transfers, duty status updates, and biographical service entries.')"
                            icon="bi-journal-bookmark-fill">
@@ -91,112 +86,122 @@
                     </x-button>
                 </x-slot:actions>
             </x-page-header>
+        </x-slot:top>
 
-            {{-- Chronological Registers Table --}}
-            <x-tab type="accordion"
-                   :title="lexicon('heading_ServiceRecords_Ledger', 'Chronological Service Register')"
-                   icon="bi-clock-history"
-                   :open="true">
-                <x-table type="admin"
-                         :headers="[
-                             lexicon('col_ServiceRecords_Recipient', 'Recipient'),
-                             lexicon('col_ServiceRecords_Scope', 'Scope'),
-                             lexicon('col_ServiceRecords_EventMode', 'Event Mode'),
-                             lexicon('col_ServiceRecords_Distinction', 'Distinction / Details'),
-                             lexicon('col_ServiceRecords_Chronicle', 'Chronicle Citation'),
-                             lexicon('col_ServiceRecords_Date', 'Logged At'),
-                             lexicon('col_common_Actions', 'Actions')
-                         ]"
-                         :emptyText="lexicon('msg_ServiceRecords_Empty', 'No chronological register entries recorded yet.')">
-                    @foreach($recordsList as $record)
-                        @php
-                            $recipientName = $record->persona?->persona_name
-                                ?? $record->user?->name
-                                ?? lexicon('label_common_Unknown', 'Unknown');
-                            $eventMode = $record->register_event_mode ?? 'manual_entry';
-                            $scope = strtoupper($record->scope_target ?? 'IC');
-                            $scopeVariant = match($scope) {
-                                'IC'   => 'primary',
-                                'OOC'  => 'warning',
-                                'BOTH' => 'success',
-                                default => 'muted',
-                            };
-                            $awardTitle = $record->distinction?->distinction_title ?? '';
-                        @endphp
-                        <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
-                            data-search-item
-                            data-service-record-item
-                            data-id="{{ $record->id }}"
-                            data-recipient="{{ $recipientName }}"
-                            data-register_event_mode="{{ $eventMode }}"
-                            data-award_name="{{ $awardTitle }}"
-                            data-chronicle_text="{{ $record->chronicle_text }}"
-                            x-show="isItemVisible({{ $record->id }})">
-                            <td class="p-4 font-bold text-h">
-                                <span>{{ $recipientName }}</span>
-                                @if($record->persona && $record->user)
-                                    <span class="block text-xs text-muted">({{ $record->user->name }})</span>
-                                @endif
-                            </td>
-                            <td class="p-4">
-                                <x-badge type="pill" :variant="$scopeVariant">{{ $scope }}</x-badge>
-                            </td>
-                            <td class="p-4">
-                                <x-badge type="pill" variant="info">{{ str_replace('_', ' ', $eventMode) }}</x-badge>
-                            </td>
-                            <td class="p-4">
-                                @if($record->distinction)
-                                    <div class="flex flex-row items-center gap-sm">
-                                        <x-badge type="distinction"
-                                                 :award="$record->distinction"
-                                                 :skin="$activeSkin->directory_name ?? 'default'"
-                                                 :tooltip="$record->distinction->distinction_title" />
-                                        <span class="text-xs font-bold text-p">{{ $record->distinction->distinction_title }}</span>
+        {{-- MIDDLE SLOT: Chronological Registers Table --}}
+        <x-slot:middle>
+            <div x-ref="chronologicalRegistersWrapper" class="flex flex-col gap-lg">
+                <script type="application/json" x-ref="serviceRecordsSearchData" class="hidden">
+                    @json($recordsList)
+                </script>
+
+                <x-tab type="accordion"
+                       :title="lexicon('heading_ServiceRecords_Ledger', 'Chronological Service Register')"
+                       icon="bi-clock-history"
+                       :open="true">
+                    <x-table type="admin"
+                             :headers="[
+                                 lexicon('col_ServiceRecords_Recipient', 'Recipient'),
+                                 lexicon('col_ServiceRecords_Scope', 'Scope'),
+                                 lexicon('col_ServiceRecords_EventMode', 'Event Mode'),
+                                 lexicon('col_ServiceRecords_Distinction', 'Distinction / Details'),
+                                 lexicon('col_ServiceRecords_Chronicle', 'Chronicle Citation'),
+                                 lexicon('col_ServiceRecords_Date', 'Logged At'),
+                                 lexicon('col_common_Actions', 'Actions')
+                             ]"
+                             :emptyText="lexicon('msg_ServiceRecords_Empty', 'No chronological register entries recorded yet.')">
+                        @foreach($recordsList as $record)
+                            @php
+                                $recipientName = $record->persona?->persona_name
+                                    ?? $record->user?->name
+                                    ?? lexicon('label_common_Unknown', 'Unknown');
+                                $eventMode = $record->register_event_mode ?? 'manual_entry';
+                                $scope = strtoupper($record->scope_target ?? 'IC');
+                                $scopeVariant = match($scope) {
+                                    'IC'   => 'primary',
+                                    'OOC'  => 'warning',
+                                    'BOTH' => 'success',
+                                    default => 'muted',
+                                };
+                                $awardTitle = $record->distinction?->distinction_title ?? '';
+                            @endphp
+                            <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
+                                data-search-item
+                                data-service-record-item
+                                data-id="{{ $record->id }}"
+                                data-recipient="{{ $recipientName }}"
+                                data-register_event_mode="{{ $eventMode }}"
+                                data-award_name="{{ $awardTitle }}"
+                                data-chronicle_text="{{ $record->chronicle_text }}"
+                                x-show="isItemVisible({{ $record->id }})">
+                                <td class="p-4 font-bold text-h">
+                                    <span>{{ $recipientName }}</span>
+                                    @if($record->persona && $record->user)
+                                        <span class="block text-xs text-muted">({{ $record->user->name }})</span>
+                                    @endif
+                                </td>
+                                <td class="p-4">
+                                    <x-badge type="pill" :variant="$scopeVariant">{{ $scope }}</x-badge>
+                                </td>
+                                <td class="p-4">
+                                    <x-badge type="pill" variant="info">{{ str_replace('_', ' ', $eventMode) }}</x-badge>
+                                </td>
+                                <td class="p-4">
+                                    @if($record->distinction)
+                                        <div class="flex flex-row items-center gap-sm">
+                                            <x-badge type="distinction"
+                                                     :award="$record->distinction"
+                                                     :skin="$activeSkin->directory_name ?? 'default'"
+                                                     :tooltip="$record->distinction->distinction_title" />
+                                            <span class="text-xs font-bold text-p">{{ $record->distinction->distinction_title }}</span>
+                                        </div>
+                                    @else
+                                        <span class="text-xs text-muted">—</span>
+                                    @endif
+                                </td>
+                                <td class="p-4 text-sm text-p">{{ $record->chronicle_text }}</td>
+                                <td class="p-4 text-xs text-muted whitespace-nowrap">
+                                    {{ $record->created_at?->format('Y-m-d H:i') ?? '—' }}
+                                </td>
+                                <td class="p-4 text-right">
+                                    <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
+                                        <x-button type="button"
+                                                  variant="ghost"
+                                                  size="sm"
+                                                  icon="bi-pencil"
+                                                  :tooltip="lexicon('tooltip_ServiceRecords_Edit', 'Edit this register entry')"
+                                                  @click="openModal('{{ $eventMode }}', 'edit', {{ Js::from([
+                                                      'id' => $record->id,
+                                                      'persona_id' => $record->persona_id,
+                                                      'user_id' => $record->user_id,
+                                                      'distinction_id' => $record->distinction_id,
+                                                      'scope_target' => $record->scope_target ?? 'IC',
+                                                      'register_event_mode' => $eventMode,
+                                                      'chronicle_text' => $record->chronicle_text,
+                                                  ]) }})">
+                                            {{ lexicon('btn_common_Edit', 'Edit') }}
+                                        </x-button>
+
+                                        <x-button type="button"
+                                                  variant="danger"
+                                                  size="sm"
+                                                  icon="bi-trash"
+                                                  :tooltip="lexicon('tooltip_ServiceRecords_Delete', 'Remove this register entry')"
+                                                  x-data="deleteAction('/admin/chronological-registers/{{ $record->id }}/remove', 'POST', '{{ addslashes($recipientName . ' - ' . $eventMode) }}')"
+                                                  @click="confirmDelete()">
+                                            {{ lexicon('btn_common_Delete', 'Delete') }}
+                                        </x-button>
                                     </div>
-                                @else
-                                    <span class="text-xs text-muted">—</span>
-                                @endif
-                            </td>
-                            <td class="p-4 text-sm text-p">{{ $record->chronicle_text }}</td>
-                            <td class="p-4 text-xs text-muted whitespace-nowrap">
-                                {{ $record->created_at?->format('Y-m-d H:i') ?? '—' }}
-                            </td>
-                            <td class="p-4 text-right">
-                                <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
-                                    <x-button type="button"
-                                              variant="ghost"
-                                              size="sm"
-                                              icon="bi-pencil"
-                                              :tooltip="lexicon('tooltip_ServiceRecords_Edit', 'Edit this register entry')"
-                                              @click="openModal('{{ $eventMode }}', 'edit', {{ Js::from([
-                                                  'id' => $record->id,
-                                                  'persona_id' => $record->persona_id,
-                                                  'user_id' => $record->user_id,
-                                                  'distinction_id' => $record->distinction_id,
-                                                  'scope_target' => $record->scope_target ?? 'IC',
-                                                  'register_event_mode' => $eventMode,
-                                                  'chronicle_text' => $record->chronicle_text,
-                                              ]) }})">
-                                        {{ lexicon('btn_common_Edit', 'Edit') }}
-                                    </x-button>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                </x-tab>
+            </div>
+        </x-slot:middle>
 
-                                    <x-button type="button"
-                                              variant="danger"
-                                              size="sm"
-                                              icon="bi-trash"
-                                              :tooltip="lexicon('tooltip_ServiceRecords_Delete', 'Remove this register entry')"
-                                              x-data="deleteAction('/admin/chronological-registers/{{ $record->id }}/remove', 'POST', '{{ addslashes($recipientName . ' - ' . $eventMode) }}')"
-                                              @click="confirmDelete()">
-                                        {{ lexicon('btn_common_Delete', 'Delete') }}
-                                    </x-button>
-                                </div>
-                            </td>
-                        </tr>
-                    @endforeach
-                </x-table>
-            </x-tab>
-
-            {{-- UNIFIED MODAL: ISSUE / EDIT CHRONOLOGICAL REGISTER ENTRY --}}
+        {{-- BOTTOM SLOT: Unified Modal --}}
+        <x-slot:bottom>
             <x-modal show="modals.register.open" onClose="closeModal()" maxWidth="max-w-lg">
                 <x-slot:top>
                     <span x-text="modals.register.mode === 'edit'
@@ -209,31 +214,36 @@
                     <div x-show="modals.register.mode === 'create'" class="flex flex-row flex-wrap gap-xs pb-2 border-b-panel">
                         <x-button type="button"
                                   size="sm"
-                                  ::variant="actionTab === 'award' ? 'primary' : 'secondary'"
+                                  variant="ghost"
+                                  ::class="actionTab === 'award' ? 'bg-primary text-h border-accent' : 'bg-transparent text-muted hover-bg-panel-hover hover-text-h'"
                                   @click="actionTab = 'award'; modals.register.register_event_mode = 'award'">
                             {{ lexicon('tab_ServiceRecords_Award', 'Distinction') }}
                         </x-button>
                         <x-button type="button"
                                   size="sm"
-                                  ::variant="actionTab === 'promotion' ? 'primary' : 'secondary'"
+                                  variant="ghost"
+                                  ::class="actionTab === 'promotion' ? 'bg-primary text-h border-accent' : 'bg-transparent text-muted hover-bg-panel-hover hover-text-h'"
                                   @click="actionTab = 'promotion'; modals.register.register_event_mode = 'promotion'">
                             {{ lexicon('tab_ServiceRecords_Promotion', 'Promotion') }}
                         </x-button>
                         <x-button type="button"
                                   size="sm"
-                                  ::variant="actionTab === 'transfer' ? 'primary' : 'secondary'"
+                                  variant="ghost"
+                                  ::class="actionTab === 'transfer' ? 'bg-primary text-h border-accent' : 'bg-transparent text-muted hover-bg-panel-hover hover-text-h'"
                                   @click="actionTab = 'transfer'; modals.register.register_event_mode = 'transfer'">
                             {{ lexicon('tab_ServiceRecords_Transfer', 'Transfer') }}
                         </x-button>
                         <x-button type="button"
                                   size="sm"
-                                  ::variant="actionTab === 'status_change' ? 'primary' : 'secondary'"
+                                  variant="ghost"
+                                  ::class="actionTab === 'status_change' ? 'bg-primary text-h border-accent' : 'bg-transparent text-muted hover-bg-panel-hover hover-text-h'"
                                   @click="actionTab = 'status_change'; modals.register.register_event_mode = 'status_change'">
                             {{ lexicon('tab_ServiceRecords_Status', 'Status') }}
                         </x-button>
                         <x-button type="button"
                                   size="sm"
-                                  ::variant="actionTab === 'manual_entry' ? 'primary' : 'secondary'"
+                                  variant="ghost"
+                                  ::class="actionTab === 'manual_entry' ? 'bg-primary text-h border-accent' : 'bg-transparent text-muted hover-bg-panel-hover hover-text-h'"
                                   @click="actionTab = 'manual_entry'; modals.register.register_event_mode = 'manual_entry'">
                             {{ lexicon('tab_ServiceRecords_Manual', 'Manual / Bio') }}
                         </x-button>
@@ -371,7 +381,7 @@
                                 :tooltip="lexicon('tooltip_ServiceRecords_ChronicleText', 'Displayed on the persona or player chronological service record')"
                                 :required="true" />
 
-                    <x-slot:footer>
+                    <x-slot:bottom>
                         <x-button type="button"
                                   variant="secondary"
                                   :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
@@ -385,11 +395,11 @@
                                   :tooltip="lexicon('tooltip_ServiceRecords_Save', 'Save chronological register entry')">
                             {{ lexicon('btn_common_Save', 'Save Entry') }}
                         </x-button>
-                    </x-slot:footer>
+                    </x-slot:bottom>
                 </x-meta>
             </x-modal>
+        </x-slot:bottom>
+    </x-grid-wrapper>
 
-        </div>
-    </x-slot:content>
-</x-grid-wrapper>
+</div>
 @endsection

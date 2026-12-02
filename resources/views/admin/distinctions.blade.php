@@ -8,7 +8,6 @@
     <x-slot:content>
         <div x-data="distinctionManager()"
              @ajax-success.window="refreshDOM()"
-             x-ref="distinctionsTableWrapper"
              class="flex flex-col gap-lg">
 
             {{-- Page Header --}}
@@ -178,17 +177,18 @@
                                             :label="lexicon('label_awards_MasterGroup', 'Target Scope (IC / OOC / BOTH)')"
                                             :tooltip="lexicon('tooltip_awards_MasterGroupSelect', 'Select whether this distinction targets users, personae, or both')"
                                             :required="true" />
-
-                                <x-metadata type="select"
-                                            name="distinction_catalogue_id"
-                                            xModel="modals.distinction.distinction_catalogue_id"
-                                            :label="lexicon('label_awards_SubgroupCategory', 'Subgroup Catalogue')"
-                                            :tooltip="lexicon('tooltip_awards_SubgroupSelect', 'Assign this distinction to a subgroup category')">
-                                    <option value="">{{ lexicon('label_awards_NoSubgroup', '— No Subgroup —') }}</option>
-                                    @foreach($catalogues ?? [] as $catalogue)
-                                        <option value="{{ $catalogue->id }}">{{ $catalogue->catalogue_title }}</option>
-                                    @endforeach
-                                </x-metadata>
+                                <div x-ref="catalogueSelectWrapper">
+                                    <x-metadata type="select"
+                                                name="distinction_catalogue_id"
+                                                xModel="modals.distinction.distinction_catalogue_id"
+                                                :label="lexicon('label_awards_SubgroupCategory', 'Subgroup Catalogue')"
+                                                :tooltip="lexicon('tooltip_awards_SubgroupSelect', 'Assign this distinction to a subgroup category')">
+                                        <option value="">{{ lexicon('label_awards_NoSubgroup', '— No Subgroup —') }}</option>
+                                        @foreach($catalogues ?? [] as $catalogue)
+                                            <option value="{{ $catalogue->id }}">{{ $catalogue->catalogue_title }}</option>
+                                        @endforeach
+                                    </x-metadata>
+                                </div>
                             </div>
 
                             <div class="border-t-panel pt-3">
@@ -216,7 +216,7 @@
                         </div>
                     </div>
 
-                    <x-slot:footer>
+                    <x-slot:bottom>
                         <x-button type="button"
                                   variant="secondary"
                                   :tooltip="lexicon('tooltip_common_CancelModal', 'Cancel and close modal')"
@@ -230,7 +230,7 @@
                                   :tooltip="lexicon('tooltip_common_SaveAward', 'Save distinction configuration')">
                             {{ lexicon('btn_common_Save', 'Save Distinction') }}
                         </x-button>
-                    </x-slot:footer>
+                    </x-slot:bottom>
                 </x-meta>
             </x-modal>
 
@@ -259,45 +259,46 @@
                             </x-button>
                         </div>
                     </x-meta>
-
-                    <x-table type="admin"
-                             :headers="[
-                                 lexicon('label_awards_SubgroupName', 'Subgroup Title'),
-                                 lexicon('label_common_Actions', 'Actions')
-                             ]"
-                             :emptyText="lexicon('msg_awards_NoSubgroups', 'No subgroups defined.')">
-                        @foreach($catalogues ?? [] as $catalogue)
-                            <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
-                                <td class="p-3">
-                                    <x-meta type="default" :action="route('admin.distinctions.catalogues.update', $catalogue)" method="PUT">
-                                        <div class="flex flex-row items-center gap-xs">
-                                            <x-metadata type="text"
-                                                        name="catalogue_title"
-                                                        :value="$catalogue->catalogue_title"
-                                                        :tooltip="lexicon('tooltip_awards_EditSubgroupInput', 'Edit category title')"
-                                                        :required="true" />
-                                            <x-button type="submit"
-                                                      variant="ghost"
-                                                      size="sm"
-                                                      icon="bi-check2"
-                                                      :tooltip="lexicon('tooltip_common_SaveEdit', 'Save subgroup title')" />
-                                        </div>
-                                    </x-meta>
-                                </td>
-                                <td class="p-3 text-right">
-                                    <x-button type="button"
-                                              variant="danger"
-                                              size="sm"
-                                              icon="bi-trash"
-                                              :tooltip="lexicon('tooltip_common_DeleteSubgroup', 'Delete this subgroup')"
-                                              x-data="deleteAction('{{ route('admin.distinctions.catalogues.destroy', $catalogue) }}', 'DELETE', '{{ addslashes($catalogue->catalogue_title) }}')"
-                                              @click="confirmDelete()">
-                                        {{ lexicon('btn_common_Delete', 'Delete') }}
-                                    </x-button>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </x-table>
+                    <div x-ref="cataloguesTableWrapper">
+                        <x-table type="admin"
+                                :headers="[
+                                    lexicon('label_awards_SubgroupName', 'Subgroup Title'),
+                                    lexicon('label_common_Actions', 'Actions')
+                                ]"
+                                :emptyText="lexicon('msg_awards_NoSubgroups', 'No subgroups defined.')">
+                            @foreach($catalogues ?? [] as $catalogue)
+                                <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
+                                    <td class="p-3">
+                                        <x-meta type="default" :action="route('admin.distinctions.catalogues.update', $catalogue)" method="PUT">
+                                            <div class="flex flex-row items-center gap-xs">
+                                                <x-metadata type="text"
+                                                            name="catalogue_title"
+                                                            :value="$catalogue->catalogue_title"
+                                                            :tooltip="lexicon('tooltip_awards_EditSubgroupInput', 'Edit category title')"
+                                                            :required="true" />
+                                                <x-button type="submit"
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        icon="bi-check2"
+                                                        :tooltip="lexicon('tooltip_common_SaveEdit', 'Save subgroup title')" />
+                                            </div>
+                                        </x-meta>
+                                    </td>
+                                    <td class="p-3 text-right">
+                                        <x-button type="button"
+                                                variant="danger"
+                                                size="sm"
+                                                icon="bi-trash"
+                                                :tooltip="lexicon('tooltip_common_DeleteSubgroup', 'Delete this subgroup')"
+                                                x-data="deleteAction('{{ route('admin.distinctions.catalogues.destroy', $catalogue) }}', 'DELETE', '{{ addslashes($catalogue->catalogue_title) }}')"
+                                                @click="confirmDelete()">
+                                            {{ lexicon('btn_common_Delete', 'Delete') }}
+                                        </x-button>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </x-table>
+                    </div>
                 </div>
 
                 <x-slot:bottom>
