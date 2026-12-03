@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Book;
 use App\Models\User;
-use App\Services\NotificationService;
+use App\Services\MultiChannelNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -128,11 +128,11 @@ class UserController extends Controller
 
         $channelsDispatched = [];
 
-        if (NotificationService::sendPm(auth()->user(), [$user], $body, $subject)) {
+        if (MultiChannelNotificationService::sendPm(auth()->user(), [$user], $body, $subject)) {
             $channelsDispatched[] = 'PM';
         }
 
-        if (! empty($user->email) && NotificationService::sendEmail($user->email, $subject, 'emails.notification', [
+        if (! empty($user->email) && MultiChannelNotificationService::sendEmail($user->email, $subject, 'emails.notification', [
             'title'   => $subject,
             'content' => $body,
             'url'     => url('/dashboard'),
@@ -141,7 +141,7 @@ class UserController extends Controller
         }
 
         $discordMention = $user->discord_id ? "<@{$user->discord_id}> " : "**{$user->name}**: ";
-        if (NotificationService::sendDiscord('alerts', "🔔 **{$subject}** — {$discordMention}{$body}")) {
+        if (MultiChannelNotificationService::sendDiscord('alerts', "🔔 **{$subject}** — {$discordMention}{$body}")) {
             $channelsDispatched[] = 'Discord';
         }
 

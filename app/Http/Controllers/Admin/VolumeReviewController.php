@@ -16,10 +16,16 @@ class VolumeReviewController extends Controller
 {
     private function authoriseReviewAccess(): void
     {
-        $user = auth()->user();
-
         abort_unless(
-            $user && ($user->can('manage_stories') || $user->can('manage_awards') || $user->can('issue_awards') || $user->can('access-admin')),
+            $user && (
+                $user->can('manage_publications')
+                || $user->can('manage_story')
+                || $user->can('manage_story_arcs')
+                || $user->can('manage_distinctions')
+                || $user->can('manage_awards')
+                || $user->can('issue_awards')
+                || $user->can('access-admin')
+            ),
             403,
             lexicon('msg_Story_Unauthorised', 'Unauthorised access to Volume Review.')
         );

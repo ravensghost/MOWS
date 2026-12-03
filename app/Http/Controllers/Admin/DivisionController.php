@@ -8,7 +8,7 @@ use App\Models\Book;
 use App\Models\Division;
 use App\Models\DivisionCatalogue;
 use App\Models\InsigniaCatalogue;
-use App\Services\AILoreService;
+use App\Services\AiLoreService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -158,7 +158,7 @@ class DivisionController extends Controller
         ], 200);
     }
 
-    public function generateDescription(Request $request, AILoreService $aiLoreService): JsonResponse
+    public function generateDescription(Request $request, AiLoreService $aiLoreService): JsonResponse
     {
         abort_unless(
             auth()->user()?->can('manage_sections'),

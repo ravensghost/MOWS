@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Book;
 use App\Models\Bulletin;
-use App\Services\NotificationService;
+use App\Services\MultiChannelNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -51,8 +51,8 @@ class BulletinController extends Controller
             'published_at'   => now(),
         ]);
 
-        NotificationService::sendDiscord(
-            'news',
+        MultiChannelNotificationService::sendDiscord(
+            'bulletins',
             "📰 **New Station Announcement!**\n**{$model->bulletin_title}**\nCheck out the latest broadcast on the station."
         );
 

@@ -19,7 +19,12 @@ class PublicationController extends Controller
         $user = auth()->user();
 
         abort_unless(
-            $user && ($user->can('manage_stories') || $user->can('access-admin')),
+            $user && (
+                $user->can('manage_publications')
+                || $user->can('manage_story')
+                || $user->can('manage_story_arcs')
+                || $user->can('access-admin')
+            ),
             403,
             lexicon('msg_Story_Unauthorised', 'Unauthorised access to Publication Management.')
         );

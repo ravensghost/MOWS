@@ -32,6 +32,8 @@ import setupWizardManager from '../managers/setupWizardManager';
 import tableOfContentParametersManager from '../managers/tableOfContentParametersManager';
 import tableOfContentsManager from '../managers/tableOfContentsManager';
 import thematicBindingManager from '../managers/thematicBindingManager';
+import schematicAtlasManager from '../managers/schematicAtlasManager';
+import lineageCatalogueManager from '../managers/lineageCatalogueManager';
 
 // 3. Third-Party Component Helpers
 import dropzoneHelper from '../third-party/dropzoneHelper';
@@ -70,6 +72,8 @@ Alpine.data('setupWizardManager', setupWizardManager);
 Alpine.data('tableOfContentParametersManager', tableOfContentParametersManager);
 Alpine.data('tableOfContentsManager', tableOfContentsManager);
 Alpine.data('thematicBindingManager', thematicBindingManager);
+Alpine.data('schematicAtlasManager', schematicAtlasManager);
+Alpine.data('lineageCatalogueManager', lineageCatalogueManager);
 
 // Register Third-Party Component Helpers (1:1 with filename)
 Alpine.data('dropzoneHelper', dropzoneHelper);

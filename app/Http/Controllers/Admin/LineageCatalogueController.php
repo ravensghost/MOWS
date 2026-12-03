@@ -27,14 +27,13 @@ class LineageCatalogueController extends Controller
     {
         $this->authoriseLineageAccess();
 
-        $systemBook = Book::where('book_url', 'admin/lineages')
-            ->where('is_published', true)
-            ->with(['grid.gridModules', 'modules'])
-            ->first();
+        $systemBook = Book::forUrl('/admin/lineage-catalogues')
+            ->publishedWithLayout()
+            ->firstOrFail();
 
         $lineages = LineageCatalogue::orderBy('lineage_title')->get();
 
-        return view('admin.lineages', compact('systemBook', 'lineages'));
+        return view('admin.lineage_catalogues', compact('systemBook', 'lineages'));
     }
 
     public function store(Request $request): JsonResponse

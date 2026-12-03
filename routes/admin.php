@@ -44,7 +44,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     require __DIR__ . '/admin/assignments.php';
     require __DIR__ . '/admin/candidate_petitions.php';
     require __DIR__ . '/admin/insignia.php';
-
+    require __DIR__ . '/admin/lineage_catalogues.php';
     /*
     |--------------------------------------------------------------------------
     | 4. NARRATIVE PUBLICATION ENGINE (STORY)
