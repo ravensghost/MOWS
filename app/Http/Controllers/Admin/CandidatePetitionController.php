@@ -25,7 +25,7 @@ class CandidatePetitionController extends Controller
     /**
      * Verify that the current user is authorised to access Candidate Petition & Roster Management.
      */
-    protected function authoriseAccess(string $specificPermission = 'manage_applications'): void
+     protected function authoriseAccess(string|array $specificPermissions = 'manage_petitions'): void
     {
         $user = auth()->user();
 
@@ -36,10 +36,15 @@ class CandidatePetitionController extends Controller
         if (
             $user->role === 'webmaster'
             || (method_exists($user, 'hasRole') && $user->hasRole('webmaster'))
-            || $user->can('manage_applications')
-            || $user->can($specificPermission)
+            || $user->can('manage_petitions')
         ) {
             return;
+        }
+
+        foreach ((array) $specificPermissions as $permission) {
+            if ($user->can($permission)) {
+                return;
+            }
         }
 
         abort(403, lexicon('msg_Applications_Unauthorised', 'Unauthorised access to Petition Management.'));
@@ -50,7 +55,7 @@ class CandidatePetitionController extends Controller
      */
     public function index(Request $request): View|JsonResponse
     {
-        $this->authoriseAccess('applications_vote');
+        $this->authoriseAccess(['petitions_evaluate', 'petitions_view']);
 
         $systemBook = Book::forUrl('/admin/candidate-petitions')->publishedWithLayout()->firstOrFail();
 
@@ -123,7 +128,7 @@ class CandidatePetitionController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        $this->authoriseAccess('manage_applications');
+        $this->authoriseAccess('manage_petitions');
 
         $validated = $request->validate([
             'proposed_persona_name' => 'required|string|max:255',
@@ -153,7 +158,7 @@ class CandidatePetitionController extends Controller
      */
     public function update(Request $request, int|string $id): JsonResponse
     {
-        $this->authoriseAccess('manage_applications');
+        $this->authoriseAccess('manage_petitions');
 
         $validated = $request->validate([
             'proposed_persona_name' => 'sometimes|required|string|max:255',
@@ -200,7 +205,7 @@ class CandidatePetitionController extends Controller
      */
     public function destroy(int|string $id): JsonResponse
     {
-        $this->authoriseAccess('manage_applications');
+        $this->authoriseAccess('manage_petitions');
 
         $model = CandidatePetition::findOrFail($id);
         $model->delete();
@@ -400,7 +405,7 @@ class CandidatePetitionController extends Controller
      */
     public function reassign(Request $request, int|string $id): JsonResponse
     {
-        $this->authoriseAccess('manage_applications');
+        $this->authoriseAccess('manage_petitions');
 
         $validated = $request->validate([
             'assignment_id' => 'required|integer|exists:assignments,id',

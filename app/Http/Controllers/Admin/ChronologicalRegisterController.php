@@ -20,9 +20,14 @@ class ChronologicalRegisterController extends Controller
     private function authoriseRegisterAccess(): void
     {
         $user = auth()->user();
-
         abort_unless(
-            $user && ($user->can('manage_awards') || $user->can('issue_awards') || $user->can('manage_service_records') || $user->can('access-admin')),
+            $user && (
+                $user->can('manage_distinctions')
+                || $user->can('issue_distinctions')
+                || $user->can('manage_chronological_registers')
+                || $user->can('issue_chronological_registers')
+                || $user->can('access_admin')
+            ),
             403,
             lexicon('msg_Register_Unauthorised', 'Unauthorised access to the Chronological Register.')
         );

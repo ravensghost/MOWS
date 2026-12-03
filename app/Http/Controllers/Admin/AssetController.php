@@ -16,7 +16,7 @@ class AssetController extends Controller
     public function index(): JsonResponse
     {
         abort_unless(
-            auth()->user()?->can('manage_themes') || auth()->user()?->can('manage_pages'),
+            auth()->user()?->can('manage_thematic_bindings') || auth()->user()?->can('manage_books'),
             403,
             lexicon('msg_GeneralImage_Unauthorised', 'Unauthorised access to Asset Management.')
         );
@@ -51,7 +51,7 @@ class AssetController extends Controller
     public function store(Request $request): JsonResponse
     {
         abort_unless(
-            auth()->user()?->can('manage_themes') || auth()->user()?->can('manage_pages'),
+            auth()->user()?->can('manage_thematic_bindings') || auth()->user()?->can('manage_books'),
             403,
             lexicon('msg_GeneralImage_Unauthorised', 'Unauthorised access to Asset Management.')
         );
@@ -91,7 +91,7 @@ class AssetController extends Controller
     public function destroy(Request $request): JsonResponse
     {
         abort_unless(
-            auth()->user()?->can('manage_themes') || auth()->user()?->can('manage_pages'),
+            auth()->user()?->can('manage_thematic_bindings') || auth()->user()?->can('manage_books'),
             403,
             lexicon('msg_GeneralImage_Unauthorised', 'Unauthorised access to Asset Management.')
         );

@@ -13,7 +13,7 @@ class ChronologicalEngineController extends Controller
     public function store(Request $request): JsonResponse
     {
         abort_unless(
-            auth()->user()?->can('manage_settings'),
+            auth()->user()?->can('manage_configurations'),
             403,
             lexicon('msg_Settings_Unauthorised', 'Unauthorised access to Global Settings.')
         );
@@ -43,7 +43,7 @@ class ChronologicalEngineController extends Controller
     public function update(Request $request, ChronologicalEngine $chronologicalEngine): JsonResponse
     {
         abort_unless(
-            auth()->user()?->can('manage_settings'),
+            auth()->user()?->can('manage_configurations'),
             403,
             lexicon('msg_Settings_Unauthorised', 'Unauthorised access to Global Settings.')
         );
@@ -73,7 +73,7 @@ class ChronologicalEngineController extends Controller
     public function destroy(ChronologicalEngine $chronologicalEngine): JsonResponse
     {
         abort_unless(
-            auth()->user()?->can('manage_settings'),
+            auth()->user()?->can('manage_configurations'),
             403,
             lexicon('msg_Settings_Unauthorised', 'Unauthorised access to Global Settings.')
         );

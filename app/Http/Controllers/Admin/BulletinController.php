@@ -16,9 +16,8 @@ class BulletinController extends Controller
     private function authoriseBulletinAccess(): void
     {
         $user = auth()->user();
-
         abort_unless(
-            $user && ($user->can('manage_news') || $user->can('manage_bulletins') || $user->can('access-admin')),
+            $user && ($user->can('manage_bulletins') || $user->can('access_admin')),
             403,
             lexicon('msg_Bulletins_Unauthorised', 'Unauthorised access to Bulletin Management.')
         );
