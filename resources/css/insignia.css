@@ -1,8 +1,8 @@
 /* ==========================================================================
-   RANK BADGE STYLES (ranks.css)
+   insignia BADGE STYLES (insignias.css)
    ========================================================================== */
 
-.ui-rank-badge {
+.ui-insignia-badge {
     background-color: var(--badge-dept, #991b1bFF);
 }
 
@@ -15,7 +15,7 @@
 
 .layer-fade {
     /* Adds the shading/gradient effect over the colour and texture */
-    background: linear-gradient(135deg, var(--theme-rank-fade-light, #FFFFFF26) 0%, var(--theme-rank-fade-dark, #0000004D) 100%);
+    background: linear-gradient(135deg, var(--theme-insignia-fade-light, #FFFFFF26) 0%, var(--theme-insignia-fade-dark, #0000004D) 100%);
     mix-blend-mode: multiply;
 }
 
@@ -41,7 +41,7 @@
 }
 
 .shape-mid-original {
-    background-color: var(--theme-rank-original-bg, #708090FF);
+    background-color: var(--theme-insignia-original-bg, #708090FF);
     clip-path: polygon(85% 100%, 0% 100%, 0% 40%, 5% 60%, 10% 70%, 15% 75%, 20% 80%, 30% 80%, 40% 80%, 50% 80%, 60% 80%, 70% 80%, 80% 85%, 85% 95%);
     overflow: hidden;
 }
@@ -54,12 +54,12 @@
     right: 0;
     bottom: 0;
     clip-path: polygon(85% 100%, 0% 100%, 0% 40%, 5% 60%, 10% 70%, 15% 75%, 20% 80%, 30% 80%, 40% 80%, 50% 80%, 60% 80%, 70% 80%, 80% 85%, 85% 95%);
-    background-color: var(--theme-rank-original-inner, #7393B3FF);
+    background-color: var(--theme-insignia-original-inner, #7393B3FF);
     background-image: repeating-linear-gradient(to right,
             transparent,
             transparent 16px,
-            var(--theme-rank-original-stripe-dark, #36454FFF) 16px,
-            var(--theme-rank-original-stripe-light, #6082B6FF) 18px);
+            var(--theme-insignia-original-stripe-dark, #36454FFF) 16px,
+            var(--theme-insignia-original-stripe-light, #6082B6FF) 18px);
 }
 
 /* Top Layer Predefined Shapes */
