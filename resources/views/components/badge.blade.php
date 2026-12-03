@@ -192,15 +192,15 @@
                          class="absolute inset-0 w-full h-full z-20 block object-contain object-right pr-2 drop-shadow-badge"
                          alt="{{ lexicon('label_insignias_TopLayerAlt', 'Top insignia Layer') }}">
                 @else
-                    @if($iTopMode === 'image' && $iTopAsset)
-                    <img src="/images/insignia/{{ rawurlencode($insigniaCatalogue) }}/{{ rawurlencode($iTopAsset) }}"
-                             x-show="!topImgError"
-                             x-on:error="topImgError = true"
-                             class="absolute inset-0 w-full h-full z-20 block object-contain object-right pr-2 drop-shadow-badge"
-                             alt="{{ $iTopAsset }}">
-                    @elseif($iMidMode === 'css' && !empty($iMidMod))
-                        <div class="layer-shaped absolute inset-0 w-full h-full z-10 block {{ $iMidMod }}"></div>
-                    @endif
+                    @if($iMidMode === 'image' && $iMidAsset)
+                    <img src="/images/insignia/{{ rawurlencode($insigniaCatalogue) }}/{{ rawurlencode($iMidAsset) }}"
+                        x-show="!midImgError"
+                        x-on:error="midImgError = true"
+                        class="absolute inset-0 w-full h-full z-10 block object-cover"
+                        alt="{{ $iMidAsset }}">
+                @elseif($iMidMode === 'css' && !empty($iMidMod))
+                    <div class="layer-shaped absolute inset-0 w-full h-full z-10 block {{ $iMidMod }}"></div>
+                @endif
 
                     @if($iTopMode === 'image' && $iTopAsset)
                         <img src="/images/insignia/{{ rawurlencode($insigniaCatalogue) }}/{{ rawurlencode($iTopAsset) }}"

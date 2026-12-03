@@ -168,7 +168,7 @@
                                     @if($insignia)
                                         <div class="inline-block">
                                             <x-badge type="insignia"
-                                                     :rank="$insignia"
+                                                     :insignia="$insignia"
                                                      :insigniaCatalogue="$catalogueTitle"
                                                      :baseLayer="$baseLayerColour"
                                                      :divisionColour="$deptColour"
@@ -181,7 +181,7 @@
                                                      :topLayerModifier="$insignia->top_layer_modifier ?? $insignia->top_css ?? ''"
                                                      :topLayerHue="$insignia->top_layer_hue ?? null"
                                                      :skin="$activeSkin"
-                                                     :tooltip="$insignia->insignia_title ?? lexicon('tooltip_common_PersonaRank', 'Persona Insignia')" />
+                                                     :tooltip="$insignia->insignia_title ?? lexicon('tooltip_common_Personainsignia', 'Persona Insignia')" />
                                         </div>
                                     @endif
                                 </div>
