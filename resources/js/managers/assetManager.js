@@ -13,7 +13,7 @@ export default function assetManager() {
                 open: false,
                 mode: 'create',
                 id: '',
-                action: '/admin/general-images',
+                action: '/admin/assets',
                 method: 'POST'
             }
         },
@@ -65,7 +65,7 @@ export default function assetManager() {
         async loadImages() {
             this.isLoading = true;
             try {
-                const { ok, data } = await window.Fetch.get('/admin/general-images', {
+                const { ok, data } = await window.Fetch.get('/admin/assets', {
                     loading: false,
                     showError: false
                 });
@@ -89,7 +89,7 @@ export default function assetManager() {
 
         // 4. Modal & Action Handlers (Using window.Modal & window.Fetch)
         openUploadModal() {
-            window.Modal.create(this.modals.upload, {}, '/admin/general-images');
+            window.Modal.create(this.modals.upload, {}, '/admin/assets');
         },
 
         closeUploadModal() {
@@ -107,7 +107,7 @@ export default function assetManager() {
             if (!confirmResult.isConfirmed) return;
 
             try {
-                const { ok, data } = await window.Fetch.delete('/admin/general-images', { filename }, {
+                const { ok, data } = await window.Fetch.delete('/admin/assets', { filename }, {
                     loading: false,
                     showError: true
                 });
