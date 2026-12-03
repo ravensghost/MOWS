@@ -20,7 +20,7 @@ class CommandCentreController extends Controller
     public function index(Request $request): View|JsonResponse
     {
         abort_unless(
-            auth()->user()?->can('access-admin'),
+            auth()->user()?->can('access_admin'),
             403,
             lexicon('msg_CommandCentre_Unauthorised', 'Unauthorised access to the Command Centre.')
         );
