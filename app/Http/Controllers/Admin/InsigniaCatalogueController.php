@@ -14,9 +14,9 @@ class InsigniaCatalogueController extends Controller
     /**
      * Clear cached roster insignia data.
      */
-    private function clearRankCaches(): void
+    private function clearInsigniaCaches(): void
     {
-        Cache::forget('widget_roster_sections');
+        Cache::forget('widget_roster_divisions');
     }
 
     public function store(Request $request): JsonResponse
@@ -37,11 +37,11 @@ class InsigniaCatalogueController extends Controller
             'is_visible'      => $request->boolean('is_visible', true),
         ]);
 
-        $this->clearRankCaches();
+        $this->clearInsigniaCaches();
 
         return response()->json([
             'status'   => 'success',
-            'message'  => lexicon('msg_RankSets_Created', 'Rank set created successfully.'),
+            'message'  => lexicon('msg_insigniaCatalogues_Created', 'Rank set created successfully.'),
             'data'     => $catalogue,
             'redirect' => null,
         ], 200);
@@ -67,11 +67,11 @@ class InsigniaCatalogueController extends Controller
                 : (bool) $catalogue->is_visible,
         ]);
 
-        $this->clearRankCaches();
+        $this->clearInsigniaCaches();
 
         return response()->json([
             'status'   => 'success',
-            'message'  => lexicon('msg_RankSets_Updated', 'Rank set updated successfully.'),
+            'message'  => lexicon('msg_insigniaCatalogues_Updated', 'Rank set updated successfully.'),
             'data'     => $catalogue,
             'redirect' => null,
         ], 200);
@@ -87,17 +87,17 @@ class InsigniaCatalogueController extends Controller
 
         $catalogue->delete();
 
-        $this->clearRankCaches();
+        $this->clearInsigniaCaches();
 
         return response()->json([
             'status'   => 'success',
-            'message'  => lexicon('msg_RankSets_Deleted', 'Rank set deleted successfully.'),
+            'message'  => lexicon('msg_insigniaCatalogues_Deleted', 'Rank set deleted successfully.'),
             'data'     => null,
             'redirect' => null,
         ], 200);
     }
 
-    public function assignSections(Request $request, InsigniaCatalogue $catalogue): JsonResponse
+    public function assignDivisions(Request $request, InsigniaCatalogue $catalogue): JsonResponse
     {
         abort_unless(
             auth()->user()?->can('manage_ranks'),
@@ -116,11 +116,11 @@ class InsigniaCatalogueController extends Controller
             Division::whereIn('id', $validated['divisions'])->update(['insignia_catalogue_id' => $catalogue->id]);
         }
 
-        $this->clearRankCaches();
+        $this->clearInsigniaCaches();
 
         return response()->json([
             'status'   => 'success',
-            'message'  => lexicon('msg_RankSets_SectionsAssigned', 'Organisational sections assigned successfully.'),
+            'message'  => lexicon('msg_insigniaCatalogues_divisionsAssigned', 'Organisational divisions assigned successfully.'),
             'data'     => $catalogue->load('divisions'),
             'redirect' => null,
         ], 200);

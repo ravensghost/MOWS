@@ -21,10 +21,10 @@ class InsigniaController extends Controller
     /**
      * Clear cached roster insignia data.
      */
-    private function clearRankCaches(): void
+    private function clearInsigniaCaches(): void
     {
-        Cache::forget('widget_roster_sections');
-        Cache::forget('widget_personae_table_sections');
+        Cache::forget('widget_roster_divisions');
+        Cache::forget('widget_personae_table_divisions');
     }
 
     public function index(): View
@@ -44,13 +44,13 @@ class InsigniaController extends Controller
             'divisions',
         ])->get();
 
-        $sections = Division::orderBy('division_sort_order')->get();
+        $divisions = Division::orderBy('division_sort_order')->get();
 
         $skinSettings = Configuration::where('configuration_token', 'like', 'theme_%')
             ->pluck('configuration_payload', 'configuration_token')
             ->toArray();
         $baseLayer = $skinSettings['theme_base'] ?? '#1a1a1a';
-        $departmentColour = '#991b1b';
+        $divisionColour = '#991b1b';
 
         $midShapes = [];
         $topShapes = [];
@@ -83,7 +83,7 @@ class InsigniaController extends Controller
 
         return view('admin.insignia', compact(
             'insigniaCatalogues',
-            'sections',
+            'divisions',
             'baseLayer',
             'divisionColour',
             'midShapes',
@@ -100,12 +100,12 @@ class InsigniaController extends Controller
             lexicon('msg_Ranks_Unauthorised', 'Unauthorised access to Rank Management.')
         );
 
-        $insigniaSet = basename((string) $request->query('set_name', ''));
+        $insigniaCatalogue = basename((string) $request->query('catalogue_title', ''));
 
-        $directory = public_path("images/insignia/{$insigniaSet}");
+        $directory = public_path("images/insignia/{$insigniaCatalogue}");
         $images = [];
 
-        if ($insigniaSet !== '' && File::exists($directory)) {
+        if ($insigniaCatalogue !== '' && File::exists($directory)) {
             $files = File::files($directory);
             foreach ($files as $file) {
                 if (in_array(strtolower($file->getExtension()), ['png', 'svg', 'webp', 'jpg', 'jpeg'], true)) {
@@ -143,19 +143,19 @@ class InsigniaController extends Controller
             'top_layer_modifier'    => 'nullable|string',
             'top_layer_hue'         => 'nullable|string|max:50',
             'insignia_synopsis'     => 'nullable|string',
-            'insignia_description'  => 'nullable|string',
+            'insignia_synopsis'  => 'nullable|string',
             'insignia_sort_order'   => 'nullable|integer',
             'is_visible'            => 'nullable|boolean',
         ]);
 
         $payload = $validated;
-        unset($payload['insignia_description']);
-        $payload['insignia_synopsis'] = $validated['insignia_synopsis'] ?? $validated['insignia_description'] ?? null;
+        unset($payload['insignia_synopsis']);
+        $payload['insignia_synopsis'] = $validated['insignia_synopsis'] ?? $validated['insignia_synopsis'] ?? null;
         $payload['is_visible'] = $request->boolean('is_visible', false);
 
         $insignia = Insignia::create($payload);
 
-        $this->clearRankCaches();
+        $this->clearInsigniaCaches();
 
         return response()->json([
             'status'   => 'success',
@@ -186,21 +186,21 @@ class InsigniaController extends Controller
             'top_layer_modifier'    => 'nullable|string',
             'top_layer_hue'         => 'nullable|string|max:50',
             'insignia_synopsis'     => 'nullable|string',
-            'insignia_description'  => 'nullable|string',
+            'insignia_synopsis'  => 'nullable|string',
             'insignia_sort_order'   => 'nullable|integer',
             'is_visible'            => 'nullable|boolean',
         ]);
 
         $payload = $validated;
-        unset($payload['insignia_description']);
+        unset($payload['insignia_synopsis']);
         $payload['insignia_synopsis'] = array_key_exists('insignia_synopsis', $validated)
             ? $validated['insignia_synopsis']
-            : ($validated['insignia_description'] ?? $insignia->insignia_synopsis);
+            : ($validated['insignia_synopsis'] ?? $insignia->insignia_synopsis);
         $payload['is_visible'] = $request->boolean('is_visible', false);
 
         $insignia->update($payload);
 
-        $this->clearRankCaches();
+        $this->clearInsigniaCaches();
 
         return response()->json([
             'status'   => 'success',
@@ -220,7 +220,7 @@ class InsigniaController extends Controller
 
         $insignia->delete();
 
-        $this->clearRankCaches();
+        $this->clearInsigniaCaches();
 
         return response()->json([
             'status'   => 'success',
@@ -248,7 +248,7 @@ class InsigniaController extends Controller
             Insignia::where('id', $item['id'])->update(['insignia_sort_order' => $item['insignia_sort_order']]);
         }
 
-        $this->clearRankCaches();
+        $this->clearInsigniaCaches();
 
         return response()->json([
             'status'   => 'success',
@@ -324,7 +324,7 @@ class InsigniaController extends Controller
             ],
             'insignia_catalogues' => [
                 [
-                    'catalogue_title' => 'Starfleet_2409',
+                    'catalogue_title' => 'Default_Catalogue',
                     'is_visible'      => true,
                     'insignia'        => [
                         [
@@ -400,7 +400,7 @@ class InsigniaController extends Controller
                             ],
                             [
                                 'abbreviated_title'   => $rankData['abbreviated_title'] ?? '',
-                                'insignia_synopsis'   => $rankData['insignia_synopsis'] ?? ($rankData['insignia_description'] ?? null),
+                                'insignia_synopsis'   => $rankData['insignia_synopsis'] ?? ($rankData['insignia_synopsis'] ?? null),
                                 'insignia_sort_order' => $rankData['insignia_sort_order'] ?? 0,
                                 'is_visible'          => $rankData['is_visible'] ?? true,
                                 'mid_layer_mode'      => $rankData['mid_layer_mode'] ?? 'css',
@@ -418,7 +418,7 @@ class InsigniaController extends Controller
             }
         });
 
-        $this->clearRankCaches();
+        $this->clearInsigniaCaches();
 
         return response()->json([
             'status'   => 'success',

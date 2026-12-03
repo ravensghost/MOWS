@@ -17,4 +17,4 @@ Route::delete('/insignia/{insignia}', [InsigniaController::class, 'destroy'])->n
 Route::post('/insignia/catalogues', [InsigniaCatalogueController::class, 'store'])->name('insignia.catalogues.store');
 Route::put('/insignia/catalogues/{catalogue}', [InsigniaCatalogueController::class, 'update'])->name('insignia.catalogues.update');
 Route::delete('/insignia/catalogues/{catalogue}', [InsigniaCatalogueController::class, 'destroy'])->name('insignia.catalogues.destroy');
-Route::post('/insignia/catalogues/{catalogue}/assign', [InsigniaCatalogueController::class, 'assignSections'])->name('insignia.catalogues.assign');
+Route::post('/insignia/catalogues/{catalogue}/assign', [InsigniaCatalogueController::class, 'assignDivisions'])->name('insignia.catalogues.assign');

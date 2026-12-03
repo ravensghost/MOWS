@@ -79,7 +79,7 @@ class DistinctionController extends Controller
 
         $validated = $request->validate([
             'distinction_title'        => 'required|string|max:255',
-            'distinction_description'  => 'nullable|string',
+            'distinction_synopsis'  => 'nullable|string',
             'scope_target'             => 'required|in:BOTH,IC,OOC',
             'distinction_catalogue_id' => 'nullable|exists:distinction_catalogues,id',
             'distinction_base_colour'  => 'required|string|max:50',
@@ -123,7 +123,7 @@ class DistinctionController extends Controller
 
         $validated = $request->validate([
             'distinction_title'        => 'required|string|max:255',
-            'distinction_description'  => 'nullable|string',
+            'distinction_synopsis'  => 'nullable|string',
             'scope_target'             => 'required|in:BOTH,IC,OOC',
             'distinction_catalogue_id' => 'nullable|exists:distinction_catalogues,id',
             'distinction_base_colour'  => 'required|string|max:50',

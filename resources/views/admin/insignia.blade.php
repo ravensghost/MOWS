@@ -4,10 +4,10 @@
 @section('title', lexicon('admin_label_ranks', 'Insignia & Rank Management'))
 
 @php
-    $defaultDeptColour = $departmentColour ?? '#ffffffFF';
+    $defaultDeptColour = $divisionColour ?? '#ffffffFF';
     $defaultBaseLayer = $baseLayer ?? '#1a1a1aFF';
-    $cataloguesList = $rankSets ?? $insigniaCatalogues ?? collect();
-    $divisionsList = $sections ?? $divisions ?? collect();
+    $cataloguesList = $insigniaCatalogues ?? collect();
+    $divisionsList = $divisions ?? collect();
 @endphp
 
 @section('content')
@@ -102,14 +102,14 @@
                                               variant="secondary"
                                               size="sm"
                                               icon="bi-diagram-3"
-                                              :tooltip="lexicon('tooltip_ranks_AssignSections', 'Assign organisational divisions to this insignia set')"
+                                              :tooltip="lexicon('tooltip_ranks_Assigndivisions', 'Assign organisational divisions to this insignia set')"
                                               @click="openModal('edit', {
                                                   id: {{ $set->id }},
                                                   catalogue_title: '{{ addslashes($set->catalogue_title) }}',
                                                   assignedIds: {{ $set->divisions ? $set->divisions->pluck('id')->map(fn ($id) => (string) $id)->toJson() : '[]' }},
                                                   is_visible: {{ $set->is_visible ? 'true' : 'false' }}
                                               }, 'catalogue'); modals.catalogue.action = '/admin/insignia/catalogues/{{ $set->id }}/assign'; modals.catalogue.method = 'POST'">
-                                        {{ lexicon('btn_ranks_AssignSections', 'Assign Divisions') }}
+                                        {{ lexicon('btn_ranks_Assigndivisions', 'Assign Divisions') }}
                                     </x-button>
 
                                     <x-button type="button"
@@ -148,7 +148,7 @@
                                                  :rank="$rank"
                                                  :rankSet="$set->catalogue_title"
                                                  :baseLayer="$defaultBaseLayer"
-                                                 :departmentColour="$badgeColour"
+                                                 :divisionColour="$badgeColour"
                                                  :midLayerMode="$rank->mid_layer_mode"
                                                  :midLayerAsset="$rank->mid_layer_asset"
                                                  :midLayerModifier="$rank->mid_layer_modifier"
@@ -224,7 +224,7 @@
                 <x-modal show="modals.catalogue.open" onClose="closeModal('catalogue')" maxWidth="max-w-lg">
                     <x-slot:top>
                         <span x-text="modals.catalogue.mode === 'edit'
-                            ? '{{ addslashes(lexicon('label_ranks_AssignSections', 'Assign Divisions')) }} — ' + modals.catalogue.catalogue_title
+                            ? '{{ addslashes(lexicon('label_ranks_Assigndivisions', 'Assign Divisions')) }} — ' + modals.catalogue.catalogue_title
                             : '{{ addslashes(lexicon('label_ranks_CreateRankSet', 'Create Insignia Catalogue')) }}'"></span>
                     </x-slot:top>
 
@@ -239,7 +239,7 @@
                         </div>
 
                         <div x-show="modals.catalogue.mode === 'edit'"
-                             x-ref="assignSectionsList"
+                             x-ref="assigndivisionsList"
                              class="bg-panel-sub border-panel border-rounded p-4 flex flex-col gap-sm max-h-64 overflow-y-auto">
                             @foreach($divisionsList as $section)
                                 <div class="flex flex-row items-center gap-sm">
@@ -370,7 +370,7 @@
                                 <x-preview type="insignia"
                                            modalKey="insignia"
                                            :baseLayer="$defaultBaseLayer"
-                                           :departmentColour="$defaultDeptColour" />
+                                           :divisionColour="$defaultDeptColour" />
                             </div>
                         </div>
 
