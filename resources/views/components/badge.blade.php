@@ -5,18 +5,18 @@
     'size' => 'md',
     'icon' => null,
     'tooltip' => '',
-    'award' => null,
-    'rank' => null,
+    'distinction' => null,
+    'insignia' => null,
     'rating' => null,
     'languageRatings' => null,
     'sexRatings' => null,
     'violenceRatings' => null,
     'distinctionTitle' => 'Distinction',
-    'distinctionDescription' => null,
+    'distinctionSynopsis' => null,
     'distinctionBaseColour' => '#1a1a1aFF',
     'insigniaCatalogue' => '',
     'baseLayer' => '#1a1a1aFF',
-    'departmentColour' => '#ffffffFF',
+    'divisionColour' => '#ffffffFF',
     'midLayerMode' => 'css',
     'midLayerAsset' => null,
     'midLayerModifier' => '',
@@ -33,9 +33,9 @@
     if ($type === null) {
         if ($languageRatings !== null || $sexRatings !== null || $violenceRatings !== null || $rating !== null) {
             $type = 'ai-rating';
-        } elseif ($award !== null || $attributes->has('distinctionTitle') || $attributes->has('distinctionBaseColour')) {
+        } elseif ($distinction !== null || $attributes->has('distinctionTitle') || $attributes->has('distinctionBaseColour')) {
             $type = 'distinction';
-        } elseif ($rank !== null || $reactive || $insigniaCatalogue !== '') {
+        } elseif ($insignia !== null || $reactive || $insigniaCatalogue !== '') {
             $type = 'insignia';
         } else {
             $type = 'pill';
@@ -55,17 +55,17 @@
 @switch($type)
     @case('distinction')
     @php
-        $dTitle = $award->distinction_title ?? $distinctionTitle;
-        $dDesc = $award->distinction_synopsis ?? $award->distinction_description ?? $distinctionDescription;
-        $dBase = $award->distinction_base_colour ?? $distinctionBaseColour;
-        $dMidMode = $award->mid_layer_mode ?? $midLayerMode;
-        $dMidAsset = $award->mid_layer_asset ?? $midLayerAsset;
-        $dMidMod = $award->mid_layer_modifier ?? $midLayerModifier;
-        $dMidHue = $award->mid_layer_hue ?? $midLayerHue;
-        $dTopMode = $award->top_layer_mode ?? $topLayerMode;
-        $dTopAsset = $award->top_layer_asset ?? $topLayerAsset;
-        $dTopMod = $award->top_layer_modifier ?? $topLayerModifier;
-        $dTopHue = $award->top_layer_hue ?? $topLayerHue;
+        $dTitle = $distinction->distinction_title ?? $distinctionTitle;
+        $dDesc = $distinction->distinction_synopsis ?? $distinction->distinction_description ?? $distinctionSynopsis;
+        $dBase = $distinction->distinction_base_colour ?? $distinctionBaseColour;
+        $dMidMode = $distinction->mid_layer_mode ?? $midLayerMode;
+        $dMidAsset = $distinction->mid_layer_asset ?? $midLayerAsset;
+        $dMidMod = $distinction->mid_layer_modifier ?? $midLayerModifier;
+        $dMidHue = $distinction->mid_layer_hue ?? $midLayerHue;
+        $dTopMode = $distinction->top_layer_mode ?? $topLayerMode;
+        $dTopAsset = $distinction->top_layer_asset ?? $topLayerAsset;
+        $dTopMod = $distinction->top_layer_modifier ?? $topLayerModifier;
+        $dTopHue = $distinction->top_layer_hue ?? $topLayerHue;
 
         $resolvedMidClass = $dMidMod
             ? (str_starts_with($dMidMod, 'distinction-ml-') ? $dMidMod : 'distinction-ml-' . $dMidMod)
@@ -100,7 +100,7 @@
                 x-on:load="midImgError = false"
                 x-on:error="if (midImageUrl) midImgError = true"
                 class="ui-distinction-layer ui-distinction-layer-mid absolute inset-0 w-full h-full z-10 object-contain"
-                alt="{{ lexicon('label_awards_MidLayerAlt', 'Middle Distinction Layer') }}">
+                alt="{{ lexicon('label_distinctions_MidLayerAlt', 'Middle Distinction Layer') }}">
 
             {{-- Reactive Top Layer --}}
             <div class="ui-distinction-layer ui-distinction-layer-top absolute inset-0 w-full h-full z-20 block"
@@ -111,7 +111,7 @@
                 x-on:load="topImgError = false"
                 x-on:error="if (topImageUrl) topImgError = true"
                 class="ui-distinction-layer ui-distinction-layer-top absolute inset-0 w-full h-full z-20 object-contain"
-                alt="{{ lexicon('label_awards_TopLayerAlt', 'Top Distinction Layer') }}">
+                alt="{{ lexicon('label_distinctions_TopLayerAlt', 'Top Distinction Layer') }}">
         @else
             {{-- Static Middle Layer --}}
             @if($dMidMode === 'image' && $dMidAsset)
@@ -140,16 +140,16 @@
 
     @case('insignia')
         @php
-            $rTitle = $rank->insignia_title ?? lexicon('tooltip_common_CharacterRank', 'Character Rank');
-            $rMidMode = $rank->mid_layer_mode ?? $midLayerMode;
-            $rMidAsset = $rank->mid_layer_asset ?? $midLayerAsset;
-            $rMidMod = $rank->mid_layer_modifier ?? $midLayerModifier;
-            $rMidHue = $rank->mid_layer_hue ?? $midLayerHue;
-            $rTopMode = $rank->top_layer_mode ?? $topLayerMode;
-            $rTopAsset = $rank->top_layer_asset ?? $topLayerAsset;
-            $rTopMod = $rank->top_layer_modifier ?? $topLayerModifier;
-            $rTopHue = $rank->top_layer_hue ?? $topLayerHue;
-            $badgeTooltip = $tooltip ?: $rTitle;
+            $iTitle = $insignia->insignia_title ?? lexicon('tooltip_common_Characterinsignia', 'Character insignia');
+            $iMidMode = $insignia->mid_layer_mode ?? $midLayerMode;
+            $iMidAsset = $insignia->mid_layer_asset ?? $midLayerAsset;
+            $iMidMod = $insignia->mid_layer_modifier ?? $midLayerModifier;
+            $iMidHue = $insignia->mid_layer_hue ?? $midLayerHue;
+            $iTopMode = $insignia->top_layer_mode ?? $topLayerMode;
+            $iTopAsset = $insignia->top_layer_asset ?? $topLayerAsset;
+            $iTopMod = $insignia->top_layer_modifier ?? $topLayerModifier;
+            $iTopHue = $insignia->top_layer_hue ?? $topLayerHue;
+            $badgeTooltip = $tooltip ?: $iTitle;
         @endphp
         <div @if(!$reactive && $badgeTooltip)
                  x-tooltip="'{{ addslashes($badgeTooltip) }}'"
@@ -159,9 +159,9 @@
              x-data="{ midImgError: false, topImgError: false }"
              {{ $attributes->merge(['class' => 'ui-insignia-badge relative inline-block flex items-center justify-center drop-shadow-badge select-none overflow-hidden border-rounded shadow-panel w-48 h-12 scale-75 origin-left']) }}
              @if($reactive)
-                 :style="`--badge-dept: ${modals.insignia.set_color || defaultDeptColor}; --badge-base: ${baseLayer}; --badge-mid-color: ${modals.insignia.mid_layer_hue || baseLayer}; --badge-top-color: ${modals.insignia.top_layer_hue || baseLayer};`"
+                 :style="`--badge-dept: ${modals.insignia.division_colour || defaultDivisionColour}; --badge-base: ${baseLayer}; --badge-mid-color: ${modals.insignia.mid_layer_hue || baseLayer}; --badge-top-color: ${modals.insignia.top_layer_hue || baseLayer};`"
              @else
-                 :style="`--badge-dept: {{ $departmentColour }}; --badge-base: {{ $baseLayer }}; --badge-mid-color: {{ $rMidHue ?: $baseLayer }}; --badge-top-color: {{ $rTopHue ?: $baseLayer }};`"
+                 :style="`--badge-dept: {{ $divisionColour }}; --badge-base: {{ $baseLayer }}; --badge-mid-color: {{ $iMidHue ?: $baseLayer }}; --badge-top-color: {{ $iTopHue ?: $baseLayer }};`"
              @endif>
             @if($slot->isNotEmpty())
                 {{ $slot }}
@@ -179,7 +179,7 @@
                          x-on:load="imageError.mid = false"
                          x-on:error="if (midImageUrl) imageError.mid = true"
                          class="absolute inset-0 w-full h-full z-10 block object-cover"
-                         alt="{{ lexicon('label_ranks_MidLayerAlt', 'Middle Rank Layer') }}">
+                         alt="{{ lexicon('label_insignias_MidLayerAlt', 'Middle insignia Layer') }}">
 
                     <div class="layer-top-css absolute inset-0 w-full h-full z-20 block"
                          x-show="modals.insignia.top_layer_mode === 'css' && modals.insignia.top_layer_modifier"
@@ -190,7 +190,7 @@
                          x-on:load="imageError.top = false"
                          x-on:error="if (topImageUrl) imageError.top = true"
                          class="absolute inset-0 w-full h-full z-20 block object-contain object-right pr-2 drop-shadow-badge"
-                         alt="{{ lexicon('label_ranks_TopLayerAlt', 'Top Rank Layer') }}">
+                         alt="{{ lexicon('label_insignias_TopLayerAlt', 'Top insignia Layer') }}">
                 @else
                     @if($rMidMode === 'image' && $rMidAsset)
                     <img src="/images/insignia/{{ rawurlencode($insigniaCatalogue) }}/{{ rawurlencode($rMidAsset) }}"

@@ -4,7 +4,7 @@
     'label' => null,
     'modalKey' => 'insignia',
     'baseLayer' => '#1a1a1aFF',
-    'departmentColour' => null,
+    'divisionColour' => null,
     'departmentColor' => '#ffffffFF',
     'url' => null,
     'alt' => '',
@@ -12,12 +12,12 @@
 ])
 
 @php
-    $resolvedDeptColour = $departmentColour ?? $departmentColor ?? '#ffffffFF';
+    $resolvedDeptColour = $divisionColour ?? '#ffffffFF';
 
     if ($type === null) {
         if ($url !== null) {
             $type = 'image';
-        } elseif ($attributes->has('baseLayer') || $departmentColour !== null) {
+        } elseif ($attributes->has('baseLayer') || $divisionColour !== null) {
             $type = 'insignia';
         } else {
             $type = 'badge';
@@ -42,7 +42,7 @@
             <div class="flex items-center justify-center p-3 drop-shadow-badge w-full">
                 <x-badge type="insignia"
                          :baseLayer="$baseLayer"
-                         :departmentColour="$resolvedDeptColour"
+                         :divisionColour="$resolvedDeptColour"
                          :reactive="true" />
             </div>
             <div class="flex flex-col items-center gap-xs text-center">

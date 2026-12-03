@@ -85,7 +85,7 @@ class InsigniaController extends Controller
             'insigniaCatalogues',
             'sections',
             'baseLayer',
-            'departmentColour',
+            'divisionColour',
             'midShapes',
             'topShapes',
             'systemBook'
