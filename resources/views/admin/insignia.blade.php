@@ -132,7 +132,7 @@
                                     $badgeColour = $set->divisions && $set->divisions->count() > 0
                                         ? ($set->divisions->first()->division_base_colour ?? $defaultDeptColour)
                                         : $defaultDeptColour;
-                                    $rankSynopsis = $insignia->insignia_synopsis ?? $insignia->insignia_synopsis ?? '';
+                                    $insigniaSynopsis = $insignia->insignia_synopsis ?? $insignia->insignia_synopsis ?? '';
                                 @endphp
                                 <div class="bg-panel-sub border-panel border-rounded p-4 flex flex-row flex-wrap items-center justify-between gap-md cursor-grab"
                                      data-id="{{ $insignia->id }}"
@@ -141,7 +141,7 @@
                                      data-insignia_title="{{ $insignia->insignia_title }}"
                                      data-abbreviated_title="{{ $insignia->abbreviated_title }}"
                                      data-catalogue_title="{{ $set->catalogue_title }}"
-                                     data-insignia_synopsis="{{ $rankSynopsis }}"
+                                     data-insignia_synopsis="{{ $insigniaSynopsis }}"
                                      x-show="isItemVisible({{ $insignia->id }})">
                                     <div class="flex flex-row flex-wrap items-center gap-md">
                                         <x-badge type="insignia"
@@ -179,7 +179,7 @@
                                                           'insignia_title' => $insignia->insignia_title,
                                                           'abbreviated_title' => $insignia->abbreviated_title,
                                                           'insignia_sort_order' => $insignia->insignia_sort_order,
-                                                          'insignia_synopsis' => $rankSynopsis,
+                                                          'insignia_synopsis' => $insigniaSynopsis,
                                                           'is_visible' => (bool) $insignia->is_visible,
                                                           'mid_layer_mode' => $insignia->mid_layer_mode,
                                                           'mid_layer_asset' => $insignia->mid_layer_asset ?? '',
