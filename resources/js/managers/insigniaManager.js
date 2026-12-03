@@ -168,7 +168,7 @@ export default function insigniaManager(defaultDivisionColour = '#991b1bFF', bas
                     ...defaultInsigniaState,
                     mid_layer_hue: this.baseLayer || '#1a1a1aFF',
                     top_layer_hue: '#ffffffFF',
-                    division_colour: this.defaultDivisionColor,
+                    division_colour: this.defaultDivisionColour,
                     available_images: [],
                     loading_images: false,
                     ...data,
@@ -206,7 +206,7 @@ export default function insigniaManager(defaultDivisionColour = '#991b1bFF', bas
             const opt = event.target.options[event.target.selectedIndex];
             if (!opt) return;
             this.modals.insignia.catalogue_title = opt.dataset.catalogueTitle || opt.dataset.name || '';
-            this.modals.insignia.division_colour = opt.dataset.colour || this.defaultDivisionColor;
+            this.modals.insignia.division_colour = opt.dataset.colour || this.defaultDivisionColour;
             this.modals.insignia.mid_layer_asset = '';
             this.modals.insignia.top_layer_asset = '';
             this.imageError = { mid: false, top: false };

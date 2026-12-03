@@ -80,7 +80,7 @@
             </x-page-header>
 
             {{-- Insignia Catalogues & Sortable Cards --}}
-            <div x-ref="ranksList" class="flex flex-col gap-lg">
+            <div x-ref="insigniaList" class="flex flex-col gap-lg">
                 @forelse($cataloguesList as $set)
                     <x-tab type="accordion"
                            :title="$set->catalogue_title"
@@ -127,7 +127,7 @@
 
                         <div class="grid grid-cols-1 md-grid-cols-2 lg-grid-cols-3 gap-md w-full"
                              x-data="sortableManager('/admin/insignia/reorder')">
-                            @forelse($set->insignia as $rank)
+                            @forelse($set->insignia as $insignia)
                                 @php
                                     $badgeColour = $set->divisions && $set->divisions->count() > 0
                                         ? ($set->divisions->first()->division_base_colour ?? $defaultDeptColour)
@@ -175,7 +175,7 @@
                                                           'id' => $rank->id,
                                                           'insignia_catalogue_id' => $set->id,
                                                           'catalogue_title' => $set->catalogue_title,
-                                                          'set_color' => $badgeColour,
+                                                          'division_colour' => $badgeColour,
                                                           'insignia_title' => $rank->insignia_title,
                                                           'abbreviated_title' => $rank->abbreviated_title,
                                                           'insignia_sort_order' => $rank->insignia_sort_order,
@@ -239,7 +239,7 @@
                         </div>
 
                         <div x-show="modals.catalogue.mode === 'edit'"
-                             x-ref="assigndivisionsList"
+                             x-ref="assignDivisionsList"
                              class="bg-panel-sub border-panel border-rounded p-4 flex flex-col gap-sm max-h-64 overflow-y-auto">
                             @foreach($divisionsList as $section)
                                 <div class="flex flex-row items-center gap-sm">
@@ -291,7 +291,7 @@
                                         <span class="text-required">*</span>
                                     </label>
                                     <select id="unified_insignia_catalogue_id"
-                                            x-ref="rankSetSelect"
+                                            x-ref="insigniaCatalogueSelect"
                                             name="insignia_catalogue_id"
                                             x-model="modals.insignia.insignia_catalogue_id"
                                            @change="onCatalogueChange($event)"
