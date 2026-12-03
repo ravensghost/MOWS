@@ -8,7 +8,7 @@
         ?? [];
     $options = is_string($rawOptions) ? (json_decode($rawOptions, true) ?: []) : (is_array($rawOptions) ? $rawOptions : []);
 
-    $rankSet    = trim((string) ($options['rank_set'] ?? 'DefaultSet'));
+    $insigniaCatalogue    = trim((string) ($options['rank_set'] ?? 'DefaultSet'));
     $baseLayer  = trim((string) ($options['base_color'] ?? '#1a1a1aFF'));
     $deptColour = trim((string) ($options['dept_color'] ?? '#ffffffFF'));
 
@@ -24,7 +24,7 @@
 <x-tab type="panel">
     <div class="flex items-center justify-center p-2 w-full">
         <x-badge type="insignia"
-                 :rankSet="$rankSet"
+                 :insigniaCatalogue="$insigniaCatalogue"
                  :baseLayer="$baseLayer"
                  :departmentColour="$deptColour"
                  :midLayerMode="$midType"

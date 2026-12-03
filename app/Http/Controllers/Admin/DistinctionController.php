@@ -178,7 +178,7 @@ class DistinctionController extends Controller
 
         $path = File::exists(public_path("skins/{$activeSkin}/images/distinctions"))
             ? public_path("skins/{$activeSkin}/images/distinctions")
-            : public_path("skins/{$activeSkin}/images/awards");
+            : public_path('images/distinctions');
 
         if (! File::exists($path)) {
             return response()->json([

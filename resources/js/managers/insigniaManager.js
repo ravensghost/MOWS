@@ -217,14 +217,14 @@ export default function insigniaManager(defaultDeptColour = '#991b1bFF', baseLay
             if (this.modals.insignia.mid_layer_mode !== 'image' || !this.modals.insignia.catalogue_title || !this.modals.insignia.mid_layer_asset) {
                 return '';
             }
-            return `/images/ranks/${encodeURIComponent(this.modals.insignia.catalogue_title)}/${encodeURIComponent(this.modals.insignia.mid_layer_asset)}`;
+            return `/images/insignia/${encodeURIComponent(this.modals.insignia.catalogue_title)}/${encodeURIComponent(this.modals.insignia.mid_layer_asset)}`;
         },
 
         get topImageUrl() {
             if (this.modals.insignia.top_layer_mode !== 'image' || !this.modals.insignia.catalogue_title || !this.modals.insignia.top_layer_asset) {
                 return '';
             }
-            return `/images/ranks/${encodeURIComponent(this.modals.insignia.catalogue_title)}/${encodeURIComponent(this.modals.insignia.top_layer_asset)}`;
+            return `/images/insignia/${encodeURIComponent(this.modals.insignia.catalogue_title)}/${encodeURIComponent(this.modals.insignia.top_layer_asset)}`;
         },
 
         async handleImportSuccess(response) {

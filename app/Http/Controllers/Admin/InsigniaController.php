@@ -37,7 +37,7 @@ class InsigniaController extends Controller
 
         $systemBook = Book::forUrl('/admin/insignia')->publishedWithLayout()->firstOrFail();
 
-        $rankSets = InsigniaCatalogue::with([
+        $insigniaCatalogues = InsigniaCatalogue::with([
             'insignia' => function ($q) {
                 $q->orderBy('insignia_sort_order');
             },
@@ -54,7 +54,7 @@ class InsigniaController extends Controller
 
         $midShapes = [];
         $topShapes = [];
-        $cssPath = resource_path('css/ranks.css');
+        $cssPath = resource_path('css/insignia.css');
 
         if (File::exists($cssPath)) {
             $cssContent = File::get($cssPath);
@@ -82,7 +82,7 @@ class InsigniaController extends Controller
         }
 
         return view('admin.insignia', compact(
-            'rankSets',
+            'insigniaCatalogues',
             'sections',
             'baseLayer',
             'departmentColour',
@@ -100,12 +100,12 @@ class InsigniaController extends Controller
             lexicon('msg_Ranks_Unauthorised', 'Unauthorised access to Rank Management.')
         );
 
-        $rankSet = basename((string) $request->query('set_name', ''));
+        $insigniaSet = basename((string) $request->query('set_name', ''));
 
-        $directory = public_path("images/ranks/{$rankSet}");
+        $directory = public_path("images/insignia/{$insigniaSet}");
         $images = [];
 
-        if ($rankSet !== '' && File::exists($directory)) {
+        if ($insigniaSet !== '' && File::exists($directory)) {
             $files = File::files($directory);
             foreach ($files as $file) {
                 if (in_array(strtolower($file->getExtension()), ['png', 'svg', 'webp', 'jpg', 'jpeg'], true)) {
@@ -116,7 +116,7 @@ class InsigniaController extends Controller
 
         return response()->json([
             'status'   => 'success',
-            'message'  => lexicon('msg_Ranks_ImagesRetrieved', 'Rank images retrieved successfully.'),
+            'message'  => lexicon('msg_Insignia_ImagesRetrieved', 'Insignia images retrieved successfully.'),
             'data'     => $images,
             'redirect' => null,
         ], 200);
@@ -127,7 +127,7 @@ class InsigniaController extends Controller
         abort_unless(
             auth()->user()?->can('manage_ranks'),
             403,
-            lexicon('msg_Ranks_Unauthorised', 'Unauthorised access to Rank Management.')
+            lexicon('msg_Insignia_Unauthorised', 'Unauthorised access to Insignia Management.')
         );
 
         $validated = $request->validate([
@@ -159,7 +159,7 @@ class InsigniaController extends Controller
 
         return response()->json([
             'status'   => 'success',
-            'message'  => lexicon('msg_Ranks_Created', 'Rank created successfully.'),
+            'message'  => lexicon('msg_Insignia_Created', 'Insignia created successfully.'),
             'data'     => $insignia,
             'redirect' => null,
         ], 200);
@@ -266,7 +266,7 @@ class InsigniaController extends Controller
             lexicon('msg_Ranks_Unauthorised', 'Unauthorised access to Rank Management.')
         );
 
-        $rankSets = InsigniaCatalogue::with('insignia')->get()->map(function (InsigniaCatalogue $set) {
+        $insigniaCatalogues = InsigniaCatalogue::with('insignia')->get()->map(function (InsigniaCatalogue $set) {
             return [
                 'catalogue_title' => $set->catalogue_title,
                 'is_visible'      => (bool) $set->is_visible,
@@ -297,7 +297,7 @@ class InsigniaController extends Controller
                 'version'     => '1.0',
                 'exported_at' => now()->toIso8601String(),
             ],
-            'insignia_catalogues' => $rankSets->all(),
+            'insignia_catalogues' => $insigniaCatalogues->all(),
         ];
 
         return response()->streamDownload(function () use ($manifest) {
@@ -335,7 +335,7 @@ class InsigniaController extends Controller
                             'is_visible'          => true,
                             'mid_layer_mode'      => 'css',
                             'mid_layer_asset'     => null,
-                            'mid_layer_modifier'  => 'shape-mid-original',
+                            'mid_layer_modifier'  => 'insignia-mid-original',
                             'mid_layer_hue'       => '#1a1a1aFF',
                             'top_layer_mode'      => 'image',
                             'top_layer_asset'     => 'sgp.png',
@@ -386,7 +386,7 @@ class InsigniaController extends Controller
             }
 
             foreach ($data['insignia_catalogues'] as $setData) {
-                $rankSet = InsigniaCatalogue::updateOrCreate(
+                $insigniaCatalogue = InsigniaCatalogue::updateOrCreate(
                     ['catalogue_title' => $setData['catalogue_title']],
                     ['is_visible' => $setData['is_visible'] ?? true]
                 );
@@ -395,7 +395,7 @@ class InsigniaController extends Controller
                     foreach ($setData['insignia'] as $rankData) {
                         Insignia::updateOrCreate(
                             [
-                                'insignia_catalogue_id' => $rankSet->id,
+                                'insignia_catalogue_id' => $insigniaCatalogue->id,
                                 'insignia_title'        => $rankData['insignia_title'],
                             ],
                             [

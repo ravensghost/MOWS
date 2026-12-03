@@ -169,7 +169,7 @@
                                         <div class="inline-block">
                                             <x-badge type="insignia"
                                                      :rank="$insignia"
-                                                     :rankSet="$catalogueTitle"
+                                                     :insigniaCatalogue="$catalogueTitle"
                                                      :baseLayer="$baseLayerColour"
                                                      :departmentColour="$deptColour"
                                                      :midLayerMode="$insignia->mid_layer_mode ?? $insignia->mid_type ?? 'css'"

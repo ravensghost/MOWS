@@ -29,7 +29,7 @@
         if (!empty($avatarFile)) {
             $primaryUrl = \Illuminate\Support\Str::startsWith($avatarFile, ['http://', 'https://', '/'])
                 ? $avatarFile
-                : asset('images/characters/' . $avatarFile);
+                : asset('images/personae/' . $avatarFile);
         }
 
         $metadataCollection = $targetPersona->relationLoaded('attributes')
@@ -46,7 +46,7 @@
                     'filename' => $val,
                     'url'      => \Illuminate\Support\Str::startsWith($val, ['http://', 'https://', '/'])
                         ? $val
-                        : asset('images/characters/' . $val),
+                        : asset('images/personae/' . $val),
                 ];
             })
             ->all();

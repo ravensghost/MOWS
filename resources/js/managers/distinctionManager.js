@@ -146,8 +146,8 @@ export default function distinctionManager() {
             const baseUrl = '/admin/distinctions';
             if (mode === 'edit') {
                 const synopsis = data.distinction_synopsis ?? data.distinction_description ?? '';
-                const normMidMod = String(data.mid_layer_modifier ?? '').replace(/^(award|distinction)-ml-/, '');
-                const normTopMod = String(data.top_layer_modifier ?? '').replace(/^(award|distinction)-tl-/, '');
+                const normMidMod = String(data.mid_layer_modifier ?? '').replace(/^(distinction)-ml-/, '');
+                const normTopMod = String(data.top_layer_modifier ?? '').replace(/^(distinction)-tl-/, '');
                 const savedMidAsset = data.mid_layer_asset || '';
                 const savedTopAsset = data.top_layer_asset || '';
 
