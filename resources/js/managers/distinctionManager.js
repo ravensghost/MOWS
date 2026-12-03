@@ -8,7 +8,6 @@ export default function distinctionManager() {
         id: null,
         distinction_title: '',
         distinction_synopsis: '',
-        distinction_description: '',
         scope_target: 'BOTH',
         distinction_catalogue_id: '',
         distinction_base_colour: '#1a1a1aFF',
@@ -59,7 +58,7 @@ export default function distinctionManager() {
                 try {
                     this.searchHelperInstance = window.Search.create(
                         '[data-search-item], [data-distinction-item]',
-                        ['distinction_title', 'distinction_synopsis', 'distinction_description'],
+                        ['distinction_title', 'distinction_synopsis'],
                         { threshold: 0.35 }
                     );
                 } catch (e) {
@@ -99,10 +98,6 @@ export default function distinctionManager() {
             if (this.modals.distinction && typeof this.modals.distinction[model] !== 'undefined') {
                 this.modals.distinction[model] = value;
             }
-        },
-
-        updateColorFromPicker(model, value) {
-            this.updateColourFromPicker(model, value);
         },
 
         async loadImages() {
@@ -145,7 +140,7 @@ export default function distinctionManager() {
 
             const baseUrl = '/admin/distinctions';
             if (mode === 'edit') {
-                const synopsis = data.distinction_synopsis ?? data.distinction_description ?? '';
+                const synopsis = data.distinction_synopsis ??'';
                 const normMidMod = String(data.mid_layer_modifier ?? '').replace(/^(distinction)-ml-/, '');
                 const normTopMod = String(data.top_layer_modifier ?? '').replace(/^(distinction)-tl-/, '');
                 const savedMidAsset = data.mid_layer_asset || '';
@@ -155,7 +150,6 @@ export default function distinctionManager() {
                     ...defaultDistinctionState,
                     ...data,
                     distinction_synopsis: synopsis,
-                    distinction_description: synopsis,
                     distinction_catalogue_id: data.distinction_catalogue_id ? String(data.distinction_catalogue_id) : '',
                     distinction_base_colour: data.distinction_base_colour || '#1a1a1aFF',
                     mid_layer_mode: (data.mid_layer_mode || 'none').toLowerCase(),

@@ -294,7 +294,7 @@
                                             x-ref="rankSetSelect"
                                             name="insignia_catalogue_id"
                                             x-model="modals.insignia.insignia_catalogue_id"
-                                            @change="onSetChange($event)"
+                                           @change="onCatalogueChange($event)"
                                             class="w-full h-input p-input bg-input text-input border-input border-rounded text-sm transition-colors hover-border-accent">
                                         <option value="">{{ lexicon('msg_ranks_SelectSet', 'Select a Catalogue...') }}</option>
                                         @foreach($cataloguesList as $setOpt)

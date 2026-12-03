@@ -1,5 +1,5 @@
 // resources/js/managers/insigniaManager.js
-export default function insigniaManager(defaultDeptColour = '#991b1bFF', baseLayer = '#1a1a1aFF') {
+export default function insigniaManager(defaultDivisionColour = '#991b1bFF', baseLayer = '#1a1a1aFF') {
     const defaultInsigniaState = {
         isOpen: false,
         open: false,
@@ -19,7 +19,7 @@ export default function insigniaManager(defaultDeptColour = '#991b1bFF', baseLay
         top_layer_modifier: '',
         top_layer_hue: '#ffffffFF',
         catalogue_title: '',
-        set_color: defaultDeptColour,
+        division_colour: defaultDivisionColour,
         is_visible: true,
         available_images: [],
         loading_images: false,
@@ -51,9 +51,9 @@ export default function insigniaManager(defaultDeptColour = '#991b1bFF', baseLay
                 method: 'POST',
             },
         },
-        defaultDeptColor: defaultDeptColour,
+        defaultDivisionColor: defaultDivisionColour,
         baseLayer: baseLayer,
-        assignSet: { id: '', catalogue_title: '', assignedIds: [], is_visible: true },
+        assignCatalogue: { id: '', catalogue_title: '', assignedIds: [], is_visible: true },
         imageError: { mid: false, top: false },
         searchQuery: '',
         searchHelperInstance: null,
@@ -108,7 +108,7 @@ export default function insigniaManager(defaultDeptColour = '#991b1bFF', baseLay
             this.modals.insignia.loading_images = true;
             try {
                 const { ok, data } = await window.Fetch.get(
-                    `/admin/insignia/images?set_name=${encodeURIComponent(this.modals.insignia.catalogue_title)}`,
+                    `/admin/insignia/images?catalogue_title=${encodeURIComponent(this.modals.insignia.catalogue_title)}`,
                     { loading: false, showError: false }
                 );
 
@@ -168,7 +168,7 @@ export default function insigniaManager(defaultDeptColour = '#991b1bFF', baseLay
                     ...defaultInsigniaState,
                     mid_layer_hue: this.baseLayer || '#1a1a1aFF',
                     top_layer_hue: '#ffffffFF',
-                    set_color: this.defaultDeptColor,
+                    division_colour: this.defaultDivisionColor,
                     available_images: [],
                     loading_images: false,
                     ...data,
@@ -183,8 +183,8 @@ export default function insigniaManager(defaultDeptColour = '#991b1bFF', baseLay
                 window.Modal.edit(this.modals.insignia, {
                     ...defaultInsigniaState,
                     ...data,
-                    insignia_synopsis: data.insignia_synopsis ?? data.insignia_description ?? '',
-                    set_color: data.set_color || this.defaultDeptColor,
+                    insignia_synopsis: data.insignia_synopsis ??  '',
+                    division_colour: data.division_colour || this.defaultDivisionColor,
                     mid_layer_asset: savedMidImage,
                     top_layer_asset: savedTopImage,
                     mid_layer_hue: data.mid_layer_hue || this.baseLayer || '#1a1a1aFF',
@@ -202,11 +202,11 @@ export default function insigniaManager(defaultDeptColour = '#991b1bFF', baseLay
             window.Modal.close(this.modals, target);
         },
 
-        onSetChange(event) {
+        onCatalogueChange(event) {
             const opt = event.target.options[event.target.selectedIndex];
             if (!opt) return;
             this.modals.insignia.catalogue_title = opt.dataset.catalogueTitle || opt.dataset.name || '';
-            this.modals.insignia.set_color = opt.dataset.color || this.defaultDeptColor;
+            this.modals.insignia.division_colour = opt.dataset.colour || this.defaultDivisionColor;
             this.modals.insignia.mid_layer_asset = '';
             this.modals.insignia.top_layer_asset = '';
             this.imageError = { mid: false, top: false };
@@ -238,7 +238,7 @@ export default function insigniaManager(defaultDeptColour = '#991b1bFF', baseLay
         // 5. DOM Refresh Handler (sanitize = false)
         async refreshDOM() {
             if (typeof window.updateDOM === 'function') {
-                await window.updateDOM(this.$refs, ['ranksList', 'rankSetSelect', 'assignSectionsList', 'insigniaTableWrapper'], () => {
+                await window.updateDOM(this.$refs, ['insigniaList', 'insigniaCatalogueSelect', 'assignDivisionsList', 'insigniaTableWrapper'], () => {
                     this.closeModal();
                     this.$nextTick(() => {
                         this.initSearch();
