@@ -13,7 +13,7 @@
     $divisionCatalogueId = ! empty($options['division_catalogue_id']) ? (int) $options['division_catalogue_id'] : null;
 
     // 2. Cache the query as a plain array to prevent Incomplete Class errors
-    $divisionsArray = \Illuminate\Support\Facades\Cache::rememberForever('widget_personae_table_sections', function () {
+    $divisionsArray = \Illuminate\Support\Facades\Cache::rememberForever('module_personae_table_divisions', function () {
         return \App\Models\Division::where('is_visible', true)
             ->with([
                 'assignments' => function ($q) {
@@ -92,7 +92,7 @@
 
     @forelse($divisions as $division)
         @php
-            $deptColour = $division->division_base_colour ?? '#374151FF';
+            $divisionColour = $division->division_base_colour ?? '#374151FF';
             $baseLayerColour = $skinSettings['theme_base_colour'] ?? '#1a1a1aFF';
             $divisionSynopsis = $division->division_synopsis ?? $division->division_description ?? '';
             $divisionCatId = ! empty($division->division_catalogue_id) ? (int) $division->division_catalogue_id : null;
@@ -107,7 +107,7 @@
                    :title="$division->division_title"
                    icon="bi-people"
                    :open="true"
-                   :style="'--section-color: ' . $deptColour . ';'"
+                   :style="'--section-color: ' . $divisionColour . ';'"
                    headerClass="border-l-divisions">
 
                 <div class="grid grid-cols-1 md-grid-cols-2 lg-grid-cols-3 gap-md w-full">
@@ -121,7 +121,7 @@
                                 $personaName = $persona->persona_name ?? lexicon('label_common_UnknownPersona', 'Unknown Persona');
                                 $rawPortrait = $persona->primary_portrait_url ?? $persona->primary_portrait_uri ?? null;
                                 $portraitUrl = $rawPortrait
-                                    ? (\Illuminate\Support\Str::startsWith($rawPortrait, ['http://', 'https://', '/']) ? $rawPortrait : asset('images/characters/' . $rawPortrait))
+                                    ? (\Illuminate\Support\Str::startsWith($rawPortrait, ['http://', 'https://', '/']) ? $rawPortrait : asset('images/personae/' . $rawPortrait))
                                     : null;
 
                                 $rawInsignia = $persona->insignia ?? null;
@@ -168,20 +168,20 @@
                                     @if($insignia)
                                         <div class="inline-block">
                                             <x-badge type="insignia"
-                                                     :insignia="$insignia"
-                                                     :insigniaCatalogue="$catalogueTitle"
-                                                     :baseLayer="$baseLayerColour"
-                                                     :divisionColour="$deptColour"
-                                                     :midLayerMode="$insignia->mid_layer_mode ?? $insignia->mid_type ?? 'css'"
-                                                     :midLayerAsset="$insignia->mid_layer_asset ?? $insignia->mid_image ?? null"
-                                                     :midLayerModifier="$insignia->mid_layer_modifier ?? $insignia->mid_css ?? ''"
-                                                     :midLayerHue="$insignia->mid_layer_hue ?? null"
-                                                     :topLayerMode="$insignia->top_layer_mode ?? $insignia->top_type ?? 'image'"
-                                                     :topLayerAsset="$insignia->top_layer_asset ?? $insignia->top_image ?? null"
-                                                     :topLayerModifier="$insignia->top_layer_modifier ?? $insignia->top_css ?? ''"
-                                                     :topLayerHue="$insignia->top_layer_hue ?? null"
-                                                     :skin="$activeSkin"
-                                                     :tooltip="$insignia->insignia_title ?? lexicon('tooltip_common_Personainsignia', 'Persona Insignia')" />
+         :insignia="$insignia"
+         :insignia-catalogue="$catalogueTitle"
+         :base-layer="$baseLayerColour"
+         :division-colour="$divisionColour"
+         :mid-layer-mode="$insignia->mid_layer_mode ?? $insignia->mid_type ?? 'css'"
+         :mid-layer-asset="$insignia->mid_layer_asset ?? $insignia->mid_image ?? null"
+         :mid-layer-modifier="$insignia->mid_layer_modifier ?? $insignia->mid_css ?? ''"
+         :mid-layer-hue="$insignia->mid_layer_hue ?? null"
+         :top-layer-mode="$insignia->top_layer_mode ?? $insignia->top_type ?? 'image'"
+         :top-layer-asset="$insignia->top_layer_asset ?? $insignia->top_image ?? null"
+         :top-layer-modifier="$insignia->top_layer_modifier ?? $insignia->top_css ?? ''"
+         :top-layer-hue="$insignia->top_layer_hue ?? null"
+         :skin="$activeSkin"
+         :tooltip="$insignia->insignia_title ?? lexicon('tooltip_common_Personainsignia', 'Persona Insignia')" />
                                         </div>
                                     @endif
                                 </div>

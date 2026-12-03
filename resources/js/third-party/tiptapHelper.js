@@ -2,7 +2,6 @@
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
-import Underline from '@tiptap/extension-underline';
 import TextAlign from '@tiptap/extension-text-align';
 import { TextStyle } from '@tiptap/extension-text-style';
 import { FontFamily } from '@tiptap/extension-font-family';
@@ -32,7 +31,6 @@ window.TiptapHelper = {
             },
             extensions: [
                 StarterKit,
-                Underline,
                 TextStyle,
                 FontFamily.configure({
                     types: ['textStyle']
