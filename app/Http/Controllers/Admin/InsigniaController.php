@@ -59,8 +59,8 @@ class InsigniaController extends Controller
         if (File::exists($cssPath)) {
             $cssContent = File::get($cssPath);
 
-            preg_match_all('/\.shape-mid-([a-zA-Z0-9\-]+)/', $cssContent, $midMatches);
-            preg_match_all('/\.shape-top-([a-zA-Z0-9\-]+)/', $cssContent, $topMatches);
+            preg_match_all('/\.insignia-mid-([a-zA-Z0-9\-]+)/', $cssContent, $midMatches);
+            preg_match_all('/\.insignia-top-([a-zA-Z0-9\-]+)/', $cssContent, $topMatches);
 
             if (! empty($midMatches[0])) {
                 foreach (array_unique($midMatches[0]) as $class) {

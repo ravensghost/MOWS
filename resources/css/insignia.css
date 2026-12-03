@@ -28,25 +28,25 @@
 }
 
 /* Middle Layer Predefined Shapes */
-.shape-mid-slant {
+.insignia-mid-slant {
     clip-path: polygon(0 0, 80% 0, 100% 100%, 0 100%);
 }
 
-.shape-mid-chevron {
+.insignia-mid-chevron {
     clip-path: polygon(0 0, 85% 0, 100% 50%, 85% 100%, 0 100%);
 }
 
-.shape-mid-solid {
+.insignia-mid-solid {
     clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
 }
 
-.shape-mid-original {
+.insignia-mid-original {
     background-color: var(--theme-insignia-original-bg, #708090FF);
     clip-path: polygon(85% 100%, 0% 100%, 0% 40%, 5% 60%, 10% 70%, 15% 75%, 20% 80%, 30% 80%, 40% 80%, 50% 80%, 60% 80%, 70% 80%, 80% 85%, 85% 95%);
     overflow: hidden;
 }
 
-.shape-mid-original::before {
+.insignia-mid-original::before {
     content: '';
     position: absolute;
     top: 4px;
@@ -63,18 +63,18 @@
 }
 
 /* Top Layer Predefined Shapes */
-.shape-top-accent-right {
+.insignia-top-accent-right {
     clip-path: polygon(85% 0, 100% 0, 100% 100%, 70% 100%);
 }
 
-.shape-top-stripe {
+.insignia-top-stripe {
     clip-path: polygon(60% 0, 75% 0, 60% 100%, 45% 100%);
 }
 
-.shape-top-triangle {
+.insignia-top-triangle {
     clip-path: polygon(100% 0, 100% 100%, 80% 100%);
 }
 
-.shape-top-blank {
+.insignia-top-blank {
     clip-path: polygon(0 0%, 0% 0%, 0% 0%, 0 0%);
 }

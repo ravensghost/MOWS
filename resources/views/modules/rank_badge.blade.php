@@ -26,7 +26,7 @@
         <x-badge type="insignia"
                  :insigniaCatalogue="$insigniaCatalogue"
                  :baseLayer="$baseLayer"
-                 :departmentColour="$deptColour"
+                 :divisionColour="$deptColour"
                  :midLayerMode="$midType"
                  :midLayerAsset="$midType === 'image' ? $midAsset : null"
                  :midLayerModifier="$midType === 'css' ? $midAsset : ''"

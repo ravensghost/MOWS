@@ -171,7 +171,7 @@
                                                      :rank="$insignia"
                                                      :insigniaCatalogue="$catalogueTitle"
                                                      :baseLayer="$baseLayerColour"
-                                                     :departmentColour="$deptColour"
+                                                     :divisionColour="$deptColour"
                                                      :midLayerMode="$insignia->mid_layer_mode ?? $insignia->mid_type ?? 'css'"
                                                      :midLayerAsset="$insignia->mid_layer_asset ?? $insignia->mid_image ?? null"
                                                      :midLayerModifier="$insignia->mid_layer_modifier ?? $insignia->mid_css ?? ''"

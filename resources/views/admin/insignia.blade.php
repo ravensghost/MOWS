@@ -132,7 +132,7 @@
                                     $badgeColour = $set->divisions && $set->divisions->count() > 0
                                         ? ($set->divisions->first()->division_base_colour ?? $defaultDeptColour)
                                         : $defaultDeptColour;
-                                    $rankSynopsis = $rank->insignia_synopsis ?? $rank->insignia_description ?? '';
+                                    $rankSynopsis = $rank->insignia_synopsis ?? $rank->insignia_synopsis ?? '';
                                 @endphp
                                 <div class="bg-panel-sub border-panel border-rounded p-4 flex flex-row flex-wrap items-center justify-between gap-md cursor-grab"
                                      data-id="{{ $rank->id }}"
@@ -145,8 +145,8 @@
                                      x-show="isItemVisible({{ $rank->id }})">
                                     <div class="flex flex-row flex-wrap items-center gap-md">
                                         <x-badge type="insignia"
-                                                 :rank="$rank"
-                                                 :rankSet="$set->catalogue_title"
+                                                 :insignia="$insignia"
+                                                 :insigniaCatalogue="$set->catalogue_title"
                                                  :baseLayer="$defaultBaseLayer"
                                                  :divisionColour="$badgeColour"
                                                  :midLayerMode="$rank->mid_layer_mode"

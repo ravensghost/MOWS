@@ -56,7 +56,7 @@
     @case('distinction')
     @php
         $dTitle = $distinction->distinction_title ?? $distinctionTitle;
-        $dDesc = $distinction->distinction_synopsis ?? $distinction->distinction_description ?? $distinctionSynopsis;
+        $dSynopsis = $distinction->distinction_synopsis ?? $distinction->distinction_description ?? $distinctionSynopsis;
         $dBase = $distinction->distinction_base_colour ?? $distinctionBaseColour;
         $dMidMode = $distinction->mid_layer_mode ?? $midLayerMode;
         $dMidAsset = $distinction->mid_layer_asset ?? $midLayerAsset;
@@ -73,7 +73,7 @@
         $resolvedTopClass = $dTopMod
             ? (str_starts_with($dTopMod, 'distinction-tl-') ? $dTopMod : 'distinction-tl-' . $dTopMod)
             : '';
-        $dTooltip = $tooltip ?: ($dDesc ? $dDesc . ' (' . $dTitle . ')' : $dTitle);
+        $dTooltip = $tooltip ?: ($dSynopsis ? $dSynopsis . ' (' . $dTitle . ')' : $dTitle);
     @endphp
 
     <div @if(!$reactive && $dTooltip)
@@ -192,24 +192,24 @@
                          class="absolute inset-0 w-full h-full z-20 block object-contain object-right pr-2 drop-shadow-badge"
                          alt="{{ lexicon('label_insignias_TopLayerAlt', 'Top insignia Layer') }}">
                 @else
-                    @if($rMidMode === 'image' && $rMidAsset)
-                    <img src="/images/insignia/{{ rawurlencode($insigniaCatalogue) }}/{{ rawurlencode($rMidAsset) }}"
-                             x-show="!midImgError"
-                             x-on:error="midImgError = true"
-                             class="absolute inset-0 w-full h-full z-10 block object-cover"
-                             alt="{{ $badgeTooltip }}">
-                    @elseif($rMidMode === 'css' && !empty($rMidMod))
-                        <div class="layer-shaped absolute inset-0 w-full h-full z-10 block {{ $rMidMod }}"></div>
-                    @endif
-
-                    @if($rTopMode === 'image' && $rTopAsset)
-                        <img src="/images/insignia/{{ rawurlencode($insigniaCatalogue) }}/{{ rawurlencode($rTopAsset) }}"
+                    @if($iTopMode === 'image' && $iTopAsset)
+                    <img src="/images/insignia/{{ rawurlencode($insigniaCatalogue) }}/{{ rawurlencode($iTopAsset) }}"
                              x-show="!topImgError"
                              x-on:error="topImgError = true"
                              class="absolute inset-0 w-full h-full z-20 block object-contain object-right pr-2 drop-shadow-badge"
-                             alt="{{ $rTopAsset }}">
-                    @elseif($rTopMode === 'css' && !empty($rTopMod))
-                        <div class="layer-top-css absolute inset-0 w-full h-full z-20 block {{ $rTopMod }}"></div>
+                             alt="{{ $iTopAsset }}">
+                    @elseif($iMidMode === 'css' && !empty($iMidMod))
+                        <div class="layer-shaped absolute inset-0 w-full h-full z-10 block {{ $iMidMod }}"></div>
+                    @endif
+
+                    @if($iTopMode === 'image' && $iTopAsset)
+                        <img src="/images/insignia/{{ rawurlencode($insigniaCatalogue) }}/{{ rawurlencode($iTopAsset) }}"
+                             x-show="!topImgError"
+                             x-on:error="topImgError = true"
+                             class="absolute inset-0 w-full h-full z-20 block object-contain object-right pr-2 drop-shadow-badge"
+                             alt="{{ $iTopAsset }}">
+                    @elseif($iTopMode === 'css' && !empty($iTopMod))
+                        <div class="layer-top-css absolute inset-0 w-full h-full z-20 block {{ $iTopMod }}"></div>
                     @endif
                 @endif
             @endif

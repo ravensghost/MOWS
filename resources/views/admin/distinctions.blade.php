@@ -99,7 +99,7 @@
                             </td>
                             <td class="p-4">
                                 <x-badge type="distinction"
-                                         :award="$distinction"
+                                         :distinction="$distinction"
                                          :skin="$activeSkin->directory_name ?? 'default'"
                                          :tooltip="$distinction->distinction_title" />
                             </td>
