@@ -17,7 +17,7 @@ class AccessClearanceRoleController extends Controller
     public function index(): View
     {
         abort_unless(
-            auth()->user()?->can('manage_roles'),
+            auth()->user()?->can('manage_access_clearance_roles'),
             403,
             lexicon('msg_Roles_Unauthorised', 'Unauthorised access to Role Management.')
         );
@@ -44,7 +44,7 @@ class AccessClearanceRoleController extends Controller
     public function store(Request $request): JsonResponse
     {
         abort_unless(
-            auth()->user()?->can('manage_roles'),
+            auth()->user()?->can('manage_access_clearance_roles'),
             403,
             lexicon('msg_Roles_Unauthorised', 'Unauthorised access to Role Management.')
         );
@@ -105,11 +105,11 @@ class AccessClearanceRoleController extends Controller
     public function destroy(int|string $id): JsonResponse
     {
         abort_unless(
-            auth()->user()?->can('manage_roles'),
+            auth()->user()?->can('manage_access_clearance_roles'),
             403,
             lexicon('msg_Roles_Unauthorised', 'Unauthorised access to Role Management.')
         );
-
+        
         $model = Role::findOrFail($id);
 
         if ($model->name === 'webmaster') {

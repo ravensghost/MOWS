@@ -12,11 +12,10 @@ class AccessClearancePermissionController extends Controller
     public function store(Request $request): JsonResponse
     {
         abort_unless(
-            auth()->user()?->can('manage_roles'),
+            auth()->user()?->can('manage_access_clearance_roles'),
             403,
             lexicon('msg_Roles_Unauthorised', 'Unauthorised access to Permission Management.')
         );
-
         $validated = $request->validate([
             'name' => 'required|string|max:255|unique:permissions,name',
         ]);
@@ -36,7 +35,7 @@ class AccessClearancePermissionController extends Controller
     public function destroy(int|string $id): JsonResponse
     {
         abort_unless(
-            auth()->user()?->can('manage_roles'),
+            auth()->user()?->can('manage_access_clearance_roles'),
             403,
             lexicon('msg_Roles_Unauthorised', 'Unauthorised access to Permission Management.')
         );

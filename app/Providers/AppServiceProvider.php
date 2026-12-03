@@ -55,12 +55,12 @@ class AppServiceProvider extends ServiceProvider
             return ($user->role === 'webmaster' || $user->hasRole('webmaster')) ? true : null;
         });
 
-        Gate::define('access-admin', function (User $user) {
+        Gate::define('access_admin', function (User $user) {
             return in_array($user->role, ['senior user', 'admin', 'webmaster'], true)
                 || $user->hasAnyRole(['senior user', 'admin', 'webmaster']);
         });
 
-        Gate::define('manage-users', function (User $user) {
+        Gate::define('manage_users', function (User $user) {
             return $user->role === 'webmaster' || $user->hasRole('webmaster');
         });
 
@@ -108,7 +108,7 @@ class AppServiceProvider extends ServiceProvider
                 // In-memory session-aware filtering (Spatie permission + access_clearance)
                 $user = auth()->user();
                 $isAuthed = auth()->check();
-                $isAdmin = $isAuthed && $user && $user->can('access-admin');
+                $isAdmin = $isAuthed && $user && $user->can('access_admin');
                 $isSuperAdmin = $isAuthed && $user && ($user->role === 'webmaster' || $user->hasRole('webmaster'));
 
                 $visibleLinks = $allLinks->filter(function ($link) use ($user, $isAuthed, $isAdmin, $isSuperAdmin) {
