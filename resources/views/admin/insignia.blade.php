@@ -132,35 +132,35 @@
                                     $badgeColour = $set->divisions && $set->divisions->count() > 0
                                         ? ($set->divisions->first()->division_base_colour ?? $defaultDeptColour)
                                         : $defaultDeptColour;
-                                    $rankSynopsis = $rank->insignia_synopsis ?? $rank->insignia_synopsis ?? '';
+                                    $rankSynopsis = $insignia->insignia_synopsis ?? $insignia->insignia_synopsis ?? '';
                                 @endphp
                                 <div class="bg-panel-sub border-panel border-rounded p-4 flex flex-row flex-wrap items-center justify-between gap-md cursor-grab"
-                                     data-id="{{ $rank->id }}"
+                                     data-id="{{ $insignia->id }}"
                                      data-search-item
                                      data-insignia-item
-                                     data-insignia_title="{{ $rank->insignia_title }}"
-                                     data-abbreviated_title="{{ $rank->abbreviated_title }}"
+                                     data-insignia_title="{{ $insignia->insignia_title }}"
+                                     data-abbreviated_title="{{ $insignia->abbreviated_title }}"
                                      data-catalogue_title="{{ $set->catalogue_title }}"
                                      data-insignia_synopsis="{{ $rankSynopsis }}"
-                                     x-show="isItemVisible({{ $rank->id }})">
+                                     x-show="isItemVisible({{ $insignia->id }})">
                                     <div class="flex flex-row flex-wrap items-center gap-md">
                                         <x-badge type="insignia"
                                                  :insignia="$insignia"
                                                  :insigniaCatalogue="$set->catalogue_title"
                                                  :baseLayer="$defaultBaseLayer"
                                                  :divisionColour="$badgeColour"
-                                                 :midLayerMode="$rank->mid_layer_mode"
-                                                 :midLayerAsset="$rank->mid_layer_asset"
-                                                 :midLayerModifier="$rank->mid_layer_modifier"
-                                                 :midLayerHue="$rank->mid_layer_hue"
-                                                 :topLayerMode="$rank->top_layer_mode"
-                                                 :topLayerAsset="$rank->top_layer_asset"
-                                                 :topLayerModifier="$rank->top_layer_modifier"
-                                                 :topLayerHue="$rank->top_layer_hue"
-                                                 :tooltip="$rank->insignia_title . ' (' . $rank->abbreviated_title . ')'" />
+                                                 :midLayerMode="$insignia->mid_layer_mode"
+                                                 :midLayerAsset="$insignia->mid_layer_asset"
+                                                 :midLayerModifier="$insignia->mid_layer_modifier"
+                                                 :midLayerHue="$insignia->mid_layer_hue"
+                                                 :topLayerMode="$insignia->top_layer_mode"
+                                                 :topLayerAsset="$insignia->top_layer_asset"
+                                                 :topLayerModifier="$insignia->top_layer_modifier"
+                                                 :topLayerHue="$insignia->top_layer_hue"
+                                                 :tooltip="$insignia->insignia_title . ' (' . $insignia->abbreviated_title . ')'" />
                                         <div class="flex flex-col gap-xs">
-                                            <span class="font-bold text-h block">{{ $rank->insignia_title }} ({{ $rank->abbreviated_title }})</span>
-                                            <span class="text-xs text-muted block">{{ lexicon('label_common_SortOrder', 'Sort Order') }}: {{ $rank->insignia_sort_order }}</span>
+                                            <span class="font-bold text-h block">{{ $insignia->insignia_title }} ({{ $insignia->abbreviated_title }})</span>
+                                            <span class="text-xs text-muted block">{{ lexicon('label_common_SortOrder', 'Sort Order') }}: {{ $insignia->insignia_sort_order }}</span>
                                         </div>
                                     </div>
 
@@ -172,23 +172,23 @@
                                                       icon="bi-pencil"
                                                       :tooltip="lexicon('tooltip_ranks_EditRank', 'Edit this rank insignia')"
                                                       @click="openModal('edit', {{ Js::from([
-                                                          'id' => $rank->id,
+                                                          'id' => $insignia->id,
                                                           'insignia_catalogue_id' => $set->id,
                                                           'catalogue_title' => $set->catalogue_title,
                                                           'division_colour' => $badgeColour,
-                                                          'insignia_title' => $rank->insignia_title,
-                                                          'abbreviated_title' => $rank->abbreviated_title,
-                                                          'insignia_sort_order' => $rank->insignia_sort_order,
+                                                          'insignia_title' => $insignia->insignia_title,
+                                                          'abbreviated_title' => $insignia->abbreviated_title,
+                                                          'insignia_sort_order' => $insignia->insignia_sort_order,
                                                           'insignia_synopsis' => $rankSynopsis,
-                                                          'is_visible' => (bool) $rank->is_visible,
-                                                          'mid_layer_mode' => $rank->mid_layer_mode,
-                                                          'mid_layer_asset' => $rank->mid_layer_asset ?? '',
-                                                          'mid_layer_modifier' => $rank->mid_layer_modifier ?? '',
-                                                          'mid_layer_hue' => $rank->mid_layer_hue ?? $defaultBaseLayer,
-                                                          'top_layer_mode' => $rank->top_layer_mode,
-                                                          'top_layer_asset' => $rank->top_layer_asset ?? '',
-                                                          'top_layer_modifier' => $rank->top_layer_modifier ?? '',
-                                                          'top_layer_hue' => $rank->top_layer_hue ?? '#ffffffFF',
+                                                          'is_visible' => (bool) $insignia->is_visible,
+                                                          'mid_layer_mode' => $insignia->mid_layer_mode,
+                                                          'mid_layer_asset' => $insignia->mid_layer_asset ?? '',
+                                                          'mid_layer_modifier' => $insignia->mid_layer_modifier ?? '',
+                                                          'mid_layer_hue' => $insignia->mid_layer_hue ?? $defaultBaseLayer,
+                                                          'top_layer_mode' => $insignia->top_layer_mode,
+                                                          'top_layer_asset' => $insignia->top_layer_asset ?? '',
+                                                          'top_layer_modifier' => $insignia->top_layer_modifier ?? '',
+                                                          'top_layer_hue' => $insignia->top_layer_hue ?? '#ffffffFF',
                                                       ]) }}, 'insignia')">
                                                 {{ lexicon('btn_common_Edit', 'Edit') }}
                                             </x-button>
@@ -198,7 +198,7 @@
                                                       size="sm"
                                                       icon="bi-trash"
                                                       :tooltip="lexicon('tooltip_ranks_DeleteRank', 'Delete this rank insignia')"
-                                                      x-data="deleteAction('/admin/insignia/{{ $rank->id }}', 'DELETE', '{{ addslashes($rank->insignia_title) }}')"
+                                                      x-data="deleteAction('/admin/insignia/{{ $insignia->id }}', 'DELETE', '{{ addslashes($insignia->insignia_title) }}')"
                                                       @click="confirmDelete()" />
                                         </div>
                                     @endcan
