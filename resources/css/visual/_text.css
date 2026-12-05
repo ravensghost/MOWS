@@ -4,7 +4,7 @@
 
 /* Text Family */
 .font-base {
-    font-family: var(--theme-font, 'Figtree', sans-serif);
+    font-family: var(--theme-font, 'Inter', sans-serif);
 }
 
 .font-mono {
