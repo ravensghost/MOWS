@@ -2,8 +2,6 @@
    VISUAL: TYPOGRAPHY & TEXT (_text.css)
    ========================================================================== */
 
-@import url('https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap');
-
 /* Text Family */
 .font-base {
     font-family: var(--theme-font, 'Figtree', sans-serif);
