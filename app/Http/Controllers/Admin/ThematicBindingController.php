@@ -387,7 +387,8 @@ class ThematicBindingController extends Controller
 
             $zip->extractTo($extractPath);
             $zip->close();
-
+            Cache::forget('mows_fonts_manifest');
+            
             $model = ThematicBinding::create([
                 'binding_title'     => 'Imported Skin (' . date('M d, Y') . ')',
                 'directory_name'    => $directoryName,
