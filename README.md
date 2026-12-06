@@ -2,6 +2,7 @@
 
 <p align="center">
 <a href="https://github.com/ravensghost/MOWS/actions/workflows/laravel.yml"><img src="https://github.com/ravensghost/MOWS/actions/workflows/laravel.yml/badge.svg?event=check_run" alt="Laravel"></a>
+<a href="https://github.com/ravensghost/MOWS/actions/workflows/laravel.yml"><img src="https://github.com/ravensghost/MOWS/actions/workflows/laravel.yml/badge.svg?event=status"></a>
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
 <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
 </p>
