@@ -1,3 +1,4 @@
+Markdown
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">
@@ -63,28 +64,9 @@ Engineered for constrained shared-hosting environments (such as **InfinityFree**
 - **Traffic Caps:** Designed for **50,000 hits/day** and **800,000 hits/month** via aggressive asset compression (`.woff2`, `.webp`) and caching.
 
 ---
+  
+## Contributing
+Contributions are welcome! Please review the contribution guidelines and adhere to the Core Architectural Rules (British English, no Tailwind CSS, and canonical Blade components) before submitting pull requests.
 
-## Custom Artisan CLI Command Reference
-
-MOWS Engine includes a suite of custom maintenance and auditing commands:
-
-| Command Group | Signature / Options | Description |
-| :--- | :--- | :--- |
-| **Logs & Maintenance** | `php artisan log:rotate` | Rotates application and browser log files. |
-| **Database & Schema** | `php artisan audit`<br>`php artisan audit --all-details`<br>`php artisan audit <table> --bundle` | Audits database schemas, Eloquent drift, and structure bundles (`audit_bundle.txt`). |
-| **Naming & Jobs** | `php artisan audit:naming`<br>`php artisan audit:naming <domain> --bundle` | Audits vertical naming conventions and job architectures (`naming_audit_bundle.txt`). |
-| **Alpine.js & Blade** | `php artisan audit:js`<br>`php artisan audit:js <manager> --bundle` | Audits Alpine.js managers and Blade synchronisation (`js_audit_bundle.txt`). |
-| **CSS Architecture** | `php artisan audit:css`<br>`php artisan audit:css --unused` | Audits custom CSS rules and unused selectors (`css_audit_bundle.txt`). |
-| **Lexicon Tokens** | `php artisan audit:lexicon`<br>`php artisan audit:lexicon <path>` | Audits semantic lexicon token references (`lexicon_audit.txt`). |
-| **Codebase Mapping** | `php artisan audit:map`<br>`php artisan audit:map --tree-only` | Generates functional X-Rays, file layout trees, and documentation prompts. |
-| **Codebase Exporter** | `php artisan export:codebase all --compact-icons`<br>`php artisan export:codebase schema` | Exports master codebase snapshots, SQL dumps, or schema manifests. |
-| **Routes & Tests** | `php artisan audit:routes`<br>`php artisan audit:tests --missing` | Audits administrative routes, controller CRUD endpoints, and PHPUnit test coverage. |
-
----
-
-## Local Development Setup
-
-1. **Clone the repository:**
-   ```bash
-   git clone [https://github.com/ravensghost/MOWS.git](https://github.com/ravensghost/MOWS.git)
-   cd MOWS
+## License
+This project is open-sourced software licensed under the MIT License (chosen for maximum open-source accessibility and compatibility with AI-assisted software generation frameworks).
