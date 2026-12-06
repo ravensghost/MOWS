@@ -132,7 +132,7 @@
                                     $badgeColour = $set->divisions && $set->divisions->count() > 0
                                         ? ($set->divisions->first()->division_base_colour ?? $defaultDeptColour)
                                         : $defaultDeptColour;
-                                    $insigniaSynopsis = $insignia->insignia_synopsis ?? $insignia->insignia_synopsis ?? '';
+                                    $insigniaSynopsis = $insignia->insignia_synopsis ?? '';
                                 @endphp
                                 <div class="bg-panel-sub border-panel border-rounded p-4 flex flex-row flex-wrap items-center justify-between gap-md cursor-grab"
                                      data-id="{{ $insignia->id }}"

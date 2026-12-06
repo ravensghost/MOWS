@@ -9,7 +9,6 @@ export default function divisionManager(config = {}) {
         division_title: '',
         division_base_colour: '#374151FF',
         division_synopsis: '',
-        division_description: '',
         division_sort_order: 0,
         is_visible: true,
         division_catalogue_id: '',
@@ -26,7 +25,6 @@ export default function divisionManager(config = {}) {
         division_id: '',
         assignment_title: '',
         assignment_synopsis: '',
-        assignment_description: '',
         assignment_sort_order: 0,
         maximum_occupants: 1,
         max_assignees: 1,
@@ -53,7 +51,6 @@ export default function divisionManager(config = {}) {
                 id: '',
                 catalogue_title: '',
                 catalogue_synopsis: '',
-                catalogue_description: '',
                 is_visible: true,
                 action: '/admin/divisions/catalogues',
                 method: 'POST'
@@ -99,7 +96,7 @@ export default function divisionManager(config = {}) {
                 try {
                     this.searchHelperInstance = window.Search.create(
                         '[data-search-item], [data-division-item]',
-                        ['division_title', 'division_synopsis', 'division_description', 'assignment_title'],
+                        ['division_title', 'division_synopsis', 'assignment_title'],
                         { threshold: 0.35 }
                     );
                 } catch (e) {
@@ -151,7 +148,7 @@ export default function divisionManager(config = {}) {
             this.$nextTick(() => {
                 if (window.Autosize) {
                     document.querySelectorAll(
-                        'textarea[name="division_synopsis"], textarea[name="division_description"], textarea[name="assignment_synopsis"], textarea[name="assignment_description"], textarea[name="catalogue_synopsis"]'
+                        'textarea[name="division_synopsis"], textarea[name="assignment_synopsis"], textarea[name="catalogue_synopsis"]'
                     ).forEach(el => {
                         window.Autosize.update(el);
                     });
@@ -170,7 +167,6 @@ export default function divisionManager(config = {}) {
                         division_title: '',
                         division_base_colour: '#374151FF',
                         division_synopsis: '',
-                        division_description: '',
                         division_sort_order: 0,
                         is_visible: true,
                         division_catalogue_id: data.division_catalogue_id ? String(data.division_catalogue_id) : '',
@@ -202,7 +198,6 @@ export default function divisionManager(config = {}) {
                         division_base_colour: data.division_base_colour ?? data.section_color ?? '#374151FF',
                         assignment_title: '',
                         assignment_synopsis: '',
-                        assignment_description: '',
                         assignment_sort_order: 0,
                         maximum_occupants: 1,
                         max_assignees: 1,
@@ -265,7 +260,6 @@ export default function divisionManager(config = {}) {
                     window.Modal.create(this.modals.catalogue, {
                         catalogue_title: '',
                         catalogue_synopsis: '',
-                        catalogue_description: '',
                         is_visible: true
                     }, catalogueBaseUrl);
                 }
@@ -323,7 +317,6 @@ export default function divisionManager(config = {}) {
                 const generated = data?.division_synopsis || data?.division_description || data?.description;
                 if (ok && generated) {
                     this.modals.division.division_synopsis = generated;
-                    this.modals.division.division_description = generated;
                     this.refreshAutosize();
                 }
             } catch (error) {
