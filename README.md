@@ -1,4 +1,4 @@
-<p align="center"><a href="https://github.com/ravensghost/MOWS/" target="_blank"><img src="https://github.com/ravensghost/MOWS/public/skins/default/images/site/favicon.png width="400" alt="MOWS Logo"></a></p>
+<p align="center"><a href="https://github.com/ravensghost/MOWS/" target="_blank"><img src="https://github.com/ravensghost/MOWS/public/skins/default/images/site/favicon.png" width="400" alt="MOWS Logo"></a></p>
 
 <p align="center">
 <a href="https://github.com/ravensghost/MOWS/actions/workflows/laravel.yml"><img src="https://github.com/ravensghost/MOWS/actions/workflows/laravel.yml?label=MOWS/badge.svg?event=status" alt="MOWS Status"></a>
