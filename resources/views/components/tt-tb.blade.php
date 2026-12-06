@@ -224,16 +224,39 @@
                 x-tooltip="'{{ addslashes(lexicon('tooltip_Editor_SelectFont', 'Select Typography / In-Universe Font')) }}'"
                 title="{{ lexicon('tooltip_Editor_SelectFont', 'Select Typography / In-Universe Font') }}"
                 aria-label="{{ lexicon('tooltip_Editor_SelectFont', 'Select Typography / In-Universe Font') }}">
+                @php
+                $availableFonts = \Illuminate\Support\Facades\Cache::rememberForever('mows_fonts_manifest', function () {
+                    $jsonPath = public_path('fonts/fonts.json');
+    
+                    if (\Illuminate\Support\Facades\File::exists($jsonPath)) {
+                        $decoded = json_decode(\Illuminate\Support\Facades\File::get($jsonPath), true);
+                        if (is_array($decoded)) {
+                            return $decoded;
+                        }
+                    }
+    
+                    // Fallback: parse resources/css/fonts.css if fonts.json is missing
+                    $cssPath = resource_path('css/fonts.css');
+                    if (! \Illuminate\Support\Facades\File::exists($cssPath)) {
+                        return [];
+                    }
+    
+                    preg_match_all('/font-family:\s*[\'"]([^\'"]+)[\'"]\s*;/i', \Illuminate\Support\Facades\File::get($cssPath), $matches);
+                    $families = array_values(array_unique($matches[1] ?? []));
+    
+                    $pinned = ['Inter', 'Open Dyslexic'];
+                    $top = array_values(array_intersect($pinned, $families));
+                    $rest = array_values(array_diff($families, $pinned));
+                    sort($rest, SORT_NATURAL | SORT_FLAG_CASE);
+    
+                    return array_merge($top, $rest);
+                });
+            @endphp
+    
             <option value="">{{ lexicon('label_Editor_DefaultFont', 'Default Font') }}</option>
-            <option value="OpenDyslexic">OpenDyslexic</option>
-            <option value="StarJedi">Star Jedi</option>
-            <option value="Dovahkiin">Dovahkiin</option>
-            <option value="Daedra">Daedra</option>
-            <option value="ElderFuthark">Elder Futhark Runes</option>
-            <option value="VikingMiddleRunes">Viking Middle Runes</option>
-            <option value="ElvishRing">Elvish Ring</option>
-            <option value="ComicRunes">Comic Runes</option>
-            <option value="XCrypt">XCrypt Cipher</option>
+            @foreach($availableFonts as $fontFamily)
+                <option value="{{ $fontFamily }}">{{ $fontFamily }}</option>
+            @endforeach
         </select>
 
         <span class="text-muted select-none">|</span>

@@ -129,8 +129,8 @@
 }
 
 @font-face {
-    font-family: "Comicrunes";
-    src: url('/fonts/comicrunes.woff2') format('woff2');
+    font-family: "Comic Runes";
+    src: url('/fonts/comic-runes.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
     font-display: swap;
@@ -369,32 +369,32 @@
 }
 
 @font-face {
-    font-family: "Opendyslexic";
-    src: url('/fonts/opendyslexic-bold.woff2') format('woff2');
+    font-family: "Open Dyslexic";
+    src: url('/fonts/open-dyslexic-bold.woff2') format('woff2');
     font-weight: bold;
     font-style: normal;
     font-display: swap;
 }
 
 @font-face {
-    font-family: "Opendyslexic";
-    src: url('/fonts/opendyslexic-bolditalic.woff2') format('woff2');
+    font-family: "Open Dyslexic";
+    src: url('/fonts/open-dyslexic-bolditalic.woff2') format('woff2');
     font-weight: bold;
     font-style: italic;
     font-display: swap;
 }
 
 @font-face {
-    font-family: "Opendyslexic";
-    src: url('/fonts/opendyslexic-italic.woff2') format('woff2');
+    font-family: "Open Dyslexic";
+    src: url('/fonts/open-dyslexic-italic.woff2') format('woff2');
     font-weight: normal;
     font-style: italic;
     font-display: swap;
 }
 
 @font-face {
-    font-family: "Opendyslexic";
-    src: url('/fonts/opendyslexic-regular.woff2') format('woff2');
+    font-family: "Open Dyslexic";
+    src: url('/fonts/open-dyslexic-regular.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
     font-display: swap;
@@ -569,8 +569,8 @@
 }
 
 @font-face {
-    font-family: "Stargateuniverse";
-    src: url('/fonts/stargateuniverse.woff2') format('woff2');
+    font-family: "Stargate Universe";
+    src: url('/fonts/stargate-universe.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
     font-display: swap;

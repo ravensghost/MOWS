@@ -48,7 +48,7 @@ class SemanticLanguageController extends Controller
                 ->toArray();
 
             try {
-                $aiService = new AiTranslationService;
+                $aiService = app(AiTranslationService::class);
                 $translatedEntries = $aiService->translate($baseEntries, $locale);
 
                 foreach ($translatedEntries as $semanticToken => $translatedString) {
