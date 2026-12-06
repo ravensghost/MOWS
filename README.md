@@ -1,8 +1,7 @@
 <p align="center"><a href="https://github.com/ravensghost/MOWS/" target="_blank"><img src="https://github.com/ravensghost/MOWS/blob/main/public/skins/default/images/site/logo.png" width="400" alt="MOWS Logo"></a></p>
 
 <p align="center">
-<a href="https://github.com/ravensghost/MOWS/actions/workflows/laravel.yml"><img src="https://github.com/ravensghost/MOWS/actions/workflows/laravel.yml?label=MOWS/badge.svg?event=status" alt="MOWS Status"></a>
-</a>
+<a href="https://github.com/ravensghost/MOWS/actions/workflows/laravel.yml"><img src="https://img.shields.io/github/actions/workflow/status/ravensghost/MOWS/laravel.yml?label=MOWS" alt="MOWS Status"></a>
 <a href="https://github.com/ravensghost/MOWS/releases"><img src="https://img.shields.io/github/downloads/ravensghost/MOWS/total" alt="MOWS Downloads"></a>
 <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
 </p>
