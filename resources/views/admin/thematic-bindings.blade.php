@@ -137,11 +137,22 @@
                                     :tooltip="lexicon('tooltip_Themes_CustomHeadInput', 'Enter custom HTML link or meta tags for the active skin')"
                                     x-init="window.Autosize && window.Autosize.init($el)" />
 
-                        <span class="block text-xs text-muted border-l-accent pl-2">
-                            {{ lexicon('msg_Themes_CustomHeadHint', 'These tags will be injected directly into the master layout for the active skin. Do not include your core CSS files here.') }}
-                        </span>
-                    </x-tab>
-
+                                    <span class="block text-xs text-muted border-l-accent pl-2">
+                                        {{ lexicon('msg_Themes_CustomHeadHint', 'These tags will be injected directly into the master layout for the active skin. Do not include your core CSS files here.') }}
+                                    </span>
+                    
+                                    @can('manage_themes')
+                                        <div class="border-t-actions pt-4 flex flex-row justify-end">
+                                            <x-button type="submit"
+                                                      variant="primary"
+                                                      size="sm"
+                                                      icon="bi-floppy"
+                                                      :tooltip="lexicon('tooltip_Themes_SaveCustomHead', 'Save custom head injection tags')">
+                                                {{ lexicon('btn_Themes_SaveCustomHead', 'Save Custom Head') }}
+                                            </x-button>
+                                        </div>
+                                    @endcan
+                                </x-tab>
                     {{-- ACCORDION 3: Visual Theme Customiser --}}
                     <x-tab type="accordion"
                            :title="lexicon('label_Themes_Editor', 'Visual Theme Token Customiser')"
