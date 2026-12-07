@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Book;
 use App\Models\User;
 use App\Services\MultiChannelNotificationService;
 use Illuminate\Http\JsonResponse;
@@ -14,32 +13,15 @@ use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
-    /**
-     * Verify that the current user is authorised to manage users or member availability.
-     */
-    private function authoriseUserAccess(bool $allowAdminFallback = false): void
-    {
-        $user = auth()->user();
-
-        $isAuthorised = $user && (
-            $user->can('manage_users')
-            || ($allowAdminFallback && $user->can('access_admin'))
-        );
-
-        abort_unless(
-            $isAuthorised,
-            403,
-            lexicon('msg_Users_Unauthorised', 'Unauthorised access to User Management.')
-        );
-    }
-
     public function index(): View
     {
-        $this->authoriseUserAccess();
+        $this->authoriseAccess(
+            'manage_users',
+            'msg_Users_Unauthorised',
+            'Unauthorised access to User Management.'
+        );
 
-        $systemBook = Book::forUrl('/admin/users')
-            ->publishedWithLayout()
-            ->firstOrFail();
+        $systemBook = $this->loadSystemBook('/admin/users');
 
         $users = User::with(['roles', 'attributes'])->orderBy('name')->get();
         $roles = Role::orderBy('name')->get();
@@ -49,7 +31,11 @@ class UserController extends Controller
 
     public function updateRole(Request $request, User $user): JsonResponse
     {
-        $this->authoriseUserAccess();
+        $this->authoriseAccess(
+            'manage_users',
+            'msg_Users_Unauthorised',
+            'Unauthorised access to User Management.'
+        );
 
         $validated = $request->validate([
             'role' => [
@@ -61,28 +47,28 @@ class UserController extends Controller
         ]);
 
         if ((int) $user->id === (int) auth()->id()) {
-            return response()->json([
-                'status' => 'error',
-                'message' => lexicon('msg_Users_CannotChangeOwnRole', 'You cannot change your own role.'),
-                'data' => null,
-                'redirect' => null,
-            ], 422);
+            return $this->jsonError(
+                lexicon('msg_Users_CannotChangeOwnRole', 'You cannot change your own role.'),
+                422
+            );
         }
 
         $user->syncRoles([$validated['role']]);
         $user->load('roles');
 
-        return response()->json([
-            'status' => 'success',
-            'message' => lexicon('msg_Users_RoleUpdated', 'Role updated successfully.') . " ({$user->name})",
-            'data' => $user,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Users_RoleUpdated', 'Role updated successfully.') . " ({$user->name})",
+            $user
+        );
     }
 
     public function updateLoa(Request $request, User $user): JsonResponse
     {
-        $this->authoriseUserAccess(true);
+        $this->authoriseAccess(
+            ['manage_users', 'access_admin'],
+            'msg_Users_Unauthorised',
+            'Unauthorised access to User Management.'
+        );
 
         $validated = $request->validate([
             'is_on_loa' => 'required|boolean',
@@ -101,12 +87,10 @@ class UserController extends Controller
 
         $user->load('attributes');
 
-        return response()->json([
-            'status' => 'success',
-            'message' => "{$user->name}: {$statusLabel}.",
-            'data' => $user,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            "{$user->name}: {$statusLabel}.",
+            $user
+        );
     }
 
     /**
@@ -114,7 +98,11 @@ class UserController extends Controller
      */
     public function pingPlayer(Request $request, User $user): JsonResponse
     {
-        $this->authoriseUserAccess(true);
+        $this->authoriseAccess(
+            ['manage_users', 'access_admin'],
+            'msg_Users_Unauthorised',
+            'Unauthorised access to User Management.'
+        );
 
         $validated = $request->validate([
             'context' => 'nullable|string|in:loa,inactivity',
@@ -164,11 +152,9 @@ class UserController extends Controller
             ? ' (' . implode(', ', $channelsDispatched) . ')'
             : ' (' . lexicon('msg_Users_NoNotificationChannels', 'All notification channels currently disabled in Global Configurations') . ')';
 
-        return response()->json([
-            'status' => 'success',
-            'message' => lexicon('msg_Users_PingProcessed', 'Check-in ping processed for') . " {$user->name}{$channelSummary}.",
-            'data' => $user,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Users_PingProcessed', 'Check-in ping processed for') . " {$user->name}{$channelSummary}.",
+            $user
+        );
     }
 }

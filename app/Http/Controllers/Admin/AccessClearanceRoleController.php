@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Book;
 use App\Models\TableOfContent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,25 +13,15 @@ use Spatie\Permission\Models\Role;
 
 class AccessClearanceRoleController extends Controller
 {
-    /**
-     * Verify that the current user is authorised to manage access clearance roles.
-     */
-    private function authoriseRoleAccess(): void
-    {
-        abort_unless(
-            auth()->user()?->can('manage_access_clearance_roles'),
-            403,
-            lexicon('msg_Roles_Unauthorised', 'Unauthorised access to Role Management.')
-        );
-    }
-
     public function index(): View
     {
-        $this->authoriseRoleAccess();
+        $this->authoriseAccess(
+            'manage_access_clearance_roles',
+            'msg_Roles_Unauthorised',
+            'Unauthorised access to Role Management.'
+        );
 
-        $systemBook = Book::forUrl('/admin/access-clearance-roles')
-            ->publishedWithLayout()
-            ->firstOrFail();
+        $systemBook = $this->loadSystemBook('/admin/access-clearance-roles');
 
         $roles = Role::with('permissions')->orderBy('name')->get();
         $allPermissions = Permission::orderBy('name')->get();
@@ -53,7 +42,11 @@ class AccessClearanceRoleController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $this->authoriseRoleAccess();
+        $this->authoriseAccess(
+            'manage_access_clearance_roles',
+            'msg_Roles_Unauthorised',
+            'Unauthorised access to Role Management.'
+        );
 
         $roleId = $request->input('role_id');
 
@@ -89,14 +82,10 @@ class AccessClearanceRoleController extends Controller
             $role->update(['name' => $newName]);
             $role->syncPermissions($permissionModels);
 
-            $model = $role->load('permissions');
-
-            return response()->json([
-                'status' => 'success',
-                'message' => lexicon('msg_Roles_RoleUpdated', 'Role updated successfully!'),
-                'data' => $model,
-                'redirect' => null,
-            ], 200);
+            return $this->jsonSuccess(
+                lexicon('msg_Roles_RoleUpdated', 'Role updated successfully!'),
+                $role->load('permissions')
+            );
         }
 
         $role = Role::create([
@@ -105,38 +94,34 @@ class AccessClearanceRoleController extends Controller
         ]);
         $role->syncPermissions($permissionModels);
 
-        $model = $role->load('permissions');
-
-        return response()->json([
-            'status' => 'success',
-            'message' => lexicon('msg_Roles_RoleCreated', 'Role created successfully!'),
-            'data' => $model,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Roles_RoleCreated', 'Role created successfully!'),
+            $role->load('permissions')
+        );
     }
 
     public function destroy(int|string $id): JsonResponse
     {
-        $this->authoriseRoleAccess();
+        $this->authoriseAccess(
+            'manage_access_clearance_roles',
+            'msg_Roles_Unauthorised',
+            'Unauthorised access to Role Management.'
+        );
 
         $model = Role::findOrFail($id);
 
         if ($model->name === 'webmaster') {
-            return response()->json([
-                'status' => 'error',
-                'message' => lexicon('msg_Roles_CannotDeleteWebmaster', 'Cannot delete the Webmaster role.'),
-                'data' => null,
-                'redirect' => null,
-            ], 403);
+            return $this->jsonError(
+                lexicon('msg_Roles_CannotDeleteWebmaster', 'Cannot delete the Webmaster role.'),
+                403
+            );
         }
 
         $model->delete();
 
-        return response()->json([
-            'status' => 'success',
-            'message' => lexicon('msg_Roles_RoleDeleted', 'Role deleted successfully!'),
-            'data' => $model,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Roles_RoleDeleted', 'Role deleted successfully!'),
+            $model
+        );
     }
 }
