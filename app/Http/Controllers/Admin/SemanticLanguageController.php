@@ -8,21 +8,26 @@ use App\Models\LexiconCodex;
 use App\Services\AiTranslationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SemanticLanguageController extends Controller
 {
+    private function authoriseLexiconAccess(): void
+    {
+        $this->authoriseAccess(
+            ['manage_lexicon_codex', 'manage_lexicon', 'access_admin', 'access-admin'],
+            'msg_Lexicon_Unauthorised',
+            'Unauthorised access to Lexicon Codex Manager.'
+        );
+    }
+
     public function store(Request $request): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_lexicon'),
-            403,
-            lexicon('msg_Lexicon_Unauthorised', 'Unauthorised access to Lexicon Manager.')
-        );
+        $this->authoriseLexiconAccess();
 
         $request->validate([
-            'lang_type'        => 'required|in:common,custom',
+            'lang_type' => 'required|in:common,custom',
             'common_lang_code' => 'required_if:lang_type,common|nullable|string|max:5',
             'custom_lang_code' => 'required_if:lang_type,custom|nullable|string|max:10',
             'custom_lang_name' => 'nullable|string|max:255',
@@ -39,7 +44,7 @@ class SemanticLanguageController extends Controller
                 ['configuration_token' => 'lexicon_label_' . $locale],
                 ['configuration_payload' => trim((string) $request->input('custom_lang_name'))]
             );
-            Cache::forget('global_settings');
+            $this->forgetCaches('global_settings');
         }
 
         if ($request->input('lang_type') === 'common') {
@@ -48,29 +53,30 @@ class SemanticLanguageController extends Controller
                 ->toArray();
 
             try {
+                // Resolve via Laravel container so AiCore is injected automatically
                 $aiService = app(AiTranslationService::class);
                 $translatedEntries = $aiService->translate($baseEntries, $locale);
 
-                foreach ($translatedEntries as $semanticToken => $translatedString) {
-                    $entry = LexiconCodex::where('semantic_token', $semanticToken)->first();
-                    if ($entry) {
-                        $payloads = $entry->translation_payloads ?? [];
-                        $payloads[$locale] = $translatedString;
-                        $entry->update(['translation_payloads' => $payloads]);
+                DB::transaction(function () use ($translatedEntries, $locale): void {
+                    foreach ($translatedEntries as $semanticToken => $translatedString) {
+                        $entry = LexiconCodex::where('semantic_token', $semanticToken)->first();
+                        if ($entry) {
+                            $payloads = $entry->translation_payloads ?? [];
+                            $payloads[$locale] = $translatedString;
+                            $entry->update(['translation_payloads' => $payloads]);
+                        }
                     }
-                }
+                });
             } catch (\Throwable $e) {
                 $errorMsg = 'AI Translation Failed: ' . $e->getMessage();
 
-                return response()->json([
-                    'status'   => 'error',
-                    'message'  => lexicon('msg_Lexicon_AiFailed', $errorMsg),
-                    'data'     => null,
-                    'redirect' => null,
-                ], 500);
+                return $this->jsonError(
+                    lexicon('msg_Lexicon_AiFailed', $errorMsg),
+                    500
+                );
             }
         } else {
-            LexiconCodex::chunk(100, function ($entries) use ($locale) {
+            LexiconCodex::chunk(100, function ($entries) use ($locale): void {
                 foreach ($entries as $entry) {
                     $payloads = $entry->translation_payloads ?? [];
                     if (! isset($payloads[$locale])) {
@@ -81,71 +87,57 @@ class SemanticLanguageController extends Controller
             });
         }
 
-        Cache::forget('lexicon_codex');
+        $this->forgetCaches('lexicon_codex');
         $defaultMsg = "Language module [{$locale}] initialised successfully.";
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Lexicon_LangInitialised', $defaultMsg),
-            'data'     => $model,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Lexicon_LangInitialised', $defaultMsg),
+            $model
+        );
     }
 
     public function update(Request $request): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_lexicon'),
-            403,
-            lexicon('msg_Lexicon_Unauthorised', 'Unauthorised access to Lexicon Manager.')
-        );
+        $this->authoriseLexiconAccess();
 
-        $request->validate([
-            'lang_code'  => 'required|string',
+        $validated = $request->validate([
+            'lang_code' => 'required|string',
             'lang_label' => 'required|string|max:255',
         ]);
 
         $model = Configuration::updateOrCreate(
-            ['configuration_token' => 'lexicon_label_' . strtolower(trim((string) $request->input('lang_code')))],
-            ['configuration_payload' => $request->input('lang_label')]
+            ['configuration_token' => 'lexicon_label_' . strtolower(trim((string) $validated['lang_code']))],
+            ['configuration_payload' => $validated['lang_label']]
         );
 
-        Cache::forget('global_settings');
+        $this->forgetCaches('global_settings');
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Lexicon_LangUpdated', 'Language display name updated.'),
-            'data'     => $model,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Lexicon_LangUpdated', 'Language display name updated.'),
+            $model
+        );
     }
 
     public function destroy(string $code): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_lexicon'),
-            403,
-            lexicon('msg_Lexicon_Unauthorised', 'Unauthorised access to Lexicon Manager.')
-        );
+        $this->authoriseLexiconAccess();
 
         $code = strtolower(trim($code));
 
         if ($code === 'gb') {
-            return response()->json([
-                'status'   => 'error',
-                'message'  => lexicon('msg_Lexicon_CannotDeleteCore', 'The core British English language pack cannot be deleted.'),
-                'data'     => null,
-                'redirect' => null,
-            ], 422);
+            return $this->jsonError(
+                lexicon('msg_Lexicon_CannotDeleteCore', 'The core British English language pack cannot be deleted.'),
+                422
+            );
         }
 
         $globalSetting = Configuration::where('configuration_token', 'global_lexicon_setting')->first();
         if ($globalSetting && $globalSetting->configuration_payload === $code) {
             $globalSetting->update(['configuration_payload' => 'auto']);
-            Cache::forget('global_lexicon_setting');
+            $this->forgetCaches('global_lexicon_setting');
         }
 
-        LexiconCodex::chunk(100, function ($entries) use ($code) {
+        LexiconCodex::chunk(100, function ($entries) use ($code): void {
             foreach ($entries as $entry) {
                 $payloads = $entry->translation_payloads ?? [];
                 if (array_key_exists($code, $payloads)) {
@@ -156,33 +148,24 @@ class SemanticLanguageController extends Controller
         });
 
         Configuration::where('configuration_token', 'lexicon_label_' . $code)->delete();
-        Cache::forget('global_settings');
-        Cache::forget('lexicon_codex');
+        $this->forgetCaches(['global_settings', 'lexicon_codex']);
 
-        $model = ['locale' => $code];
-
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Lexicon_LanguageDeleted', 'Language pack deleted successfully and global settings updated.'),
-            'data'     => $model,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Lexicon_LanguageDeleted', 'Language pack deleted successfully and global configurations updated.'),
+            ['locale' => $code]
+        );
     }
 
     public function clear(string $code): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_lexicon'),
-            403,
-            lexicon('msg_Lexicon_Unauthorised', 'Unauthorised access to Lexicon Manager.')
-        );
+        $this->authoriseLexiconAccess();
 
         $code = strtolower(trim($code));
 
         if ($code === 'gb') {
             LexiconCodex::truncate();
         } else {
-            LexiconCodex::all()->each(function (LexiconCodex $entry) use ($code) {
+            LexiconCodex::all()->each(function (LexiconCodex $entry) use ($code): void {
                 $payloads = $entry->translation_payloads ?? [];
                 unset($payloads[$code]);
                 if (empty($payloads)) {
@@ -193,28 +176,21 @@ class SemanticLanguageController extends Controller
             });
         }
 
-        Cache::forget('lexicon_codex');
-        $model = ['locale' => $code];
+        $this->forgetCaches('lexicon_codex');
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Lexicon_LanguageCleared', 'Language entries cleared successfully.'),
-            'data'     => $model,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Lexicon_LanguageCleared', 'Language entries cleared successfully.'),
+            ['locale' => $code]
+        );
     }
 
     public function export(string $locale = 'gb'): StreamedResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_lexicon'),
-            403,
-            lexicon('msg_Lexicon_Unauthorised', 'Unauthorised access to Lexicon Manager.')
-        );
+        $this->authoriseLexiconAccess();
 
         $locale = strtolower(trim($locale));
 
-        $entries = LexiconCodex::all()->mapWithKeys(function (LexiconCodex $entry) use ($locale) {
+        $entries = LexiconCodex::all()->mapWithKeys(function (LexiconCodex $entry) use ($locale): array {
             $payloads = $entry->translation_payloads ?? [];
             $value = $payloads[$locale] ?? ($payloads['gb'] ?? '');
 
@@ -226,28 +202,26 @@ class SemanticLanguageController extends Controller
             : (Configuration::where('configuration_token', 'lexicon_label_' . $locale)->value('configuration_payload') ?? strtoupper($locale));
 
         $exportData = array_merge([
-            '_lang'      => $locale,
+            '_lang' => $locale,
             '_lang_name' => $langName,
         ], $entries);
 
         $filename = 'lexicon_export_' . $locale . '_' . now()->format('Y-m-d') . '.json';
 
-        return response()->streamDownload(function () use ($exportData) {
+        return response()->streamDownload(function () use ($exportData): void {
             echo json_encode($exportData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-        }, $filename);
+        }, $filename, [
+            'Content-Type' => 'application/json',
+        ]);
     }
 
     public function import(Request $request): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_lexicon'),
-            403,
-            lexicon('msg_Lexicon_Unauthorised', 'Unauthorised access to Lexicon Manager.')
-        );
+        $this->authoriseLexiconAccess();
 
         try {
             $request->validate([
-                'import_file'      => 'required|file|mimes:json,txt|max:10240',
+                'import_file' => 'required|file|mimes:json,txt|max:10240',
                 'import_lang_code' => 'nullable|string|max:10',
             ]);
 
@@ -258,21 +232,17 @@ class SemanticLanguageController extends Controller
             if (json_last_error() !== JSON_ERROR_NONE) {
                 $parseErrMsg = 'JSON Parse Error: ' . json_last_error_msg();
 
-                return response()->json([
-                    'status'   => 'error',
-                    'message'  => lexicon('msg_Lexicon_JsonParseError', $parseErrMsg),
-                    'data'     => null,
-                    'redirect' => null,
-                ], 422);
+                return $this->jsonError(
+                    lexicon('msg_Lexicon_JsonParseError', $parseErrMsg),
+                    422
+                );
             }
 
             if (! is_array($importedData)) {
-                return response()->json([
-                    'status'   => 'error',
-                    'message'  => lexicon('msg_Lexicon_InvalidJsonStructure', 'Invalid JSON structure.'),
-                    'data'     => null,
-                    'redirect' => null,
-                ], 422);
+                return $this->jsonError(
+                    lexicon('msg_Lexicon_InvalidJsonStructure', 'Invalid JSON structure.'),
+                    422
+                );
             }
 
             $langCode = null;
@@ -292,118 +262,126 @@ class SemanticLanguageController extends Controller
             }
 
             if (empty($langCode)) {
-                return response()->json([
-                    'status'   => 'error',
-                    'message'  => lexicon('msg_Lexicon_TargetLangMissing', 'Target language could not be determined.'),
-                    'data'     => null,
-                    'redirect' => null,
-                ], 422);
+                return $this->jsonError(
+                    lexicon('msg_Lexicon_TargetLangMissing', 'Target language could not be determined.'),
+                    422
+                );
             }
 
             $mergedCount = 0;
             $createdCount = 0;
 
-            foreach ($importedData as $semanticToken => $incomingTranslation) {
-                if (empty($semanticToken) || ! is_string($incomingTranslation)) {
-                    continue;
-                }
+            DB::transaction(function () use ($importedData, $langCode, &$mergedCount, &$createdCount): void {
+                foreach ($importedData as $semanticToken => $incomingTranslation) {
+                    if (empty($semanticToken) || ! is_string($incomingTranslation)) {
+                        continue;
+                    }
 
-                if (str_starts_with($semanticToken, 'public_label_')) {
-                    $prefixGroupTitle = 'public_label';
-                    $remainder = substr($semanticToken, 13);
-                    $parts = $remainder !== '' ? explode('_', $remainder) : [];
-                    $groupTitle = (! empty($parts[0])) ? $parts[0] : 'NotDefinedRight';
-                } elseif (str_starts_with($semanticToken, 'admin_label_')) {
-                    $prefixGroupTitle = 'admin_label';
-                    $remainder = substr($semanticToken, 12);
-                    $parts = $remainder !== '' ? explode('_', $remainder) : [];
-                    $groupTitle = (! empty($parts[0])) ? $parts[0] : 'NotDefinedRight';
-                } else {
-                    $parts = explode('_', $semanticToken);
-                    if (count($parts) >= 3 && ! empty($parts[0]) && ! empty($parts[1])) {
-                        $prefixGroupTitle = $parts[0];
-                        $groupTitle = $parts[1];
+                    [$prefixGroupTitle, $groupTitle] = $this->resolveTokenGroups((string) $semanticToken);
+
+                    $entry = LexiconCodex::where('semantic_token', $semanticToken)->first();
+
+                    if ($entry) {
+                        $currentPayloads = $entry->translation_payloads ?? [];
+                        $currentPayloads[$langCode] = $incomingTranslation;
+                        $entry->translation_payloads = $currentPayloads;
+                        if ($langCode === 'gb' && $incomingTranslation !== '') {
+                            $entry->default_lexicon_string = $incomingTranslation;
+                        }
+                        $entry->save();
+                        $mergedCount++;
                     } else {
-                        $prefixGroupTitle = ! empty($parts[0]) ? $parts[0] : 'NotDefinedRight';
-                        $groupTitle = 'NotDefinedRight';
+                        LexiconCodex::create([
+                            'semantic_token' => $semanticToken,
+                            'prefix_group_title' => $prefixGroupTitle,
+                            'group_title' => $groupTitle,
+                            'default_lexicon_string' => $incomingTranslation !== '' ? $incomingTranslation : $semanticToken,
+                            'translation_payloads' => [$langCode => $incomingTranslation],
+                        ]);
+                        $createdCount++;
                     }
                 }
-
-                $entry = LexiconCodex::where('semantic_token', $semanticToken)->first();
-
-                if ($entry) {
-                    $currentPayloads = $entry->translation_payloads ?? [];
-                    $currentPayloads[$langCode] = $incomingTranslation;
-                    $entry->translation_payloads = $currentPayloads;
-                    if ($langCode === 'gb' && $incomingTranslation !== '') {
-                        $entry->default_lexicon_string = $incomingTranslation;
-                    }
-                    $entry->save();
-                    $mergedCount++;
-                } else {
-                    LexiconCodex::create([
-                        'semantic_token'         => $semanticToken,
-                        'prefix_group_title'     => $prefixGroupTitle,
-                        'group_title'            => $groupTitle,
-                        'default_lexicon_string' => $incomingTranslation !== '' ? $incomingTranslation : $semanticToken,
-                        'translation_payloads'   => [$langCode => $incomingTranslation],
-                    ]);
-                    $createdCount++;
-                }
-            }
+            });
 
             if ($langCode !== 'gb') {
-                $settingKey = 'lexicon_label_' . $langCode;
                 Configuration::updateOrCreate(
-                    ['configuration_token' => $settingKey],
+                    ['configuration_token' => 'lexicon_label_' . $langCode],
                     ['configuration_payload' => $langName ?: strtoupper($langCode)]
                 );
-                Cache::forget('global_settings');
+                $this->forgetCaches('global_settings');
             }
 
-            Cache::forget('lexicon_codex');
-            $model = ['locale' => $langCode, 'merged_count' => $mergedCount, 'created_count' => $createdCount];
+            $this->forgetCaches('lexicon_codex');
+
+            $model = [
+                'locale' => $langCode,
+                'merged_count' => $mergedCount,
+                'created_count' => $createdCount,
+            ];
             $importMsg = "Successfully merged {$mergedCount} existing entries and added {$createdCount} new entries for language [{$langCode}].";
 
-            return response()->json([
-                'status'   => 'success',
-                'message'  => lexicon('msg_Lexicon_ImportSuccess', $importMsg),
-                'data'     => $model,
-                'redirect' => null,
-            ], 200);
+            return $this->jsonSuccess(
+                lexicon('msg_Lexicon_ImportSuccess', $importMsg),
+                $model
+            );
         } catch (\Throwable $e) {
             $exceptionMsg = 'Import Exception: ' . $e->getMessage();
 
-            return response()->json([
-                'status'   => 'error',
-                'message'  => lexicon('msg_Lexicon_ImportException', $exceptionMsg),
-                'data'     => null,
-                'redirect' => null,
-            ], 500);
+            return $this->jsonError(
+                lexicon('msg_Lexicon_ImportException', $exceptionMsg),
+                500
+            );
         }
     }
 
     public function exportBlank(): StreamedResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_lexicon'),
-            403,
-            lexicon('msg_Lexicon_Unauthorised', 'Unauthorised access to Lexicon Manager.')
-        );
+        $this->authoriseLexiconAccess();
 
-        $entries = LexiconCodex::all()->mapWithKeys(function (LexiconCodex $entry) {
+        $entries = LexiconCodex::all()->mapWithKeys(function (LexiconCodex $entry): array {
             return [$entry->semantic_token => ''];
         })->toArray();
 
         $templateData = array_merge([
-            '_lang'      => 'new',
+            '_lang' => 'new',
             '_lang_name' => 'New Language',
         ], $entries);
 
         $filename = 'lexicon_blank_template_' . now()->format('Y-m-d') . '.json';
 
-        return response()->streamDownload(function () use ($templateData) {
+        return response()->streamDownload(function () use ($templateData): void {
             echo json_encode($templateData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-        }, $filename);
+        }, $filename, [
+            'Content-Type' => 'application/json',
+        ]);
+    }
+
+    /**
+     * Derive default prefix_group_title and group_title from a semantic token name.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function resolveTokenGroups(string $semanticToken): array
+    {
+        if (str_starts_with($semanticToken, 'public_label_')) {
+            $remainder = substr($semanticToken, 13);
+            $parts = $remainder !== '' ? explode('_', $remainder) : [];
+
+            return ['public_label', ! empty($parts[0]) ? $parts[0] : 'NotDefinedRight'];
+        }
+
+        if (str_starts_with($semanticToken, 'admin_label_')) {
+            $remainder = substr($semanticToken, 12);
+            $parts = $remainder !== '' ? explode('_', $remainder) : [];
+
+            return ['admin_label', ! empty($parts[0]) ? $parts[0] : 'NotDefinedRight'];
+        }
+
+        $parts = explode('_', $semanticToken);
+        if (count($parts) >= 3 && ! empty($parts[0]) && ! empty($parts[1])) {
+            return [$parts[0], $parts[1]];
+        }
+
+        return [! empty($parts[0]) ? $parts[0] : 'NotDefinedRight', 'NotDefinedRight'];
     }
 }

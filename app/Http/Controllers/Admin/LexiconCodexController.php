@@ -3,53 +3,48 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Book;
 use App\Models\Configuration;
 use App\Models\LexiconCodex;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LexiconCodexController extends Controller
 {
     public function index(): View
     {
-        abort_unless(
-            auth()->user()?->can('manage_lexicon'),
-            403,
-            lexicon('msg_Lexicon_Unauthorised', 'Unauthorised access to Lexicon Manager.')
+        $this->authoriseAccess(
+            ['manage_lexicon_codex', 'manage_lexicon', 'access_admin', 'access-admin'],
+            'msg_Lexicon_Unauthorised',
+            'Unauthorised access to Lexicon Codex Manager.'
         );
 
-        $systemBook = Book::forUrl('/admin/lexicon-codex')->publishedWithLayout()->firstOrFail();
+        $systemBook =$this->loadSystemBook('/admin/lexicon-codex');
 
-        $locales = [];
-        $codexEntries = LexiconCodex::orderBy('prefix_group_title')
+        $locales = [];$codexEntries = LexiconCodex::orderBy('prefix_group_title')
             ->orderBy('group_title')
             ->orderBy('semantic_token')
             ->get();
 
-        $activeSkin = Configuration::where('configuration_token', 'active_skin')->value('configuration_payload') ?? 'default';
-        $customLabels = Configuration::where('configuration_token', 'like', 'lexicon_label_%')
+        $activeSkin = Configuration::where('configuration_token', 'active_skin')->value('configuration_payload') ?? 'default';$customLabels = Configuration::where('configuration_token', 'like', 'lexicon_label_%')
             ->pluck('configuration_payload', 'configuration_token')
             ->toArray();
 
-        foreach ($codexEntries as $entry) {
+        foreach ($codexEntries as$entry) {
             if (is_array($entry->translation_payloads)) {
-                foreach (array_keys($entry->translation_payloads) as $langCode) {
+                foreach (array_keys($entry->translation_payloads) as$langCode) {
                     if ($langCode === 'gb') {
                         $locales[$langCode] = 'English';
                     } else {
-                        $settingKey = 'lexicon_label_' . $langCode;
-                        $locales[$langCode] = $customLabels[$settingKey] ?? strtoupper((string) $langCode);
+                        $settingKey = 'lexicon_label_' .$langCode;
+                        $locales[$langCode] =$customLabels[$settingKey] ?? strtoupper((string) $langCode);
                     }
                 }
             }
         }
 
-        if (! isset($locales['gb'])) {
-            $locales['gb'] = 'English';
+        if (! isset($locales['gb'])) {$locales['gb'] = 'English';
         }
 
         $groupedTerms = $codexEntries->groupBy('prefix_group_title')->map(function ($groupEntries) {
@@ -61,71 +56,51 @@ class LexiconCodexController extends Controller
 
     public function update(Request $request): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_lexicon'),
-            403,
-            lexicon('msg_Lexicon_Unauthorised', 'Unauthorised access to Lexicon Manager.')
+        $this->authoriseAccess(
+            ['manage_lexicon_codex', 'manage_lexicon', 'access_admin', 'access-admin'],
+            'msg_Lexicon_Unauthorised',
+            'Unauthorised access to Lexicon Codex Manager.'
         );
 
-        $data = $request->input('lexicon_entries');
-        $model = null;
+        $data = $request->input('lexicon_entries');$model = null;
 
         // 1. Bulk Table Update
-        if (is_array($data)) {
-            $updatedModels = [];
-            foreach ($data as $id => $localeData) {
-                $entry = LexiconCodex::find($id);
+        if (is_array($data)) {$updatedModels = [];
 
-                if ($entry && is_array($localeData)) {
-                    $payloads = $entry->translation_payloads ?? [];
-                    foreach ($localeData as $locale => $value) {
-                        $payloads[strtolower((string) $locale)] = $value;
+            DB::transaction(function () use ($data, &$updatedModels): void {
+                foreach ($data as $id =>$localeData) {
+                    $entry = LexiconCodex::find($id);
+
+                    if ($entry && is_array($localeData)) {
+                        $payloads =$entry->translation_payloads ?? [];
+                        foreach ($localeData as$locale => $value) {$payloads[strtolower((string) $locale)] =$value;
+                        }
+                        $entry->translation_payloads =$payloads;
+                        if (isset($payloads['gb']) &&$payloads['gb'] !== '') {
+                            $entry->default_lexicon_string =$payloads['gb'];
+                        }
+                        $entry->save();
+                        $updatedModels[] =$entry;
                     }
-                    $entry->translation_payloads = $payloads;
-                    if (isset($payloads['gb']) && $payloads['gb'] !== '') {
-                        $entry->default_lexicon_string = $payloads['gb'];
-                    }
-                    $entry->save();
-                    $updatedModels[] = $entry;
                 }
-            }
-            $model = $updatedModels;
-            Cache::forget('lexicon_codex');
+            });
+
+            $model =$updatedModels;
+            $this->forgetCaches('lexicon_codex');
         }
         // 2. Single Entry Create / Edit Modal Support
         elseif ($request->filled('semantic_token')) {
-            $semanticToken = trim((string) $request->input('semantic_token'));
-            $incomingPayloads = $request->input('translation_payloads', []);
+            $semanticToken = trim((string)$request->input('semantic_token'));
+            $incomingPayloads =$request->input('translation_payloads', []);
+            [$defaultPrefixGroup,$defaultGroup] = $this->resolveTokenGroups($semanticToken);
 
-            if (str_starts_with($semanticToken, 'public_label_')) {
-                $defaultPrefixGroup = 'public_label';
-                $remainder = substr($semanticToken, 13);
-                $parts = $remainder !== '' ? explode('_', $remainder) : [];
-                $defaultGroup = (! empty($parts[0])) ? $parts[0] : 'NotDefinedRight';
-            } elseif (str_starts_with($semanticToken, 'admin_label_')) {
-                $defaultPrefixGroup = 'admin_label';
-                $remainder = substr($semanticToken, 12);
-                $parts = $remainder !== '' ? explode('_', $remainder) : [];
-                $defaultGroup = (! empty($parts[0])) ? $parts[0] : 'NotDefinedRight';
-            } else {
-                $parts = explode('_', $semanticToken);
-                if (count($parts) >= 3 && ! empty($parts[0]) && ! empty($parts[1])) {
-                    $defaultPrefixGroup = $parts[0];
-                    $defaultGroup = $parts[1];
-                } else {
-                    $defaultPrefixGroup = ! empty($parts[0]) ? $parts[0] : 'NotDefinedRight';
-                    $defaultGroup = 'NotDefinedRight';
-                }
-            }
-
-            $entry = $request->filled('id')
+            $entry =$request->filled('id')
                 ? LexiconCodex::find($request->input('id'))
                 : LexiconCodex::where('semantic_token', $semanticToken)->first();
 
             $payloads = $entry ? ($entry->translation_payloads ?? []) : [];
             if (is_array($incomingPayloads)) {
-                foreach ($incomingPayloads as $locale => $val) {
-                    $payloads[strtolower((string) $locale)] = $val ?? '';
+                foreach ($incomingPayloads as$locale => $val) {$payloads[strtolower((string) $locale)] =$val ?? '';
                 }
             }
 
@@ -133,99 +108,111 @@ class LexiconCodexController extends Controller
                 ? $payloads['gb']
                 : ($entry->default_lexicon_string ?? $semanticToken);
 
+            $attributes = [
+                'semantic_token' => $semanticToken,
+                'prefix_group_title' => $request->input('prefix_group_title') ?:$defaultPrefixGroup,
+                'group_title' => $request->input('group_title') ?:$defaultGroup,
+                'default_lexicon_string' => $defaultLexiconString,
+                'translation_payloads' => $payloads,
+            ];
+
             if ($entry) {
-                $entry->update([
-                    'semantic_token'         => $semanticToken,
-                    'prefix_group_title'     => $request->input('prefix_group_title') ?: $defaultPrefixGroup,
-                    'group_title'            => $request->input('group_title') ?: $defaultGroup,
-                    'default_lexicon_string' => $defaultLexiconString,
-                    'translation_payloads'   => $payloads,
-                ]);
+                $entry->update($attributes);
             } else {
-                $entry = LexiconCodex::create([
-                    'semantic_token'         => $semanticToken,
-                    'prefix_group_title'     => $request->input('prefix_group_title') ?: $defaultPrefixGroup,
-                    'group_title'            => $request->input('group_title') ?: $defaultGroup,
-                    'default_lexicon_string' => $defaultLexiconString,
-                    'translation_payloads'   => $payloads,
-                ]);
+                $entry = LexiconCodex::create($attributes);
             }
 
-            $model = $entry;
-            Cache::forget('lexicon_codex');
+            $model =$entry;
+            $this->forgetCaches('lexicon_codex');
         }
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Lexicon_TermUpdated', 'Lexicon term updated successfully.'),
-            'data'     => $model,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Lexicon_TermUpdated', 'Lexicon term updated successfully.'),
+            $model
+        );
     }
 
     public function destroyTerm(int|string $id): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_lexicon'),
-            403,
-            lexicon('msg_Lexicon_Unauthorised', 'Unauthorised access to Lexicon Manager.')
+        $this->authoriseAccess(
+            ['manage_lexicon_codex', 'manage_lexicon', 'access_admin', 'access-admin'],
+            'msg_Lexicon_Unauthorised',
+            'Unauthorised access to Lexicon Codex Manager.'
         );
 
         $model = LexiconCodex::findOrFail($id);
-        $model->delete();
-        Cache::forget('lexicon_codex');
+        $model->delete();$this->forgetCaches('lexicon_codex');
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Lexicon_TermDeleted', 'Lexicon term deleted successfully.'),
-            'data'     => $model,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Lexicon_TermDeleted', 'Lexicon term deleted successfully.'),
+            $model
+        );
     }
 
     public function destroyGroup(string $groupName): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_lexicon'),
-            403,
-            lexicon('msg_Lexicon_Unauthorised', 'Unauthorised access to Lexicon Manager.')
+        $this->authoriseAccess(
+            ['manage_lexicon_codex', 'manage_lexicon', 'access_admin', 'access-admin'],
+            'msg_Lexicon_Unauthorised',
+            'Unauthorised access to Lexicon Codex Manager.'
         );
 
-        $deletedCount = LexiconCodex::where('prefix_group_title', $groupName)->delete();
-        Cache::forget('lexicon_codex');
-        $model = ['prefix_group_title' => $groupName, 'deleted_count' => $deletedCount];
+        $deletedCount = LexiconCodex::where('prefix_group_title', $groupName)->delete();$this->forgetCaches('lexicon_codex');
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Lexicon_GroupDeleted', 'Lexicon prefix group deleted successfully.'),
-            'data'     => $model,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Lexicon_GroupDeleted', 'Lexicon prefix group deleted successfully.'),
+            [
+                'prefix_group_title' => $groupName,
+                'deleted_count' => $deletedCount,
+            ]
+        );
     }
 
-    public function destroySubgroup(string $prefixGroupTitle, string $groupTitle): JsonResponse
+    public function destroySubgroup(string $prefixGroupTitle, string$groupTitle): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_lexicon'),
-            403,
-            lexicon('msg_Lexicon_Unauthorised', 'Unauthorised access to Lexicon Manager.')
+        $this->authoriseAccess(
+            ['manage_lexicon_codex', 'manage_lexicon', 'access_admin', 'access-admin'],
+            'msg_Lexicon_Unauthorised',
+            'Unauthorised access to Lexicon Codex Manager.'
         );
 
-        $deletedCount = LexiconCodex::where('prefix_group_title', $prefixGroupTitle)
+        $deletedCount = LexiconCodex::where('prefix_group_title',$prefixGroupTitle)
             ->where('group_title', $groupTitle)
             ->delete();
-        Cache::forget('lexicon_codex');
-        $model = [
-            'prefix_group_title' => $prefixGroupTitle,
-            'group_title'        => $groupTitle,
-            'deleted_count'      => $deletedCount,
-        ];
+        $this->forgetCaches('lexicon_codex');
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Lexicon_SubgroupDeleted', 'Lexicon subgroup deleted successfully.'),
-            'data'     => $model,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Lexicon_SubgroupDeleted', 'Lexicon subgroup deleted successfully.'),
+            [
+                'prefix_group_title' => $prefixGroupTitle,
+                'group_title' => $groupTitle,
+                'deleted_count' => $deletedCount,
+            ]
+        );
+    }
+
+    /**
+     * Derive default prefix_group_title and group_title from a semantic token name.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function resolveTokenGroups(string $semanticToken): array
+    {
+        if (str_starts_with($semanticToken, 'public_label_')) {$remainder = substr($semanticToken, 13);$parts = $remainder !== '' ? explode('_', $remainder) : [];
+
+            return ['public_label', ! empty($parts[0]) ?$parts[0] : 'NotDefinedRight'];
+        }
+
+        if (str_starts_with($semanticToken, 'admin_label_')) {$remainder = substr($semanticToken, 12);$parts = $remainder !== '' ? explode('_', $remainder) : [];
+
+            return ['admin_label', ! empty($parts[0]) ?$parts[0] : 'NotDefinedRight'];
+        }
+
+        $parts = explode('_',$semanticToken);
+        if (count($parts) >= 3 && ! empty($parts[0]) && ! empty($parts[1])) {
+            return [$parts[0],$parts[1]];
+        }
+
+        return [! empty($parts[0]) ?$parts[0] : 'NotDefinedRight', 'NotDefinedRight'];
     }
 }
