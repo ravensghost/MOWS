@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
     Route::redirect('/', '/admin/command-centre')->name('index');
+
     /*
     |--------------------------------------------------------------------------
     | 1. COMMAND CENTRE & SYSTEM INFRASTRUCTURE
@@ -22,6 +23,10 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     require __DIR__ . '/admin/chronological_engines.php';
     require __DIR__ . '/admin/assets.php';
     require __DIR__ . '/admin/lexicon_codex.php';
+
+    if (is_file(__DIR__ . '/admin/compendium.php')) {
+        require __DIR__ . '/admin/compendium.php';
+    }
 
     /*
     |--------------------------------------------------------------------------
@@ -45,6 +50,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     require __DIR__ . '/admin/candidate_petitions.php';
     require __DIR__ . '/admin/insignia.php';
     require __DIR__ . '/admin/lineage_catalogues.php';
+
     /*
     |--------------------------------------------------------------------------
     | 4. NARRATIVE PUBLICATION ENGINE (STORY)
