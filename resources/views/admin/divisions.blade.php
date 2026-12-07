@@ -31,7 +31,7 @@
                                 :placeholder="lexicon('placeholder_divisions_Search', 'Search divisions or assignments...')"
                                 :tooltip="lexicon('tooltip_divisions_Search', 'Filter divisions and assignments by title or synopsis')" />
 
-                    @can('manage_sections')
+                    @can('manage_divisions')
                         <x-button type="button"
                                   variant="secondary"
                                   size="sm"
@@ -125,7 +125,7 @@
                                         {{ $division->is_visible ? lexicon('status_common_Visible', 'Visible') : lexicon('status_common_Hidden', 'Hidden') }}
                                     </x-badge>
 
-                                    @can('manage_sections')
+                                    @can('manage_divisions')
                                         <x-button type="button"
                                                   variant="secondary"
                                                   size="sm"
@@ -202,7 +202,7 @@
                                             </x-badge>
                                         </td>
                                         <td class="p-4 text-right">
-                                            @can('manage_sections')
+                                            @can('manage_divisions')
                                                 <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
                                                     <x-button type="button"
                                                               variant="ghost"

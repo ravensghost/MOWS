@@ -22,7 +22,7 @@
                                 :placeholder="lexicon('placeholder_FormsHub_Search', 'Search forms or fields...')"
                                 :tooltip="lexicon('tooltip_FormsHub_Search', 'Filter metadata forms and fields by title or mode')" />
 
-                    @can('manage_forms')
+                    @can('manage_metadata')
                         <x-button variant="secondary"
                                   size="sm"
                                   href="{{ route('admin.books.index') }}"
@@ -93,7 +93,7 @@
                                         </x-badge>
                                     </td>
                                     <td class="p-4 text-right">
-                                        @can('manage_forms')
+                                        @can('manage_metadata')
                                             <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
                                                 <x-button type="button"
                                                           variant="ghost"
@@ -177,7 +177,7 @@
                                         </x-badge>
                                     </td>
                                     <td class="p-4 text-right">
-                                        @can('manage_forms')
+                                        @can('manage_metadata')
                                             <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
                                                 <x-button type="button"
                                                           variant="ghost"

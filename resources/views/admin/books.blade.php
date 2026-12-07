@@ -24,7 +24,7 @@
                            :subtitle="lexicon('desc_admin_books', 'Manage portal books, hybrid 12-column grids, and assigned module manifests.')"
                            icon="bi-journal-richtext">
                 <x-slot:actions>
-                    @can('manage_pages')
+                    @can('manage_books')
                         <x-metadata type="search"
                                     name="book_search"
                                     :bare="true"

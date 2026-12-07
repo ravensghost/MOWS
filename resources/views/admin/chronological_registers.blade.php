@@ -32,7 +32,7 @@
                                 :placeholder="lexicon('placeholder_ServiceRecords_Search', 'Search recipient, event, or citation...')"
                                 :tooltip="lexicon('tooltip_ServiceRecords_Search', 'Filter chronological registers by recipient, event mode, or citation')" />
 
-                    @can('manage_awards')
+                    @canany(['manage_distinctions', 'issue_distinctions'])
                         <x-button type="button"
                                   variant="primary"
                                   size="sm"
@@ -41,9 +41,9 @@
                                   @click="openModal('award', 'create')">
                             + {{ lexicon('btn_ServiceRecords_IssueAward', 'Issue Distinction') }}
                         </x-button>
-                    @endcan
+                    @endcanany
 
-                    @can('manage_character_ranks')
+                    @canany(['manage_insignia', 'manage_chronological_registers'])
                         <x-button type="button"
                                   variant="secondary"
                                   size="sm"
@@ -52,9 +52,9 @@
                                   @click="openModal('promotion', 'create')">
                             + {{ lexicon('btn_ServiceRecords_Promotion', 'Promotion') }}
                         </x-button>
-                    @endcan
+                    @endcanany
 
-                    @can('manage_character_positions')
+                    @canany(['manage_persona_assignments', 'manage_chronological_registers'])
                         <x-button type="button"
                                   variant="secondary"
                                   size="sm"
@@ -63,9 +63,9 @@
                                   @click="openModal('transfer', 'create')">
                             + {{ lexicon('btn_ServiceRecords_Transfer', 'Transfer') }}
                         </x-button>
-                    @endcan
+                    @endcanany
 
-                    @can('manage_character_status')
+                    @canany(['manage_persona_assignments', 'manage_chronological_registers'])
                         <x-button type="button"
                                   variant="secondary"
                                   size="sm"
@@ -74,7 +74,7 @@
                                   @click="openModal('status_change', 'create')">
                             + {{ lexicon('btn_ServiceRecords_StatusChange', 'Duty Status') }}
                         </x-button>
-                    @endcan
+                    @endcanany
 
                     <x-button type="button"
                               variant="secondary"

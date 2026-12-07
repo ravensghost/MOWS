@@ -90,7 +90,7 @@
                                 :placeholder="lexicon('placeholder_settings_Search', 'Search settings by token or label...')"
                                 :tooltip="lexicon('tooltip_settings_Search', 'Filter configuration tokens and labels')" />
 
-                    @can('manage_time_systems')
+                    @can('manage_configurations')
                         <x-button type="button"
                                   variant="primary"
                                   size="sm"

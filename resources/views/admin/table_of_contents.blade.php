@@ -23,7 +23,7 @@
                                 :placeholder="lexicon('label_Navigation_FilterPlaceholder', 'Search by token, URL, or group...')"
                                 :tooltip="lexicon('tooltip_Navigation_FilterInput', 'Instantaneously filter navigation menu items using fuzzy search')" />
 
-                    @can('manage_navigation')
+                    @can('manage_table_of_contents')
                         <x-button variant="secondary"
                                   size="sm"
                                   href="{{ route('admin.table_of_contents.options') }}"
@@ -115,7 +115,7 @@
                                     </x-badge>
                                 </td>
                                 <td class="p-4 text-right">
-                                    @can('manage_navigation')
+                                    @can('manage_table_of_contents')
                                         <div class="flex flex-row flex-wrap items-center justify-end gap-xs">
                                             <x-button type="button"
                                                       variant="ghost"
@@ -208,7 +208,7 @@
                                         </x-badge>
                                     </td>
                                     <td class="p-4 text-right">
-                                        @can('manage_navigation')
+                                        @can('manage_table_of_contents')
                                             <div class="flex flex-row flex-wrap items-center justify-end gap-xs">
                                                 <x-button type="button"
                                                           variant="ghost"
@@ -252,7 +252,7 @@
             </x-tab>
 
             {{-- MODAL: CREATE / EDIT MENU ENTRY --}}
-            @can('manage_navigation')
+            @can('manage_table_of_contents')
                 <x-modal show="modals.entry.open" onClose="closeModal()" maxWidth="4xl">
                     <x-slot:top>
                         <span x-text="modals.entry.mode === 'create'

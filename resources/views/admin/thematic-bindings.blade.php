@@ -15,7 +15,7 @@
                            :subtitle="lexicon('desc_admin_theme', 'Manage installed thematic skin packages, custom head font/CDN injections, and live CSS design tokens.')"
                            icon="bi-palette2">
                 <x-slot:actions>
-                    @can('manage_themes')
+                    @can('manage_thematic_bindings')
                         <x-button type="button"
                                   variant="primary"
                                   size="sm"
@@ -82,7 +82,7 @@
                                     </td>
                                     <td class="p-4 text-right">
                                         <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
-                                            @can('manage_themes')
+                                            @can('manage_thematic_bindings')
                                                 @if(!$skin->is_global_default)
                                                     <x-meta type="default"
                                                             :action="route('admin.thematic_bindings.activate', $skin->id)"
@@ -141,7 +141,7 @@
                                         {{ lexicon('msg_Themes_CustomHeadHint', 'These tags will be injected directly into the master layout for the active skin. Do not include your core CSS files here.') }}
                                     </span>
                     
-                                    @can('manage_themes')
+                                    @can('manage_thematic_bindings')
                                         <div class="border-t-actions pt-4 flex flex-row justify-end">
                                             <x-button type="submit"
                                                       variant="primary"
@@ -196,7 +196,7 @@
                             @endforeach
                         </div>
 
-                        @can('manage_themes')
+                        @can('manage_thematic_bindings')
                             <div class="border-t-actions pt-4 flex flex-row justify-end">
                                 <x-button type="submit"
                                           variant="primary"
@@ -214,7 +214,7 @@
 
         <x-slot:bottom>
             {{-- MODAL: UPLOAD SKIN PACKAGE --}}
-            @can('manage_themes')
+            @can('manage_thematic_bindings')
                 <x-modal show="modals.uploadSkin.open" onClose="closeUploadModal()" maxWidth="max-w-lg">
                     <x-slot:top>
                         <span>{{ lexicon('label_Themes_UploadNew', 'Upload Skin Package (.zip)') }}</span>

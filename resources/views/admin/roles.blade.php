@@ -15,7 +15,7 @@
                            :subtitle="lexicon('desc_admin_roles', 'Manage Spatie access clearance roles, granular system permissions, and navigation clearance audits.')"
                            icon="bi-shield-lock" />
 
-            @can('manage_roles')
+            @can('manage_access_clearance_roles')
                 <div class="flex flex-col gap-lg">
                     {{-- Create Role Panel --}}
                     <x-tab type="accordion"
@@ -210,7 +210,7 @@
                                     </div>
                                 </td>
                                 <td class="p-4 text-right">
-                                    @can('manage_roles')
+                                    @can('manage_access_clearance_roles')
                                         <div class="flex flex-row flex-wrap items-center justify-end gap-xs">
                                             <x-button type="button"
                                                       variant="secondary"
@@ -315,7 +315,7 @@
     </x-grid-wrapper>
 
     {{-- MODAL: EDIT ROLE & PERMISSIONS --}}
-    @can('manage_roles')
+    @can('manage_access_clearance_roles')
         <x-modal show="modals.role.open" onClose="closeEditModal()" maxWidth="max-w-lg">
             <x-slot:top>
                 <span>{{ lexicon('label_Roles_EditRoleTitle', 'Edit Role & Permissions') }}</span>

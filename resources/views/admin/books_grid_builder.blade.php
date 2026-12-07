@@ -23,7 +23,7 @@
                        :subtitle="lexicon('desc_books_grid_builder', 'Arrange grid cells, assign modules, and configure module settings for this book.')"
                        icon="bi-layout-wtf">
             <x-slot:actions>
-                @can('manage_pages')
+                @can('manage_books')
                     <x-button type="button"
                               variant="secondary"
                               size="sm"

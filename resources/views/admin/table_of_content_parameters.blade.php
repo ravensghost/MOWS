@@ -23,7 +23,7 @@
                                 :placeholder="lexicon('label_Navigation_FilterOptionsPlaceholder', 'Search options by type, value, or token...')"
                                 :tooltip="lexicon('tooltip_Navigation_FilterOptionsInput', 'Instantaneously filter dropdown options using fuzzy search')" />
 
-                    @can('manage_navigation')
+                    @can('manage_table_of_contents')
                         <x-button variant="secondary"
                                   size="sm"
                                   href="{{ route('admin.table_of_contents.index') }}"
@@ -99,7 +99,7 @@
                             </td>
                             <td class="p-4 font-mono text-xs text-p">{{ $parameter->parameter_sort_order }}</td>
                             <td class="p-4 text-right">
-                                @can('manage_navigation')
+                                @can('manage_table_of_contents')
                                     <div class="flex flex-row flex-wrap items-center justify-end gap-xs">
                                         <x-button type="button"
                                                   variant="ghost"
@@ -140,7 +140,7 @@
             </x-tab>
 
             {{-- MODAL: CREATE / EDIT PARAMETER --}}
-            @can('manage_navigation')
+            @can('manage_table_of_contents')
                 <x-modal show="modals.parameter.open" onClose="closeModal()" maxWidth="max-w-lg">
                     <x-slot:top>
                         <span x-text="modals.parameter.mode === 'edit'

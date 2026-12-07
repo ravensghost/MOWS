@@ -30,7 +30,7 @@
                                 :placeholder="lexicon('placeholder_ranks_Search', 'Search ranks or sets...')"
                                 :tooltip="lexicon('tooltip_ranks_Search', 'Filter rank insignia by title, abbreviation, set, or synopsis')" />
 
-                    @can('manage_ranks')
+                    @can('manage_insignia')
                         <x-button variant="secondary"
                                   size="sm"
                                   tag="a"
@@ -97,7 +97,7 @@
                                     <span class="text-xs text-muted font-italic">{{ lexicon('label_common_Unassigned', 'Unassigned') }}</span>
                                 @endif
 
-                                @can('manage_ranks')
+                                @can('manage_insignia')
                                     <x-button type="button"
                                               variant="secondary"
                                               size="sm"
@@ -164,7 +164,7 @@
                                         </div>
                                     </div>
 
-                                    @can('manage_ranks')
+                                    @can('manage_insignia')
                                         <div class="flex flex-row items-center gap-xs">
                                             <x-button type="button"
                                                       variant="ghost"
@@ -219,7 +219,7 @@
                 @endforelse
             </div>
 
-            @can('manage_ranks')
+            @can('manage_insignia')
                 {{-- MODAL 1: CREATE RANK SET OR ASSIGN DIVISIONS --}}
                 <x-modal show="modals.catalogue.open" onClose="closeModal('catalogue')" maxWidth="max-w-lg">
                     <x-slot:top>

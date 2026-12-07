@@ -18,12 +18,10 @@ class PersonaStatusController extends Controller
     {
         $this->authoriseAccess(
             [
-                'manage_persona_status',
-                'manage_character_status',
+                'manage_persona_assignments',
+                'manage_chronological_registers',
                 'manage_petitions',
-                'manage_applications',
                 'access_admin',
-                'access-admin',
             ],
             'msg_PersonaStatus_Unauthorised',
             'Unauthorised access to Persona Status Management.'

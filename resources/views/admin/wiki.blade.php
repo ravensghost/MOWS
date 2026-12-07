@@ -23,7 +23,7 @@
                                 :placeholder="lexicon('label_Wiki_SearchPlaceholder', 'Search by title, category, or lore text...')"
                                 :tooltip="lexicon('tooltip_Wiki_SearchInput', 'Instantaneously filter codex articles using fuzzy search')" />
 
-                    @can('manage_pages')
+                    @can('manage_encyclopedia_codex')
                         <x-button type="button"
                                   variant="success"
                                   size="sm"
@@ -74,7 +74,7 @@
                                     </x-badge>
                                 </td>
                                 <td class="p-4 text-right">
-                                    @can('manage_pages')
+                                    @can('manage_encyclopedia_codex')
                                         <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
                                             <x-button type="button"
                                                       variant="ghost"
@@ -112,7 +112,7 @@
 
         <x-slot:bottom>
             {{-- MODAL: CREATE / EDIT ENCYCLOPEDIA CODEX ARTICLE --}}
-            @can('manage_pages')
+            @can('manage_encyclopedia_codex')
                 <x-modal show="modals.article.open" onClose="closeModal()" maxWidth="4xl">
                     <x-slot:top>
                         <span x-text="modals.article.mode === 'create'

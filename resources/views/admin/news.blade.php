@@ -27,7 +27,7 @@
                                 :placeholder="lexicon('label_News_FilterPlaceholder', 'Search bulletins by headline or date...')"
                                 :tooltip="lexicon('tooltip_News_FilterInput', 'Instantaneously filter bulletins using fuzzy search')" />
 
-                    @can('manage_news')
+                    @can('manage_bulletins')
                         <x-button type="button"
                                   variant="success"
                                   size="sm"

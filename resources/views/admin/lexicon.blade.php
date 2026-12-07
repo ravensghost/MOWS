@@ -23,7 +23,7 @@
                                 :placeholder="lexicon('label_Lexicon_SearchPlaceholder', 'Search by token, group, or translation...')"
                                 :tooltip="lexicon('tooltip_Lexicon_SearchInput', 'Instantaneously filter lexicon terms using fuzzy search')" />
 
-                    @can('manage_lexicon')
+                    @can('manage_lexicon_codex_codex')
                         <x-button type="button"
                                   variant="success"
                                   size="sm"
@@ -90,7 +90,7 @@
                                 <x-badge type="pill" variant="info">{{ strtoupper($code) }}</x-badge>
                             </div>
 
-                            @can('manage_lexicon')
+                            @can('manage_lexicon_codex_codex')
                                 <div class="flex flex-row flex-wrap items-center gap-xs">
                                     <x-button type="button"
                                               variant="ghost"
@@ -139,7 +139,7 @@
                                icon="bi-folder2-open"
                                :open="false">
                             <x-slot:top>
-                                @can('manage_lexicon')
+                                @can('manage_lexicon_codex_codex')
                                     <div @click.stop>
                                         <x-button type="button"
                                                   variant="danger"
@@ -181,7 +181,7 @@
                                                         </x-badge>
                                                     </div>
 
-                                                    @can('manage_lexicon')
+                                                    @can('manage_lexicon_codex_codex')
                                                         <div @click.stop>
                                                             <x-button type="button"
                                                                       variant="danger"
@@ -231,7 +231,7 @@
                                                     @endforeach
                                                 </td>
                                                 <td class="p-4 text-right">
-                                                    @can('manage_lexicon')
+                                                    @can('manage_lexicon_codex_codex')
                                                         <div class="flex flex-row flex-wrap items-center justify-end gap-xs">
                                                             <x-button type="button"
                                                                       variant="ghost"

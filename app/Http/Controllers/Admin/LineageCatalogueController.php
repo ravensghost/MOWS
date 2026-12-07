@@ -14,12 +14,10 @@ class LineageCatalogueController extends Controller
 {
     private function authoriseLineageAccess(): void
     {
-        $user = auth()->user();
-
-        abort_unless(
-            $user && ($user->can('manage_sections') || $user->can('manage_settings') || $user->can('access-admin')),
-            403,
-            lexicon('msg_Lineage_Unauthorised', 'Unauthorised access to Lineage Catalogues.')
+        $this->authoriseAccess(
+            ['manage_divisions', 'manage_configurations', 'access_admin'],
+            'msg_Lineage_Unauthorised',
+            'Unauthorised access to Lineage Catalogues.'
         );
     }
 

@@ -22,7 +22,7 @@
                                 :placeholder="lexicon('placeholder_awards_Search', 'Search distinctions...')"
                                 :tooltip="lexicon('tooltip_awards_Search', 'Filter distinctions by title or synopsis')" />
 
-                    @can('manage_awards')
+                    @can('manage_distinctions')
                         <x-button type="button"
                                   variant="secondary"
                                   size="sm"
