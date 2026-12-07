@@ -68,6 +68,11 @@ export default function tableOfContentsManager() {
                 window.Modal.edit(this.modals.entry, {
                     ...data,
                     parent_entry_id: String(data.parent_entry_id ?? ''),
+                    group_title: String(data.group_title ?? ''),
+                    display_location: String(data.display_location ?? 'primary'),
+                    access_clearance: String(data.access_clearance ?? 'public'),
+                    required_permission: String(data.required_permission ?? ''),
+                    window_target: String(data.window_target ?? '_self'),
                     is_visible: data.is_visible !== undefined ? Boolean(data.is_visible) : true
                 }, (id) => `${baseUrl}/${id}`);
             } else {
@@ -86,6 +91,17 @@ export default function tableOfContentsManager() {
                     ...data
                 }, baseUrl);
             }
+
+            this.$nextTick(() => {
+                if (window.Select) {
+                    window.Select.setValue('#modal_parent_entry_id', this.modals.entry.parent_entry_id, true);
+                    window.Select.setValue('#modal_group_title', this.modals.entry.group_title, true);
+                    window.Select.setValue('#modal_display_location', this.modals.entry.display_location, true);
+                    window.Select.setValue('#modal_access_clearance', this.modals.entry.access_clearance, true);
+                    window.Select.setValue('#modal_window_target', this.modals.entry.window_target, true);
+                    window.Select.setValue('#modal_required_permission', this.modals.entry.required_permission, true);
+                }
+            });
         },
 
         closeModal() {
