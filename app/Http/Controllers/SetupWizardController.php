@@ -20,7 +20,7 @@ class SetupWizardController extends Controller
     public function index(): View
     {
         $manifest = $this->readStarterManifest();
-        $selectedTheme = (string) ($manifest['active_theme'] ?? 'default');
+        $selectedTheme = (string) ($manifest['directory_name'] ?? 'default');
 
         $requirements = [
             'php_8_3_plus'    => version_compare(PHP_VERSION, '8.3.0', '>='),
@@ -144,7 +144,7 @@ class SetupWizardController extends Controller
         ]);
 
         $manifest = $this->readStarterManifest();
-        $skinDir = basename((string) ($validated['skin_directory'] ?? ($manifest['active_theme'] ?? 'default')));
+        $skinDir = basename((string) ($validated['skin_directory'] ?? ($manifest['directory_name'] ?? 'default')));
 
         DB::transaction(function () use ($validated, $skinDir) {
             ThematicBinding::query()->update(['is_global_default' => 0]);
