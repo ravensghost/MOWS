@@ -384,23 +384,23 @@
                             </x-metadata>
                         </div>
 
-                        <x-slot:footer>
+                        <x-slot:bottom>
                             <x-button type="button"
-                                      variant="secondary"
-                                      :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
-                                      @click="closeModal()">
+                                    variant="secondary"
+                                    :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
+                                    @click="closeModal()">
                                 {{ lexicon('btn_common_Cancel', 'Cancel') }}
                             </x-button>
 
                             <x-button type="submit"
-                                      variant="primary"
-                                      icon="bi-save"
-                                      :tooltip="lexicon('tooltip_Navigation_SaveLink', 'Save navigation menu item')">
+                                    variant="primary"
+                                    icon="bi-save"
+                                    :tooltip="lexicon('tooltip_Navigation_SaveLink', 'Save navigation menu item')">
                                 <span x-text="modals.entry.mode === 'create'
                                     ? '{{ addslashes(lexicon('btn_nav_SaveLink', 'Save Menu Item')) }}'
                                     : '{{ addslashes(lexicon('btn_nav_UpdateLink', 'Update Menu Item')) }}'"></span>
                             </x-button>
-                        </x-slot:footer>
+                        </x-slot:bottom>
                     </x-meta>
                 </x-modal>
             @endcan
