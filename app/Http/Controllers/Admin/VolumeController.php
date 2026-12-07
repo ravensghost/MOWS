@@ -6,117 +6,119 @@ use App\Http\Controllers\Controller;
 use App\Models\Volume;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class VolumeController extends Controller
 {
-    private function authoriseVolumeAccess(): void
-    {
-        $user = auth()->user();
-
-        abort_unless(
-            $user && ($user->can('manage_stories') || $user->can('access-admin')),
-            403,
-            lexicon('msg_Story_Unauthorised', 'Unauthorised access to Volume Management.')
-        );
-    }
-
     public function store(Request $request): JsonResponse
     {
-        $this->authoriseVolumeAccess();
+        $this->authoriseAccess(
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
+            'msg_Story_Unauthorised',
+            'Unauthorised access to Volume Management.'
+        );
 
-        $validated = $request->validate([
-            'volume_title'         => 'required|string|max:255',
-            'volume_synopsis'      => 'nullable|string',
-            'shelf_id'             => 'nullable|exists:shelves,id',
-            'publication_state_id' => 'required|exists:publication_states,id',
-            'ic_day'               => 'nullable|integer',
-            'ic_time'              => 'nullable|string|max:255',
-        ]);
+        $validated = $this->validateVolume($request);
 
         $maxOrder = Volume::where('shelf_id', $validated['shelf_id'] ?? null)->max('volume_sort_order') ?? 0;
         $validated['volume_sort_order'] = $maxOrder + 1;
 
         $volume = Volume::create($validated);
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Story_VolumeCreated', 'Volume created successfully.'),
-            'data'     => $volume,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Story_VolumeCreated', 'Volume created successfully.'),
+            $volume
+        );
     }
 
     public function update(Request $request, int|string $id): JsonResponse
     {
-        $this->authoriseVolumeAccess();
+        $this->authoriseAccess(
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
+            'msg_Story_Unauthorised',
+            'Unauthorised access to Volume Management.'
+        );
 
-        $validated = $request->validate([
-            'volume_title'         => 'required|string|max:255',
-            'volume_synopsis'      => 'nullable|string',
-            'shelf_id'             => 'nullable|exists:shelves,id',
-            'publication_state_id' => 'required|exists:publication_states,id',
-            'ic_day'               => 'nullable|integer',
-            'ic_time'              => 'nullable|string|max:255',
-        ]);
+        $validated = $this->validateVolume($request);
 
         $volume = Volume::findOrFail($id);
 
-        // Assuming completed publication state ID is 3
+        // Publication state ID 3 represents a completed volume
         $wasCompleted = (int) $volume->publication_state_id === 3;
         $volume->update($validated);
         $isNowCompleted = (int) $volume->publication_state_id === 3;
 
+        // Preserve root-level trigger_review flag read by publicationManager.js to launch Volume Review
         return response()->json([
-            'status'         => 'success',
-            'message'        => lexicon('msg_Story_VolumeUpdated', 'Volume updated successfully.'),
-            'data'           => $volume,
+            'status' => 'success',
+            'message' => lexicon('msg_Story_VolumeUpdated', 'Volume updated successfully.'),
+            'data' => $volume,
+            'redirect' => null,
             'trigger_review' => (! $wasCompleted && $isNowCompleted),
-            'redirect'       => null,
         ], 200);
     }
 
     public function destroy(int|string $id): JsonResponse
     {
-        $this->authoriseVolumeAccess();
+        $this->authoriseAccess(
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
+            'msg_Story_Unauthorised',
+            'Unauthorised access to Volume Management.'
+        );
 
         $volume = Volume::findOrFail($id);
         $volume->delete();
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Story_VolumeDeleted', 'Volume deleted successfully.'),
-            'data'     => null,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Story_VolumeDeleted', 'Volume deleted successfully.')
+        );
     }
 
     public function reorder(Request $request): JsonResponse
     {
-        $this->authoriseVolumeAccess();
+        $this->authoriseAccess(
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
+            'msg_Story_Unauthorised',
+            'Unauthorised access to Volume Management.'
+        );
 
         $validated = $request->validate([
-            'items'                     => 'nullable|array',
-            'items.*.id'                => 'required|exists:volumes,id',
+            'items' => 'nullable|array',
+            'items.*.id' => 'required|exists:volumes,id',
             'items.*.volume_sort_order' => 'nullable|integer',
         ]);
 
-        foreach ($validated['items'] ?? [] as $index => $item) {
-            if (! isset($item['id'])) {
-                continue;
+        DB::transaction(function () use ($validated): void {
+            foreach ($validated['items'] ?? [] as $index => $item) {
+                if (! isset($item['id'])) {
+                    continue;
+                }
+
+                $sortOrder = $item['volume_sort_order'] ?? ($index + 1);
+
+                Volume::where('id', $item['id'])->update([
+                    'volume_sort_order' => (int) $sortOrder,
+                ]);
             }
+        });
 
-            $sortOrder = $item['volume_sort_order'] ?? ($index + 1);
+        return $this->jsonSuccess(
+            lexicon('msg_Story_VolumesReordered', 'Volumes reordered successfully.')
+        );
+    }
 
-            Volume::where('id', $item['id'])->update([
-                'volume_sort_order' => (int) $sortOrder,
-            ]);
-        }
-
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Story_VolumesReordered', 'Volumes reordered successfully.'),
-            'data'     => null,
-            'redirect' => null,
-        ], 200);
+    /**
+     * Validate a Volume creation or update payload.
+     */
+    private function validateVolume(Request $request): array
+    {
+        return $request->validate([
+            'volume_title' => 'required|string|max:255',
+            'volume_synopsis' => 'nullable|string',
+            'shelf_id' => 'nullable|exists:shelves,id',
+            'publication_state_id' => 'required|exists:publication_states,id',
+            'ic_day' => 'nullable|integer',
+            'ic_time' => 'nullable|string|max:255',
+        ]);
     }
 }

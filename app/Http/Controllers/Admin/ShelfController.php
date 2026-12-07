@@ -6,23 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Models\Shelf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ShelfController extends Controller
 {
-    private function authoriseShelfAccess(): void
-    {
-        $user = auth()->user();
-
-        abort_unless(
-            $user && ($user->can('manage_stories') || $user->can('access-admin')),
-            403,
-            lexicon('msg_Story_Unauthorised', 'Unauthorised access to Shelf Management.')
-        );
-    }
-
     public function store(Request $request): JsonResponse
     {
-        $this->authoriseShelfAccess();
+        $this->authoriseAccess(
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
+            'msg_Story_Unauthorised',
+            'Unauthorised access to Shelf Management.'
+        );
 
         $validated = $request->validate([
             'shelf_title' => 'required|string|max:255',
@@ -32,17 +26,19 @@ class ShelfController extends Controller
 
         $shelf = Shelf::create($validated);
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Story_ShelfCreated', 'Shelf created successfully.'),
-            'data'     => $shelf,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Story_ShelfCreated', 'Shelf created successfully.'),
+            $shelf
+        );
     }
 
     public function update(Request $request, int|string $id): JsonResponse
     {
-        $this->authoriseShelfAccess();
+        $this->authoriseAccess(
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
+            'msg_Story_Unauthorised',
+            'Unauthorised access to Shelf Management.'
+        );
 
         $validated = $request->validate([
             'shelf_title' => 'required|string|max:255',
@@ -51,50 +47,52 @@ class ShelfController extends Controller
         $shelf = Shelf::findOrFail($id);
         $shelf->update($validated);
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Story_ShelfUpdated', 'Shelf updated successfully.'),
-            'data'     => $shelf,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Story_ShelfUpdated', 'Shelf updated successfully.'),
+            $shelf
+        );
     }
 
     public function destroy(int|string $id): JsonResponse
     {
-        $this->authoriseShelfAccess();
+        $this->authoriseAccess(
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
+            'msg_Story_Unauthorised',
+            'Unauthorised access to Shelf Management.'
+        );
 
         $shelf = Shelf::findOrFail($id);
         $shelf->delete();
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Story_ShelfDeleted', 'Shelf deleted successfully.'),
-            'data'     => null,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Story_ShelfDeleted', 'Shelf deleted successfully.')
+        );
     }
 
     public function reorder(Request $request): JsonResponse
     {
-        $this->authoriseShelfAccess();
+        $this->authoriseAccess(
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
+            'msg_Story_Unauthorised',
+            'Unauthorised access to Shelf Management.'
+        );
 
         $validated = $request->validate([
-            'items'                    => 'nullable|array',
-            'items.*.id'               => 'required|exists:shelves,id',
+            'items' => 'nullable|array',
+            'items.*.id' => 'required|exists:shelves,id',
             'items.*.shelf_sort_order' => 'required|integer',
         ]);
 
-        foreach ($validated['items'] ?? [] as $item) {
-            Shelf::where('id', $item['id'])->update([
-                'shelf_sort_order' => $item['shelf_sort_order'],
-            ]);
-        }
+        DB::transaction(function () use ($validated): void {
+            foreach ($validated['items'] ?? [] as $item) {
+                Shelf::where('id', $item['id'])->update([
+                    'shelf_sort_order' => (int) $item['shelf_sort_order'],
+                ]);
+            }
+        });
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Story_ShelvesReordered', 'Shelves reordered successfully.'),
-            'data'     => null,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Story_ShelvesReordered', 'Shelves reordered successfully.')
+        );
     }
 }

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Book;
 use App\Models\Bulletin;
 use App\Services\MultiChannelNotificationService;
 use Illuminate\Http\JsonResponse;
@@ -13,90 +12,95 @@ use Stevebauman\Purify\Facades\Purify;
 
 class BulletinController extends Controller
 {
-    private function authoriseBulletinAccess(): void
-    {
-        $user = auth()->user();
-        abort_unless(
-            $user && ($user->can('manage_bulletins') || $user->can('access_admin')),
-            403,
-            lexicon('msg_Bulletins_Unauthorised', 'Unauthorised access to Bulletin Management.')
-        );
-    }
-
     public function index(): View
     {
-        $this->authoriseBulletinAccess();
+        $this->authoriseAccess(
+            ['manage_bulletins', 'publish_bulletins', 'manage_news', 'access_admin'],
+            'msg_Bulletins_Unauthorised',
+            'Unauthorised access to Bulletin Management.'
+        );
 
-        $systemBook = Book::forUrl('/admin/bulletins')->publishedWithLayout()->firstOrFail();
-
-        $news = Bulletin::orderBy('created_at', 'desc')->get();
+        $systemBook = $this->loadSystemBook('/admin/bulletins');$news = Bulletin::orderBy('created_at', 'desc')->get();
 
         return view('admin.news', compact('systemBook', 'news'));
     }
 
     public function store(Request $request): JsonResponse
     {
-        $this->authoriseBulletinAccess();
+        $this->authoriseAccess(
+            ['manage_bulletins', 'publish_bulletins', 'manage_news', 'access_admin'],
+            'msg_Bulletins_Unauthorised',
+            'Unauthorised access to Bulletin Management.'
+        );
 
-        $validated = $request->validate([
+        $validated =$request->validate([
             'bulletin_title' => 'required|string|max:255',
-            'bulletin_text'  => 'required|string',
+            'bulletin_text' => 'required|string',
         ]);
+
+        $cleanHtml = function_exists('purify_html')
+            ? purify_html($validated['bulletin_text'])
+            : Purify::clean($validated['bulletin_text']);
 
         $model = Bulletin::create([
             'bulletin_title' => $validated['bulletin_title'],
-            'bulletin_text'  => Purify::clean($validated['bulletin_text']),
-            'user_id'        => $request->user()?->id ?? auth()->id(),
-            'published_at'   => now(),
+            'bulletin_text' => $cleanHtml,
+            'user_id' => $request->user()?->id ?? auth()->id(),
+            'published_at' => now(),
         ]);
+
+        $heading = lexicon('msg_Bulletins_DiscordHeading', 'New Bulletin Published!');$footer = lexicon('msg_Bulletins_DiscordFooter', 'Read the latest announcement on the portal.');
 
         MultiChannelNotificationService::sendDiscord(
             'bulletins',
-            "📰 **New Station Announcement!**\n**{$model->bulletin_title}**\nCheck out the latest broadcast on the station."
+            "📰 **{$heading}**\n**{$model->bulletin_title}**\n{$footer}"
         );
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Bulletins_Created', 'Bulletin published successfully.'),
-            'data'     => $model,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Bulletins_Created', 'Bulletin published successfully.'),
+            $model
+        );
     }
 
-    public function update(Request $request, int|string $id): JsonResponse
+    public function update(Request $request, int\vert{}string$id): JsonResponse
     {
-        $this->authoriseBulletinAccess();
+        $this->authoriseAccess(
+            ['manage_bulletins', 'publish_bulletins', 'manage_news', 'access_admin'],
+            'msg_Bulletins_Unauthorised',
+            'Unauthorised access to Bulletin Management.'
+        );
 
-        $validated = $request->validate([
+        $validated =$request->validate([
             'bulletin_title' => 'required|string|max:255',
-            'bulletin_text'  => 'required|string',
+            'bulletin_text' => 'required|string',
         ]);
 
-        $validated['bulletin_text'] = Purify::clean($validated['bulletin_text']);
+        $validated['bulletin_text'] = function_exists('purify_html')
+            ? purify_html($validated['bulletin_text'])
+            : Purify::clean($validated['bulletin_text']);
 
         $model = Bulletin::findOrFail($id);
         $model->update($validated);
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Bulletins_Updated', 'Bulletin updated successfully.'),
-            'data'     => $model,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Bulletins_Updated', 'Bulletin updated successfully.'),
+            $model
+        );
     }
 
     public function destroy(int|string $id): JsonResponse
     {
-        $this->authoriseBulletinAccess();
+        $this->authoriseAccess(
+            ['manage_bulletins', 'publish_bulletins', 'manage_news', 'access_admin'],
+            'msg_Bulletins_Unauthorised',
+            'Unauthorised access to Bulletin Management.'
+        );
 
-        $model = Bulletin::findOrFail($id);
-        $model->delete();
+        $model = Bulletin::findOrFail($id);$model->delete();
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Bulletins_Deleted', 'Bulletin deleted successfully.'),
-            'data'     => $model,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Bulletins_Deleted', 'Bulletin deleted successfully.'),
+            $model
+        );
     }
 }

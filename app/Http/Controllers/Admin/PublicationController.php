@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Book;
 use App\Models\PublicationState;
 use App\Models\Shelf;
 use App\Models\Volume;
@@ -14,35 +13,23 @@ use Illuminate\View\View;
 
 class PublicationController extends Controller
 {
-    private function authorisePublicationAccess(): void
-    {
-        $user = auth()->user();
-
-        abort_unless(
-            $user && (
-                $user->can('manage_publications')
-                || $user->can('manage_story')
-                || $user->can('manage_story_arcs')
-                || $user->can('access-admin')
-            ),
-            403,
-            lexicon('msg_Story_Unauthorised', 'Unauthorised access to Publication Management.')
-        );
-    }
-
     public function storyManager(): View
     {
-        $this->authorisePublicationAccess();
+        $this->authoriseAccess(
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
+            'msg_Story_Unauthorised',
+            'Unauthorised access to Publication Management.'
+        );
 
-        $systemBook = Book::forUrl('/admin/volumes')->publishedWithLayout()->firstOrFail();
+        $systemBook = $this->loadSystemBook('/admin/volumes');
 
         $shelves = Shelf::with([
-            'volumes' => function ($q) {
+            'volumes' => function ($q): void {
                 $q->select('id', 'shelf_id', 'publication_state_id', 'volume_title', 'volume_synopsis', 'ic_day', 'ic_time', 'volume_sort_order')
                     ->orderBy('volume_sort_order')
                     ->orderBy('volume_title');
             },
-            'volumes.folios' => function ($q) {
+            'volumes.folios' => function ($q): void {
                 $q->select('id', 'volume_id', 'folio_mode', 'scene_location', 'folio_status', 'ic_day', 'ic_time', 'content_tier_l', 'content_tier_s', 'content_tier_v', 'folio_sort_order', 'created_at')
                     ->orderBy('folio_sort_order')
                     ->orderBy('created_at', 'desc');
@@ -56,7 +43,7 @@ class PublicationController extends Controller
 
         $looseVolumes = Volume::whereNull('shelf_id')
             ->with([
-                'folios' => function ($q) {
+                'folios' => function ($q): void {
                     $q->select('id', 'volume_id', 'folio_mode', 'scene_location', 'folio_status', 'ic_day', 'ic_time', 'content_tier_l', 'content_tier_s', 'content_tier_v', 'folio_sort_order', 'created_at')
                         ->orderBy('folio_sort_order')
                         ->orderBy('created_at', 'desc');
@@ -77,7 +64,11 @@ class PublicationController extends Controller
 
     public function storeStatus(Request $request): JsonResponse
     {
-        $this->authorisePublicationAccess();
+        $this->authoriseAccess(
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
+            'msg_Story_Unauthorised',
+            'Unauthorised access to Publication Management.'
+        );
 
         $validated = $request->validate([
             'state_title' => 'required|string|max:255',
@@ -86,22 +77,24 @@ class PublicationController extends Controller
         $maxOrder = PublicationState::max('state_sort_order') ?? 0;
 
         $status = PublicationState::create([
-            'state_title'      => $validated['state_title'],
-            'book_url'         => Str::slug($validated['state_title']),
+            'state_title' => $validated['state_title'],
+            'book_url' => Str::slug($validated['state_title']),
             'state_sort_order' => $maxOrder + 1,
         ]);
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Story_StatusCreated', 'Publication state created successfully.'),
-            'data'     => $status,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Story_StatusCreated', 'Publication state created successfully.'),
+            $status
+        );
     }
 
     public function updateStatus(Request $request, int|string $id): JsonResponse
     {
-        $this->authorisePublicationAccess();
+        $this->authoriseAccess(
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
+            'msg_Story_Unauthorised',
+            'Unauthorised access to Publication Management.'
+        );
 
         $validated = $request->validate([
             'state_title' => 'required|string|max:255',
@@ -110,28 +103,27 @@ class PublicationController extends Controller
         $status = PublicationState::findOrFail($id);
         $status->update([
             'state_title' => $validated['state_title'],
-            'book_url'    => Str::slug($validated['state_title']),
+            'book_url' => Str::slug($validated['state_title']),
         ]);
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Story_StatusUpdated', 'Publication state updated successfully.'),
-            'data'     => $status,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Story_StatusUpdated', 'Publication state updated successfully.'),
+            $status
+        );
     }
 
     public function destroyStatus(int|string $id): JsonResponse
     {
-        $this->authorisePublicationAccess();
+        $this->authoriseAccess(
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
+            'msg_Story_Unauthorised',
+            'Unauthorised access to Publication Management.'
+        );
 
         PublicationState::findOrFail($id)->delete();
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Story_StatusDeleted', 'Publication state deleted successfully.'),
-            'data'     => null,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Story_StatusDeleted', 'Publication state deleted successfully.')
+        );
     }
 }

@@ -14,26 +14,23 @@ use Illuminate\Support\Facades\DB;
 
 class VolumeReviewController extends Controller
 {
-    private function authoriseReviewAccess(): void
-    {
-        abort_unless(
-            $user && (
-                $user->can('manage_publications')
-                || $user->can('manage_story')
-                || $user->can('manage_story_arcs')
-                || $user->can('manage_distinctions')
-                || $user->can('manage_awards')
-                || $user->can('issue_awards')
-                || $user->can('access-admin')
-            ),
-            403,
-            lexicon('msg_Story_Unauthorised', 'Unauthorised access to Volume Review.')
-        );
-    }
-
     public function showModal(Volume $volume): JsonResponse
     {
-        $this->authoriseReviewAccess();
+        $this->authoriseAccess(
+            [
+                'manage_publications',
+                'manage_stories',
+                'manage_story',
+                'manage_story_arcs',
+                'manage_distinctions',
+                'issue_distinctions',
+                'manage_awards',
+                'issue_awards',
+                'access_admin',
+            ],
+            'msg_Story_Unauthorised',
+            'Unauthorised access to Volume Review.'
+        );
 
         $folios = $volume->folios()->with(['personae.user', 'authorUser'])->get();
 
@@ -47,8 +44,8 @@ class VolumeReviewController extends Controller
                 if ($persona->user) {
                     $recipients->push([
                         'type' => 'character',
-                        'id'   => $persona->id,
-                        'name' => $persona->persona_name . ' (' . $persona->user->name . ') [Character]',
+                        'id' => $persona->id,
+                        'name' => $persona->persona_name . ' (' . $persona->user->name . ') [Persona]',
                     ]);
                 }
             }
@@ -56,38 +53,50 @@ class VolumeReviewController extends Controller
             if ($folio->authorUser) {
                 $recipients->push([
                     'type' => 'user',
-                    'id'   => $folio->authorUser->id,
+                    'id' => $folio->authorUser->id,
                     'name' => $folio->authorUser->name . ' (Co-Writer)',
                 ]);
             }
         }
 
         $payload = [
-            'volume_id'       => $volume->id,
-            'volume_title'    => $volume->volume_title,
+            'volume_id' => $volume->id,
+            'volume_title' => $volume->volume_title,
             'volume_synopsis' => $volume->volume_synopsis,
-            'recipients'      => $recipients->unique(fn (array $r) => $r['type'] . ':' . $r['id'])->values(),
+            'recipients' => $recipients->unique(fn (array $r): string => $r['type'] . ':' . $r['id'])->values(),
         ];
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Story_ReviewDataLoaded', 'Volume review data loaded successfully.'),
-            'data'     => $payload,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Story_ReviewDataLoaded', 'Volume review data loaded successfully.'),
+            $payload
+        );
     }
 
     public function store(Request $request, Volume $volume): JsonResponse
     {
-        $this->authoriseReviewAccess();
+        $this->authoriseAccess(
+            [
+                'manage_publications',
+                'manage_stories',
+                'manage_story',
+                'manage_story_arcs',
+                'manage_distinctions',
+                'issue_distinctions',
+                'manage_awards',
+                'issue_awards',
+                'access_admin',
+            ],
+            'msg_Story_Unauthorised',
+            'Unauthorised access to Volume Review.'
+        );
 
         $validated = $request->validate([
             'register_event_mode' => 'nullable|in:milestone,assignment,commendation,award',
-            'chronicle_text'      => 'nullable|string|max:255',
-            'volume_synopsis'     => 'nullable|string|max:255',
-            'recipients'          => 'required|array',
-            'recipients.*.id'     => 'required|integer',
-            'recipients.*.type'   => 'required|in:character,user',
+            'chronicle_text' => 'nullable|string|max:255',
+            'volume_synopsis' => 'nullable|string|max:255',
+            'recipients' => 'required|array',
+            'recipients.*.id' => 'required|integer',
+            'recipients.*.type' => 'required|in:character,user',
         ]);
 
         $eventMode = $validated['register_event_mode'] ?? 'milestone';
@@ -97,40 +106,38 @@ class VolumeReviewController extends Controller
 
         $createdRecords = [];
 
-        DB::transaction(function () use ($validated, $eventMode, $citationText, &$createdRecords) {
+        DB::transaction(function () use ($validated, $eventMode, $citationText, &$createdRecords): void {
             foreach ($validated['recipients'] as $recipient) {
                 if ($recipient['type'] === 'character') {
                     $persona = Persona::find($recipient['id']);
                     if ($persona) {
                         $createdRecords[] = ChronologicalRegister::create([
-                            'persona_id'          => $persona->id,
-                            'user_id'             => $persona->user_id,
+                            'persona_id' => $persona->id,
+                            'user_id' => $persona->user_id,
                             'authorising_user_id' => auth()->id(),
-                            'scope_target'        => 'IC',
+                            'scope_target' => 'IC',
                             'register_event_mode' => $eventMode,
-                            'chronicle_text'      => $citationText,
+                            'chronicle_text' => $citationText,
                         ]);
                     }
                 } else {
                     $user = User::find($recipient['id']);
                     if ($user) {
                         $createdRecords[] = ChronologicalRegister::create([
-                            'user_id'             => $user->id,
+                            'user_id' => $user->id,
                             'authorising_user_id' => auth()->id(),
-                            'scope_target'        => 'OOC',
+                            'scope_target' => 'OOC',
                             'register_event_mode' => $eventMode,
-                            'chronicle_text'      => $citationText,
+                            'chronicle_text' => $citationText,
                         ]);
                     }
                 }
             }
         });
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Story_ServiceRecordsIssued', 'Service records and milestone citations successfully issued.'),
-            'data'     => $createdRecords,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Story_ServiceRecordsIssued', 'Chronological register entries and milestone citations issued successfully.'),
+            $createdRecords
+        );
     }
 }
