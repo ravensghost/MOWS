@@ -15,10 +15,10 @@ class AssetController extends Controller
      */
     public function index(): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_thematic_bindings') || auth()->user()?->can('manage_books'),
-            403,
-            lexicon('msg_GeneralImage_Unauthorised', 'Unauthorised access to Asset Management.')
+        $this->authoriseAccess(
+            ['manage_thematic_bindings', 'manage_books', 'manage_themes', 'manage_pages', 'access_admin', 'access-admin'],
+            'msg_GeneralImage_Unauthorised',
+            'Unauthorised access to Asset Management.'
         );
 
         $path = public_path('images/general');
@@ -26,23 +26,19 @@ class AssetController extends Controller
             File::makeDirectory($path, 0755, true);
         }
 
-        $files = File::files($path);
-        $images = [];
+        $files = File::files($path);$images = [];
 
-        foreach ($files as $file) {
-            $images[] = [
+        foreach ($files as $file) {$images[] = [
                 'filename' => $file->getFilename(),
-                'url'      => asset('images/general/' . $file->getFilename()),
-                'size'     => round($file->getSize() / 1024, 1) . ' KB',
+                'url' => asset('images/general/' . $file->getFilename()),
+                'size' => round($file->getSize() / 1024, 1) . ' KB',
             ];
         }
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_GeneralImage_Loaded', 'Assets loaded successfully.'),
-            'data'     => $images,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_GeneralImage_Loaded', 'Assets loaded successfully.'),
+            $images
+        );
     }
 
     /**
@@ -50,10 +46,10 @@ class AssetController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_thematic_bindings') || auth()->user()?->can('manage_books'),
-            403,
-            lexicon('msg_GeneralImage_Unauthorised', 'Unauthorised access to Asset Management.')
+        $this->authoriseAccess(
+            ['manage_thematic_bindings', 'manage_books', 'manage_themes', 'manage_pages', 'access_admin', 'access-admin'],
+            'msg_GeneralImage_Unauthorised',
+            'Unauthorised access to Asset Management.'
         );
 
         $request->validate([
@@ -65,24 +61,21 @@ class AssetController extends Controller
             File::makeDirectory($destinationPath, 0755, true);
         }
 
-        $file = $request->file('file');
+        $file =$request->file('file');
         $extension = strtolower($file->getClientOriginalExtension() ?: 'webp');
         $filename = 'gen_' . time() . '_' . Str::lower(Str::random(5)) . '.' . $extension;
 
-        $file->move($destinationPath, $filename);
+        $file->move($destinationPath,$filename);
 
-        $url = asset('images/general/' . $filename);
         $model = [
             'filename' => $filename,
-            'url'      => $url,
+            'url' => asset('images/general/' . $filename),
         ];
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_GeneralImage_UploadSuccess', 'General site asset uploaded successfully.'),
-            'data'     => $model,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_GeneralImage_UploadSuccess', 'General site asset uploaded successfully.'),
+            $model
+        );
     }
 
     /**
@@ -90,35 +83,31 @@ class AssetController extends Controller
      */
     public function destroy(Request $request): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_thematic_bindings') || auth()->user()?->can('manage_books'),
-            403,
-            lexicon('msg_GeneralImage_Unauthorised', 'Unauthorised access to Asset Management.')
+        $this->authoriseAccess(
+            ['manage_thematic_bindings', 'manage_books', 'manage_themes', 'manage_pages', 'access_admin', 'access-admin'],
+            'msg_GeneralImage_Unauthorised',
+            'Unauthorised access to Asset Management.'
         );
 
         $request->validate([
             'filename' => ['required', 'string'],
         ]);
 
-        $filename = basename((string) $request->input('filename'));
-        $filePath = public_path('images/general/' . $filename);
+        $filename = basename((string)$request->input('filename'));
+        $filePath = public_path('images/general/' .$filename);
 
         if (File::exists($filePath)) {
             File::delete($filePath);
 
-            return response()->json([
-                'status'   => 'success',
-                'message'  => lexicon('msg_GeneralImage_Deleted', 'Asset removed successfully.'),
-                'data'     => ['filename' => $filename],
-                'redirect' => null,
-            ], 200);
+            return $this->jsonSuccess(
+                lexicon('msg_GeneralImage_Deleted', 'Asset removed successfully.'),
+                ['filename' => $filename]
+            );
         }
 
-        return response()->json([
-            'status'   => 'error',
-            'message'  => lexicon('msg_GeneralImage_NotFound', 'Asset file not found.'),
-            'data'     => null,
-            'redirect' => null,
-        ], 404);
+        return $this->jsonError(
+            lexicon('msg_GeneralImage_NotFound', 'Asset file not found.'),
+            404
+        );
     }
 }

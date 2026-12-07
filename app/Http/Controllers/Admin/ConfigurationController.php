@@ -3,25 +3,24 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Book;
 use App\Models\ChronologicalEngine;
 use App\Models\Configuration;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ConfigurationController extends Controller
 {
     public function index(): View
     {
-        abort_unless(
-            auth()->user()?->can('manage_settings'),
-            403,
-            lexicon('msg_Settings_Unauthorised', 'Unauthorised access to Global Settings.')
+        $this->authoriseAccess(
+            ['manage_configurations', 'manage_settings', 'access_admin', 'access-admin'],
+            'msg_Settings_Unauthorised',
+            'Unauthorised access to Global Configurations.'
         );
 
-        $systemBook = Book::forUrl('/admin/configurations')->publishedWithLayout()->firstOrFail();
+        $systemBook = $this->loadSystemBook('/admin/configurations');
 
         $globalSettings = Configuration::all()->pluck('configuration_payload', 'configuration_token')->toArray();
         if (! isset($globalSettings['mail_mailer'])) {
@@ -31,7 +30,7 @@ class ConfigurationController extends Controller
         $timeSystems = ChronologicalEngine::all();
         $customLanguages = Configuration::where('configuration_token', 'like', 'lexicon_label_%')
             ->get()
-            ->mapWithKeys(function (Configuration $setting) {
+            ->mapWithKeys(function (Configuration $setting): array {
                 $code = str_replace('lexicon_label_', '', $setting->configuration_token);
 
                 return [$code => $setting->configuration_payload];
@@ -39,19 +38,19 @@ class ConfigurationController extends Controller
             ->toArray();
 
         return view('admin.configurations', [
-            'settings'        => $globalSettings,
-            'systemBook'      => $systemBook,
-            'timeSystems'     => $timeSystems,
+            'settings' => $globalSettings,
+            'systemBook' => $systemBook,
+            'timeSystems' => $timeSystems,
             'customLanguages' => $customLanguages,
         ]);
     }
 
     public function update(Request $request): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_settings'),
-            403,
-            lexicon('msg_Settings_Unauthorised', 'Unauthorised access to Global Settings.')
+        $this->authoriseAccess(
+            ['manage_configurations', 'manage_settings', 'access_admin', 'access-admin'],
+            'msg_Settings_Unauthorised',
+            'Unauthorised access to Global Configurations.'
         );
 
         $settings = $request->input('settings', []);
@@ -66,23 +65,26 @@ class ConfigurationController extends Controller
 
         $updatedConfigurations = [];
 
-        foreach ($settings as $token => $value) {
-            $updatedConfigurations[$token] = Configuration::updateOrCreate(
-                ['configuration_token' => $token],
-                ['configuration_payload' => is_array($value) ? json_encode($value) : $value]
-            );
-        }
+        DB::transaction(function () use ($settings, &$updatedConfigurations): void {
+            foreach ($settings as $token => $value) {
+                $updatedConfigurations[$token] = Configuration::updateOrCreate(
+                    ['configuration_token' => $token],
+                    ['configuration_payload' => is_array($value) ? json_encode($value) : $value]
+                );
+            }
+        });
 
-        Cache::forget('global_lexicon_setting');
-        Cache::forget('global_settings');
-        Cache::forget('active_time_system');
-        Cache::forget('mows_lexicon');
+        $this->forgetCaches([
+            'global_lexicon_setting',
+            'global_settings',
+            'active_time_system',
+            'mows_lexicon',
+            'lexicon_codex',
+        ]);
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Settings_Updated', 'Global settings updated successfully.'),
-            'data'     => $updatedConfigurations,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Settings_Updated', 'Global configurations updated successfully.'),
+            $updatedConfigurations
+        );
     }
 }
