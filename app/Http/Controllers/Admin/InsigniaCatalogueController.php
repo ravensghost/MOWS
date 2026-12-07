@@ -7,7 +7,7 @@ use App\Models\Division;
 use App\Models\InsigniaCatalogue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class InsigniaCatalogueController extends Controller
 {
@@ -16,113 +16,115 @@ class InsigniaCatalogueController extends Controller
      */
     private function clearInsigniaCaches(): void
     {
-        Cache::forget('widget_roster_divisions');
+        $this->forgetCaches([
+            'widget_roster_sections',
+            'widget_personae_table_sections',
+            'widget_roster_divisions',
+            'widget_personae_table_divisions',
+            'modules_roster_divisions',
+            'modules_personae_table_divisions',
+        ]);
     }
 
     public function store(Request $request): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_ranks'),
-            403,
-            lexicon('msg_Ranks_Unauthorised', 'Unauthorised access to Rank Management.')
+        $this->authoriseAccess(
+            ['manage_insignia', 'manage_ranks', 'access_admin'],
+            'msg_Ranks_Unauthorised',
+            'Unauthorised access to Insignia Management.'
         );
 
-        $request->validate([
+        $validated =$request->validate([
             'catalogue_title' => 'required|string|max:255',
-            'is_visible'      => 'nullable|boolean',
+            'is_visible' => 'nullable|boolean',
         ]);
 
         $catalogue = InsigniaCatalogue::create([
-            'catalogue_title' => $request->input('catalogue_title'),
-            'is_visible'      => $request->boolean('is_visible', true),
+            'catalogue_title' => $validated['catalogue_title'],
+            'is_visible' => $request->boolean('is_visible', true),
         ]);
 
         $this->clearInsigniaCaches();
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_insigniaCatalogues_Created', 'Rank set created successfully.'),
-            'data'     => $catalogue,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_insigniaCatalogues_Created', 'Insignia catalogue created successfully.'),
+            $catalogue
+        );
     }
 
-    public function update(Request $request, InsigniaCatalogue $catalogue): JsonResponse
+    public function update(Request $request, InsigniaCatalogue$catalogue): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_ranks'),
-            403,
-            lexicon('msg_Ranks_Unauthorised', 'Unauthorised access to Rank Management.')
+        $this->authoriseAccess(
+            ['manage_insignia', 'manage_ranks', 'access_admin'],
+            'msg_Ranks_Unauthorised',
+            'Unauthorised access to Insignia Management.'
         );
 
-        $request->validate([
+        $validated =$request->validate([
             'catalogue_title' => 'sometimes|required|string|max:255',
-            'is_visible'      => 'nullable|boolean',
+            'is_visible' => 'nullable|boolean',
         ]);
 
         $catalogue->update([
-            'catalogue_title' => $request->input('catalogue_title', $catalogue->catalogue_title),
-            'is_visible'      => $request->has('is_visible')
+            'catalogue_title' => $validated['catalogue_title'] ?? $catalogue->catalogue_title,
+            'is_visible' => $request->has('is_visible')
                 ? $request->boolean('is_visible')
                 : (bool) $catalogue->is_visible,
         ]);
 
         $this->clearInsigniaCaches();
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_insigniaCatalogues_Updated', 'Rank set updated successfully.'),
-            'data'     => $catalogue,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_insigniaCatalogues_Updated', 'Insignia catalogue updated successfully.'),
+            $catalogue
+        );
     }
 
     public function destroy(InsigniaCatalogue $catalogue): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_ranks'),
-            403,
-            lexicon('msg_Ranks_Unauthorised', 'Unauthorised access to Rank Management.')
+        $this->authoriseAccess(
+            ['manage_insignia', 'manage_ranks', 'access_admin'],
+            'msg_Ranks_Unauthorised',
+            'Unauthorised access to Insignia Management.'
         );
 
-        $catalogue->delete();
+        $catalogue->delete();$this->clearInsigniaCaches();
 
-        $this->clearInsigniaCaches();
-
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_insigniaCatalogues_Deleted', 'Rank set deleted successfully.'),
-            'data'     => null,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_insigniaCatalogues_Deleted', 'Insignia catalogue deleted successfully.')
+        );
     }
 
-    public function assignDivisions(Request $request, InsigniaCatalogue $catalogue): JsonResponse
+    public function assignDivisions(Request $request, InsigniaCatalogue$catalogue): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_ranks'),
-            403,
-            lexicon('msg_Ranks_Unauthorised', 'Unauthorised access to Rank Management.')
+        $this->authoriseAccess(
+            ['manage_insignia', 'manage_ranks', 'access_admin'],
+            'msg_Ranks_Unauthorised',
+            'Unauthorised access to Insignia Management.'
         );
 
-        $validated = $request->validate([
-            'divisions'   => 'nullable|array',
+        $validated =$request->validate([
+            'divisions' => 'nullable|array',
             'divisions.*' => 'exists:divisions,id',
         ]);
 
-        Division::where('insignia_catalogue_id', $catalogue->id)->update(['insignia_catalogue_id' => null]);
+        $divisionIds =$validated['divisions'] ?? [];
 
-        if (! empty($validated['divisions']) && is_array($validated['divisions'])) {
-            Division::whereIn('id', $validated['divisions'])->update(['insignia_catalogue_id' => $catalogue->id]);
-        }
+        DB::transaction(function () use ($catalogue,$divisionIds): void {
+            Division::where('insignia_catalogue_id', $catalogue->id)
+                ->update(['insignia_catalogue_id' => null]);
+
+            if (! empty($divisionIds)) {
+                Division::whereIn('id', $divisionIds)
+                    ->update(['insignia_catalogue_id' => $catalogue->id]);
+            }
+        });
 
         $this->clearInsigniaCaches();
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_insigniaCatalogues_divisionsAssigned', 'Organisational divisions assigned successfully.'),
-            'data'     => $catalogue->load('divisions'),
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_insigniaCatalogues_divisionsAssigned', 'Organisational divisions assigned successfully.'),
+            $catalogue->load('divisions')
+        );
     }
 }

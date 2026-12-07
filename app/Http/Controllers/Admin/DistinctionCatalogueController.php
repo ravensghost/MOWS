@@ -11,63 +11,58 @@ class DistinctionCatalogueController extends Controller
 {
     public function store(Request $request): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('issue_awards'),
-            403,
-            lexicon('msg_Awards_Unauthorised', 'Unauthorised action.')
+        $this->authoriseAccess(
+            ['manage_distinctions', 'issue_distinctions', 'manage_awards', 'issue_awards', 'access_admin'],
+            'msg_Awards_Unauthorised',
+            'Unauthorised access to Distinction Management.'
         );
 
-        $validated = $request->validate([
+        $validated =$request->validate([
             'catalogue_title' => 'required|string|max:255',
         ]);
 
         $catalogue = DistinctionCatalogue::create($validated);
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_distinction_catalogue_created', 'Distinction catalogue created successfully!'),
-            'data'     => $catalogue,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_distinction_catalogue_created', 'Distinction catalogue created successfully!'),
+            $catalogue
+        );
     }
 
-    public function update(Request $request, DistinctionCatalogue $catalogue): JsonResponse
+    public function update(Request $request, DistinctionCatalogue$catalogue): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('issue_awards'),
-            403,
-            lexicon('msg_Awards_Unauthorised', 'Unauthorised action.')
+        $this->authoriseAccess(
+            ['manage_distinctions', 'issue_distinctions', 'manage_awards', 'issue_awards', 'access_admin'],
+            'msg_Awards_Unauthorised',
+            'Unauthorised access to Distinction Management.'
         );
 
-        $validated = $request->validate([
+        $validated =$request->validate([
             'catalogue_title' => 'required|string|max:255',
         ]);
 
         $catalogue->update($validated);
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_distinction_catalogue_updated', 'Distinction catalogue updated successfully!'),
-            'data'     => $catalogue,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_distinction_catalogue_updated', 'Distinction catalogue updated successfully!'),
+            $catalogue
+        );
     }
 
     public function destroy(DistinctionCatalogue $catalogue): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('issue_awards'),
-            403,
-            lexicon('msg_Awards_Unauthorised', 'Unauthorised action.')
+        $this->authoriseAccess(
+            ['manage_distinctions', 'issue_distinctions', 'manage_awards', 'issue_awards', 'access_admin'],
+            'msg_Awards_Unauthorised',
+            'Unauthorised access to Distinction Management.'
         );
 
+        $model =$catalogue;
         $catalogue->delete();
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_distinction_catalogue_deleted', 'Distinction catalogue deleted successfully!'),
-            'data'     => $catalogue,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_distinction_catalogue_deleted', 'Distinction catalogue deleted successfully!'),
+            $model
+        );
     }
 }
