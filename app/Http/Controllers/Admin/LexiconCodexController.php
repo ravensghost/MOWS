@@ -51,7 +51,7 @@ class LexiconCodexController extends Controller
             return $groupEntries->groupBy('group_title');
         });
 
-        return view('admin.lexicon', compact('groupedTerms', 'locales', 'activeSkin', 'systemBook'));
+        return view('admin.lexicon_codex', compact('groupedTerms', 'locales', 'activeSkin', 'systemBook'));
     }
 
     public function update(Request $request): JsonResponse

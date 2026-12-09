@@ -155,6 +155,6 @@ class CommandCentreController extends Controller
             );
         }
 
-        return view('admin.dashboard', $payload);
+        return view('admin.command_centre', $payload);
     }
 }

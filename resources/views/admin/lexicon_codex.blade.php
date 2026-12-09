@@ -1,4 +1,4 @@
-{{-- resources/views/admin/lexicon.blade.php --}}
+{{-- resources/views/admin/lexicon_codex.blade.php --}}
 @extends('layouts.app')
 
 @section('title', lexicon('admin_label_lexicon', 'Lexicon Codex Manager'))

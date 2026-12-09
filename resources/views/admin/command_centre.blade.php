@@ -1,4 +1,4 @@
-{{-- resources/views/admin/dashboard.blade.php --}}
+{{-- resources/views/admin/command_centre.blade.php --}}
 @extends('layouts.app')
 
 @section('title', lexicon('admin_label_AdminDashboard', 'Command Centre'))
