@@ -128,7 +128,7 @@
                     @endif
 
                     @if($volumeItem->publicationState)
-                        <x-badge :variant="$volumeItem->publicationState->book_url ?? 'primary'">
+                        <x-badge :variant="$volumeItem->publicationState->state_token ?? 'primary'">
                             {{ $volumeItem->publicationState->state_title }}
                         </x-badge>
                     @endif

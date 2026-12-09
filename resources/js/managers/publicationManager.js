@@ -43,7 +43,7 @@ export default function publicationManager() {
                 mode: 'create',
                 id: '',
                 state_title: '',
-                book_url: 'primary',
+                state_token: 'primary',
                 state_sort_order: 0,
                 action: '/admin/publication-states',
                 method: 'POST'
@@ -144,7 +144,7 @@ export default function publicationManager() {
                 } else {
                     window.Modal.create(this.modals.status, {
                         state_title: '',
-                        book_url: 'primary',
+                        state_token: 'primary',
                         state_sort_order: 0
                     }, baseUrl);
                 }

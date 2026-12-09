@@ -175,8 +175,8 @@
                                 <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
                                     <td class="p-4">
                                         <x-badge type="pill"
-                                                 :variant="$status->book_url ?? 'primary'"
-                                                 :tooltip="lexicon('tooltip_Story_StatusPreviewBadge', 'State badge preview')">
+                                            :variant="$status->state_token ?? 'primary'"
+                                            :tooltip="lexicon('tooltip_Story_StatusPreviewBadge', 'State badge preview')">
                                             {{ $status->state_title }}
                                         </x-badge>
                                     </td>
@@ -188,11 +188,11 @@
                                                       icon="bi-pencil"
                                                       :tooltip="lexicon('tooltip_Story_EditStatus', 'Edit publication state')"
                                                       @click="openModal('edit', {{ Js::from([
-                                                          'id' => $status->id,
-                                                          'state_title' => $status->state_title,
-                                                          'book_url' => $status->book_url ?? 'primary',
-                                                          'state_sort_order' => $status->state_sort_order ?? 0,
-                                                      ]) }}, 'status')">
+                                                        'id' => $status->id,
+                                                        'state_title' => $status->state_title,
+                                                        'state_token' => $status->state_token ?? 'primary',
+                                                        'state_sort_order' => $status->state_sort_order ?? 0,
+                                                    ]) }}, 'status')">
                                                 {{ lexicon('btn_common_Edit', 'Edit') }}
                                             </x-button>
 
