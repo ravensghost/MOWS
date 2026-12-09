@@ -78,7 +78,7 @@ class TableOfContentsController extends Controller
         );
     }
 
-    public function update(Request $request, TableOfContent $link): JsonResponse
+    public function update(Request $request, TableOfContent $entry): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_table_of_contents', 'manage_navigation'],
@@ -87,7 +87,7 @@ class TableOfContentsController extends Controller
         );
 
         $validated = $this->validateEntry($request);
-        $link->update($validated);
+        $entry->update($validated);
 
         if (! empty($validated['group_title'])) {
             TableOfContent::where('group_title', $validated['group_title'])
@@ -98,11 +98,11 @@ class TableOfContentsController extends Controller
 
         return $this->jsonSuccess(
             lexicon('msg_Navigation_Updated', 'Navigation item updated successfully.'),
-            $link
+            $entry
         );
     }
 
-    public function destroy(TableOfContent $link): JsonResponse
+    public function destroy(TableOfContent $entry): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_table_of_contents', 'manage_navigation'],
@@ -110,8 +110,8 @@ class TableOfContentsController extends Controller
             'Unauthorised access to Navigation Management.'
         );
 
-        $model = $link;
-        $link->delete();
+        $model = $entry;
+        $entry->delete();
 
         $this->forgetCaches('table_of_contents_all_array');
 
@@ -121,7 +121,7 @@ class TableOfContentsController extends Controller
         );
     }
 
-    public function optionsIndex(): View
+    public function parametersIndex(): View
     {
         $this->authoriseAccess(
             ['manage_table_of_contents', 'manage_navigation'],
@@ -141,7 +141,7 @@ class TableOfContentsController extends Controller
         ]);
     }
 
-    public function storeOption(Request $request): JsonResponse
+    public function storeParameter(Request $request): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_table_of_contents', 'manage_navigation'],
@@ -149,18 +149,18 @@ class TableOfContentsController extends Controller
             'Unauthorised access to Navigation Management.'
         );
 
-        $validated = $this->validateOption($request);
+        $validated = $this->validateParameter($request);
         $parameter = TableOfContentParameter::create($validated);
 
         $this->forgetCaches('table_of_contents_all_array');
 
         return $this->jsonSuccess(
-            lexicon('msg_Navigation_OptionAdded', 'Navigation option added successfully.'),
+            lexicon('msg_Navigation_OptionAdded', 'Navigation parameter added successfully.'),
             $parameter
         );
     }
 
-    public function updateOption(Request $request, TableOfContentParameter $option): JsonResponse
+    public function updateParameter(Request $request, TableOfContentParameter $parameter): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_table_of_contents', 'manage_navigation'],
@@ -168,18 +168,18 @@ class TableOfContentsController extends Controller
             'Unauthorised access to Navigation Management.'
         );
 
-        $validated = $this->validateOption($request);
-        $option->update($validated);
+        $validated = $this->validateParameter($request);
+        $parameter->update($validated);
 
         $this->forgetCaches('table_of_contents_all_array');
 
         return $this->jsonSuccess(
-            lexicon('msg_Navigation_OptionUpdated', 'Navigation option updated successfully.'),
-            $option
+            lexicon('msg_Navigation_OptionUpdated', 'Navigation parameter updated successfully.'),
+            $parameter
         );
     }
 
-    public function destroyOption(TableOfContentParameter $option): JsonResponse
+    public function destroyParameter(TableOfContentParameter $parameter): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_table_of_contents', 'manage_navigation'],
@@ -187,13 +187,13 @@ class TableOfContentsController extends Controller
             'Unauthorised access to Navigation Management.'
         );
 
-        $model = $option;
-        $option->delete();
+        $model = $parameter;
+        $parameter->delete();
 
         $this->forgetCaches('table_of_contents_all_array');
 
         return $this->jsonSuccess(
-            lexicon('msg_Navigation_OptionDeleted', 'Navigation option deleted successfully.'),
+            lexicon('msg_Navigation_OptionDeleted', 'Navigation parameter deleted successfully.'),
             $model
         );
     }
@@ -224,9 +224,9 @@ class TableOfContentsController extends Controller
     }
 
     /**
-     * Validate and normalise a Table of Contents parameter option payload.
+     * Validate and normalise a Table of Contents parameter payload.
      */
-    private function validateOption(Request $request): array
+    private function validateParameter(Request $request): array
     {
         $validated = $request->validate([
             'parameter_mode' => 'required|string|max:50',
