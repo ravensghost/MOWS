@@ -62,7 +62,7 @@ class PublicationController extends Controller
         return view('admin.publication', compact('systemBook', 'shelves', 'looseVolumes', 'statuses'));
     }
 
-    public function storeStatus(Request $request): JsonResponse
+    public function storeState(Request $request): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
@@ -88,7 +88,7 @@ class PublicationController extends Controller
         );
     }
 
-    public function updateStatus(Request $request, int|string $id): JsonResponse
+    public function updateState(Request $request, int|string $id): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
@@ -112,7 +112,7 @@ class PublicationController extends Controller
         );
     }
 
-    public function destroyStatus(int|string $id): JsonResponse
+    public function destroyState(int|string $id): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],

@@ -78,7 +78,7 @@ export default function divisionManager(config = {}) {
         filteredIds: null,
         isGeneratingAi: false,
         divisionTomSelect: null,
-        aiEndpoint: config.aiEndpoint || '/admin/divisions/generate-description',
+        aiEndpoint: config.aiEndpoint || '/admin/divisions/generate-synopsis',
         emptyNameMsg: config.emptyNameMsg || 'Please enter a Division Title first.',
         importMode: 'merge',
 

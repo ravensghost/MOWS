@@ -13,9 +13,9 @@
 <x-grid-wrapper :book="$systemBook">
     <x-slot:content>
         <div x-data="divisionManager({
-                 aiEndpoint: '{{ route('admin.divisions.generate_description') }}',
-                 emptyNameMsg: '{{ addslashes(lexicon('msg_divisions_EnterTitleFirst', 'Please enter a Division Title first.')) }}'
-             })"
+            aiEndpoint: '{{ route('admin.divisions.generate_synopsis') }}',
+            emptyNameMsg: '{{ addslashes(lexicon('msg_divisions_EnterTitleFirst', 'Please enter a Division Title first.')) }}'
+            })"
              @ajax-success.window="refreshDOM()"
              class="flex flex-col gap-lg">
 

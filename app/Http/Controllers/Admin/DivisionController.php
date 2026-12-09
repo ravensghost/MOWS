@@ -164,7 +164,7 @@ class DivisionController extends Controller
         );
     }
 
-    public function generateDescription(Request $request, AiLoreService $aiLoreService): JsonResponse
+    public function generateSynopsis(Request $request, AiLoreService $aiLoreService): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_divisions', 'manage_sections', 'access_admin'],

@@ -198,7 +198,7 @@ class ThematicBindingController extends Controller
         return back()->with('error', $errorMessage);
     }
 
-    public function activate(Request $request, ThematicBinding $skin): JsonResponse|RedirectResponse
+    public function activate(Request $request, ThematicBinding $thematicBinding): JsonResponse|RedirectResponse
     {
         $this->authoriseAccess(
             ['manage_thematic_bindings', 'manage_themes'],
@@ -207,21 +207,21 @@ class ThematicBindingController extends Controller
         );
 
         ThematicBinding::query()->update(['is_global_default' => 0]);
-        $skin->update(['is_global_default' => 1]);
+        $thematicBinding->update(['is_global_default' => 1]);
 
         // Clear AppServiceProvider and module caches so the new skin activates immediately
         $this->forgetCaches(['active_skin_default_array', 'widget_active_skin_folder']);
 
-        $message = lexicon('msg_Themes_SkinActivated', 'Skin is now the global default.') . " ({$skin->binding_title})";
+        $message = lexicon('msg_Themes_SkinActivated', 'Skin is now the global default.') . " ({$thematicBinding->binding_title})";
 
         if ($request->ajax() || $request->wantsJson()) {
-            return $this->jsonSuccess($message, $skin);
+            return $this->jsonSuccess($message, $thematicBinding);
         }
 
         return redirect('/admin/thematic-bindings')->with('status', $message);
     }
 
-    public function export(ThematicBinding $skin): BinaryFileResponse|RedirectResponse
+    public function export(ThematicBinding $thematicBinding): BinaryFileResponse|RedirectResponse
     {
         $this->authoriseAccess(
             ['manage_thematic_bindings', 'manage_themes'],
@@ -229,13 +229,13 @@ class ThematicBindingController extends Controller
             'Unauthorised access to the Theme & Skin Engine.'
         );
 
-        $folderPath = public_path('skins/' . $skin->directory_name);
+        $folderPath = public_path('skins/' . $thematicBinding->directory_name);
 
         if (! is_dir($folderPath)) {
             return back()->with('error', lexicon('msg_Themes_DirNotFound', 'Skin directory not found on the server.'));
         }
 
-        $zipFileName = $skin->directory_name . '_export.zip';
+        $zipFileName = $thematicBinding->directory_name . '_export.zip';
         $zipFilePath = storage_path('app/public/' . $zipFileName);
 
         $zip = new ZipArchive();
