@@ -150,9 +150,9 @@
                                     @if($record->distinction)
                                         <div class="flex flex-row items-center gap-sm">
                                             <x-badge type="distinction"
-                                                     :award="$record->distinction"
-                                                     :skin="$activeSkin->directory_name ?? 'default'"
-                                                     :tooltip="$record->distinction->distinction_title" />
+                                                :distinction="$record->distinction"
+                                                :skin="$activeSkin->directory_name ?? 'default'"
+                                                :tooltip="$record->distinction->distinction_title" />
                                             <span class="text-xs font-bold text-p">{{ $record->distinction->distinction_title }}</span>
                                         </div>
                                     @else
