@@ -62,7 +62,7 @@ class BulletinController extends Controller
         );
     }
 
-    public function update(Request $request, int\vert{}string$id): JsonResponse
+    public function update(Request $request, int|string$id): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_bulletins', 'publish_bulletins', 'manage_news', 'access_admin'],
