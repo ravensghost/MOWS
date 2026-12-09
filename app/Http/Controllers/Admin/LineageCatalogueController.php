@@ -7,7 +7,7 @@ use App\Models\Book;
 use App\Models\LineageCatalogue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
+
 use Illuminate\View\View;
 
 class LineageCatalogueController extends Controller
@@ -66,7 +66,7 @@ class LineageCatalogueController extends Controller
             'is_visible'                   => $request->boolean('is_visible', true),
         ]);
 
-        Cache::forget('widget_roster_sections');
+        $this->forgetCaches('module_personae_table_divisions');
 
         return response()->json([
             'status'   => 'success',
@@ -110,7 +110,7 @@ class LineageCatalogueController extends Controller
             'is_visible'                   => $request->has('is_visible') ? $request->boolean('is_visible') : (bool) $lineageCatalogue->is_visible,
         ]);
 
-        Cache::forget('widget_roster_sections');
+        $this->forgetCaches('module_personae_table_divisions');
 
         return response()->json([
             'status'   => 'success',
@@ -125,7 +125,7 @@ class LineageCatalogueController extends Controller
         $this->authoriseLineageAccess();
 
         $lineageCatalogue->delete();
-        Cache::forget('widget_roster_sections');
+        $this->forgetCaches('module_personae_table_divisions');
 
         return response()->json([
             'status'   => 'success',
