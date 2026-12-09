@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 class FolioController extends Controller
 {
-    public function move(Request $request, int\vert{}string$id): JsonResponse
+    public function move(Request $request, int|string$id): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
