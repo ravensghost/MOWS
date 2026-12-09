@@ -148,7 +148,7 @@ class CandidatePetitionController extends Controller
     /**
      * Update an existing candidate petition record.
      */
-    public function update(Request $request, int\vert{}string$id): JsonResponse
+    public function update(Request $request, int|string$id): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_petitions', 'manage_applications', 'access_admin'],
@@ -172,7 +172,7 @@ class CandidatePetitionController extends Controller
             'petition_status' => $validated['petition_status'] ?? $model->petition_status,
         ]);
 
-        if ($model->persona_id && (! empty($validated['assignment_id']) \vert{}\vert{} ! empty($validated['insignia_id']))) {
+        if ($model->persona_id && (! empty($validated['assignment_id']) || ! empty($validated['insignia_id']))) {
             $persona = Persona::find($model->persona_id);
             if ($persona) {$persona->update([
                     'persona_name' => $validated['proposed_persona_name'] ?? $persona->persona_name,
@@ -213,7 +213,7 @@ class CandidatePetitionController extends Controller
      * Approve a pending candidate petition, create the Persona, migrate chronological register records
      * and custom metadata attributes, and notify the petitioner.
      */
-    public function approve(Request $request, int\vert{}string$id): JsonResponse
+    public function approve(Request $request, int|string$id): JsonResponse
     {
         $this->authoriseAccess(
             ['petitions_approve', 'manage_petitions', 'applications_approve', 'manage_applications', 'access_admin'],
@@ -337,7 +337,7 @@ class CandidatePetitionController extends Controller
     /**
      * Reject a pending candidate petition and execute the configured rejection protocol.
      */
-    public function reject(Request $request, int\vert{}string$id): JsonResponse
+    public function reject(Request $request, int|string$id): JsonResponse
     {
         $this->authoriseAccess(
             ['petitions_approve', 'manage_petitions', 'applications_approve', 'manage_applications', 'access_admin'],
@@ -394,7 +394,7 @@ class CandidatePetitionController extends Controller
     /**
      * Reassign an active persona's assignment and insignia, logging changes to the ChronologicalRegister.
      */
-    public function reassign(Request $request, int\vert{}string$id): JsonResponse
+    public function reassign(Request $request, int|string$id): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_petitions', 'manage_persona_assignments', 'manage_applications', 'access_admin'],
