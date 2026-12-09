@@ -161,7 +161,7 @@ class AppServiceProvider extends ServiceProvider
 
                     $activeBooks = Volume::with('shelf')
                         ->whereHas('publicationState', function ($q) {
-                            $q->where('book_url', 'active');
+                            $q->where('state_token', 'active');
                         })
                         ->orderBy('volume_sort_order')
                         ->get();

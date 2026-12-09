@@ -23,7 +23,7 @@ class FolioAuthoringController extends Controller
     public function createFolio(Request $request)
     {
         $activeBooks = Volume::whereHas('publicationState', function ($q) {
-            $q->where('book_url', 'active');
+            $q->where('state_token', 'active');
         })->with('shelf')->orderBy('volume_sort_order')->get();
 
         $allCharacters = Persona::where('persona_status', 'active')->orderBy('persona_name')->get();

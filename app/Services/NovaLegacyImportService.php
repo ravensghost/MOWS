@@ -163,7 +163,7 @@ class NovaLegacyImportService
                 ['shelf_sort_order' => 99]
             );
 
-            $activeStateId = PublicationState::where('book_url', 'active')->value('id')
+            $activeStateId = PublicationState::where('state_token', 'active')->value('id')
                 ?? PublicationState::first()?->id;
 
             foreach ($novaPayload['nova_missions'] ?? [] as $idx => $mission) {
