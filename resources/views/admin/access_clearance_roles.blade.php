@@ -1,4 +1,4 @@
-{{-- resources/views/admin/roles.blade.php --}}
+{{-- resources/views/admin/access_clearance_roles.blade.php --}}
 @extends('layouts.app')
 
 @section('title', lexicon('admin_label_roles', 'Access Clearance & Roles Hub'))

@@ -1,4 +1,4 @@
-{{-- resources/views/admin/themes.blade.php --}}
+{{-- resources/views/admin/thematic_bindings.blade.php --}}
 @extends('layouts.app')
 
 @section('title', lexicon('admin_label_theme', 'Thematic Bindings & Skin Engine'))

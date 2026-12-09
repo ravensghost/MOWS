@@ -1,4 +1,4 @@
-{{-- resources/views/admin/news.blade.php --}}
+{{-- resources/views/admin/bulletins.blade.php --}}
 @extends('layouts.app')
 
 @php

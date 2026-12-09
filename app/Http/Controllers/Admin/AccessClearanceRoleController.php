@@ -31,7 +31,7 @@ class AccessClearanceRoleController extends Controller
             ->orderBy('entry_sort_order')
             ->get();
 
-        return view('admin.roles', [
+        return view('admin.access_clearance_roles', [
             'systemBook' => $systemBook,
             'roles' => $roles,
             'allPermissions' => $allPermissions,

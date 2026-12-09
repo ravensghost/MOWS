@@ -27,7 +27,7 @@ class MetadataController extends Controller
         $forms = Metadata::where('meta_mode', 'form')->orderBy('metadata_title')->get();
         $fields = Metadata::where('meta_mode', 'application')->orderBy('metadata_sort_order')->get();
 
-        return view('admin.meta', compact('systemBook', 'forms', 'fields'));
+        return view('admin.metadata', compact('systemBook', 'forms', 'fields'));
     }
 
     public function storeForm(Request $request): JsonResponse

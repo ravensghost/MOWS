@@ -22,7 +22,7 @@ class BulletinController extends Controller
 
         $systemBook = $this->loadSystemBook('/admin/bulletins');$news = Bulletin::orderBy('created_at', 'desc')->get();
 
-        return view('admin.news', compact('systemBook', 'news'));
+        return view('admin.bulletins', compact('systemBook', 'news'));
     }
 
     public function store(Request $request): JsonResponse
