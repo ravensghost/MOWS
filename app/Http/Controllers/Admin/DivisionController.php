@@ -18,18 +18,14 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class DivisionController extends Controller
 {
     /**
-     * Clear cached division base colours and roster manifest data.
+     * Clear cached division base colours, roster, and division synopsis data.
      */
     private function clearDivisionCaches(): void
     {
         $this->forgetCaches([
-            'global_section_colors',
-            'widget_personae_table_sections',
-            'widget_roster_sections',
-            'widget_manifest_sections',
-            'modules_personae_table_divisions',
-            'modules_roster_divisions',
-            'modules_manifest_divisions',
+            'global_division_colours',
+            'module_personae_table_divisions',
+            'module_division_synopses_divisions',
         ]);
     }
 

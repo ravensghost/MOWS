@@ -10,17 +10,13 @@ use Illuminate\Http\Request;
 class AssignmentController extends Controller
 {
     /**
-     * Clear cached roster and manifest assignment data.
+     * Clear cached roster and division synopsis assignment data.
      */
     private function clearAssignmentCaches(): void
     {
         $this->forgetCaches([
-            'widget_personae_table_sections',
-            'widget_roster_sections',
-            'widget_manifest_sections',
-            'modules_personae_table_divisions',
-            'modules_roster_divisions',
-            'modules_manifest_divisions',
+            'module_personae_table_divisions',
+            'module_division_synopses_divisions',
         ]);
     }
 

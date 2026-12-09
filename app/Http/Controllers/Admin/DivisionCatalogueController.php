@@ -7,19 +7,19 @@ use App\Models\Division;
 use App\Models\DivisionCatalogue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 
 class DivisionCatalogueController extends Controller
 {
     /**
-     * Clear cached division base colours and roster manifest data.
+     * Clear cached division base colours, roster, and division synopsis data.
      */
     private function clearDivisionCaches(): void
     {
-        Cache::forget('global_section_colors');
-        Cache::forget('widget_personae_table_sections');
-        Cache::forget('widget_roster_sections');
-        Cache::forget('widget_manifest_sections');
+        $this->forgetCaches([
+            'global_division_colours',
+            'module_personae_table_divisions',
+            'module_division_synopses_divisions',
+        ]);
     }
 
     public function store(Request $request)
