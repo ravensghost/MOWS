@@ -66,14 +66,7 @@ class InsigniaPromotionController extends Controller
             ]);
         });
 
-        $this->forgetCaches([
-            'widget_roster_sections',
-            'widget_personae_table_sections',
-            'widget_roster_divisions',
-            'widget_personae_table_divisions',
-            'modules_roster_divisions',
-            'modules_personae_table_divisions',
-        ]);
+        $this->forgetCaches('module_personae_table_divisions');
 
         return $this->jsonSuccess(
             lexicon('msg_Ranks_Promoted', 'Insignia updated and logged in chronological register!'),
