@@ -21,14 +21,7 @@ class InsigniaController extends Controller
      */
     private function clearInsigniaCaches(): void
     {
-        $this->forgetCaches([
-            'widget_roster_sections',
-            'widget_personae_table_sections',
-            'widget_roster_divisions',
-            'widget_personae_table_divisions',
-            'modules_roster_divisions',
-            'modules_personae_table_divisions',
-        ]);
+        $this->forgetCaches('module_personae_table_divisions');
     }
 
     public function index(): View
