@@ -71,7 +71,7 @@ class ChronologicalRegisterController extends Controller
         ));
     }
 
-    public function issueAward(Request $request): JsonResponse
+    public function issueDistinction(Request $request): JsonResponse
     {
         $this->authoriseRegisterAccess();
 
@@ -141,7 +141,7 @@ class ChronologicalRegisterController extends Controller
         );
     }
 
-    public function removeAward(Request $request, ChronologicalRegister $chronologicalRegister): JsonResponse
+    public function removeDistinction(Request $request, ChronologicalRegister $chronologicalRegister): JsonResponse
     {
         $this->authoriseRegisterAccess();
 

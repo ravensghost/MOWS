@@ -15,7 +15,7 @@ export default function chronologicalRegisterManager(awardsList = []) {
                 scope_target: 'IC',
                 register_event_mode: 'award',
                 chronicle_text: '',
-                action: '/admin/chronological-registers/award',
+                action: '/admin/chronological-registers/distinction',
                 method: 'POST'
             }
         },
@@ -151,8 +151,9 @@ function matchTabUrl(tab) {
         case 'manual':
         case 'manual_entry':
             return '/admin/chronological-registers/manual-entry';
+        case 'distinction':
         case 'award':
         default:
-            return '/admin/chronological-registers/award';
+            return '/admin/chronological-registers/distinction';
     }
 }
