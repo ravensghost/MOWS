@@ -12,7 +12,7 @@ class PublicationState extends Model
 
     protected $fillable = [
         'state_title',
-        'book_url',
+        'state_token',
         'state_sort_order',
     ];
 

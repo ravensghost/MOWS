@@ -34,7 +34,7 @@ class PublicationController extends Controller
                     ->orderBy('folio_sort_order')
                     ->orderBy('created_at', 'desc');
             },
-            'volumes.publicationState:id,state_title,book_url',
+            'volumes.publicationState:id,state_title,state_token',
         ])
             ->select('id', 'shelf_title', 'shelf_sort_order')
             ->orderBy('shelf_sort_order')
@@ -48,14 +48,14 @@ class PublicationController extends Controller
                         ->orderBy('folio_sort_order')
                         ->orderBy('created_at', 'desc');
                 },
-                'publicationState:id,state_title,book_url',
+                'publicationState:id,state_title,state_token',
             ])
             ->select('id', 'publication_state_id', 'volume_title', 'volume_synopsis', 'ic_day', 'ic_time', 'volume_sort_order')
             ->orderBy('volume_sort_order')
             ->orderBy('volume_title')
             ->get();
 
-        $statuses = PublicationState::select('id', 'state_title', 'book_url')
+        $statuses = PublicationState::select('id', 'state_title', 'state_token')
             ->orderBy('state_sort_order')
             ->get();
 
@@ -78,7 +78,7 @@ class PublicationController extends Controller
 
         $status = PublicationState::create([
             'state_title' => $validated['state_title'],
-            'book_url' => Str::slug($validated['state_title']),
+            'state_token' => Str::slug($validated['state_title']),
             'state_sort_order' => $maxOrder + 1,
         ]);
 
@@ -103,7 +103,7 @@ class PublicationController extends Controller
         $status = PublicationState::findOrFail($id);
         $status->update([
             'state_title' => $validated['state_title'],
-            'book_url' => Str::slug($validated['state_title']),
+            'state_token' => Str::slug($validated['state_title']),
         ]);
 
         return $this->jsonSuccess(
