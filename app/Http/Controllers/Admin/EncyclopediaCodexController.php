@@ -26,7 +26,7 @@ class EncyclopediaCodexController extends Controller
             ->orderBy('article_title')
             ->get();
 
-        return view('admin.wiki', compact('systemBook', 'articles'));
+        return view('admin.encyclopedia_codex', compact('systemBook', 'articles'));
     }
 
     public function store(Request $request): JsonResponse

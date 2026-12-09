@@ -1,7 +1,7 @@
-{{-- resources/views/admin/wiki.blade.php --}}
+{{-- resources/views/admin/encyclopedia_codex.blade.php --}}
 @extends('layouts.app')
 
-@section('title', lexicon('admin_label_WikiManager', 'Encyclopedia Codex Manager'))
+@section('title', lexicon('admin_label_EncyclopediaCodexManager', 'Encyclopedia Codex Manager'))
 
 @section('content')
 <div x-data="encyclopediaCodexManager()"
