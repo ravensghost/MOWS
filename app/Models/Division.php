@@ -22,8 +22,14 @@ class Division extends Model
 
     protected static function booted(): void
     {
-        static::saved(fn () => Cache::forget('widget_roster_sections'));
-        static::deleted(fn () => Cache::forget('widget_roster_sections'));
+        $flushCaches = static function (): void {
+            Cache::forget('global_division_colours');
+            Cache::forget('module_personae_table_divisions');
+            Cache::forget('module_division_synopses_divisions');
+        };
+
+        static::saved($flushCaches);
+        static::deleted($flushCaches);
     }
 
     public function assignments(): HasMany

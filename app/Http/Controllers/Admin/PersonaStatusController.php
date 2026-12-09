@@ -60,12 +60,8 @@ class PersonaStatusController extends Controller
         });
 
         $this->forgetCaches([
-            'widget_roster_sections',
-            'widget_manifest_sections',
-            'widget_personae_table_sections',
-            'modules_roster_divisions',
-            'modules_manifest_divisions',
-            'modules_personae_table_divisions',
+            'module_personae_table_divisions',
+            'module_division_synopses_divisions',
         ]);
 
         return $this->jsonSuccess(
