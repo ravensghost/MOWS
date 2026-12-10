@@ -13,7 +13,6 @@ import volumeReview from './volumeReview';
 // 2. Managers
 import accessClearanceRoleManager from '../managers/accessClearanceRoleManager';
 import assetManager from '../managers/assetManager';
-import avatarManager from '../managers/avatarManager';
 import bookBuilderManager from '../managers/bookBuilderManager';
 import bulletinManager from '../managers/bulletinManager';
 import candidatePetitionManager from '../managers/candidatePetitionManager';
@@ -25,15 +24,16 @@ import divisionManager from '../managers/divisionManager';
 import encyclopediaCodexManager from '../managers/encyclopediaCodexManager';
 import insigniaManager from '../managers/insigniaManager';
 import lexiconCodexManager from '../managers/lexiconCodexManager';
-import loaHubManager from '../managers/loaHubManager';
+import lineageCatalogueManager from '../managers/lineageCatalogueManager';
 import metadataManager from '../managers/metadataManager';
+import personaPortraitManager from '../managers/personaPortraitManager';
 import publicationManager from '../managers/publicationManager';
+import schematicAtlasManager from '../managers/schematicAtlasManager';
 import setupWizardManager from '../managers/setupWizardManager';
 import tableOfContentParametersManager from '../managers/tableOfContentParametersManager';
 import tableOfContentsManager from '../managers/tableOfContentsManager';
 import thematicBindingManager from '../managers/thematicBindingManager';
-import schematicAtlasManager from '../managers/schematicAtlasManager';
-import lineageCatalogueManager from '../managers/lineageCatalogueManager';
+import userAvailabilityManager from '../managers/userAvailabilityManager';
 
 // 3. Third-Party Component Helpers
 import dropzoneHelper from '../third-party/dropzoneHelper';
@@ -53,7 +53,6 @@ Alpine.data('volumeReview', volumeReview);
 // Register Managers (1:1 with filename)
 Alpine.data('accessClearanceRoleManager', accessClearanceRoleManager);
 Alpine.data('assetManager', assetManager);
-Alpine.data('avatarManager', avatarManager);
 Alpine.data('bookBuilderManager', bookBuilderManager);
 Alpine.data('bulletinManager', bulletinManager);
 Alpine.data('candidatePetitionManager', candidatePetitionManager);
@@ -65,15 +64,16 @@ Alpine.data('divisionManager', divisionManager);
 Alpine.data('encyclopediaCodexManager', encyclopediaCodexManager);
 Alpine.data('insigniaManager', insigniaManager);
 Alpine.data('lexiconCodexManager', lexiconCodexManager);
-Alpine.data('loaHubManager', loaHubManager);
+Alpine.data('lineageCatalogueManager', lineageCatalogueManager);
 Alpine.data('metadataManager', metadataManager);
+Alpine.data('personaPortraitManager', personaPortraitManager);
 Alpine.data('publicationManager', publicationManager);
+Alpine.data('schematicAtlasManager', schematicAtlasManager);
 Alpine.data('setupWizardManager', setupWizardManager);
 Alpine.data('tableOfContentParametersManager', tableOfContentParametersManager);
 Alpine.data('tableOfContentsManager', tableOfContentsManager);
 Alpine.data('thematicBindingManager', thematicBindingManager);
-Alpine.data('schematicAtlasManager', schematicAtlasManager);
-Alpine.data('lineageCatalogueManager', lineageCatalogueManager);
+Alpine.data('userAvailabilityManager', userAvailabilityManager);
 
 // Register Third-Party Component Helpers (1:1 with filename)
 Alpine.data('dropzoneHelper', dropzoneHelper);

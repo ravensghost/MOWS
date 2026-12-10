@@ -1,54 +1,51 @@
 {{-- resources/views/modules/persona_portrait.blade.php --}}
 {{-- @ModuleManifest({ "name": "Persona Portrait Gallery", "description": "Displays persona portraits in a carousel view with bottom navigation controls, GLightbox zoom, and Dropzone upload management.", "icon": "bi-person-bounding-box", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Persona Portraits" } } }) --}}
 @php
-    $rawOptions = $moduleSettings
+    $rawOptions =$moduleSettings
         ?? $module?->pivot?->book_config
         ?? $module?->pivot?->instance_options
         ?? $widget?->pivot?->instance_options
         ?? [];
-    $options = is_string($rawOptions) ? (json_decode($rawOptions, true) ?: []) : (is_array($rawOptions) ? $rawOptions : []);
+    $options = is_string($rawOptions) ? (json_decode($rawOptions, true) ?: []) : (is_array($rawOptions) ?$rawOptions : []);
 
-    $rawTitle = trim((string) ($options['title'] ?? ''));
-    $title = $rawTitle !== '' ? $rawTitle : lexicon('label_PersonaPortrait_DefaultTitle', 'Persona Portraits');
+    $rawTitle = trim((string) ($options['title'] ?? ''));$title = $rawTitle !== '' ?$rawTitle : lexicon('label_PersonaPortrait_DefaultTitle', 'Persona Portraits');
 
     $targetPersona = $persona ?? $character ?? null;
-    $divisionColour = trim((string) ($targetPersona?->assignment?->division?->division_base_colour ?? ''));
-    $divisionStyle = $divisionColour !== ''
-        ? "--division-colour: {$divisionColour}; --section-color: {$divisionColour};"
-        : null;
     $user = auth()->user();
 
-    $canEditAvatar = $targetPersona && $user && (
-        (int) $user->id === (int) $targetPersona->user_id ||
-        $user->hasRole('webmaster') ||
-        $user->can('manage_roster_assignments') ||
-        $user->can('manage_users')
+    $divisionColour = trim((string) ($targetPersona?->assignment?->division?->division_base_colour ?? ''));
+    $divisionStyle =$divisionColour !== ''
+        ? "--division-colour: {$divisionColour}; --section-color: {$divisionColour};"
+        : null;
+
+    $canEditPortrait = $targetPersona &&$user && (
+        (int) $user->id === (int) $targetPersona->user_id \vert{}\vert{}$user->hasRole('webmaster') ||
+        $user->can('manage_persona_assignments') \vert{}\vert{}$user->can('manage_users')
     );
 
     $primaryUrl = null;
     $galleryItems = [];
 
-    if ($targetPersona) {
-        $avatarFile = $targetPersona->primary_portrait_url ?? $targetPersona->primary_portrait_uri ?? null;
-        if (!empty($avatarFile)) {
-            $primaryUrl = \Illuminate\Support\Str::startsWith($avatarFile, ['http://', 'https://', '/'])
-                ? $avatarFile
-                : asset('images/personae/' . $avatarFile);
+    if ($targetPersona) {$portraitFile = $targetPersona->primary_portrait_url ?? $targetPersona->primary_portrait_uri ?? null;
+        if (! empty($portraitFile)) {
+            $primaryUrl = \Illuminate\Support\Str::startsWith($portraitFile, ['http://', 'https://', '/'])
+                ? $portraitFile
+                : asset('images/personae/' . $portraitFile);
         }
 
-        $metadataCollection = $targetPersona->relationLoaded('attributes')
+        $metadataCollection =$targetPersona->relationLoaded('attributes')
             ? $targetPersona->attributes
             : $targetPersona->attributes()->get();
 
-        $galleryItems = $metadataCollection
+        $galleryItems =$metadataCollection
             ->where('attribute_key', 'gallery_image')
             ->values()
             ->map(function ($meta) {
-                $val = (string) $meta->attribute_value;
+                $val = (string)$meta->attribute_value;
                 return [
-                    'id'       => $meta->id,
+                    'id' => $meta->id,
                     'filename' => $val,
-                    'url'      => \Illuminate\Support\Str::startsWith($val, ['http://', 'https://', '/'])
+                    'url' => \Illuminate\Support\Str::startsWith($val, ['http://', 'https://', '/'])
                         ? $val
                         : asset('images/personae/' . $val),
                 ];
@@ -56,46 +53,48 @@
             ->all();
     }
 
-    $personaDisplayName = $targetPersona?->persona_name ?? lexicon('label_common_Persona', 'Persona');
+    $personaDisplayName =$targetPersona?->persona_name ?? lexicon('label_common_Persona', 'Persona');
     $galleryGroup = $targetPersona ? 'persona-portraits-' . $targetPersona->id : 'persona-portraits';
 
-    $uploadEndpoint = $targetPersona
+    $uploadEndpoint =$targetPersona
         ? (\Illuminate\Support\Facades\Route::has('bio.portrait.upload')
             ? route('bio.portrait.upload', $targetPersona)
             : url('/bio/' . $targetPersona->id . '/portrait'))
         : '';
-    $primaryEndpoint = $targetPersona
+    $primaryEndpoint =$targetPersona
         ? (\Illuminate\Support\Facades\Route::has('bio.portrait.primary')
             ? route('bio.portrait.primary', $targetPersona)
             : url('/bio/' . $targetPersona->id . '/portrait/primary'))
         : '';
-    $deleteEndpoint = $targetPersona
+    $deleteEndpoint =$targetPersona
         ? (\Illuminate\Support\Facades\Route::has('bio.portrait.delete')
             ? route('bio.portrait.delete', $targetPersona)
             : url('/bio/' . $targetPersona->id . '/portrait'))
         : '';
+
+    $portraitConfig = [
+        'primaryUrl' => $primaryUrl,
+        'gallery' => $galleryItems,
+        'personaName' => $personaDisplayName,
+        'galleryGroup' => $galleryGroup,
+        'primaryEndpoint' => $primaryEndpoint,
+        'deleteEndpoint' => $deleteEndpoint,
+    ];
 @endphp
 
 @if($targetPersona)
-    <div x-data="avatarManager(
-             @js($primaryUrl),
-             @js($galleryItems),
-             @js($personaDisplayName),
-             @js($galleryGroup),
-             @js($primaryEndpoint),
-             @js($deleteEndpoint)
-         )"
-         x-ref="avatarGalleryContent"
-         @ajax-success.window="if ($event.detail && ($event.detail.data || $event.detail.payload)) { syncPortraits($event.detail.data || $event.detail.payload); }"
+    <div x-data="personaPortraitManager(@js($portraitConfig))"
+         x-ref="portraitGalleryContent"
+         @ajax-success.window="if ($event.detail && ($event.detail.data \vert{}\vert{}$event.detail.payload)) { syncPortraits($event.detail.data \vert{}\vert{}$event.detail.payload); }"
          class="w-full">
         <x-tab type="accordion"
                :title="$title"
                icon="bi-person-bounding-box"
+               :open="true"
                :style="$divisionStyle"
                :class="$divisionColour !== '' ? 'border-divisions' : ''"
-               :headerClass="$divisionColour !== '' ? 'border-l-divisions' : ''"
-               :open="true">
-            @if($canEditAvatar)
+               :headerClass="$divisionColour !== '' ? 'border-l-divisions' : ''">
+            @if($canEditPortrait)
                 <x-slot:top>
                     <x-button type="button"
                               variant="secondary"
@@ -161,7 +160,7 @@
                         <i class="bi bi-person-square text-2xl text-muted" aria-hidden="true"></i>
                         <span class="text-muted font-italic text-sm">{{ lexicon('label_common_ImageNotConfigured', 'No image URL has been configured.') }}</span>
 
-                        @if($canEditAvatar)
+                        @if($canEditPortrait)
                             <x-button type="button"
                                       variant="primary"
                                       size="sm"
@@ -177,8 +176,8 @@
         </x-tab>
 
         {{-- Owner / Admin Portrait Management Modal --}}
-        @if($canEditAvatar)
-            <x-modal show="modals.avatar.open"
+        @if($canEditPortrait)
+            <x-modal show="modals.portrait.open"
                      onClose="closeModal()"
                      maxWidth="4xl">
                 <x-slot:top>
@@ -194,7 +193,7 @@
                         <span class="text-sm font-bold text-h">{{ lexicon('label_PersonaPortrait_UploadNew', 'Upload New Portrait') }}</span>
                         <span class="text-xs text-muted">{{ lexicon('msg_PersonaPortrait_UploadHint', 'If no primary portrait is set, your first upload becomes the primary portrait. Additional uploads are added to the portrait carousel.') }}</span>
                         <x-dropzone :url="$uploadEndpoint"
-                                    id="persona-avatar-dropzone-{{ $targetPersona->id }}"
+                                    id="persona-portrait-dropzone-{{ $targetPersona->id }}"
                                     :maxFiles="10"
                                     acceptedFiles="image/jpeg,image/png,image/webp,image/gif"
                                     :title="lexicon('label_PersonaPortrait_DropzoneTitle', 'Drop persona portrait here (.jpg, .png, .webp, .gif)')" />

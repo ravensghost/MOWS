@@ -4,9 +4,9 @@
 @section('title', lexicon('admin_label_AdminDashboard', 'Command Centre'))
 
 @section('content')
-<div x-data="loaHubManager()"
+<div x-data="userAvailabilityManager()"
      @ajax-success.window="refreshDOM()"
-     x-ref="loaHubTableContent"
+     x-ref="availabilityHubContent"
      class="flex flex-col gap-lg">
 
     <x-grid-wrapper :book="$systemBook">
@@ -16,10 +16,10 @@
                            icon="bi-speedometer2">
                 <x-slot:actions>
                     <x-metadata type="search"
-                                name="loa_hub_search"
+                                name="availability_hub_search"
                                 :bare="true"
                                 xModel="searchQuery"
-                                :placeholder="lexicon('placeholder_AdminDashboard_Search', 'Search player or character...')"
+                                :placeholder="lexicon('placeholder_AdminDashboard_Search', 'Search player or persona...')"
                                 :tooltip="lexicon('tooltip_AdminDashboard_Search', 'Filter players across LOA and activity tables')" />
 
                     <x-badge type="pill"
@@ -35,7 +35,7 @@
         <x-slot:middle>
             {{-- Top Summary Metric Cards --}}
             <div class="grid grid-cols-1 md-grid-cols-3 lg-grid-cols-6 gap-md w-full mb-4">
-                <x-tab type="sub" :tooltip="lexicon('tooltip_AdminDashboard_PendingApps', 'Character applications awaiting review')">
+                <x-tab type="sub" :tooltip="lexicon('tooltip_AdminDashboard_PendingApps', 'Candidate petitions awaiting review')">
                     <div class="flex flex-row items-center justify-between">
                         <span class="text-2xl font-bold text-accent">{{ $pendingApps ?? 0 }}</span>
                         <i class="bi bi-file-earmark-person text-accent text-xl" aria-hidden="true"></i>
@@ -137,7 +137,7 @@
                                         <x-badge type="pill" variant="info">{{ lexicon('status_Loa_DueBackToday', 'Due Back Today') }}</x-badge>
                                     @else
                                         <x-badge type="pill" variant="success">
-                                            {{ $loaUser->days_remaining }} {{ Str::plural('day',$loaUser->days_remaining) }} {{ lexicon('status_Loa_Left', 'left') }}
+                                            {{ $loaUser->days_remaining }} {{ Str::plural('day', $loaUser->days_remaining) }} {{ lexicon('status_Loa_Left', 'left') }}
                                         </x-badge>
                                     @endif
                                 </td>
@@ -157,7 +157,7 @@
                                                   size="sm"
                                                   icon="bi-calendar-plus"
                                                   :tooltip="lexicon('tooltip_AdminDashboard_ExtendLoa', 'Modify or extend expected return date')"
-                                                  @click="openLoaModal({{ $loaUser->id }}, '{{ addslashes($loaUser->name) }}', true, '{{$loaUser->return_date ?? '' }}')">
+                                                  @click="openModal({{ $loaUser->id }}, '{{ addslashes($loaUser->name) }}', true, '{{ $loaUser->return_date ?? '' }}')">
                                             {{ lexicon('btn_AdminDashboard_ExtendLoa', 'Update / Extend') }}
                                         </x-button>
 
@@ -205,9 +205,11 @@
                                 data-name="{{ $player->name }}"
                                 data-username="{{ $player->name }}"
                                 x-show="isItemVisible({{ $player->id }})">
-                                <td class="p-4 font-bold text-h">
-                                    <span>{{ $player->name }}</span>
-                                    <span class="text-xs text-muted font-normal ml-1">({{ ucfirst($player->role) }})</span>
+                                <td class="p-4">
+                                    <div class="flex flex-row flex-wrap items-center gap-xs">
+                                        <span class="font-bold text-h">{{ $player->name }}</span>
+                                        <span class="text-xs text-muted">({{ ucfirst($player->role) }})</span>
+                                    </div>
                                 </td>
                                 <td class="p-4 text-muted">{{ $player->persona_names }}</td>
                                 <td class="p-4">
@@ -237,7 +239,7 @@
                                                   size="sm"
                                                   icon="bi-calendar-event"
                                                   :tooltip="lexicon('tooltip_Users_SelectLoaStatus', 'Set duty or leave status')"
-                                                  @click="openLoaModal({{ $player->id }}, '{{ addslashes($player->name) }}', {{ $player->is_on_loa ? 'true' : 'false' }}, '{{ $player->return_date ?? '' }}')">
+                                                  @click="openModal({{ $player->id }}, '{{ addslashes($player->name) }}', {{ $player->is_on_loa ? 'true' : 'false' }}, '{{ $player->return_date ?? '' }}')">
                                             {{ lexicon('label_Users_StatusLoa', 'LOA') }}
                                         </x-button>
 
@@ -286,7 +288,7 @@
     </x-grid-wrapper>
 
     {{-- MODAL: QUICK-ACTION LOA / ELOA UPDATE & EXTENSION MODAL --}}
-    <x-modal show="modals.loa.open" onClose="closeLoaModal()" maxWidth="max-w-lg">
+    <x-modal show="modals.loa.open" onClose="closeModal()" maxWidth="max-w-lg">
         <x-slot:top>
             <span x-text="'{{ addslashes(lexicon('label_AdminDashboard_ManageLoaModal', 'Manage Player Leave of Absence')) }}: ' + modals.loa.userName"></span>
         </x-slot:top>
@@ -323,7 +325,7 @@
                 <x-button type="button"
                           variant="secondary"
                           :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
-                          @click="closeLoaModal()">
+                          @click="closeModal()">
                     {{ lexicon('btn_common_Cancel', 'Cancel') }}
                 </x-button>
 
@@ -333,7 +335,7 @@
                           :tooltip="lexicon('tooltip_common_Save', 'Save LOA status changes')">
                     {{ lexicon('btn_common_Save', 'Save Changes') }}
                 </x-button>
-            </x-slot:footer>
+            </x-slot:bottom>
         </x-meta>
     </x-modal>
 </div>

@@ -4,9 +4,9 @@
 @section('title', lexicon('admin_label_users', 'User & Clearance Management'))
 
 @section('content')
-<div x-data="loaHubManager()"
+<div x-data="userAvailabilityManager()"
      @ajax-success.window="refreshDOM()"
-     x-ref="loaHubTableContent"
+     x-ref="availabilityHubContent"
      class="flex flex-col gap-lg">
 
     <x-grid-wrapper :book="$systemBook">
@@ -72,7 +72,7 @@
                                 x-show="isItemVisible({{ $user->id }})">
                                 <td class="p-4">
                                     <span class="font-bold text-h block">{{ $user->name }}</span>
-                                    @if(!empty($user->email))
+                                    @if(! empty($user->email))
                                         <div class="flex flex-row items-center gap-xs mt-1">
                                             <span class="text-xs text-muted">{{ $user->email }}</span>
                                             <x-button type="button"
@@ -139,17 +139,17 @@
                                                 method="PUT"
                                                 :loadingTitle="lexicon('msg_Users_UpdatingRole', 'Updating Role...')">
                                             <div class="flex flex-row flex-wrap items-center justify-end gap-xs">
-                                                <div class="w-48 text-left"
-                                                     x-tooltip="'{{ addslashes(lexicon('tooltip_Users_SelectRole', 'Select system permission role')) }}'">
-                                                    <select name="role"
-                                                            x-model="role"
-                                                            aria-label="{{ lexicon('label_Users_AssignRole', 'Assign Role') }}"
-                                                            x-init="window.Select && window.Select.init($el, {
-                                                                create: false,
-                                                                controlInput: null,
-                                                                onChange: (val) => { role = val; }
-                                                            })"
-                                                            class="w-full h-input p-input bg-input text-input border-input border-rounded text-xs">
+                                                <div class="w-48 text-left">
+                                                    <x-metadata type="select"
+                                                                name="role"
+                                                                :bare="true"
+                                                                xModel="role"
+                                                                :tooltip="lexicon('tooltip_Users_SelectRole', 'Select system permission role')"
+                                                                x-init="window.Select && window.Select.init($el, {
+                                                                    create: false,
+                                                                    controlInput: null,
+                                                                    onChange: (val) => { role = val; }
+                                                                })">
                                                         @if(isset($roles) && $roles->count() > 0)
                                                             @foreach($roles as $roleOption)
                                                                 <option value="{{ $roleOption->name }}" @selected($activeRoleName === $roleOption->name)>{{ ucwords($roleOption->name) }}</option>
@@ -160,7 +160,7 @@
                                                             <option value="admin" @selected($activeRoleName === 'admin')>{{ lexicon('label_Users_RoleAdmin', 'Admin') }}</option>
                                                             <option value="webmaster" @selected($activeRoleName === 'webmaster')>{{ lexicon('label_Users_RoleWebmaster', 'Webmaster') }}</option>
                                                         @endif
-                                                    </select>
+                                                    </x-metadata>
                                                 </div>
 
                                                 <x-button type="submit"
