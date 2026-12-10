@@ -20,9 +20,18 @@ if (! function_exists('lexicon')) {
     {
         static $memoryCache = null;
         static $lowerTokenMap = null;
+        static $cacheDirty = false;
+        static $shutdownRegistered = false;
 
         $locale = strtolower(App::getLocale() ?: 'gb');
         $default = $default ?? '';
+
+        // If the external Laravel cache was flushed mid-request (e.g. Clear Language), reset static memory
+        if ($memoryCache !== null && ! Cache::has('lexicon_codex')) {
+            $memoryCache = null;
+            $lowerTokenMap = null;
+            $cacheDirty = false;
+        }
 
         // 1. Fetch lexicon dictionary from Cache via LexiconCodex model
         if ($memoryCache === null) {
@@ -31,7 +40,7 @@ if (! function_exists('lexicon')) {
                     return LexiconCodex::all()->mapWithKeys(function ($item) {
                         return [
                             $item->semantic_token => [
-                                'default'  => $item->default_lexicon_string,
+                                'default' => $item->default_lexicon_string,
                                 'payloads' => is_array($item->translation_payloads)
                                     ? $item->translation_payloads
                                     : (json_decode((string) $item->translation_payloads, true) ?: []),
@@ -78,28 +87,45 @@ if (! function_exists('lexicon')) {
                 }
             }
 
+            // Guard against varchar(255) truncation errors on default_lexicon_string
+            $safeDefault = Str::limit($default, 255, '');
             $defaultPayloads = ['gb' => $default];
+            $persisted = false;
 
             try {
                 LexiconCodex::firstOrCreate(
                     ['semantic_token' => $semanticToken],
                     [
-                        'prefix_group_title'     => $prefixGroup,
-                        'group_title'            => $groupTitle,
-                        'default_lexicon_string' => $default,
-                        'translation_payloads'   => $defaultPayloads,
+                        'prefix_group_title' => $prefixGroup,
+                        'group_title' => $groupTitle,
+                        'default_lexicon_string' => $safeDefault,
+                        'translation_payloads' => $defaultPayloads,
                     ]
                 );
-            } catch (\Throwable) {
-                // Silently avoid breaking the view render if DB write fails
+                $persisted = true;
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning("Lexicon auto-discover failed for [{$semanticToken}]: {$e->getMessage()}");
             }
 
-            $memoryCache[$semanticToken] = [
-                'default'  => $default,
-                'payloads' => $defaultPayloads,
-            ];
-            $lowerTokenMap[strtolower($semanticToken)] = $semanticToken;
-            Cache::forever('lexicon_codex', $memoryCache);
+            // Only update memory & persistent cache if the DB write actually succeeded
+            if ($persisted) {
+                $memoryCache[$semanticToken] = [
+                    'default' => $safeDefault,
+                    'payloads' => $defaultPayloads,
+                ];
+                $lowerTokenMap[$lowerKey] = $semanticToken;
+                $cacheDirty = true;
+
+                if (! $shutdownRegistered) {
+                    $shutdownRegistered = true;
+                    app()->terminating(function () use (&$memoryCache, &$cacheDirty): void {
+                        if ($cacheDirty && is_array($memoryCache)) {
+                            Cache::forever('lexicon_codex', $memoryCache);
+                            $cacheDirty = false;
+                        }
+                    });
+                }
+            }
 
             return $default;
         }

@@ -9,6 +9,19 @@
     $groupedDrawerNav = isset($drawerNav)
         ? $drawerNav->groupBy('group_title')
         : collect();
+
+    $formatEntryFallback = static function (string $token): string {
+        $clean = preg_replace('/^(?:admin_label_|public_label_|nav_link_)/', '', $token) ?? $token;
+
+        return \Illuminate\Support\Str::headline($clean);
+    };
+
+    $tocGroupLabelMap = \Illuminate\Support\Facades\Cache::rememberForever('toc_group_parameter_labels', function () {
+        return \Illuminate\Support\Facades\DB::table('table_of_content_parameters')
+            ->where('parameter_mode', 'group')
+            ->pluck('parameter_label', 'parameter_value')
+            ->toArray();
+    });
 @endphp
 
 <div x-data="{ drawerOpen: false, activeDropdown: null }"
@@ -22,8 +35,10 @@
             <div data-global-nav="primary" class="flex flex-row flex-wrap items-center gap-md">
                 @foreach($topLevelNav as $entry)
                     @php
-                        $children =$childNav->get($entry->id, collect());$entryLabel = lexicon(
-                            $entry->translation_code_key, \Illuminate\Support\Str::headline(str_replace('nav_link_', '',$entry->translation_code_key))
+                        $children = $childNav->get($entry->id, collect());
+                        $entryLabel = lexicon(
+                            $entry->translation_code_key,
+                            $formatEntryFallback($entry->translation_code_key)
                         );
                     @endphp
 
@@ -53,7 +68,7 @@
                                     <a href="{{ $child->destination_url }}"
                                        target="{{ $child->window_target }}"
                                        class="inline-block p-2 text-sm text-p border-b-table-row hover-bg-panel-hover hover-text-h transition-colors no-underline">
-                                        {{ lexicon($child->translation_code_key, \Illuminate\Support\Str::headline(str_replace('nav_link_', '',$child->translation_code_key))) }}
+                                       {{ lexicon($child->translation_code_key, $formatEntryFallback($child->translation_code_key)) }}
                                     </a>
                                 @endforeach
                             </div>
@@ -181,7 +196,11 @@
                                     class="text-xs font-bold text-muted uppercase text-wider border-b-panel bg-transparent hover-text-h flex flex-row flex-wrap items-center justify-between w-full p-2 cursor-pointer border-rounded-sm"
                                     x-tooltip="'{{ addslashes(lexicon('tooltip_common_TogglePanel', 'Click to expand or collapse panel')) }}'"
                                     title="{{ lexicon('tooltip_common_TogglePanel', 'Click to expand or collapse panel') }}">
-                                <span>{{ lexicon('label_nav_group_' . \Illuminate\Support\Str::slug($group, '_'),$group) }}</span>
+                                    @php
+                                    $groupLexiconKey = $tocGroupLabelMap[$group]
+                                        ?? ('label_TableOfContents_Group' . \Illuminate\Support\Str::studly($group));
+                                    @endphp
+                                    <span>{{ lexicon($groupLexiconKey, $group) }}</span>
                                 <span class="text-xs text-muted" x-text="expanded ? '▼' : '▶'"></span>
                             </button>
 
@@ -189,7 +208,8 @@
                                 @foreach($entries as $entry)
                                     @php
                                         $drawerEntryLabel = lexicon(
-                                            $entry->translation_code_key, \Illuminate\Support\Str::headline(str_replace('nav_link_', '',$entry->translation_code_key))
+                                            $entry->translation_code_key,
+                                            $formatEntryFallback($entry->translation_code_key)
                                         );
                                     @endphp
                                     @if($entry->destination_url === '/folios/create')
@@ -219,7 +239,8 @@
                             @foreach($entries as $entry)
                                 @php
                                     $drawerEntryLabel = lexicon(
-                                        $entry->translation_code_key, \Illuminate\Support\Str::headline(str_replace('nav_link_', '',$entry->translation_code_key))
+                                        $entry->translation_code_key,
+                                        $formatEntryFallback($entry->translation_code_key)
                                     );
                                 @endphp
                                 @if($entry->destination_url === '/folios/create')

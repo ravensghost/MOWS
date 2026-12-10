@@ -248,24 +248,49 @@ export default function lexiconCodexManager() {
 
         // 5. DOM Refresh Handler (sanitize = false)
         async refreshDOM(isClearAction = false) {
-            if (isClearAction) {
-                window.Swal?.loading?.('Rebuilding UI...', 'Auto-discovering fresh terms. Almost done!');
-                await window.Fetch.get(window.location.href);
-            }
+            const setProgress = (percent, statusText) => {
+                if (!isClearAction || !window.Swal) {
+                    return;
+                }
+                const html = `${statusText} <strong>(${percent}%)</strong>`;
+                if (typeof window.Swal.isVisible === 'function' && window.Swal.isVisible()) {
+                    window.Swal.update({ html });
+                } else {
+                    window.Swal.loading?.('Rebuilding UI...', html);
+                }
+            };
 
-            if (typeof window.updateDOM === 'function') {
-                await window.updateDOM(
-                    this.$refs,
-                    ['lexiconTabsHeader', 'lexiconActiveToolbar', 'lexiconTableContent'],
-                    () => {
-                        this.closeModals();
-                        this.$nextTick(() => this.initSearch());
-                    },
-                    false
-                );
-            } else {
-                this.closeModals();
-                this.$nextTick(() => this.initSearch());
+            try {
+                if (isClearAction) {
+                    setProgress(10, 'Auto-discovering fresh terms...');
+                    await window.Fetch.get(window.location.href);
+                    setProgress(55, 'Refreshing lexicon table...');
+                }
+
+                if (typeof window.updateDOM === 'function') {
+                    await window.updateDOM(
+                        this.$refs,
+                        ['lexiconTabsHeader', 'lexiconActiveToolbar', 'lexiconTableContent'],
+                        () => {
+                            setProgress(90, 'Re-initialising search index...');
+                            this.closeModals();
+                            this.$nextTick(() => this.initSearch());
+                        },
+                        false
+                    );
+                } else {
+                    this.closeModals();
+                    this.$nextTick(() => this.initSearch());
+                }
+
+                if (isClearAction) {
+                    setProgress(100, 'Complete!');
+                    await new Promise((resolve) => setTimeout(resolve, 250));
+                }
+            } finally {
+                if (isClearAction) {
+                    window.Swal?.close?.();
+                }
             }
         },
     };
