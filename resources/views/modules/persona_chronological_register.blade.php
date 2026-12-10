@@ -102,7 +102,7 @@
                     </x-slot:top>
 
                     @if(filled($entryDetails))
-                        <p class="text-xs text-p leading-relaxed whitespace-pre-line m-0">{{ $entryDetails }}</p>
+                        <p class="text-xs text-p whitespace-pre-wrap m-0">{{ $entryDetails }}</p>
                     @endif
 
                     @if($authoriserName)
