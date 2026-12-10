@@ -97,7 +97,7 @@
                                 @if($imageUrl !== '')
                                     <img src="{{ $imageUrl }}"
                                          alt="{{ $schematic['title'] ?? $title }}"
-                                         class="w-full h-auto block select-none"
+                                         class="w-full block select-none"
                                          @if($canEditSchematic)
                                              @click="if (editMode) {
                                                  const rect = $el.getBoundingClientRect();

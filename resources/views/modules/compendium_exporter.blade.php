@@ -118,7 +118,7 @@
                                 @endforeach
                             </x-metadata>
 
-                            <div class="border-t-actions pt-4 flex flex-row justify-end">
+                            <div class="border-t-actions pt-2 flex flex-row justify-end">
                                 <x-button type="submit"
                                           variant="primary"
                                           icon="bi-download"
@@ -161,7 +161,7 @@
                icon="bi-collection"
                :open="true">
             <x-slot:top>
-                <div @click.stop class="w-full md-w-64">
+                <div @click.stop class="w-64">
                     <x-metadata type="search"
                                 name="preset_search"
                                 id="compendium-preset-search"
@@ -329,7 +329,7 @@
                                 :tooltip="lexicon('tooltip_Compendium_SortOrder', 'Display order inside the exporter dropdown')" />
                 </div>
 
-                <input type="hidden" name="is_active" value="0">
+                <x-metadata type="hidden" name="is_active" value="0" />
                 <x-metadata type="checkbox"
                             id="preset_is_active"
                             name="is_active"

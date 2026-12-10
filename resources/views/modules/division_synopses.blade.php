@@ -33,7 +33,7 @@
                :style="'--section-color: ' . ($division->division_base_colour ?? '#374151FF') . ';'"
                headerClass="border-l-divisions">
             @if(! empty($divisionSynopsis))
-                <p class="text-sm text-p leading-relaxed m-0 pb-2 border-b-panel">
+                <p class="text-sm text-p m-0 pb-2 border-b-panel">
                     {{ $divisionSynopsis }}
                 </p>
             @endif
@@ -56,7 +56,7 @@
                             </x-slot:top>
 
                             @if(! empty($assignmentSynopsis))
-                                <span class="text-sm text-p block leading-relaxed">{{ $assignmentSynopsis }}</span>
+                                <span class="text-sm text-p block">{{ $assignmentSynopsis }}</span>
                             @else
                                 <span class="text-sm text-muted font-italic block">{{ lexicon('msg_common_NoPositionDescription', 'No synopsis available for this assignment.') }}</span>
                             @endif

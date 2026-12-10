@@ -1,24 +1,23 @@
 {{-- resources/views/modules/encyclopedia_codex.blade.php --}}
 {{-- @ModuleManifest({ "name": "Encyclopedia Codex", "description": "Displays world-building lore articles, technical manuals, and location guides with instant search and category filtering.", "icon": "bi-journal-bookmark-fill", "fields": { "title": { "type": "text", "label": "Encyclopedia Title", "default": "Encyclopedia Codex" }, "category": { "type": "text", "label": "Default Category Filter (Optional)", "default": "" } } }) --}}
 @php
-    $rawOptions = $moduleSettings
+    $rawOptions =$moduleSettings
         ?? $module?->pivot?->book_config
         ?? $module?->pivot?->instance_options
         ?? $widget?->pivot?->instance_options
         ?? [];
-    $options = is_string($rawOptions) ? (json_decode($rawOptions, true) ?: []) : (is_array($rawOptions) ? $rawOptions : []);
+    $options = is_string($rawOptions) ? (json_decode($rawOptions, true) ?: []) : (is_array($rawOptions) ?$rawOptions : []);
 
-    $rawTitle = trim($options['title'] ?? '');
-    $title = $rawTitle !== '' ? $rawTitle : lexicon('label_Wiki_DefaultWidgetTitle', 'Encyclopedia Codex');
+    $rawTitle = trim($options['title'] ?? '');$title = $rawTitle !== '' ?$rawTitle : lexicon('label_Wiki_DefaultWidgetTitle', 'Encyclopedia Codex');
     $defaultCategory = trim($options['category'] ?? '');
 
-    $articles = $codexArticles
+    $articles =$codexArticles
         ?? \App\Models\EncyclopediaCodex::where('is_visible', true)
             ->orderBy('article_category')
             ->orderBy('article_title')
             ->get();
 
-    $categories = $articles->pluck('article_category')
+    $categories =$articles->pluck('article_category')
         ->filter()
         ->unique()
         ->values();
@@ -52,7 +51,7 @@
                             {{ lexicon('btn_common_All', 'All') }}
                         </x-button>
 
-                        @foreach($categories as $categoryName)
+                        @foreach($categories as$categoryName)
                             <x-button type="button"
                                       size="sm"
                                       variant="ghost"
@@ -73,13 +72,13 @@
                 </div>
             @else
                 <div class="flex flex-col gap-sm">
-                    @foreach($articles as $article)
+                    @foreach($articles as$article)
                         <div data-search-item
                              data-id="{{ $article->id }}"
                              data-article-title="{{ $article->article_title }}"
                              data-article-category="{{ $article->article_category }}"
                              data-article-text="{{ strip_tags((string) $article->article_text) }}"
-                             x-show="isItemVisible('{{ $article->id }}') && (activeCategory === '' || activeCategory === @js($article->article_category))"
+                             x-show="isItemVisible('{{ $article->id }}') && (activeCategory === '' \vert{}\vert{} activeCategory === @js($article->article_category))"
                              x-cloak>
                             <x-tab type="accordion"
                                    :title="$article->article_title"
@@ -95,7 +94,7 @@
                                     @endif
                                 </x-slot:top>
 
-                                <div class="text-sm text-p leading-relaxed tiptap-content">
+                                <div class="text-sm text-p tiptap-content">
                                     {!! \Stevebauman\Purify\Facades\Purify::clean($article->article_text) !!}
                                 </div>
                             </x-tab>

@@ -276,8 +276,8 @@
                     </x-slot:top>
 
                     <x-meta type="modal" xAction="modals.insignia.action" xMethod="modals.insignia.method">
-                        <div class="grid grid-cols-1 lg-grid-cols-12 gap-md items-start">
-                            <div class="lg-col-span-8 flex flex-col gap-md">
+                        <div class="grid grid-cols-1 lg-grid-sidebar-right gap-md items-start">
+                            <div class="flex flex-col gap-md">
                                 <div x-show="modals.insignia.mode === 'create'">
                                     <x-metadata type="select"
                                                 id="unified_insignia_catalogue_id"
@@ -303,7 +303,7 @@
                                 </div>
 
                                 <template x-if="modals.insignia.mode === 'edit'">
-                                    <input type="hidden" name="insignia_catalogue_id" :value="modals.insignia.insignia_catalogue_id">
+                                    <x-metadata type="hidden" name="insignia_catalogue_id" x-bind:value="modals.insignia.insignia_catalogue_id" />
                                 </template>
 
                                 {{-- Reusable Polymorphic 3-Layer Component bound to modals.insignia --}}
@@ -357,7 +357,7 @@
                                             :tooltip="lexicon('tooltip_ranks_Visible', 'Toggle whether this insignia is visible on the site')" />
                             </div>
 
-                            <div class="lg-col-span-4 flex flex-col gap-md">
+                            <div class="flex flex-col gap-md">
                                 <x-preview type="insignia"
                                            modalKey="insignia"
                                            :baseLayer="$defaultBaseLayer"
