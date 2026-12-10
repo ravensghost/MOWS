@@ -23,7 +23,7 @@ class InsigniaCatalogueController extends Controller
     {
         $this->authoriseAccess(
             ['manage_insignia', 'manage_ranks', 'access_admin'],
-            'msg_Ranks_Unauthorised',
+            'msg_Insignia_Unauthorised',
             'Unauthorised access to Insignia Management.'
         );
 
@@ -49,7 +49,7 @@ class InsigniaCatalogueController extends Controller
     {
         $this->authoriseAccess(
             ['manage_insignia', 'manage_ranks', 'access_admin'],
-            'msg_Ranks_Unauthorised',
+            'msg_Insignia_Unauthorised',
             'Unauthorised access to Insignia Management.'
         );
 
@@ -77,7 +77,7 @@ class InsigniaCatalogueController extends Controller
     {
         $this->authoriseAccess(
             ['manage_insignia', 'manage_ranks', 'access_admin'],
-            'msg_Ranks_Unauthorised',
+            'msg_Insignia_Unauthorised',
             'Unauthorised access to Insignia Management.'
         );
 
@@ -92,7 +92,7 @@ class InsigniaCatalogueController extends Controller
     {
         $this->authoriseAccess(
             ['manage_insignia', 'manage_ranks', 'access_admin'],
-            'msg_Ranks_Unauthorised',
+            'msg_Insignia_Unauthorised',
             'Unauthorised access to Insignia Management.'
         );
 

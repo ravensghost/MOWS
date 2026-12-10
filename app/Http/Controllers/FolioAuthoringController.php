@@ -34,7 +34,7 @@ class FolioAuthoringController extends Controller
         if ($request->wantsJson()) {
             return response()->json([
                 'status'   => 'success',
-                'message'  => lexicon('msg_WriteChapter_FormLoaded', 'Folio authoring payload loaded.'),
+                'message'  => lexicon('msg_Folio_FormLoaded', 'Folio authoring payload loaded.'),
                 'data'     => [
                     'activeBooks'     => $activeBooks,
                     'allCharacters'   => $allCharacters,
@@ -52,7 +52,7 @@ class FolioAuthoringController extends Controller
     public function editFolio(Folio $folio)
     {
         if (! $folio->isAccessibleBy(auth()->user())) {
-            abort(403, lexicon('msg_WriteChapter_Unauthorised', 'Unauthorised access to this draft folio.'));
+            abort(403, lexicon('msg_Folio_Unauthorised', 'Unauthorised access to this draft folio.'));
         }
 
         $folio->load('personae:id,persona_name');
@@ -76,7 +76,7 @@ class FolioAuthoringController extends Controller
 
         return response()->json(array_merge([
             'status'   => 'success',
-            'message'  => lexicon('msg_WriteChapter_Loaded', 'Folio loaded.'),
+            'message'  => lexicon('msg_Folio_Loaded', 'Folio loaded.'),
             'data'     => $payload,
             'redirect' => null,
         ], $payload), 200);
@@ -226,7 +226,7 @@ class FolioAuthoringController extends Controller
 
         return response()->json([
             'status'   => 'success',
-            'message'  => lexicon('msg_WriteChapter_SavedSuccess', 'Folio successfully saved!'),
+            'message'  => lexicon('msg_Folio_SavedSuccess', 'Folio successfully saved!'),
             'data'     => $primaryFolio,
             'redirect' => '/dashboard',
         ], 200);
@@ -254,7 +254,7 @@ class FolioAuthoringController extends Controller
         if (empty($validated['volume_id'])) {
             return response()->json([
                 'status'   => 'waiting_for_volume',
-                'message'  => lexicon('msg_WriteChapter_WaitingForVolume', 'Waiting for volume selection.'),
+                'message'  => lexicon('msg_Folio_WaitingForVolume', 'Waiting for volume selection.'),
                 'data'     => null,
                 'redirect' => null,
             ], 200);
@@ -279,7 +279,7 @@ class FolioAuthoringController extends Controller
             if ($existingFolio && ! $existingFolio->isAccessibleBy(auth()->user())) {
                 return response()->json([
                     'status'   => 'unauthorised',
-                    'message'  => lexicon('msg_WriteChapter_Unauthorised', 'Unauthorised access to this draft folio.'),
+                    'message'  => lexicon('msg_Folio_Unauthorised', 'Unauthorised access to this draft folio.'),
                     'data'     => null,
                     'redirect' => null,
                 ], 403);
@@ -299,7 +299,7 @@ class FolioAuthoringController extends Controller
 
         return response()->json([
             'status'   => 'success',
-            'message'  => lexicon('msg_WriteChapter_AutoSaved', 'Draft auto-saved successfully.'),
+            'message'  => lexicon('msg_Folio_AutoSaved', 'Draft auto-saved successfully.'),
             'data'     => $folio,
             'redirect' => null,
         ], 200);
@@ -342,7 +342,7 @@ class FolioAuthoringController extends Controller
 
                 return response()->json([
                     'status'    => 'locked',
-                    'message'   => lexicon('msg_WriteChapter_Locked', 'This folio is currently locked.'),
+                    'message'   => lexicon('msg_Folio_Locked', 'This folio is currently locked.'),
                     'data'      => null,
                     'redirect'  => null,
                     'locked_by' => $lockedHandle,
@@ -354,7 +354,7 @@ class FolioAuthoringController extends Controller
 
         return response()->json([
             'status'   => 'success',
-            'message'  => lexicon('msg_WriteChapter_LockAcquired', 'Folio lock acquired.'),
+            'message'  => lexicon('msg_Folio_LockAcquired', 'Folio lock acquired.'),
             'data'     => $folio,
             'redirect' => null,
         ], 200);
@@ -371,7 +371,7 @@ class FolioAuthoringController extends Controller
         if (! $lockHolder) {
             return response()->json([
                 'status'   => 'error',
-                'message'  => lexicon('msg_WriteChapter_NoLockHolder', 'No active lock holder found for this folio.'),
+                'message'  => lexicon('msg_Folio_NoLockHolder', 'No active lock holder found for this folio.'),
                 'data'     => null,
                 'redirect' => null,
             ], 404);
@@ -407,7 +407,7 @@ class FolioAuthoringController extends Controller
 
         return response()->json([
             'status'   => 'success',
-            'message'  => lexicon('msg_WriteChapter_PingSent', 'Co-writer lock ping dispatched successfully.'),
+            'message'  => lexicon('msg_Folio_PingSent', 'Co-writer lock ping dispatched successfully.'),
             'data'     => ['notified_user_id' => $lockHolder->id],
             'redirect' => null,
         ], 200);

@@ -14,7 +14,7 @@ class AccessClearancePermissionController extends Controller
     {
         $this->authoriseAccess(
             'manage_access_clearance_roles',
-            'msg_Roles_Unauthorised',
+            'msg_AccessClearanceRoles_Unauthorised',
             'Unauthorised access to Permission Management.'
         );
 
@@ -37,7 +37,7 @@ class AccessClearancePermissionController extends Controller
         ]);
 
         return $this->jsonSuccess(
-            lexicon('msg_Roles_PermissionCreated', 'Permission created successfully!'),
+            lexicon('msg_AccessClearanceRoles_PermissionCreated', 'Permission created successfully!'),
             $model
         );
     }
@@ -46,7 +46,7 @@ class AccessClearancePermissionController extends Controller
     {
         $this->authoriseAccess(
             'manage_access_clearance_roles',
-            'msg_Roles_Unauthorised',
+            'msg_AccessClearanceRoles_Unauthorised',
             'Unauthorised access to Permission Management.'
         );
 
@@ -54,7 +54,7 @@ class AccessClearancePermissionController extends Controller
         $model->delete();
 
         return $this->jsonSuccess(
-            lexicon('msg_Roles_PermissionDeleted', 'Permission deleted successfully!'),
+            lexicon('msg_AccessClearanceRoles_PermissionDeleted', 'Permission deleted successfully!'),
             $model
         );
     }

@@ -46,7 +46,7 @@ class CandidatePetitionController extends Controller
                 'manage_applications',
                 'access_admin',
             ],
-            'msg_Applications_Unauthorised',
+            'msg_CandidatePetitions_Unauthorised',
             'Unauthorised access to Petition Management.'
         );
 
@@ -78,7 +78,7 @@ class CandidatePetitionController extends Controller
 
         if ($request->wantsJson()) {
             return $this->jsonSuccess(
-                lexicon('msg_Applications_LoadedSuccess', 'Candidate petitions retrieved successfully.'),
+                lexicon('msg_CandidatePetitions_LoadedSuccess', 'Candidate petitions retrieved successfully.'),
                 $petitions
             );
         }
@@ -116,7 +116,7 @@ class CandidatePetitionController extends Controller
     {
         $this->authoriseAccess(
             ['manage_petitions', 'manage_applications', 'access_admin'],
-            'msg_Applications_Unauthorised',
+            'msg_CandidatePetitions_Unauthorised',
             'Unauthorised access to Petition Management.'
         );
 
@@ -136,7 +136,7 @@ class CandidatePetitionController extends Controller
         ]);
 
         return $this->jsonSuccess(
-            lexicon('msg_Applications_CreatedSuccess', 'Candidate petition created successfully.'),
+            lexicon('msg_CandidatePetitions_CreatedSuccess', 'Candidate petition created successfully.'),
             $model
         );
     }
@@ -148,7 +148,7 @@ class CandidatePetitionController extends Controller
     {
         $this->authoriseAccess(
             ['manage_petitions', 'manage_applications', 'access_admin'],
-            'msg_Applications_Unauthorised',
+            'msg_CandidatePetitions_Unauthorised',
             'Unauthorised access to Petition Management.'
         );
 
@@ -181,7 +181,7 @@ class CandidatePetitionController extends Controller
         $this->clearRosterCaches();$model->load(['user', 'persona', 'entries', 'evaluations']);
 
         return $this->jsonSuccess(
-            lexicon('msg_Applications_UpdatedSuccess', 'Candidate petition updated successfully.'),
+            lexicon('msg_CandidatePetitions_UpdatedSuccess', 'Candidate petition updated successfully.'),
             $model
         );
     }
@@ -193,14 +193,14 @@ class CandidatePetitionController extends Controller
     {
         $this->authoriseAccess(
             ['manage_petitions', 'manage_applications', 'access_admin'],
-            'msg_Applications_Unauthorised',
+            'msg_CandidatePetitions_Unauthorised',
             'Unauthorised access to Petition Management.'
         );
 
         $model = CandidatePetition::findOrFail($id);$model->delete();
 
         return $this->jsonSuccess(
-            lexicon('msg_Applications_DeletedSuccess', 'Candidate petition deleted successfully.'),
+            lexicon('msg_CandidatePetitions_DeletedSuccess', 'Candidate petition deleted successfully.'),
             $model
         );
     }
@@ -213,7 +213,7 @@ class CandidatePetitionController extends Controller
     {
         $this->authoriseAccess(
             ['petitions_approve', 'manage_petitions', 'applications_approve', 'manage_applications', 'access_admin'],
-            'msg_Applications_Unauthorised',
+            'msg_CandidatePetitions_Unauthorised',
             'Unauthorised access to Petition Management.'
         );
 
@@ -226,7 +226,7 @@ class CandidatePetitionController extends Controller
 
         if (strtolower((string) $model->petition_status) !== 'pending') {
             return $this->jsonError(
-                lexicon('msg_Applications_NotPending', 'This petition is no longer pending review.'),
+                lexicon('msg_CandidatePetitions_NotPending', 'This petition is no longer pending review.'),
                 422,
                 $model
             );
@@ -325,7 +325,7 @@ class CandidatePetitionController extends Controller
         $model->load(['persona', 'user', 'entries', 'evaluations']);
 
         return $this->jsonSuccess(
-            lexicon('msg_Applications_ApprovedSuccess', 'Petition approved and persona integrated into the active roster!'),
+            lexicon('msg_CandidatePetitions_ApprovedSuccess', 'Petition approved and persona integrated into the active roster!'),
             $model
         );
     }
@@ -337,7 +337,7 @@ class CandidatePetitionController extends Controller
     {
         $this->authoriseAccess(
             ['petitions_approve', 'manage_petitions', 'applications_approve', 'manage_applications', 'access_admin'],
-            'msg_Applications_Unauthorised',
+            'msg_CandidatePetitions_Unauthorised',
             'Unauthorised access to Petition Management.'
         );
 
@@ -345,7 +345,7 @@ class CandidatePetitionController extends Controller
 
         if (strtolower((string) $model->petition_status) !== 'pending') {
             return $this->jsonError(
-                lexicon('msg_Applications_NotPending', 'This petition is no longer pending review.'),
+                lexicon('msg_CandidatePetitions_NotPending', 'This petition is no longer pending review.'),
                 422,
                 $model
             );
@@ -382,7 +382,7 @@ class CandidatePetitionController extends Controller
         $model->load(['persona', 'user', 'entries', 'evaluations']);
 
         return $this->jsonSuccess(
-            lexicon('msg_Applications_RejectedSuccess', 'Petition has been rejected.'),
+            lexicon('msg_CandidatePetitions_RejectedSuccess', 'Petition has been rejected.'),
             $model
         );
     }
@@ -394,7 +394,7 @@ class CandidatePetitionController extends Controller
     {
         $this->authoriseAccess(
             ['manage_petitions', 'manage_persona_assignments', 'manage_applications', 'access_admin'],
-            'msg_Applications_Unauthorised',
+            'msg_CandidatePetitions_Unauthorised',
             'Unauthorised access to Petition Management.'
         );
 
@@ -440,7 +440,7 @@ class CandidatePetitionController extends Controller
         $this->clearRosterCaches();
 
         return $this->jsonSuccess(
-            lexicon('msg_Applications_ReassignedSuccess', 'Persona assignment updated successfully.'),
+            lexicon('msg_CandidatePetitions_ReassignedSuccess', 'Persona assignment updated successfully.'),
             $model
         );
     }

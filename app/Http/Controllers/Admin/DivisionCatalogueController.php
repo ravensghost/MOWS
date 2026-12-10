@@ -24,7 +24,7 @@ class DivisionCatalogueController extends Controller
 
     public function store(Request $request)
     {
-        abort_unless(auth()->user()?->can('manage_sections'), 403, lexicon('msg_SectionsPositions_Unauthorised', 'Unauthorised access to Sections & Positions.'));
+        abort_unless(auth()->user()?->can('manage_sections'), 403, lexicon('msg_Divisions_Unauthorised', 'Unauthorised access to Divisions & Assignments.'));
 
         $validated = $request->validate([
             'catalogue_title'       => 'required|string|max:255',
@@ -45,7 +45,7 @@ class DivisionCatalogueController extends Controller
 
         return response()->json([
             'status'   => 'success',
-            'message'  => lexicon('msg_SectionsPositions_CatalogueCreated', 'Division Catalogue created successfully.'),
+            'message'  => lexicon('msg_Divisions_CatalogueCreated', 'Division Catalogue created successfully.'),
             'data'     => $model,
             'redirect' => null,
         ], 200);
@@ -53,7 +53,7 @@ class DivisionCatalogueController extends Controller
 
     public function update(Request $request, DivisionCatalogue $divisionCatalogue)
     {
-        abort_unless(auth()->user()?->can('manage_sections'), 403, lexicon('msg_SectionsPositions_Unauthorised', 'Unauthorised access to Sections & Positions.'));
+        abort_unless(auth()->user()?->can('manage_sections'), 403, lexicon('msg_Divisions_Unauthorised', 'Unauthorised access to Divisions & Assignments.'));
 
         $validated = $request->validate([
             'catalogue_title'       => 'required|string|max:255',
@@ -75,7 +75,7 @@ class DivisionCatalogueController extends Controller
 
         return response()->json([
             'status'   => 'success',
-            'message'  => lexicon('msg_SectionsPositions_CatalogueUpdated', 'Division Catalogue updated successfully.'),
+            'message'  => lexicon('msg_Divisions_CatalogueUpdated', 'Division Catalogue updated successfully.'),
             'data'     => $model,
             'redirect' => null,
         ], 200);
@@ -86,7 +86,7 @@ class DivisionCatalogueController extends Controller
         abort_unless(
             auth()->user()?->can('manage_sections'),
             403,
-            lexicon('msg_SectionsPositions_Unauthorised', 'Unauthorised access to Sections & Positions.')
+            lexicon('msg_Divisions_Unauthorised', 'Unauthorised access to Divisions & Assignments.')
         );
 
         $model = $divisionCatalogue;
@@ -96,7 +96,7 @@ class DivisionCatalogueController extends Controller
 
         return response()->json([
             'status'   => 'success',
-            'message'  => lexicon('msg_SectionsPositions_CatalogueDeleted', 'Division Catalogue deleted successfully.'),
+            'message'  => lexicon('msg_Divisions_CatalogueDeleted', 'Division Catalogue deleted successfully.'),
             'data'     => $model,
             'redirect' => null,
         ], 200);
@@ -107,7 +107,7 @@ class DivisionCatalogueController extends Controller
         abort_unless(
             auth()->user()?->can('manage_sections'),
             403,
-            lexicon('msg_SectionsPositions_Unauthorised', 'Unauthorised access to Sections & Positions.')
+            lexicon('msg_Divisions_Unauthorised', 'Unauthorised access to Divisions & Assignments.')
         );
 
         $validated = $request->validate([
@@ -132,7 +132,7 @@ class DivisionCatalogueController extends Controller
 
         return response()->json([
             'status'   => 'success',
-            'message'  => lexicon('msg_SectionsPositions_CatalogueAssigned', 'Divisions assigned to catalogue successfully.'),
+            'message'  => lexicon('msg_Divisions_CatalogueAssigned', 'Divisions assigned to catalogue successfully.'),
             'data'     => $model,
             'redirect' => null,
         ], 200);

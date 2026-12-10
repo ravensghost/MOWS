@@ -28,7 +28,7 @@ class InsigniaController extends Controller
     {
         $this->authoriseAccess(
             ['manage_insignia', 'manage_ranks', 'access_admin'],
-            'msg_Ranks_Unauthorised',
+            'msg_Insignia_Unauthorised',
             'Unauthorised access to Insignia Management.'
         );
 
@@ -93,7 +93,7 @@ class InsigniaController extends Controller
     {
         $this->authoriseAccess(
             ['manage_insignia', 'manage_ranks', 'access_admin'],
-            'msg_Ranks_Unauthorised',
+            'msg_Insignia_Unauthorised',
             'Unauthorised access to Insignia Management.'
         );
 
@@ -140,7 +140,7 @@ class InsigniaController extends Controller
     {
         $this->authoriseAccess(
             ['manage_insignia', 'manage_ranks', 'access_admin'],
-            'msg_Ranks_Unauthorised',
+            'msg_Insignia_Unauthorised',
             'Unauthorised access to Insignia Management.'
         );
 
@@ -150,7 +150,7 @@ class InsigniaController extends Controller
         $this->clearInsigniaCaches();
 
         return $this->jsonSuccess(
-            lexicon('msg_Ranks_Updated', 'Insignia updated successfully.'),
+            lexicon('msg_Insignia_Updated', 'Insignia updated successfully.'),
             $insignia
         );
     }
@@ -159,7 +159,7 @@ class InsigniaController extends Controller
     {
         $this->authoriseAccess(
             ['manage_insignia', 'manage_ranks', 'access_admin'],
-            'msg_Ranks_Unauthorised',
+            'msg_Insignia_Unauthorised',
             'Unauthorised access to Insignia Management.'
         );
 
@@ -167,7 +167,7 @@ class InsigniaController extends Controller
         $this->clearInsigniaCaches();
 
         return $this->jsonSuccess(
-            lexicon('msg_Ranks_Deleted', 'Insignia deleted successfully.')
+            lexicon('msg_Insignia_Deleted', 'Insignia deleted successfully.')
         );
     }
 
@@ -175,7 +175,7 @@ class InsigniaController extends Controller
     {
         $this->authoriseAccess(
             ['manage_insignia', 'manage_ranks', 'access_admin'],
-            'msg_Ranks_Unauthorised',
+            'msg_Insignia_Unauthorised',
             'Unauthorised access to Insignia Management.'
         );
 
@@ -196,7 +196,7 @@ class InsigniaController extends Controller
         $this->clearInsigniaCaches();
 
         return $this->jsonSuccess(
-            lexicon('msg_Ranks_Reordered', 'Insignia reordered successfully.')
+            lexicon('msg_Insignia_Reordered', 'Insignia reordered successfully.')
         );
     }
 
@@ -204,7 +204,7 @@ class InsigniaController extends Controller
     {
         $this->authoriseAccess(
             ['manage_insignia', 'manage_ranks', 'access_admin'],
-            'msg_Ranks_Unauthorised',
+            'msg_Insignia_Unauthorised',
             'Unauthorised access to Insignia Management.'
         );
 
@@ -257,7 +257,7 @@ class InsigniaController extends Controller
     {
         $this->authoriseAccess(
             ['manage_insignia', 'manage_ranks', 'access_admin'],
-            'msg_Ranks_Unauthorised',
+            'msg_Insignia_Unauthorised',
             'Unauthorised access to Insignia Management.'
         );
 
@@ -304,7 +304,7 @@ class InsigniaController extends Controller
     {
         $this->authoriseAccess(
             ['manage_insignia', 'manage_ranks', 'access_admin'],
-            'msg_Ranks_Unauthorised',
+            'msg_Insignia_Unauthorised',
             'Unauthorised access to Insignia Management.'
         );
 
@@ -319,7 +319,7 @@ class InsigniaController extends Controller
 
         if (! isset($data['insignia_catalogues']) || ! is_array($data['insignia_catalogues'])) {
             return $this->jsonError(
-                lexicon('msg_Ranks_InvalidManifest', 'Invalid insignia manifest format.'),
+                lexicon('msg_Insignia_InvalidManifest', 'Invalid insignia manifest format.'),
                 422
             );
         }
@@ -365,7 +365,7 @@ class InsigniaController extends Controller
         $this->clearInsigniaCaches();
 
         return $this->jsonSuccess(
-            lexicon('msg_Ranks_ImportSuccess', 'Insignia imported successfully.')
+            lexicon('msg_Insignia_ImportSuccess', 'Insignia imported successfully.')
         );
     }
 

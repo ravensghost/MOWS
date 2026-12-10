@@ -54,7 +54,7 @@ class CorrespondenceController extends Controller
         if ($request->wantsJson()) {
             return response()->json([
                 'status'   => 'success',
-                'message'  => lexicon('msg_messenger_Loaded', 'Correspondence threads retrieved.'),
+                'message'  => lexicon('msg_Correspondence_Loaded', 'Correspondence threads retrieved.'),
                 'data'     => [
                     'threads'      => $threads,
                     'activeThread' => $activeThread,
@@ -134,7 +134,7 @@ class CorrespondenceController extends Controller
 
         return response()->json([
             'status'   => 'success',
-            'message'  => lexicon('msg_messenger_MessageSent', 'Message sent successfully.'),
+            'message'  => lexicon('msg_Correspondence_MessageSent', 'Message sent successfully.'),
             'data'     => $thread->load(['participants.user', 'participants.persona', 'entries']),
             'redirect' => null,
         ], 200);
@@ -179,7 +179,7 @@ class CorrespondenceController extends Controller
 
         return response()->json([
             'status'   => 'success',
-            'message'  => lexicon('msg_messenger_ReplySent', 'Reply sent.'),
+            'message'  => lexicon('msg_Correspondence_ReplySent', 'Reply sent.'),
             'data'     => $entry,
             'redirect' => null,
         ], 200);

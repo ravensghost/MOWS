@@ -17,7 +17,7 @@ class CouncilEvaluationController extends Controller
     {
         $this->authoriseAccess(
             ['petitions_evaluate', 'manage_petitions', 'applications_vote', 'manage_applications', 'access_admin'],
-            'msg_Applications_Unauthorised',
+            'msg_CandidatePetitions_Unauthorised',
             'Unauthorised access to Petition Management.'
         );
 
@@ -30,7 +30,7 @@ class CouncilEvaluationController extends Controller
 
         if (strtolower((string) $petition->petition_status) !== 'pending') {
             return $this->jsonError(
-                lexicon('msg_Applications_NoLongerPending', 'This candidate petition is no longer pending.'),
+                lexicon('msg_CandidatePetitions_NoLongerPending', 'This candidate petition is no longer pending.'),
                 422,
                 $petition
             );
@@ -49,7 +49,7 @@ class CouncilEvaluationController extends Controller
         );
 
         return $this->jsonSuccess(
-            lexicon('msg_Applications_VoteCastSuccess', 'Your council evaluation has been successfully cast.'),
+            lexicon('msg_CandidatePetitions_VoteCastSuccess', 'Your council evaluation has been successfully cast.'),
             $model
         );
     }

@@ -16,7 +16,7 @@ class TableOfContentsController extends Controller
     {
         $this->authoriseAccess(
             ['manage_table_of_contents', 'manage_navigation'],
-            'msg_Navigation_Unauthorised',
+            'msg_TableOfContents_Unauthorised',
             'Unauthorised access to Navigation Management.'
         );
 
@@ -58,7 +58,7 @@ class TableOfContentsController extends Controller
     {
         $this->authoriseAccess(
             ['manage_table_of_contents', 'manage_navigation'],
-            'msg_Navigation_Unauthorised',
+            'msg_TableOfContents_Unauthorised',
             'Unauthorised access to Navigation Management.'
         );
 
@@ -73,7 +73,7 @@ class TableOfContentsController extends Controller
         $this->forgetCaches('table_of_contents_all_array');
 
         return $this->jsonSuccess(
-            lexicon('msg_Navigation_Created', 'Navigation item created successfully.'),
+            lexicon('msg_TableOfContents_Created', 'Navigation item created successfully.'),
             $entry
         );
     }
@@ -82,7 +82,7 @@ class TableOfContentsController extends Controller
     {
         $this->authoriseAccess(
             ['manage_table_of_contents', 'manage_navigation'],
-            'msg_Navigation_Unauthorised',
+            'msg_TableOfContents_Unauthorised',
             'Unauthorised access to Navigation Management.'
         );
 
@@ -97,7 +97,7 @@ class TableOfContentsController extends Controller
         $this->forgetCaches('table_of_contents_all_array');
 
         return $this->jsonSuccess(
-            lexicon('msg_Navigation_Updated', 'Navigation item updated successfully.'),
+            lexicon('msg_TableOfContents_Updated', 'Navigation item updated successfully.'),
             $entry
         );
     }
@@ -106,7 +106,7 @@ class TableOfContentsController extends Controller
     {
         $this->authoriseAccess(
             ['manage_table_of_contents', 'manage_navigation'],
-            'msg_Navigation_Unauthorised',
+            'msg_TableOfContents_Unauthorised',
             'Unauthorised access to Navigation Management.'
         );
 
@@ -116,7 +116,7 @@ class TableOfContentsController extends Controller
         $this->forgetCaches('table_of_contents_all_array');
 
         return $this->jsonSuccess(
-            lexicon('msg_Navigation_Removed', 'Navigation item removed successfully.'),
+            lexicon('msg_TableOfContents_Removed', 'Navigation item removed successfully.'),
             $model
         );
     }
@@ -125,7 +125,7 @@ class TableOfContentsController extends Controller
     {
         $this->authoriseAccess(
             ['manage_table_of_contents', 'manage_navigation'],
-            'msg_Navigation_Unauthorised',
+            'msg_TableOfContents_Unauthorised',
             'Unauthorised access to Navigation Management.'
         );
 
@@ -145,7 +145,7 @@ class TableOfContentsController extends Controller
     {
         $this->authoriseAccess(
             ['manage_table_of_contents', 'manage_navigation'],
-            'msg_Navigation_Unauthorised',
+            'msg_TableOfContents_Unauthorised',
             'Unauthorised access to Navigation Management.'
         );
 
@@ -155,7 +155,7 @@ class TableOfContentsController extends Controller
         $this->forgetCaches('table_of_contents_all_array');
 
         return $this->jsonSuccess(
-            lexicon('msg_Navigation_OptionAdded', 'Navigation parameter added successfully.'),
+            lexicon('msg_TableOfContents_OptionAdded', 'Navigation parameter added successfully.'),
             $parameter
         );
     }
@@ -164,7 +164,7 @@ class TableOfContentsController extends Controller
     {
         $this->authoriseAccess(
             ['manage_table_of_contents', 'manage_navigation'],
-            'msg_Navigation_Unauthorised',
+            'msg_TableOfContents_Unauthorised',
             'Unauthorised access to Navigation Management.'
         );
 
@@ -174,7 +174,7 @@ class TableOfContentsController extends Controller
         $this->forgetCaches('table_of_contents_all_array');
 
         return $this->jsonSuccess(
-            lexicon('msg_Navigation_OptionUpdated', 'Navigation parameter updated successfully.'),
+            lexicon('msg_TableOfContents_OptionUpdated', 'Navigation parameter updated successfully.'),
             $parameter
         );
     }
@@ -183,7 +183,7 @@ class TableOfContentsController extends Controller
     {
         $this->authoriseAccess(
             ['manage_table_of_contents', 'manage_navigation'],
-            'msg_Navigation_Unauthorised',
+            'msg_TableOfContents_Unauthorised',
             'Unauthorised access to Navigation Management.'
         );
 
@@ -193,7 +193,7 @@ class TableOfContentsController extends Controller
         $this->forgetCaches('table_of_contents_all_array');
 
         return $this->jsonSuccess(
-            lexicon('msg_Navigation_OptionDeleted', 'Navigation parameter deleted successfully.'),
+            lexicon('msg_TableOfContents_OptionDeleted', 'Navigation parameter deleted successfully.'),
             $model
         );
     }

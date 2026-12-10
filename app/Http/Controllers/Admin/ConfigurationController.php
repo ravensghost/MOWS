@@ -16,7 +16,7 @@ class ConfigurationController extends Controller
     {
         $this->authoriseAccess(
             ['manage_configurations', 'manage_settings', 'access_admin', 'access-admin'],
-            'msg_Settings_Unauthorised',
+            'msg_Configurations_Unauthorised',
             'Unauthorised access to Global Configurations.'
         );
 
@@ -49,7 +49,7 @@ class ConfigurationController extends Controller
     {
         $this->authoriseAccess(
             ['manage_configurations', 'manage_settings', 'access_admin', 'access-admin'],
-            'msg_Settings_Unauthorised',
+            'msg_Configurations_Unauthorised',
             'Unauthorised access to Global Configurations.'
         );
 
@@ -83,7 +83,7 @@ class ConfigurationController extends Controller
         ]);
 
         return $this->jsonSuccess(
-            lexicon('msg_Settings_Updated', 'Global configurations updated successfully.'),
+            lexicon('msg_Configurations_Updated', 'Global configurations updated successfully.'),
             $updatedConfigurations
         );
     }

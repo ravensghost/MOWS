@@ -16,8 +16,8 @@ class PublicationController extends Controller
     public function storyManager(): View
     {
         $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
-            'msg_Story_Unauthorised',
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
+            'msg_Publication_Unauthorised',
             'Unauthorised access to Publication Management.'
         );
 
@@ -65,8 +65,8 @@ class PublicationController extends Controller
     public function storeState(Request $request): JsonResponse
     {
         $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
-            'msg_Story_Unauthorised',
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
+            'msg_Publication_Unauthorised',
             'Unauthorised access to Publication Management.'
         );
 
@@ -83,7 +83,7 @@ class PublicationController extends Controller
         ]);
 
         return $this->jsonSuccess(
-            lexicon('msg_Story_StatusCreated', 'Publication state created successfully.'),
+            lexicon('msg_Publication_StatusCreated', 'Publication state created successfully.'),
             $status
         );
     }
@@ -91,8 +91,8 @@ class PublicationController extends Controller
     public function updateState(Request $request, int|string $id): JsonResponse
     {
         $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
-            'msg_Story_Unauthorised',
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
+            'msg_Publication_Unauthorised',
             'Unauthorised access to Publication Management.'
         );
 
@@ -107,7 +107,7 @@ class PublicationController extends Controller
         ]);
 
         return $this->jsonSuccess(
-            lexicon('msg_Story_StatusUpdated', 'Publication state updated successfully.'),
+            lexicon('msg_Publication_StatusUpdated', 'Publication state updated successfully.'),
             $status
         );
     }
@@ -115,15 +115,15 @@ class PublicationController extends Controller
     public function destroyState(int|string $id): JsonResponse
     {
         $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
-            'msg_Story_Unauthorised',
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
+            'msg_Publication_Unauthorised',
             'Unauthorised access to Publication Management.'
         );
 
         PublicationState::findOrFail($id)->delete();
 
         return $this->jsonSuccess(
-            lexicon('msg_Story_StatusDeleted', 'Publication state deleted successfully.')
+            lexicon('msg_Publication_StatusDeleted', 'Publication state deleted successfully.')
         );
     }
 }

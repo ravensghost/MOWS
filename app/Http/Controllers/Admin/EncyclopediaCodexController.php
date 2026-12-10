@@ -16,7 +16,7 @@ class EncyclopediaCodexController extends Controller
     {
         $this->authoriseAccess(
             ['manage_encyclopedia_codex', 'manage_wiki', 'access_admin', 'access-admin'],
-            'msg_Wiki_Unauthorised',
+            'msg_EncyclopediaCodex_Unauthorised',
             'Unauthorised access to the Encyclopedia Codex.'
         );
 
@@ -33,7 +33,7 @@ class EncyclopediaCodexController extends Controller
     {
         $this->authoriseAccess(
             ['manage_encyclopedia_codex', 'manage_wiki', 'access_admin', 'access-admin'],
-            'msg_Wiki_Unauthorised',
+            'msg_EncyclopediaCodex_Unauthorised',
             'Unauthorised access to the Encyclopedia Codex.'
         );
 
@@ -54,7 +54,7 @@ class EncyclopediaCodexController extends Controller
         $article = EncyclopediaCodex::create($validated);
 
         return $this->jsonSuccess(
-            lexicon('msg_Wiki_CreatedSuccess', 'Encyclopedia Codex article created successfully.'),
+            lexicon('msg_EncyclopediaCodex_CreatedSuccess', 'Encyclopedia Codex article created successfully.'),
             $article
         );
     }
@@ -63,7 +63,7 @@ class EncyclopediaCodexController extends Controller
     {
         $this->authoriseAccess(
             ['manage_encyclopedia_codex', 'manage_wiki', 'access_admin', 'access-admin'],
-            'msg_Wiki_Unauthorised',
+            'msg_EncyclopediaCodex_Unauthorised',
             'Unauthorised access to the Encyclopedia Codex.'
         );
 
@@ -85,7 +85,7 @@ class EncyclopediaCodexController extends Controller
         $encyclopediaCodex->update($validated);
 
         return $this->jsonSuccess(
-            lexicon('msg_Wiki_UpdatedSuccess', 'Encyclopedia Codex article updated successfully.'),
+            lexicon('msg_EncyclopediaCodex_UpdatedSuccess', 'Encyclopedia Codex article updated successfully.'),
             $encyclopediaCodex
         );
     }
@@ -94,14 +94,14 @@ class EncyclopediaCodexController extends Controller
     {
         $this->authoriseAccess(
             ['manage_encyclopedia_codex', 'manage_wiki', 'access_admin', 'access-admin'],
-            'msg_Wiki_Unauthorised',
+            'msg_EncyclopediaCodex_Unauthorised',
             'Unauthorised access to the Encyclopedia Codex.'
         );
 
         $encyclopediaCodex->delete();
 
         return $this->jsonSuccess(
-            lexicon('msg_Wiki_DeletedSuccess', 'Encyclopedia Codex article deleted successfully.')
+            lexicon('msg_EncyclopediaCodex_DeletedSuccess', 'Encyclopedia Codex article deleted successfully.')
         );
     }
 }

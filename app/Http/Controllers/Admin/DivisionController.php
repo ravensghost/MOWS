@@ -33,7 +33,7 @@ class DivisionController extends Controller
     {
         $this->authoriseAccess(
             ['manage_divisions', 'manage_sections', 'access_admin'],
-            'msg_SectionsPositions_Unauthorised',
+            'msg_Divisions_Unauthorised',
             'Unauthorised access to Divisions & Assignments.'
         );
 
@@ -65,7 +65,7 @@ class DivisionController extends Controller
     {
         $this->authoriseAccess(
             ['manage_divisions', 'manage_sections', 'access_admin'],
-            'msg_SectionsPositions_Unauthorised',
+            'msg_Divisions_Unauthorised',
             'Unauthorised access to Divisions & Assignments.'
         );
 
@@ -95,7 +95,7 @@ class DivisionController extends Controller
         $this->clearDivisionCaches();
 
         return $this->jsonSuccess(
-            lexicon('msg_SectionsPositions_SectionCreated', 'Division created successfully.'),
+            lexicon('msg_Divisions_SectionCreated', 'Division created successfully.'),
             $model
         );
     }
@@ -104,7 +104,7 @@ class DivisionController extends Controller
     {
         $this->authoriseAccess(
             ['manage_divisions', 'manage_sections', 'access_admin'],
-            'msg_SectionsPositions_Unauthorised',
+            'msg_Divisions_Unauthorised',
             'Unauthorised access to Divisions & Assignments.'
         );
 
@@ -136,7 +136,7 @@ class DivisionController extends Controller
         $this->clearDivisionCaches();
 
         return $this->jsonSuccess(
-            lexicon('msg_SectionsPositions_SectionUpdated', 'Division updated successfully.'),
+            lexicon('msg_Divisions_SectionUpdated', 'Division updated successfully.'),
             $division
         );
     }
@@ -145,7 +145,7 @@ class DivisionController extends Controller
     {
         $this->authoriseAccess(
             ['manage_divisions', 'manage_sections', 'access_admin'],
-            'msg_SectionsPositions_Unauthorised',
+            'msg_Divisions_Unauthorised',
             'Unauthorised access to Divisions & Assignments.'
         );
 
@@ -155,7 +155,7 @@ class DivisionController extends Controller
         $this->clearDivisionCaches();
 
         return $this->jsonSuccess(
-            lexicon('msg_SectionsPositions_SectionDeleted', 'Division deleted successfully.'),
+            lexicon('msg_Divisions_SectionDeleted', 'Division deleted successfully.'),
             $model
         );
     }
@@ -164,7 +164,7 @@ class DivisionController extends Controller
     {
         $this->authoriseAccess(
             ['manage_divisions', 'manage_sections', 'access_admin'],
-            'msg_SectionsPositions_Unauthorised',
+            'msg_Divisions_Unauthorised',
             'Unauthorised access to Divisions & Assignments.'
         );
 
@@ -173,7 +173,7 @@ class DivisionController extends Controller
 
         if ($divisionTitle === '') {
             throw ValidationException::withMessages([
-                'division_title' => [lexicon('msg_SectionsPositions_EnterNameFirst', 'Please enter a Division Title first.')],
+                'division_title' => [lexicon('msg_Divisions_EnterNameFirst', 'Please enter a Division Title first.')],
             ]);
         }
 
@@ -189,7 +189,7 @@ class DivisionController extends Controller
         ];
 
         return $this->jsonSuccess(
-            lexicon('msg_SectionsPositions_DescGenerated', 'Division synopsis generated successfully.'),
+            lexicon('msg_Divisions_DescGenerated', 'Division synopsis generated successfully.'),
             $model
         );
     }
@@ -198,7 +198,7 @@ class DivisionController extends Controller
     {
         $this->authoriseAccess(
             ['manage_divisions', 'manage_sections', 'access_admin'],
-            'msg_SectionsPositions_Unauthorised',
+            'msg_Divisions_Unauthorised',
             'Unauthorised access to Divisions & Assignments.'
         );
 
@@ -255,7 +255,7 @@ class DivisionController extends Controller
     {
         $this->authoriseAccess(
             ['manage_divisions', 'manage_sections', 'access_admin'],
-            'msg_SectionsPositions_Unauthorised',
+            'msg_Divisions_Unauthorised',
             'Unauthorised access to Divisions & Assignments.'
         );
 
@@ -301,7 +301,7 @@ class DivisionController extends Controller
     {
         $this->authoriseAccess(
             ['manage_divisions', 'manage_sections', 'access_admin'],
-            'msg_SectionsPositions_Unauthorised',
+            'msg_Divisions_Unauthorised',
             'Unauthorised access to Divisions & Assignments.'
         );
 
@@ -316,7 +316,7 @@ class DivisionController extends Controller
 
         if (! isset($data['divisions']) || ! is_array($data['divisions'])) {
             throw ValidationException::withMessages([
-                'file' => [lexicon('msg_SectionsPositions_InvalidManifest', 'Invalid divisions manifest format.')],
+                'file' => [lexicon('msg_Divisions_InvalidManifest', 'Invalid divisions manifest format.')],
             ]);
         }
 
@@ -371,7 +371,7 @@ class DivisionController extends Controller
         $this->clearDivisionCaches();
 
         return $this->jsonSuccess(
-            lexicon('msg_SectionsPositions_ImportSuccess', 'Divisions and assignments imported successfully.'),
+            lexicon('msg_Divisions_ImportSuccess', 'Divisions and assignments imported successfully.'),
             $importedDivisions
         );
     }

@@ -22,7 +22,7 @@ class CandidatePetitionSubmissionController extends Controller
             ->get();
 
         if ($fields->isEmpty()) {
-            abort(404, lexicon('msg_FormsHub_FormNotFound', 'Form not found or has no active fields.'));
+            abort(404, lexicon('msg_Metadata_FormNotFound', 'Form not found or has no active fields.'));
         }
 
         $slug = $metaMode === 'application' ? '/apply' : '/' . ltrim((string) $metaMode, '/');
@@ -88,7 +88,7 @@ class CandidatePetitionSubmissionController extends Controller
 
                 if (($activePersonaCount + $pendingPetitionCount) >= $maxCharacters) {
                     $limitMsg = lexicon(
-                        'msg_FormsHub_CharacterLimitReached',
+                        'msg_Metadata_CharacterLimitReached',
                         'You have reached the maximum allowed number of active personae and pending petitions.'
                     );
 
@@ -185,13 +185,13 @@ class CandidatePetitionSubmissionController extends Controller
             if ($request->wantsJson()) {
                 return response()->json([
                     'status'   => 'success',
-                    'message'  => lexicon('msg_FormsHub_ApplicationSuccess', 'Your candidate petition has been lodged for review!'),
+                    'message'  => lexicon('msg_Metadata_ApplicationSuccess', 'Your candidate petition has been lodged for review!'),
                     'data'     => $petition,
                     'redirect' => null,
                 ], 200);
             }
 
-            return back()->with('notice', lexicon('msg_FormsHub_ApplicationSuccess', 'Your candidate petition has been lodged for review!'));
+            return back()->with('notice', lexicon('msg_Metadata_ApplicationSuccess', 'Your candidate petition has been lodged for review!'));
         }
 
         abort(404);

@@ -17,7 +17,7 @@ class AccessClearanceRoleController extends Controller
     {
         $this->authoriseAccess(
             'manage_access_clearance_roles',
-            'msg_Roles_Unauthorised',
+            'msg_AccessClearanceRoles_Unauthorised',
             'Unauthorised access to Role Management.'
         );
 
@@ -44,7 +44,7 @@ class AccessClearanceRoleController extends Controller
     {
         $this->authoriseAccess(
             'manage_access_clearance_roles',
-            'msg_Roles_Unauthorised',
+            'msg_AccessClearanceRoles_Unauthorised',
             'Unauthorised access to Role Management.'
         );
 
@@ -83,7 +83,7 @@ class AccessClearanceRoleController extends Controller
             $role->syncPermissions($permissionModels);
 
             return $this->jsonSuccess(
-                lexicon('msg_Roles_RoleUpdated', 'Role updated successfully!'),
+                lexicon('msg_AccessClearanceRoles_RoleUpdated', 'Role updated successfully!'),
                 $role->load('permissions')
             );
         }
@@ -95,7 +95,7 @@ class AccessClearanceRoleController extends Controller
         $role->syncPermissions($permissionModels);
 
         return $this->jsonSuccess(
-            lexicon('msg_Roles_RoleCreated', 'Role created successfully!'),
+            lexicon('msg_AccessClearanceRoles_RoleCreated', 'Role created successfully!'),
             $role->load('permissions')
         );
     }
@@ -104,7 +104,7 @@ class AccessClearanceRoleController extends Controller
     {
         $this->authoriseAccess(
             'manage_access_clearance_roles',
-            'msg_Roles_Unauthorised',
+            'msg_AccessClearanceRoles_Unauthorised',
             'Unauthorised access to Role Management.'
         );
 
@@ -112,7 +112,7 @@ class AccessClearanceRoleController extends Controller
 
         if ($model->name === 'webmaster') {
             return $this->jsonError(
-                lexicon('msg_Roles_CannotDeleteWebmaster', 'Cannot delete the Webmaster role.'),
+                lexicon('msg_AccessClearanceRoles_CannotDeleteWebmaster', 'Cannot delete the Webmaster role.'),
                 403
             );
         }
@@ -120,7 +120,7 @@ class AccessClearanceRoleController extends Controller
         $model->delete();
 
         return $this->jsonSuccess(
-            lexicon('msg_Roles_RoleDeleted', 'Role deleted successfully!'),
+            lexicon('msg_AccessClearanceRoles_RoleDeleted', 'Role deleted successfully!'),
             $model
         );
     }

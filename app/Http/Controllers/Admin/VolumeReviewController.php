@@ -21,14 +21,14 @@ class VolumeReviewController extends Controller
                 'manage_publications',
                 'manage_stories',
                 'manage_story',
-                'manage_story_arcs',
+                'manage_Publication_arcs',
                 'manage_distinctions',
                 'issue_distinctions',
                 'manage_awards',
                 'issue_awards',
                 'access_admin',
             ],
-            'msg_Story_Unauthorised',
+            'msg_Publication_Unauthorised',
             'Unauthorised access to Volume Review.'
         );
 
@@ -67,7 +67,7 @@ class VolumeReviewController extends Controller
         ];
 
         return $this->jsonSuccess(
-            lexicon('msg_Story_ReviewDataLoaded', 'Volume review data loaded successfully.'),
+            lexicon('msg_Publication_ReviewDataLoaded', 'Volume review data loaded successfully.'),
             $payload
         );
     }
@@ -79,14 +79,14 @@ class VolumeReviewController extends Controller
                 'manage_publications',
                 'manage_stories',
                 'manage_story',
-                'manage_story_arcs',
+                'manage_Publication_arcs',
                 'manage_distinctions',
                 'issue_distinctions',
                 'manage_awards',
                 'issue_awards',
                 'access_admin',
             ],
-            'msg_Story_Unauthorised',
+            'msg_Publication_Unauthorised',
             'Unauthorised access to Volume Review.'
         );
 
@@ -136,7 +136,7 @@ class VolumeReviewController extends Controller
         });
 
         return $this->jsonSuccess(
-            lexicon('msg_Story_ServiceRecordsIssued', 'Chronological register entries and milestone citations issued successfully.'),
+            lexicon('msg_Publication_ChronologicalRegistersIssued', 'Chronological register entries and milestone citations issued successfully.'),
             $createdRecords
         );
     }

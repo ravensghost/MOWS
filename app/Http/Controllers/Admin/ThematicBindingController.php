@@ -18,7 +18,7 @@ class ThematicBindingController extends Controller
     {
         $this->authoriseAccess(
             ['manage_thematic_bindings', 'manage_themes'],
-            'msg_Themes_Unauthorised',
+            'msg_ThematicBindings_Unauthorised',
             'Unauthorised access to the Theme & Skin Engine.'
         );
 
@@ -80,7 +80,7 @@ class ThematicBindingController extends Controller
     {
         $this->authoriseAccess(
             ['manage_thematic_bindings', 'manage_themes'],
-            'msg_Themes_Unauthorised',
+            'msg_ThematicBindings_Unauthorised',
             'Unauthorised access to the Theme & Skin Engine.'
         );
 
@@ -93,7 +93,7 @@ class ThematicBindingController extends Controller
 
         if (! $defaultSkin) {
             return $this->jsonError(
-                lexicon('msg_Themes_NoDefaultSkin', 'No active global default skin found.'),
+                lexicon('msg_ThematicBindings_NoDefaultSkin', 'No active global default skin found.'),
                 422
             );
         }
@@ -138,7 +138,7 @@ class ThematicBindingController extends Controller
 
         file_put_contents($cssPath, $cssContent);
 
-        $message = lexicon('msg_Themes_CssUpdated', 'Visual theme settings updated successfully.');
+        $message = lexicon('msg_ThematicBindings_CssUpdated', 'Visual theme settings updated successfully.');
 
         if ($request->ajax() || $request->wantsJson()) {
             return $this->jsonSuccess($message, $defaultSkin);
@@ -151,7 +151,7 @@ class ThematicBindingController extends Controller
     {
         $this->authoriseAccess(
             ['manage_thematic_bindings', 'manage_themes'],
-            'msg_Themes_Unauthorised',
+            'msg_ThematicBindings_Unauthorised',
             'Unauthorised access to the Theme & Skin Engine.'
         );
 
@@ -180,7 +180,7 @@ class ThematicBindingController extends Controller
                 'is_global_default' => 0,
             ]);
 
-            $message = lexicon('msg_Themes_SkinUploaded', 'Skin package uploaded and installed successfully.');
+            $message = lexicon('msg_ThematicBindings_SkinUploaded', 'Skin package uploaded and installed successfully.');
 
             if ($request->ajax() || $request->wantsJson()) {
                 return $this->jsonSuccess($message, $model);
@@ -189,7 +189,7 @@ class ThematicBindingController extends Controller
             return redirect('/admin/thematic-bindings')->with('status', $message);
         }
 
-        $errorMessage = lexicon('msg_Themes_ZipExtractError', 'Failed to extract the zip archive.');
+        $errorMessage = lexicon('msg_ThematicBindings_ZipExtractError', 'Failed to extract the zip archive.');
 
         if ($request->ajax() || $request->wantsJson()) {
             return $this->jsonError($errorMessage, 422);
@@ -202,7 +202,7 @@ class ThematicBindingController extends Controller
     {
         $this->authoriseAccess(
             ['manage_thematic_bindings', 'manage_themes'],
-            'msg_Themes_Unauthorised',
+            'msg_ThematicBindings_Unauthorised',
             'Unauthorised access to the Theme & Skin Engine.'
         );
 
@@ -212,7 +212,7 @@ class ThematicBindingController extends Controller
         // Clear AppServiceProvider and module caches so the new skin activates immediately
         $this->forgetCaches(['active_skin_default_array', 'widget_active_skin_folder']);
 
-        $message = lexicon('msg_Themes_SkinActivated', 'Skin is now the global default.') . " ({$thematicBinding->binding_title})";
+        $message = lexicon('msg_ThematicBindings_SkinActivated', 'Skin is now the global default.') . " ({$thematicBinding->binding_title})";
 
         if ($request->ajax() || $request->wantsJson()) {
             return $this->jsonSuccess($message, $thematicBinding);
@@ -225,14 +225,14 @@ class ThematicBindingController extends Controller
     {
         $this->authoriseAccess(
             ['manage_thematic_bindings', 'manage_themes'],
-            'msg_Themes_Unauthorised',
+            'msg_ThematicBindings_Unauthorised',
             'Unauthorised access to the Theme & Skin Engine.'
         );
 
         $folderPath = public_path('skins/' . $thematicBinding->directory_name);
 
         if (! is_dir($folderPath)) {
-            return back()->with('error', lexicon('msg_Themes_DirNotFound', 'Skin directory not found on the server.'));
+            return back()->with('error', lexicon('msg_ThematicBindings_DirNotFound', 'Skin directory not found on the server.'));
         }
 
         $zipFileName = $thematicBinding->directory_name . '_export.zip';
@@ -264,34 +264,34 @@ class ThematicBindingController extends Controller
     private function buildGroupedVariables(array $themeVariables, array $themeUsage): array
     {
         $categoryMap = [
-            'font' => lexicon('label_Themes_GroupTypography', 'Typography & Fonts'),
-            'text' => lexicon('label_Themes_GroupTypography', 'Typography & Fonts'),
-            'h' => lexicon('label_Themes_GroupTypography', 'Typography & Fonts'),
-            'p' => lexicon('label_Themes_GroupTypography', 'Typography & Fonts'),
-            'bg' => lexicon('label_Themes_GroupBackgrounds', 'Backgrounds & Panels'),
-            'base' => lexicon('label_Themes_GroupBackgrounds', 'Backgrounds & Panels'),
-            'panel' => lexicon('label_Themes_GroupBackgrounds', 'Backgrounds & Panels'),
-            'backdrop' => lexicon('label_Themes_GroupBackgrounds', 'Backgrounds & Panels'),
-            'banner' => lexicon('label_Themes_GroupBranding', 'Branding & Header'),
-            'logo' => lexicon('label_Themes_GroupBranding', 'Branding & Header'),
-            'title' => lexicon('label_Themes_GroupBranding', 'Branding & Header'),
-            'sidebar' => lexicon('label_Themes_GroupLayout', 'Layout & Dimensions'),
-            'drawer' => lexicon('label_Themes_GroupLayout', 'Layout & Dimensions'),
-            'container' => lexicon('label_Themes_GroupLayout', 'Layout & Dimensions'),
-            'width' => lexicon('label_Themes_GroupLayout', 'Layout & Dimensions'),
-            'height' => lexicon('label_Themes_GroupLayout', 'Layout & Dimensions'),
-            'padding' => lexicon('label_Themes_GroupLayout', 'Layout & Dimensions'),
-            'margin' => lexicon('label_Themes_GroupLayout', 'Layout & Dimensions'),
-            'gap' => lexicon('label_Themes_GroupLayout', 'Layout & Dimensions'),
-            'input' => lexicon('label_Themes_GroupForms', 'Forms & Inputs'),
-            'button' => lexicon('label_Themes_GroupForms', 'Forms & Inputs'),
-            'radius' => lexicon('label_Themes_GroupBorders', 'Borders & Styling'),
-            'border' => lexicon('label_Themes_GroupBorders', 'Borders & Styling'),
-            'shadow' => lexicon('label_Themes_GroupBorders', 'Borders & Styling'),
-            'transition' => lexicon('label_Themes_GroupBorders', 'Borders & Styling'),
+            'font' => lexicon('label_ThematicBindings_GroupTypography', 'Typography & Fonts'),
+            'text' => lexicon('label_ThematicBindings_GroupTypography', 'Typography & Fonts'),
+            'h' => lexicon('label_ThematicBindings_GroupTypography', 'Typography & Fonts'),
+            'p' => lexicon('label_ThematicBindings_GroupTypography', 'Typography & Fonts'),
+            'bg' => lexicon('label_ThematicBindings_GroupBackgrounds', 'Backgrounds & Panels'),
+            'base' => lexicon('label_ThematicBindings_GroupBackgrounds', 'Backgrounds & Panels'),
+            'panel' => lexicon('label_ThematicBindings_GroupBackgrounds', 'Backgrounds & Panels'),
+            'backdrop' => lexicon('label_ThematicBindings_GroupBackgrounds', 'Backgrounds & Panels'),
+            'banner' => lexicon('label_ThematicBindings_GroupBranding', 'Branding & Header'),
+            'logo' => lexicon('label_ThematicBindings_GroupBranding', 'Branding & Header'),
+            'title' => lexicon('label_ThematicBindings_GroupBranding', 'Branding & Header'),
+            'sidebar' => lexicon('label_ThematicBindings_GroupLayout', 'Layout & Dimensions'),
+            'drawer' => lexicon('label_ThematicBindings_GroupLayout', 'Layout & Dimensions'),
+            'container' => lexicon('label_ThematicBindings_GroupLayout', 'Layout & Dimensions'),
+            'width' => lexicon('label_ThematicBindings_GroupLayout', 'Layout & Dimensions'),
+            'height' => lexicon('label_ThematicBindings_GroupLayout', 'Layout & Dimensions'),
+            'padding' => lexicon('label_ThematicBindings_GroupLayout', 'Layout & Dimensions'),
+            'margin' => lexicon('label_ThematicBindings_GroupLayout', 'Layout & Dimensions'),
+            'gap' => lexicon('label_ThematicBindings_GroupLayout', 'Layout & Dimensions'),
+            'input' => lexicon('label_ThematicBindings_GroupForms', 'Forms & Inputs'),
+            'button' => lexicon('label_ThematicBindings_GroupForms', 'Forms & Inputs'),
+            'radius' => lexicon('label_ThematicBindings_GroupBorders', 'Borders & Styling'),
+            'border' => lexicon('label_ThematicBindings_GroupBorders', 'Borders & Styling'),
+            'shadow' => lexicon('label_ThematicBindings_GroupBorders', 'Borders & Styling'),
+            'transition' => lexicon('label_ThematicBindings_GroupBorders', 'Borders & Styling'),
         ];
 
-        $defaultGroup = lexicon('label_Themes_GroupMisc', 'Colours & Misc Variables');
+        $defaultGroup = lexicon('label_ThematicBindings_GroupMisc', 'Colours & Misc Variables');
         $groupedVars = [];
 
         foreach ($themeVariables as $key => $value) {
@@ -317,11 +317,11 @@ class ThematicBindingController extends Controller
 
             $shortUsageText = ! empty($shortParts)
                 ? implode(' | ', $shortParts)
-                : lexicon('msg_Themes_VarUnused', 'Unused in resources/css');
+                : lexicon('msg_ThematicBindings_VarUnused', 'Unused in resources/css');
 
             $fullUsageTooltip = ! empty($fullParts)
                 ? implode(' • ', $fullParts)
-                : lexicon('tooltip_Themes_VarUnused', 'Not currently referenced in any resources/css stylesheet.');
+                : lexicon('tooltip_ThematicBindings_VarUnused', 'Not currently referenced in any resources/css stylesheet.');
 
             $groupedVars[$groupName][$key] = [
                 'value' => $value,
@@ -345,38 +345,38 @@ class ThematicBindingController extends Controller
     {
         return [
             '--theme-radius' => [
-                '0px' => lexicon('label_Themes_OptRadiusSharp', 'Sharp (0px)'),
-                '0.25rem' => lexicon('label_Themes_OptRadiusSmall', 'Small (4px)'),
-                '0.375rem' => lexicon('label_Themes_OptRadiusStandard', 'Standard (6px)'),
-                '0.5rem' => lexicon('label_Themes_OptRadiusLarge', 'Large (8px)'),
-                '1rem' => lexicon('label_Themes_OptRadiusXl', 'Extra Large (16px)'),
-                '9999px' => lexicon('label_Themes_OptRadiusPill', 'Pill / Round'),
+                '0px' => lexicon('label_ThematicBindings_OptRadiusSharp', 'Sharp (0px)'),
+                '0.25rem' => lexicon('label_ThematicBindings_OptRadiusSmall', 'Small (4px)'),
+                '0.375rem' => lexicon('label_ThematicBindings_OptRadiusStandard', 'Standard (6px)'),
+                '0.5rem' => lexicon('label_ThematicBindings_OptRadiusLarge', 'Large (8px)'),
+                '1rem' => lexicon('label_ThematicBindings_OptRadiusXl', 'Extra Large (16px)'),
+                '9999px' => lexicon('label_ThematicBindings_OptRadiusPill', 'Pill / Round'),
             ],
             '--theme-sidebar-width' => [
-                '200px' => lexicon('label_Themes_OptSidebarNarrow', 'Narrow (200px)'),
-                '250px' => lexicon('label_Themes_OptSidebarStandard', 'Standard (250px)'),
-                '300px' => lexicon('label_Themes_OptSidebarWide', 'Wide (300px)'),
+                '200px' => lexicon('label_ThematicBindings_OptSidebarNarrow', 'Narrow (200px)'),
+                '250px' => lexicon('label_ThematicBindings_OptSidebarStandard', 'Standard (250px)'),
+                '300px' => lexicon('label_ThematicBindings_OptSidebarWide', 'Wide (300px)'),
             ],
             '--theme-drawer-width' => [
-                '14rem' => lexicon('label_Themes_OptDrawerNarrow', 'Narrow (14rem)'),
-                '16rem' => lexicon('label_Themes_OptDrawerStandard', 'Standard (16rem)'),
-                '20rem' => lexicon('label_Themes_OptDrawerWide', 'Wide (20rem)'),
+                '14rem' => lexicon('label_ThematicBindings_OptDrawerNarrow', 'Narrow (14rem)'),
+                '16rem' => lexicon('label_ThematicBindings_OptDrawerStandard', 'Standard (16rem)'),
+                '20rem' => lexicon('label_ThematicBindings_OptDrawerWide', 'Wide (20rem)'),
             ],
             '--theme-container-max-width' => [
-                '1000px' => lexicon('label_Themes_OptContainerCompact', 'Compact (1000px)'),
-                '1200px' => lexicon('label_Themes_OptContainerStandard', 'Standard (1200px)'),
-                '1400px' => lexicon('label_Themes_OptContainerWide', 'Wide (1400px)'),
-                '100%' => lexicon('label_Themes_OptContainerFull', 'Full Width'),
+                '1000px' => lexicon('label_ThematicBindings_OptContainerCompact', 'Compact (1000px)'),
+                '1200px' => lexicon('label_ThematicBindings_OptContainerStandard', 'Standard (1200px)'),
+                '1400px' => lexicon('label_ThematicBindings_OptContainerWide', 'Wide (1400px)'),
+                '100%' => lexicon('label_ThematicBindings_OptContainerFull', 'Full Width'),
             ],
             '--theme-button-padding' => [
-                '0.25rem 0.5rem' => lexicon('label_Themes_OptBtnCompact', 'Compact'),
-                '0.5rem 1rem' => lexicon('label_Themes_OptBtnStandard', 'Standard'),
-                '0.75rem 1.5rem' => lexicon('label_Themes_OptBtnSpacious', 'Spacious'),
+                '0.25rem 0.5rem' => lexicon('label_ThematicBindings_OptBtnCompact', 'Compact'),
+                '0.5rem 1rem' => lexicon('label_ThematicBindings_OptBtnStandard', 'Standard'),
+                '0.75rem 1.5rem' => lexicon('label_ThematicBindings_OptBtnSpacious', 'Spacious'),
             ],
             '--theme-input-height' => [
-                '2rem' => lexicon('label_Themes_OptInputCompact', 'Compact (32px)'),
-                '2.25rem' => lexicon('label_Themes_OptInputStandard', 'Standard (36px)'),
-                '2.75rem' => lexicon('label_Themes_OptInputTall', 'Tall (44px)'),
+                '2rem' => lexicon('label_ThematicBindings_OptInputCompact', 'Compact (32px)'),
+                '2.25rem' => lexicon('label_ThematicBindings_OptInputStandard', 'Standard (36px)'),
+                '2.75rem' => lexicon('label_ThematicBindings_OptInputTall', 'Tall (44px)'),
             ],
         ];
     }

@@ -13,8 +13,8 @@ class ShelfController extends Controller
     public function store(Request $request): JsonResponse
     {
         $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
-            'msg_Story_Unauthorised',
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
+            'msg_Publication_Unauthorised',
             'Unauthorised access to Shelf Management.'
         );
 
@@ -27,7 +27,7 @@ class ShelfController extends Controller
         $shelf = Shelf::create($validated);
 
         return $this->jsonSuccess(
-            lexicon('msg_Story_ShelfCreated', 'Shelf created successfully.'),
+            lexicon('msg_Publication_ShelfCreated', 'Shelf created successfully.'),
             $shelf
         );
     }
@@ -35,8 +35,8 @@ class ShelfController extends Controller
     public function update(Request $request, int|string $id): JsonResponse
     {
         $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
-            'msg_Story_Unauthorised',
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
+            'msg_Publication_Unauthorised',
             'Unauthorised access to Shelf Management.'
         );
 
@@ -48,7 +48,7 @@ class ShelfController extends Controller
         $shelf->update($validated);
 
         return $this->jsonSuccess(
-            lexicon('msg_Story_ShelfUpdated', 'Shelf updated successfully.'),
+            lexicon('msg_Publication_ShelfUpdated', 'Shelf updated successfully.'),
             $shelf
         );
     }
@@ -56,8 +56,8 @@ class ShelfController extends Controller
     public function destroy(int|string $id): JsonResponse
     {
         $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
-            'msg_Story_Unauthorised',
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
+            'msg_Publication_Unauthorised',
             'Unauthorised access to Shelf Management.'
         );
 
@@ -65,15 +65,15 @@ class ShelfController extends Controller
         $shelf->delete();
 
         return $this->jsonSuccess(
-            lexicon('msg_Story_ShelfDeleted', 'Shelf deleted successfully.')
+            lexicon('msg_Publication_ShelfDeleted', 'Shelf deleted successfully.')
         );
     }
 
     public function reorder(Request $request): JsonResponse
     {
         $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
-            'msg_Story_Unauthorised',
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
+            'msg_Publication_Unauthorised',
             'Unauthorised access to Shelf Management.'
         );
 
@@ -92,7 +92,7 @@ class ShelfController extends Controller
         });
 
         return $this->jsonSuccess(
-            lexicon('msg_Story_ShelvesReordered', 'Shelves reordered successfully.')
+            lexicon('msg_Publication_ShelvesReordered', 'Shelves reordered successfully.')
         );
     }
 }
