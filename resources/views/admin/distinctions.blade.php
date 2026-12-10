@@ -49,100 +49,102 @@
                    :title="lexicon('heading_awards_Catalogue', 'Configured Distinctions')"
                    icon="bi-trophy"
                    :open="true">
-                <x-table type="admin"
-                         :headers="[
-                             lexicon('label_common_Name', 'Distinction Title'),
-                             lexicon('label_awards_Grouping', 'Scope & Catalogue'),
-                             lexicon('label_common_Type', 'Layer Mode'),
-                             lexicon('label_common_Preview', 'Preview'),
-                             lexicon('label_common_Actions', 'Actions')
-                         ]"
-                         :emptyText="lexicon('msg_no_awards', 'No distinctions configured yet.')">
-                    @foreach($distinctions ?? [] as $distinction)
-                        @php
-                            $scopeVariant = match($distinction->scope_target) {
-                                'IC'    => 'primary',
-                                'OOC'   => 'warning',
-                                default => 'success',
-                            };
-                            $distinctionSynopsis = $distinction->distinction_synopsis ?? $distinction->distinction_description ?? '';
-                        @endphp
-                        <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
-                            data-search-item
-                            data-distinction-item
-                            data-id="{{ $distinction->id }}"
-                            data-distinction_title="{{ $distinction->distinction_title }}"
-                            data-distinction_synopsis="{{ $distinctionSynopsis }}"
-                            x-show="isItemVisible({{ $distinction->id }})">
-                            <td class="p-4">
-                                <span class="font-bold text-h block">{{ $distinction->distinction_title }}</span>
-                                @if($distinctionSynopsis !== '')
-                                    <span class="text-xs text-muted block">{{ Str::limit($distinctionSynopsis, 80) }}</span>
-                                @endif
-                            </td>
-                            <td class="p-4">
-                                <div class="flex flex-row flex-wrap items-center gap-xs">
-                                    <x-badge type="pill" :variant="$scopeVariant">
-                                        {{ $distinction->scope_target }}
-                                    </x-badge>
-                                    @if($distinction->catalogue)
-                                        <span class="text-xs text-muted">/ {{ $distinction->catalogue->catalogue_title }}</span>
+                <div x-ref="distinctionsTableWrapper">
+                    <x-table type="admin"
+                             :headers="[
+                                 lexicon('label_common_Name', 'Distinction Title'),
+                                 lexicon('label_awards_Grouping', 'Scope & Catalogue'),
+                                 lexicon('label_common_Type', 'Layer Mode'),
+                                 lexicon('label_common_Preview', 'Preview'),
+                                 lexicon('label_common_Actions', 'Actions')
+                             ]"
+                             :emptyText="lexicon('msg_no_awards', 'No distinctions configured yet.')">
+                        @foreach($distinctions ?? [] as $distinction)
+                            @php
+                                $scopeVariant = match($distinction->scope_target) {
+                                    'IC' => 'primary',
+                                    'OOC' => 'warning',
+                                    default => 'success',
+                                };
+                                $distinctionSynopsis = $distinction->distinction_synopsis ?? '';
+                            @endphp
+                            <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
+                                data-search-item
+                                data-distinction-item
+                                data-id="{{ $distinction->id }}"
+                                data-distinction_title="{{ $distinction->distinction_title }}"
+                                data-distinction_synopsis="{{ $distinctionSynopsis }}"
+                                x-show="isItemVisible({{ $distinction->id }})">
+                                <td class="p-4">
+                                    <span class="font-bold text-h block">{{ $distinction->distinction_title }}</span>
+                                    @if($distinctionSynopsis !== '')
+                                        <span class="text-xs text-muted block">{{ Str::limit($distinctionSynopsis, 80) }}</span>
                                     @endif
-                                </div>
-                            </td>
-                            <td class="p-4">
-                                <x-badge type="pill" :variant="!empty($distinction->top_layer_mode) && $distinction->top_layer_mode !== 'none' ? 'info' : 'muted'">
-                                    {{ !empty($distinction->top_layer_mode) && $distinction->top_layer_mode !== 'none'
-                                        ? lexicon('label_awards_3Layered', '3-Layered')
-                                        : lexicon('label_awards_BaseMidOnly', 'Base / Mid') }}
-                                </x-badge>
-                            </td>
-                            <td class="p-4">
-                                <x-badge type="distinction"
-                                         :distinction="$distinction"
-                                         :skin="$activeSkin->directory_name ?? 'default'"
-                                         :tooltip="$distinction->distinction_title" />
-                            </td>
-                            <td class="p-4 text-right">
-                                <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
-                                    <x-button type="button"
-                                              variant="ghost"
-                                              size="sm"
-                                              icon="bi-pencil"
-                                              :tooltip="lexicon('tooltip_common_EditAward', 'Edit this distinction configuration')"
-                                              @click="openModal('edit', {{ Js::from([
-                                                  'id' => $distinction->id,
-                                                  'distinction_title' => $distinction->distinction_title,
-                                                  'distinction_synopsis' => $distinctionSynopsis,
-                                                  'scope_target' => $distinction->scope_target,
-                                                  'distinction_catalogue_id' => $distinction->distinction_catalogue_id ?? '',
-                                                  'distinction_base_colour' => $distinction->distinction_base_colour ?? '#1a1a1aFF',
-                                                  'mid_layer_mode' => $distinction->mid_layer_mode ?? 'css',
-                                                  'mid_layer_asset' => $distinction->mid_layer_asset ?? '',
-                                                  'mid_layer_modifier' => $distinction->mid_layer_modifier ?? 'original',
-                                                  'mid_layer_hue' => $distinction->mid_layer_hue ?? '#1a1a1aFF',
-                                                  'top_layer_mode' => $distinction->top_layer_mode ?? 'image',
-                                                  'top_layer_asset' => $distinction->top_layer_asset ?? '',
-                                                  'top_layer_modifier' => $distinction->top_layer_modifier ?? '',
-                                                  'top_layer_hue' => $distinction->top_layer_hue ?? '#ffffffFF',
-                                              ]) }}, 'distinction')">
-                                        {{ lexicon('btn_common_Edit', 'Edit') }}
-                                    </x-button>
+                                </td>
+                                <td class="p-4">
+                                    <div class="flex flex-row flex-wrap items-center gap-xs">
+                                        <x-badge type="pill" :variant="$scopeVariant">
+                                            {{ $distinction->scope_target }}
+                                        </x-badge>
+                                        @if($distinction->catalogue)
+                                            <span class="text-xs text-muted">/ {{ $distinction->catalogue->catalogue_title }}</span>
+                                        @endif
+                                    </div>
+                                </td>
+                                <td class="p-4">
+                                    <x-badge type="pill" :variant="! empty($distinction->top_layer_mode) && $distinction->top_layer_mode !== 'none' ? 'info' : 'muted'">
+                                        {{ ! empty($distinction->top_layer_mode) && $distinction->top_layer_mode !== 'none'
+                                            ? lexicon('label_awards_3Layered', '3-Layered')
+                                            : lexicon('label_awards_BaseMidOnly', 'Base / Mid') }}
+                                    </x-badge>
+                                </td>
+                                <td class="p-4">
+                                    <x-badge type="distinction"
+                                             :distinction="$distinction"
+                                             :skin="$activeSkin->directory_name ?? 'default'"
+                                             :tooltip="$distinction->distinction_title" />
+                                </td>
+                                <td class="p-4 text-right">
+                                    <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
+                                        <x-button type="button"
+                                                  variant="ghost"
+                                                  size="sm"
+                                                  icon="bi-pencil"
+                                                  :tooltip="lexicon('tooltip_common_EditAward', 'Edit this distinction configuration')"
+                                                  @click="openModal('edit', {{ Js::from([
+                                                      'id' => $distinction->id,
+                                                      'distinction_title' => $distinction->distinction_title,
+                                                      'distinction_synopsis' => $distinctionSynopsis,
+                                                      'scope_target' => $distinction->scope_target,
+                                                      'distinction_catalogue_id' => $distinction->distinction_catalogue_id ?? '',
+                                                      'distinction_base_colour' => $distinction->distinction_base_colour ?? '#1a1a1aFF',
+                                                      'mid_layer_mode' => $distinction->mid_layer_mode ?? 'css',
+                                                      'mid_layer_asset' => $distinction->mid_layer_asset ?? '',
+                                                      'mid_layer_modifier' => $distinction->mid_layer_modifier ?? '',
+                                                      'mid_layer_hue' => $distinction->mid_layer_hue ?? '#1a1a1aFF',
+                                                      'top_layer_mode' => $distinction->top_layer_mode ?? 'image',
+                                                      'top_layer_asset' => $distinction->top_layer_asset ?? '',
+                                                      'top_layer_modifier' => $distinction->top_layer_modifier ?? '',
+                                                      'top_layer_hue' => $distinction->top_layer_hue ?? '#ffffffFF',
+                                                  ]) }}, 'distinction')">
+                                            {{ lexicon('btn_common_Edit', 'Edit') }}
+                                        </x-button>
 
-                                    <x-button type="button"
-                                              variant="danger"
-                                              size="sm"
-                                              icon="bi-trash"
-                                              :tooltip="lexicon('tooltip_common_DeleteAward', 'Delete this distinction permanently')"
-                                              x-data="deleteAction('{{ route('admin.distinctions.destroy', $distinction) }}', 'DELETE', '{{ addslashes($distinction->distinction_title) }}')"
-                                              @click="confirmDelete()">
-                                        {{ lexicon('btn_common_Delete', 'Delete') }}
-                                    </x-button>
-                                </div>
-                            </td>
-                        </tr>
-                    @endforeach
-                </x-table>
+                                        <x-button type="button"
+                                                  variant="danger"
+                                                  size="sm"
+                                                  icon="bi-trash"
+                                                  :tooltip="lexicon('tooltip_common_DeleteAward', 'Delete this distinction permanently')"
+                                                  x-data="deleteAction('{{ route('admin.distinctions.destroy', $distinction) }}', 'DELETE', '{{ addslashes($distinction->distinction_title) }}')"
+                                                  @click="confirmDelete()">
+                                            {{ lexicon('btn_common_Delete', 'Delete') }}
+                                        </x-button>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                </div>
             </x-tab>
 
             {{-- MODAL 1: CREATE / EDIT DISTINCTION --}}
@@ -157,17 +159,18 @@
                     <div class="grid grid-cols-1 lg-grid-cols-12 gap-md items-start">
                         <div class="lg-col-span-8 flex flex-col gap-md">
                             <x-metadata type="text"
-                                name="distinction_title"
-                                xModel="modals.distinction.distinction_title"
-                                :label="lexicon('label_distinctions_Title', 'Distinction Title')"
-                                :tooltip="lexicon('tooltip_awards_NameInput', 'Enter the full title of the distinction')"
-                                :required="true" />
+                                        name="distinction_title"
+                                        xModel="modals.distinction.distinction_title"
+                                        :label="lexicon('label_distinctions_Title', 'Distinction Title')"
+                                        :tooltip="lexicon('tooltip_awards_NameInput', 'Enter the full title of the distinction')"
+                                        :required="true" />
 
                             <x-metadata type="textarea"
                                         name="distinction_synopsis"
                                         xModel="modals.distinction.distinction_synopsis"
                                         :label="lexicon('label_distinctions_Synopsis', 'Citation / Synopsis')"
                                         :tooltip="lexicon('tooltip_awards_DescriptionInput', 'Provide a brief explanation or citation for this distinction')" />
+
                             <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
                                 <x-metadata type="context-select"
                                             name="scope_target"
@@ -176,6 +179,7 @@
                                             :label="lexicon('label_awards_MasterGroup', 'Target Scope (IC / OOC / BOTH)')"
                                             :tooltip="lexicon('tooltip_awards_MasterGroupSelect', 'Select whether this distinction targets users, personae, or both')"
                                             :required="true" />
+
                                 <div x-ref="catalogueSelectWrapper">
                                     <x-metadata type="select"
                                                 name="distinction_catalogue_id"
@@ -258,13 +262,14 @@
                             </x-button>
                         </div>
                     </x-meta>
+
                     <div x-ref="cataloguesTableWrapper">
                         <x-table type="admin"
-                                :headers="[
-                                    lexicon('label_awards_SubgroupName', 'Subgroup Title'),
-                                    lexicon('label_common_Actions', 'Actions')
-                                ]"
-                                :emptyText="lexicon('msg_awards_NoSubgroups', 'No subgroups defined.')">
+                                 :headers="[
+                                     lexicon('label_awards_SubgroupName', 'Subgroup Title'),
+                                     lexicon('label_common_Actions', 'Actions')
+                                 ]"
+                                 :emptyText="lexicon('msg_awards_NoSubgroups', 'No subgroups defined.')">
                             @foreach($catalogues ?? [] as $catalogue)
                                 <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
                                     <td class="p-3">
@@ -276,21 +281,21 @@
                                                             :tooltip="lexicon('tooltip_awards_EditSubgroupInput', 'Edit category title')"
                                                             :required="true" />
                                                 <x-button type="submit"
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        icon="bi-check2"
-                                                        :tooltip="lexicon('tooltip_common_SaveEdit', 'Save subgroup title')" />
+                                                          variant="ghost"
+                                                          size="sm"
+                                                          icon="bi-check2"
+                                                          :tooltip="lexicon('tooltip_common_SaveEdit', 'Save subgroup title')" />
                                             </div>
                                         </x-meta>
                                     </td>
                                     <td class="p-3 text-right">
                                         <x-button type="button"
-                                                variant="danger"
-                                                size="sm"
-                                                icon="bi-trash"
-                                                :tooltip="lexicon('tooltip_common_DeleteSubgroup', 'Delete this subgroup')"
-                                                x-data="deleteAction('{{ route('admin.distinctions.catalogues.destroy', $catalogue) }}', 'DELETE', '{{ addslashes($catalogue->catalogue_title) }}')"
-                                                @click="confirmDelete()">
+                                                  variant="danger"
+                                                  size="sm"
+                                                  icon="bi-trash"
+                                                  :tooltip="lexicon('tooltip_common_DeleteSubgroup', 'Delete this subgroup')"
+                                                  x-data="deleteAction('{{ route('admin.distinctions.catalogues.destroy', $catalogue) }}', 'DELETE', '{{ addslashes($catalogue->catalogue_title) }}')"
+                                                  @click="confirmDelete()">
                                             {{ lexicon('btn_common_Delete', 'Delete') }}
                                         </x-button>
                                     </td>

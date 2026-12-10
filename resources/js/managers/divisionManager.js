@@ -1,7 +1,12 @@
 // resources/js/managers/divisionManager.js
 
-export default function divisionManager(config = {}) {
-    const divisionState = {
+/**
+ * Create a fresh default state object for the Division modal.
+ *
+ * @returns {Object}
+ */
+function createDefaultDivisionState() {
+    return {
         isOpen: false,
         open: false,
         mode: 'create',
@@ -14,77 +19,123 @@ export default function divisionManager(config = {}) {
         division_catalogue_id: '',
         insignia_catalogue_id: '',
         action: '/admin/divisions',
-        method: 'POST'
+        method: 'POST',
     };
+}
 
-    const assignmentState = {
+/**
+ * Create a fresh default state object for the Assignment modal.
+ *
+ * @returns {Object}
+ */
+function createDefaultAssignmentState() {
+    return {
         isOpen: false,
         open: false,
         mode: 'create',
         id: '',
         division_id: '',
+        division_title: '',
+        division_base_colour: '#374151FF',
         assignment_title: '',
         assignment_synopsis: '',
         assignment_sort_order: 0,
         maximum_occupants: 1,
-        max_assignees: 1,
         is_recruitment_open: true,
-        is_open: true,
         is_visible: true,
-        division_title: '',
-        division_base_colour: '#374151FF',
         action: '/admin/assignments',
-        method: 'POST'
+        method: 'POST',
     };
+}
 
+/**
+ * Create a fresh default state object for the Division Catalogue modal.
+ *
+ * @returns {Object}
+ */
+function createDefaultCatalogueState() {
+    return {
+        isOpen: false,
+        open: false,
+        mode: 'create',
+        id: '',
+        catalogue_title: '',
+        catalogue_synopsis: '',
+        is_visible: true,
+        action: '/admin/divisions/catalogues',
+        method: 'POST',
+    };
+}
+
+/**
+ * Create a fresh default state object for the Assign Divisions to Catalogue modal.
+ *
+ * @returns {Object}
+ */
+function createDefaultAssignCatalogueState() {
+    return {
+        isOpen: false,
+        open: false,
+        mode: 'edit',
+        id: '',
+        catalogue_title: '',
+        division_ids: [],
+        action: '/admin/divisions/catalogues',
+        method: 'POST',
+    };
+}
+
+/**
+ * Create a fresh default state object for the Divisions JSON Import modal.
+ *
+ * @returns {Object}
+ */
+function createDefaultImportState() {
+    return {
+        isOpen: false,
+        open: false,
+        mode: 'create',
+        action: '/admin/divisions/import',
+        method: 'POST',
+    };
+}
+
+/**
+ * Organisational Divisions, Assignments & Catalogues Manager
+ * Handles CRUD modals, AI synopsis generation, TomSelect bindings, and JSON manifest imports.
+ *
+ * @param {Object} [config={}]
+ * @param {string} [config.aiEndpoint='/admin/divisions/generate-synopsis']
+ * @param {string} [config.emptyNameMsg='Please enter a Division Title first.']
+ */
+export default function divisionManager({
+    aiEndpoint = '/admin/divisions/generate-synopsis',
+    emptyNameMsg = 'Please enter a Division Title first.',
+} = {}) {
     return {
         // 1. State Properties Upfront (Unified Modals & Search Contract)
         modals: {
-            division: divisionState,
-            section: divisionState,
-            assignment: assignmentState,
-            position: assignmentState,
-            catalogue: {
-                isOpen: false,
-                open: false,
-                mode: 'create',
-                id: '',
-                catalogue_title: '',
-                catalogue_synopsis: '',
-                is_visible: true,
-                action: '/admin/divisions/catalogues',
-                method: 'POST'
-            },
-            assignCatalogue: {
-                isOpen: false,
-                open: false,
-                mode: 'edit',
-                id: '',
-                catalogue_title: '',
-                division_ids: [],
-                action: '/admin/divisions/catalogues',
-                method: 'POST'
-            },
-            import: {
-                isOpen: false,
-                open: false,
-                mode: 'create',
-                action: '/admin/divisions/import',
-                method: 'POST'
-            }
+            division: createDefaultDivisionState(),
+            assignment: createDefaultAssignmentState(),
+            catalogue: createDefaultCatalogueState(),
+            assignCatalogue: createDefaultAssignCatalogueState(),
+            import: createDefaultImportState(),
         },
         searchQuery: '',
         searchHelperInstance: null,
         filteredIds: null,
         isGeneratingAi: false,
         divisionTomSelect: null,
-        aiEndpoint: config.aiEndpoint || '/admin/divisions/generate-synopsis',
-        emptyNameMsg: config.emptyNameMsg || 'Please enter a Division Title first.',
+        aiEndpoint,
+        emptyNameMsg,
         importMode: 'merge',
 
         // 2. Lifecycle Hook
         init() {
             this.initSearch();
+            this.$watch('searchQuery', () => {
+                this.performSearch();
+            });
             this.$nextTick(() => {
                 this.initTomSelect();
             });
@@ -92,198 +143,217 @@ export default function divisionManager(config = {}) {
 
         // 3. Search & Filtering (Fuse.js Integration)
         initSearch() {
-            if (window.Search && this.$el && this.$el.querySelector('[data-search-item], [data-division-item]')) {
+            const selector = '[data-search-item], [data-division-item]';
+            if (window.Search && this.$el?.querySelector(selector)) {
                 try {
                     this.searchHelperInstance = window.Search.create(
-                        '[data-search-item], [data-division-item]',
-                        ['division_title', 'division_synopsis', 'assignment_title'],
+                        selector,
+                        ['division_title', 'division_synopsis', 'assignments'],
                         { threshold: 0.35 }
                     );
-                } catch (e) {
+                } catch (error) {
+                    console.error('[DivisionManager] Search initialisation failed:', error);
                     this.searchHelperInstance = null;
                 }
             }
-            this.$watch('searchQuery', (val) => {
-                if (!val.trim() || !this.searchHelperInstance) {
-                    this.filteredIds = null;
-                    return;
-                }
-                const results = this.searchHelperInstance.search(val.trim());
-                this.filteredIds = results ? results.map(id => Number(id)) : [];
-            });
+
+            this.performSearch();
         },
 
-        matchesSearch(divTitle, divSynopsis, assignTitles = []) {
-            const q = this.searchQuery.trim().toLowerCase();
-            if (!q) return true;
-            const haystack = [divTitle || '', divSynopsis || '', ...(Array.isArray(assignTitles) ? assignTitles : [])];
-            return haystack.some(text => String(text).toLowerCase().includes(q));
-        },
-
-        isItemVisible(assignTitleOrId, assignSynopsis = '', divTitle = '') {
-            const q = this.searchQuery.trim().toLowerCase();
-            if (!q) return true;
-            if (typeof assignTitleOrId === 'number' && this.filteredIds !== null) {
-                return this.filteredIds.includes(Number(assignTitleOrId));
+        performSearch() {
+            const query = this.searchQuery.trim();
+            if (!query || !this.searchHelperInstance) {
+                this.filteredIds = null;
+                return;
             }
-            if (String(divTitle || '').toLowerCase().includes(q)) return true;
-            return [assignTitleOrId || '', assignSynopsis || ''].some(text =>
-                String(text).toLowerCase().includes(q)
+
+            const results = this.searchHelperInstance.search(query);
+            this.filteredIds = Array.isArray(results) ? results.map(Number) : [];
+        },
+
+        isItemVisible(id) {
+            if (!this.searchQuery.trim() || this.filteredIds === null) {
+                return true;
+            }
+
+            return this.filteredIds.includes(Number(id));
+        },
+
+        isAssignmentVisible(assignmentTitle = '', assignmentSynopsis = '', divisionTitle = '') {
+            const query = this.searchQuery.trim().toLowerCase();
+            if (!query) {
+                return true;
+            }
+
+            return [divisionTitle, assignmentTitle, assignmentSynopsis].some((value) =>
+                String(value || '').toLowerCase().includes(query)
             );
         },
 
         initTomSelect() {
-            const selectEl = document.getElementById('edit_assignment_division_id') || document.getElementById('edit_position_division_id');
+            const selectEl = document.getElementById('edit_assignment_division_id');
             if (selectEl && window.Select && !this.divisionTomSelect) {
                 this.divisionTomSelect = window.Select.init(selectEl, {
                     create: false,
                     onChange: (val) => {
                         this.modals.assignment.division_id = val;
-                    }
+                    },
                 });
+            }
+        },
+
+        syncDivisionSelect(divisionId) {
+            const selectEl = document.getElementById('edit_assignment_division_id');
+            if (selectEl && window.Select) {
+                window.Select.setValue(selectEl, divisionId ? String(divisionId) : '', true);
             }
         },
 
         refreshAutosize() {
             this.$nextTick(() => {
-                if (window.Autosize) {
-                    document.querySelectorAll(
-                        'textarea[name="division_synopsis"], textarea[name="assignment_synopsis"], textarea[name="catalogue_synopsis"]'
-                    ).forEach(el => {
-                        window.Autosize.update(el);
-                    });
+                if (!window.Autosize || !this.$el) {
+                    return;
                 }
+
+                this.$el
+                    .querySelectorAll(
+                        'textarea[name="division_synopsis"], textarea[name="assignment_synopsis"], textarea[name="catalogue_synopsis"]'
+                    )
+                    .forEach((el) => window.Autosize.update(el));
             });
         },
 
         // 4. Modal & Action Handlers (Using window.Modal & window.Fetch)
-        openModal(mode = 'create', data = {}, type = 'division') {
+        openModal(mode = 'create', data = {}, target = 'division') {
             const divisionBaseUrl = '/admin/divisions';
             const assignmentBaseUrl = '/admin/assignments';
 
-            if (type === 'division' || type === 'section') {
+            if (target === 'division') {
                 if (mode === 'create') {
-                    window.Modal.create(this.modals.division, {
-                        division_title: '',
-                        division_base_colour: '#374151FF',
-                        division_synopsis: '',
-                        division_sort_order: 0,
-                        is_visible: true,
-                        division_catalogue_id: data.division_catalogue_id ? String(data.division_catalogue_id) : '',
-                        insignia_catalogue_id: data.insignia_catalogue_id ? String(data.insignia_catalogue_id) : ''
-                    }, divisionBaseUrl);
+                    window.Modal.create(
+                        this.modals.division,
+                        {
+                            ...createDefaultDivisionState(),
+                            division_catalogue_id: data.division_catalogue_id ? String(data.division_catalogue_id) : '',
+                            insignia_catalogue_id: data.insignia_catalogue_id ? String(data.insignia_catalogue_id) : '',
+                        },
+                        divisionBaseUrl
+                    );
                 } else {
-                    const synopsis = data.division_synopsis ?? data.division_description ?? data.description ?? '';
-                    window.Modal.edit(this.modals.division, {
-                        id: data.id,
-                        division_title: data.division_title ?? data.name ?? '',
-                        division_base_colour: data.division_base_colour ?? data.color ?? '#374151FF',
-                        division_synopsis: synopsis,
-                        division_description: synopsis,
-                        division_sort_order: data.division_sort_order ?? data.order ?? 0,
-                        is_visible: data.is_visible !== undefined ? Boolean(data.is_visible) : true,
-                        division_catalogue_id: data.division_catalogue_id ? String(data.division_catalogue_id) : '',
-                        insignia_catalogue_id: data.insignia_catalogue_id ? String(data.insignia_catalogue_id) : ''
-                    }, (id) => `${divisionBaseUrl}/${id}`);
+                    window.Modal.edit(
+                        this.modals.division,
+                        {
+                            ...createDefaultDivisionState(),
+                            id: data.id,
+                            division_title: data.division_title ?? '',
+                            division_base_colour: data.division_base_colour || '#374151FF',
+                            division_synopsis: data.division_synopsis ?? '',
+                            division_sort_order: Number(data.division_sort_order ?? 0),
+                            is_visible: data.is_visible !== undefined ? Boolean(data.is_visible) : true,
+                            division_catalogue_id: data.division_catalogue_id ? String(data.division_catalogue_id) : '',
+                            insignia_catalogue_id: data.insignia_catalogue_id ? String(data.insignia_catalogue_id) : '',
+                        },
+                        (id) => `${divisionBaseUrl}/${id}`
+                    );
                 }
+
                 this.refreshAutosize();
                 return;
             }
 
-            if (type === 'assignment' || type === 'position') {
+            if (target === 'assignment') {
+                const divisionId = data.division_id ? String(data.division_id) : '';
+
                 if (mode === 'create') {
-                    window.Modal.create(this.modals.assignment, {
-                        division_id: data.division_id ? String(data.division_id) : '',
-                        division_title: data.division_title ?? data.section_name ?? '',
-                        division_base_colour: data.division_base_colour ?? data.section_color ?? '#374151FF',
-                        assignment_title: '',
-                        assignment_synopsis: '',
-                        assignment_sort_order: 0,
-                        maximum_occupants: 1,
-                        max_assignees: 1,
-                        is_recruitment_open: true,
-                        is_open: true,
-                        is_visible: true
-                    }, assignmentBaseUrl);
-
-                    this.$nextTick(() => {
-                        const selectEl = document.getElementById('edit_assignment_division_id') || document.getElementById('edit_position_division_id');
-                        if (selectEl && window.Select) {
-                            window.Select.setValue(selectEl, data.division_id ? String(data.division_id) : '', true);
-                        }
-                        this.refreshAutosize();
-                    });
+                    window.Modal.create(
+                        this.modals.assignment,
+                        {
+                            ...createDefaultAssignmentState(),
+                            division_id: divisionId,
+                            division_title: data.division_title ?? '',
+                            division_base_colour: data.division_base_colour || '#374151FF',
+                        },
+                        assignmentBaseUrl
+                    );
                 } else {
-                    const maxOcc = data.maximum_occupants ?? data.max_assignees ?? data.capacity ?? 1;
-                    const isOpen = data.is_recruitment_open !== undefined
-                        ? Boolean(data.is_recruitment_open)
-                        : Boolean(data.is_open ?? true);
-                    const synopsis = data.assignment_synopsis ?? data.assignment_description ?? data.description ?? '';
-
-                    window.Modal.edit(this.modals.assignment, {
-                        id: data.id,
-                        division_id: data.division_id ? String(data.division_id) : '',
-                        assignment_title: data.assignment_title ?? data.name ?? '',
-                        assignment_synopsis: synopsis,
-                        assignment_description: synopsis,
-                        assignment_sort_order: data.assignment_sort_order ?? 0,
-                        maximum_occupants: maxOcc,
-                        max_assignees: maxOcc,
-                        is_recruitment_open: isOpen,
-                        is_open: isOpen,
-                        is_visible: data.is_visible !== undefined ? Boolean(data.is_visible) : true
-                    }, (id) => `${assignmentBaseUrl}/${id}`);
-
-                    this.$nextTick(() => {
-                        const selectEl = document.getElementById('edit_assignment_division_id') || document.getElementById('edit_position_division_id');
-                        if (selectEl && window.Select) {
-                            window.Select.setValue(selectEl, data.division_id ? String(data.division_id) : '', true);
-                        }
-                        this.refreshAutosize();
-                    });
+                    window.Modal.edit(
+                        this.modals.assignment,
+                        {
+                            ...createDefaultAssignmentState(),
+                            id: data.id,
+                            division_id: divisionId,
+                            assignment_title: data.assignment_title ?? '',
+                            assignment_synopsis: data.assignment_synopsis ?? '',
+                            assignment_sort_order: Number(data.assignment_sort_order ?? 0),
+                            maximum_occupants: Number(data.maximum_occupants ?? 1),
+                            is_recruitment_open: data.is_recruitment_open !== undefined
+                                ? Boolean(data.is_recruitment_open)
+                                : true,
+                            is_visible: data.is_visible !== undefined ? Boolean(data.is_visible) : true,
+                        },
+                        (id) => `${assignmentBaseUrl}/${id}`
+                    );
                 }
+
+                this.$nextTick(() => {
+                    this.syncDivisionSelect(divisionId);
+                    this.refreshAutosize();
+                });
                 return;
             }
 
-            if (type === 'catalogue') {
+            if (target === 'catalogue') {
                 const catalogueBaseUrl = `${divisionBaseUrl}/catalogues`;
+
                 if (mode === 'edit') {
-                    const synopsis = data.catalogue_synopsis ?? data.catalogue_description ?? '';
-                    window.Modal.edit(this.modals.catalogue, {
-                        id: data.id,
-                        catalogue_title: data.catalogue_title ?? '',
-                        catalogue_synopsis: synopsis,
-                        catalogue_description: synopsis,
-                        is_visible: data.is_visible !== undefined ? Boolean(data.is_visible) : true
-                    }, (id) => `${catalogueBaseUrl}/${id}`);
+                    window.Modal.edit(
+                        this.modals.catalogue,
+                        {
+                            ...createDefaultCatalogueState(),
+                            id: data.id,
+                            catalogue_title: data.catalogue_title ?? '',
+                            catalogue_synopsis: data.catalogue_synopsis ?? '',
+                            is_visible: data.is_visible !== undefined ? Boolean(data.is_visible) : true,
+                        },
+                        (id) => `${catalogueBaseUrl}/${id}`
+                    );
                 } else {
-                    window.Modal.create(this.modals.catalogue, {
-                        catalogue_title: '',
-                        catalogue_synopsis: '',
-                        is_visible: true
-                    }, catalogueBaseUrl);
+                    window.Modal.create(
+                        this.modals.catalogue,
+                        createDefaultCatalogueState(),
+                        catalogueBaseUrl
+                    );
                 }
+
                 this.refreshAutosize();
                 return;
             }
 
-            if (type === 'assignCatalogue') {
+            if (target === 'assignCatalogue') {
                 const catalogueBaseUrl = `${divisionBaseUrl}/catalogues`;
-                this.modals.assignCatalogue.mode = 'edit';
-                this.modals.assignCatalogue.id = data.id ?? '';
-                this.modals.assignCatalogue.catalogue_title = data.catalogue_title ?? '';
-                this.modals.assignCatalogue.division_ids = Array.isArray(data.division_ids)
-                    ? data.division_ids.map(id => String(id))
-                    : [];
-                this.modals.assignCatalogue.action = `${catalogueBaseUrl}/${data.id}/assign`;
+
+                window.Modal.edit(
+                    this.modals.assignCatalogue,
+                    {
+                        ...createDefaultAssignCatalogueState(),
+                        id: data.id ?? '',
+                        catalogue_title: data.catalogue_title ?? '',
+                        division_ids: Array.isArray(data.division_ids)
+                            ? data.division_ids.map(String)
+                            : [],
+                    },
+                    (id) => `${catalogueBaseUrl}/${id}/assign`
+                );
                 this.modals.assignCatalogue.method = 'POST';
-                this.modals.assignCatalogue.isOpen = true;
-                this.modals.assignCatalogue.open = true;
                 return;
             }
 
-            if (type === 'import') {
-                window.Modal.create(this.modals.import, {}, `${divisionBaseUrl}/import`);
+            if (target === 'import') {
+                window.Modal.create(
+                    this.modals.import,
+                    createDefaultImportState(),
+                    `${divisionBaseUrl}/import`
+                );
             }
         },
 
@@ -291,36 +361,43 @@ export default function divisionManager(config = {}) {
             window.Modal.close(this.modals, target);
         },
 
-        async generateAiDescription() {
-            const title = this.modals.division.division_title || '';
-            if (!title.trim()) {
-                if (window.Swal && typeof window.Swal.fire === 'function') {
+        async generateAiSynopsis() {
+            const title = String(this.modals.division.division_title || '').trim();
+            if (!title) {
+                if (window.Swal?.fire) {
+                    const swalConfig = typeof window.Swal.themeConfig === 'function'
+                        ? window.Swal.themeConfig()
+                        : {};
                     window.Swal.fire({
                         icon: 'warning',
                         title: this.emptyNameMsg,
-                        ...window.Swal.themeConfig()
+                        ...swalConfig,
                     });
                 }
                 return;
             }
 
             this.isGeneratingAi = true;
-            try {
-                const { ok, data } = await window.Fetch.post(this.aiEndpoint, {
-                    name: title,
-                    division_title: title
-                }, {
-                    loading: false,
-                    showError: false
-                });
 
-                const generated = data?.division_synopsis || data?.division_description || data?.description;
+            try {
+                const { ok, data } = await window.Fetch.post(
+                    this.aiEndpoint,
+                    { division_title: title },
+                    {
+                        loading: false,
+                        showError: true,
+                    }
+                );
+
+                const payload = data?.data ?? data;
+                const generated = payload?.division_synopsis ?? payload?.synopsis ?? payload?.description;
+
                 if (ok && generated) {
                     this.modals.division.division_synopsis = generated;
                     this.refreshAutosize();
                 }
             } catch (error) {
-                console.error('[DivisionManager] AI description generation failed:', error);
+                console.error('[DivisionManager] AI synopsis generation failed:', error);
             } finally {
                 this.isGeneratingAi = false;
             }
@@ -328,9 +405,10 @@ export default function divisionManager(config = {}) {
 
         async handleImportSuccess(response) {
             this.closeModal('import');
-            if (window.Swal && typeof window.Swal.toast === 'function') {
-                window.Swal.toast('success', response?.message || 'Divisions and assignments imported successfully.');
-            }
+            window.Swal?.toast?.(
+                'success',
+                response?.message || 'Divisions and assignments imported successfully.'
+            );
             await this.refreshDOM();
         },
 
@@ -340,22 +418,20 @@ export default function divisionManager(config = {}) {
                 await window.updateDOM(
                     this.$refs,
                     [
-                        'sectionsContainer',
+                        'divisionsContainer',
                         'cataloguesTableWrapper',
                         'divisionCatalogueSelectWrapper',
-                        'assignCatalogueList'
+                        'assignCatalogueList',
                     ],
                     () => {
                         this.closeModal();
-                        this.$nextTick(() => {
-                            this.initSearch();
-                        });
+                        this.$nextTick(() => this.initSearch());
                     },
                     false
                 );
             } else {
                 this.closeModal();
             }
-        }
+        },
     };
 }

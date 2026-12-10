@@ -2,8 +2,8 @@
 @extends('layouts.app')
 
 @php
-    $divisionsList = $divisions ?? $sections ?? collect();
-    $rankCatalogues = $insigniaCatalogues ?? $rankSets ?? collect();
+    $divisionsList = $divisions ?? collect();
+    $rankCatalogues = $insigniaCatalogues ?? collect();
     $divisionCatalogues = $divisionCatalogues ?? $catalogues ?? collect();
 @endphp
 
@@ -13,15 +13,15 @@
 <x-grid-wrapper :book="$systemBook">
     <x-slot:content>
         <div x-data="divisionManager({
-            aiEndpoint: '{{ route('admin.divisions.generate_synopsis') }}',
-            emptyNameMsg: '{{ addslashes(lexicon('msg_divisions_EnterTitleFirst', 'Please enter a Division Title first.')) }}'
-            })"
+                 aiEndpoint: '{{ route('admin.divisions.generate_synopsis') }}',
+                 emptyNameMsg: '{{ addslashes(lexicon('msg_divisions_EnterTitleFirst', 'Please enter a Division Title first.')) }}'
+             })"
              @ajax-success.window="refreshDOM()"
              class="flex flex-col gap-lg">
 
             {{-- Page Header --}}
             <x-page-header :title="lexicon('admin_label_SectionsPositions', 'Divisions & Duty Assignments')"
-                           :subtitle="lexicon('desc_admin_Divisions', 'Manage organisational divisions, colour bindings, linked rank catalogues, and duty assignment slots.')"
+                           :subtitle="lexicon('desc_admin_Divisions', 'Manage organisational divisions, colour bindings, linked insignia catalogues, and duty assignment slots.')"
                            icon="bi-diagram-3">
                 <x-slot:actions>
                     <x-metadata type="search"
@@ -41,8 +41,7 @@
                             {{ lexicon('btn_divisions_Catalogues', 'Manage Catalogues') }}
                         </x-button>
 
-                        <x-button tag="a"
-                                  href="{{ route('admin.divisions.export') }}"
+                        <x-button href="{{ route('admin.divisions.export') }}"
                                   variant="secondary"
                                   size="sm"
                                   icon="bi-download"
@@ -50,8 +49,7 @@
                             {{ lexicon('btn_common_Export', 'Export') }}
                         </x-button>
 
-                        <x-button tag="a"
-                                  href="{{ route('admin.divisions.template') }}"
+                        <x-button href="{{ route('admin.divisions.template') }}"
                                   variant="secondary"
                                   size="sm"
                                   icon="bi-file-earmark-code"
@@ -90,18 +88,19 @@
             </x-page-header>
 
             {{-- Divisions & Assignments List --}}
-            <div x-ref="sectionsContainer" class="flex flex-col gap-lg">
+            <div x-ref="divisionsContainer" class="flex flex-col gap-lg">
                 @forelse($divisionsList as $division)
                     @php
                         $assignTitles = $division->assignments?->pluck('assignment_title')->values()->all() ?? [];
-                        $divisionSynopsis = $division->division_synopsis ?? $division->division_description ?? '';
+                        $divisionSynopsis = $division->division_synopsis ?? '';
                     @endphp
                     <div data-search-item
                          data-division-item
                          data-id="{{ $division->id }}"
                          data-division_title="{{ $division->division_title }}"
                          data-division_synopsis="{{ $divisionSynopsis }}"
-                         x-show="matchesSearch('{{ addslashes($division->division_title) }}', '{{ addslashes($divisionSynopsis) }}', {{ Js::from($assignTitles) }})">
+                         data-assignments="{{ implode(' ', $assignTitles) }}"
+                         x-show="isItemVisible({{ $division->id }})">
 
                         <x-tab type="accordion"
                                :title="$division->division_title"
@@ -185,10 +184,10 @@
                                      :emptyText="lexicon('msg_assignments_NoneInDivision', 'No duty assignments configured for this division.')">
                                 @foreach($division->assignments ?? [] as $assignment)
                                     @php
-                                        $assignmentSynopsis = $assignment->assignment_synopsis ?? $assignment->assignment_description ?? '';
+                                        $assignmentSynopsis = $assignment->assignment_synopsis ?? '';
                                     @endphp
                                     <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
-                                        x-show="isItemVisible('{{ addslashes($assignment->assignment_title) }}', '{{ addslashes($assignmentSynopsis) }}', '{{ addslashes($division->division_title) }}')">
+                                        x-show="isAssignmentVisible('{{ addslashes($assignment->assignment_title) }}', '{{ addslashes($assignmentSynopsis) }}', '{{ addslashes($division->division_title) }}')">
                                         <td class="p-4 font-bold text-h">{{ $assignment->assignment_title }}</td>
                                         <td class="p-4 text-sm text-muted">{{ $assignmentSynopsis ?: '—' }}</td>
                                         <td class="p-4 font-mono text-xs text-p">
@@ -268,7 +267,7 @@
                     <x-colour-picker name="division_base_colour"
                                      xModel="modals.division.division_base_colour"
                                      :label="lexicon('label_divisions_Colour', 'Division Accent Colour (8-Digit Hex #RRGGBBAA)')"
-                                     :tooltip="lexicon('tooltip_divisions_Colour', 'Department colour applied to roster headers and rank insignia')" />
+                                     :tooltip="lexicon('tooltip_divisions_Colour', 'Division colour applied to roster headers and insignia')" />
 
                     <div class="flex flex-col gap-xs">
                         <div class="flex flex-row justify-between items-center">
@@ -280,7 +279,7 @@
                                       size="sm"
                                       icon="bi-stars"
                                       :tooltip="lexicon('tooltip_divisions_AiGenerate', 'Generate lore-aware division synopsis using AI')"
-                                      @click="generateAiDescription()">
+                                      @click="generateAiSynopsis()">
                                 <span x-text="isGeneratingAi
                                     ? '{{ addslashes(lexicon('msg_common_Generating', 'Generating...')) }}'
                                     : '{{ addslashes(lexicon('btn_divisions_AiGenerate', 'AI Generate')) }}'"></span>
@@ -311,7 +310,7 @@
                                     name="insignia_catalogue_id"
                                     xModel="modals.division.insignia_catalogue_id"
                                     :label="lexicon('label_divisions_RankSet', 'Linked Insignia Catalogue')"
-                                    :tooltip="lexicon('tooltip_divisions_RankSet', 'Select which rank insignia set applies to this division')">
+                                    :tooltip="lexicon('tooltip_divisions_RankSet', 'Select which insignia catalogue applies to this division')">
                             <option value="">{{ lexicon('option_common_None', '— None —') }}</option>
                             @foreach($rankCatalogues as $rc)
                                 <option value="{{ $rc->id }}">{{ $rc->catalogue_title }}</option>
@@ -332,21 +331,21 @@
                                 :label="lexicon('label_common_ShowOnSite', 'Show on Site (Visible)')"
                                 :tooltip="lexicon('tooltip_divisions_Visible', 'Toggle whether this division appears on public rosters')" />
 
-                                <x-slot:bottom>
-                                    <x-button type="button"
-                                              variant="secondary"
-                                              :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
-                                              @click="closeModal('division')">
-                                        {{ lexicon('btn_common_Cancel', 'Cancel') }}
-                                    </x-button>
-            
-                                    <x-button type="submit"
-                                              variant="primary"
-                                              icon="bi-save"
-                                              :tooltip="lexicon('tooltip_common_Save', 'Save division changes')">
-                                        {{ lexicon('btn_common_Save', 'Save Division') }}
-                                    </x-button>
-                                </x-slot:bottom>
+                    <x-slot:bottom>
+                        <x-button type="button"
+                                  variant="secondary"
+                                  :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
+                                  @click="closeModal('division')">
+                            {{ lexicon('btn_common_Cancel', 'Cancel') }}
+                        </x-button>
+
+                        <x-button type="submit"
+                                  variant="primary"
+                                  icon="bi-save"
+                                  :tooltip="lexicon('tooltip_common_Save', 'Save division changes')">
+                            {{ lexicon('btn_common_Save', 'Save Division') }}
+                        </x-button>
+                    </x-slot:bottom>
                 </x-meta>
             </x-modal>
 
@@ -377,7 +376,7 @@
                                 xModel="modals.assignment.assignment_title"
                                 :label="lexicon('label_assignments_Title', 'Assignment Title')"
                                 :placeholder="lexicon('placeholder_assignments_Title', 'e.g. Chief Engineer, Commanding Officer')"
-                                :tooltip="lexicon('tooltip_assignments_Title', 'Official title of this duty position')"
+                                :tooltip="lexicon('tooltip_assignments_Title', 'Official title of this duty assignment')"
                                 :required="true" />
 
                     <x-metadata type="textarea"
@@ -542,7 +541,7 @@
                                  :emptyText="lexicon('msg_divisions_NoCatalogues', 'No division catalogues have been created yet.')">
                             @foreach($divisionCatalogues as $catalogue)
                                 @php
-                                    $catalogueSynopsis = $catalogue->catalogue_synopsis ?? $catalogue->catalogue_description ?? '';
+                                    $catalogueSynopsis = $catalogue->catalogue_synopsis ?? '';
                                     $assignedDivisionIds = $catalogue->divisions?->pluck('id')->map(fn ($id) => (string) $id)->values()->all() ?? [];
                                 @endphp
                                 <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
@@ -638,15 +637,12 @@
                          class="bg-panel-sub border-panel border-rounded p-4 flex flex-col gap-sm max-h-64 overflow-y-auto">
                         @forelse($divisionsList as $divOpt)
                             <div class="flex flex-row items-center justify-between gap-sm">
-                                <label for="cat_div_{{ $divOpt->id }}" class="flex flex-row items-center gap-sm cursor-pointer">
-                                    <input type="checkbox"
-                                           name="division_ids[]"
-                                           id="cat_div_{{ $divOpt->id }}"
-                                           value="{{ $divOpt->id }}"
-                                           x-model="modals.assignCatalogue.division_ids"
-                                           class="w-4 h-4 m-0 bg-input border-input border-rounded-sm grid items-center justify-center checkbox-engine cursor-pointer">
-                                    <span class="text-sm font-bold text-p">{{ $divOpt->division_title }}</span>
-                                </label>
+                                <x-metadata type="checkbox"
+                                            id="cat_div_{{ $divOpt->id }}"
+                                            name="division_ids[]"
+                                            :value="$divOpt->id"
+                                            xModel="modals.assignCatalogue.division_ids"
+                                            :label="$divOpt->division_title" />
 
                                 @if($divOpt->divisionCatalogue)
                                     <x-badge type="pill" variant="muted">

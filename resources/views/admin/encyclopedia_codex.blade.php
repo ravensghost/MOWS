@@ -6,7 +6,6 @@
 @section('content')
 <div x-data="encyclopediaCodexManager()"
      @ajax-success.window="refreshDOM()"
-     x-ref="codexTableContent"
      class="flex flex-col gap-lg">
 
     <x-grid-wrapper :book="$systemBook">
@@ -16,8 +15,8 @@
                            icon="bi-journal-bookmark">
                 <x-slot:actions>
                     <x-metadata type="search"
-                                name="wiki_search"
-                                id="wiki_search"
+                                name="codex_search"
+                                id="codex_search"
                                 :bare="true"
                                 xModel="searchQuery"
                                 :placeholder="lexicon('label_Wiki_SearchPlaceholder', 'Search by title, category, or lore text...')"
@@ -42,7 +41,7 @@
                    :title="lexicon('heading_Wiki_Articles', 'Encyclopedia Codex Entries')"
                    icon="bi-collection"
                    :open="true">
-                <div id="wiki-table-content" x-ref="wikiTableContent">
+                <div id="codex-table-content" x-ref="codexTableContent">
                     <x-table type="admin"
                              :headers="[
                                  lexicon('label_common_Title', 'Article Title'),
@@ -52,15 +51,18 @@
                              ]"
                              :emptyText="lexicon('msg_Wiki_NoArticles', 'No encyclopedia codex articles found.')">
                         @foreach($articles ?? [] as $article)
+                            @php
+                                $statusTooltip =$article->is_visible
+                                    ? lexicon('tooltip_Wiki_StatusPublished', 'This article is live and visible')
+                                    : lexicon('tooltip_Wiki_StatusHidden', 'This article is hidden from view');
+                            @endphp
                             <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
                                 data-search-item
-                                data-wiki-search-item
                                 data-id="{{ $article->id }}"
-                                data-article-title="{{ $article->article_title }}"
                                 data-article_title="{{ $article->article_title }}"
                                 data-article_category="{{ $article->article_category }}"
-                                data-article_text="{{ strip_tags($article->article_text) }}"
-                                x-show="isArticleVisible({{ $article->id }})"
+                                data-article_text="{{ strip_tags((string) $article->article_text) }}"
+                                x-show="isItemVisible({{ $article->id }})"
                                 x-cloak>
                                 <td class="p-4 font-bold text-h">{{ $article->article_title }}</td>
                                 <td class="p-4">
@@ -69,7 +71,7 @@
                                 <td class="p-4">
                                     <x-badge type="pill"
                                              :variant="$article->is_visible ? 'success' : 'warning'"
-                                             :tooltip="$article->is_visible ? lexicon('tooltip_Wiki_StatusPublished', 'This article is live and visible') : lexicon('tooltip_Wiki_StatusHidden', 'This article is hidden from view')">
+                                             :tooltip="$statusTooltip">
                                         {{ $article->is_visible ? lexicon('label_common_Published', 'Published') : lexicon('label_common_Hidden', 'Hidden') }}
                                     </x-badge>
                                 </td>
@@ -113,71 +115,73 @@
         <x-slot:bottom>
             {{-- MODAL: CREATE / EDIT ENCYCLOPEDIA CODEX ARTICLE --}}
             @can('manage_encyclopedia_codex')
-                <x-modal show="modals.article.open" onClose="closeModal()" maxWidth="4xl">
-                    <x-slot:top>
-                        <span x-text="modals.article.mode === 'create'
-                            ? '{{ addslashes(lexicon('label_Wiki_CreateTitle', 'Create Encyclopedia Article')) }}'
-                            : '{{ addslashes(lexicon('label_Wiki_EditTitle', 'Edit Encyclopedia Article')) }}'"></span>
-                    </x-slot:top>
+                <div x-ref="codexModalContent">
+                    <x-modal show="modals.article.open" onClose="closeModal()" maxWidth="4xl">
+                        <x-slot:top>
+                            <span x-text="modals.article.mode === 'create'
+                                ? '{{ addslashes(lexicon('label_Wiki_CreateTitle', 'Create Encyclopedia Article')) }}'
+                                : '{{ addslashes(lexicon('label_Wiki_EditTitle', 'Edit Encyclopedia Article')) }}'"></span>
+                        </x-slot:top>
 
-                    <x-meta type="modal" xAction="modals.article.action" xMethod="modals.article.method">
-                        <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
-                            <x-metadata type="text"
-                                        name="article_title"
-                                        id="wiki_article_title"
-                                        xModel="modals.article.article_title"
-                                        :label="lexicon('label_common_Title', 'Article Title')"
-                                        :tooltip="lexicon('tooltip_Wiki_TitleInput', 'Enter article title')"
-                                        :required="true" />
+                        <x-meta type="modal" xAction="modals.article.action" xMethod="modals.article.method">
+                            <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
+                                <x-metadata type="text"
+                                            name="article_title"
+                                            id="codex_article_title"
+                                            xModel="modals.article.article_title"
+                                            :label="lexicon('label_common_Title', 'Article Title')"
+                                            :tooltip="lexicon('tooltip_Wiki_TitleInput', 'Enter article title')"
+                                            :required="true" />
 
-                            <x-metadata type="text"
-                                        name="article_category"
-                                        id="wiki_article_category"
-                                        xModel="modals.article.article_category"
-                                        :label="lexicon('label_common_Category', 'Category Namespace')"
-                                        :tooltip="lexicon('tooltip_Wiki_CategoryInput', 'Enter category namespace (e.g. Technology, Species, History)')"
-                                        :required="true" />
-                        </div>
-
-                        <div class="flex flex-col gap-xs">
-                            <label class="text-xs font-bold text-input-muted uppercase text-wider">
-                                {{ lexicon('label_common_Content', 'Article Content') }}
-                            </label>
-                            <div class="editor-container bg-panel-sub border-panel border-rounded flex flex-col overflow-hidden"
-                                 x-data="tiptapHelper(modals.article.article_text)"
-                                 @tiptap-update="modals.article.article_text = $event.detail"
-                                 @set-editor-content.window="setEditorContent($event.detail.content)">
-                                <x-tt-tb name="article_text" />
+                                <x-metadata type="text"
+                                            name="article_category"
+                                            id="codex_article_category"
+                                            xModel="modals.article.article_category"
+                                            :label="lexicon('label_common_Category', 'Category Namespace')"
+                                            :tooltip="lexicon('tooltip_Wiki_CategoryInput', 'Enter category namespace (e.g. Technology, Species, History)')"
+                                            :required="true" />
                             </div>
-                        </div>
 
-                        <input type="hidden" name="is_visible" value="0">
-                        <x-metadata type="checkbox"
-                                    id="wiki_is_visible"
-                                    name="is_visible"
-                                    value="1"
-                                    xModel="modals.article.is_visible"
-                                    :label="lexicon('label_common_ShowOnSite', 'Show on Site (Published)')" />
+                            <div class="flex flex-col gap-xs">
+                                <label class="text-xs font-bold text-input-muted uppercase text-wider">
+                                    {{ lexicon('label_common_Content', 'Article Content') }}
+                                </label>
+                                <div class="editor-container bg-panel-sub border-panel border-rounded flex flex-col overflow-hidden"
+                                     x-data="tiptapHelper(modals.article.article_text)"
+                                     @tiptap-update="modals.article.article_text = $event.detail"
+                                     @set-editor-content.window="setEditorContent($event.detail.content)">
+                                    <x-tt-tb name="article_text" />
+                                </div>
+                            </div>
 
-                        <x-slot:footer>
-                            <x-button type="button"
-                                      variant="secondary"
-                                      :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
-                                      @click="closeModal()">
-                                {{ lexicon('btn_common_Cancel', 'Cancel') }}
-                            </x-button>
+                            <input type="hidden" name="is_visible" value="0">
+                            <x-metadata type="checkbox"
+                                        id="codex_is_visible"
+                                        name="is_visible"
+                                        value="1"
+                                        xModel="modals.article.is_visible"
+                                        :label="lexicon('label_common_ShowOnSite', 'Show on Site (Published)')" />
 
-                            <x-button type="submit"
-                                      variant="primary"
-                                      icon="bi-save"
-                                      :tooltip="lexicon('tooltip_Wiki_SaveArticle', 'Save encyclopedia article')">
-                                <span x-text="modals.article.mode === 'create'
-                                    ? '{{ addslashes(lexicon('btn_Wiki_SaveArticle', 'Save Article')) }}'
-                                    : '{{ addslashes(lexicon('btn_Wiki_UpdateArticle', 'Update Article')) }}'"></span>
-                            </x-button>
-                        </x-slot:footer>
-                    </x-meta>
-                </x-modal>
+                            <x-slot:bottom>
+                                <x-button type="button"
+                                          variant="secondary"
+                                          :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
+                                          @click="closeModal()">
+                                    {{ lexicon('btn_common_Cancel', 'Cancel') }}
+                                </x-button>
+
+                                <x-button type="submit"
+                                          variant="primary"
+                                          icon="bi-save"
+                                          :tooltip="lexicon('tooltip_Wiki_SaveArticle', 'Save encyclopedia article')">
+                                    <span x-text="modals.article.mode === 'create'
+                                        ? '{{ addslashes(lexicon('btn_Wiki_SaveArticle', 'Save Article')) }}'
+                                        : '{{ addslashes(lexicon('btn_Wiki_UpdateArticle', 'Update Article')) }}'"></span>
+                                </x-button>
+                            </x-slot:bottom>
+                        </x-meta>
+                    </x-modal>
+                </div>
             @endcan
         </x-slot:bottom>
     </x-grid-wrapper>
