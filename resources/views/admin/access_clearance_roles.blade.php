@@ -35,22 +35,16 @@
                                         :tooltip="lexicon('tooltip_Roles_RoleNameInput', 'Enter unique role name')"
                                         :required="true" />
 
-                            <div class="flex flex-col gap-xs"
-                                 x-tooltip="'{{ addslashes(lexicon('tooltip_Roles_AssignPermissionsSelect', 'Search and select one or more system permissions for this role')) }}'">
-                                <label for="create-role-permissions" class="text-xs font-bold text-input-muted uppercase text-wider">
-                                    {{ lexicon('label_Roles_AssignPermissions', 'Assign System Permissions') }}
-                                </label>
-                                <select id="create-role-permissions"
+                            <x-metadata type="select"
+                                        id="create-role-permissions"
                                         name="permissions[]"
                                         multiple
-                                        aria-label="{{ lexicon('label_Roles_AssignPermissions', 'Assign Permissions') }}"
-                                        class="w-full h-input p-input bg-input text-input border-input border-rounded text-sm"
-                                        placeholder="{{ lexicon('label_Roles_SelectPermissionsPlaceholder', 'Select permissions...') }}">
-                                    @foreach($allPermissions ?? [] as $permission)
-                                        <option value="{{ $permission->id }}">{{ $permission->name }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
+                                        :label="lexicon('label_Roles_AssignPermissions', 'Assign System Permissions')"
+                                        :tooltip="lexicon('tooltip_Roles_AssignPermissionsSelect', 'Search and select one or more system permissions for this role')">
+                                @foreach($allPermissions ?? [] as $permission)
+                                    <option value="{{ $permission->id }}">{{ $permission->name }}</option>
+                                @endforeach
+                            </x-metadata>
 
                             <div class="border-t-actions pt-4 flex flex-row justify-end">
                                 <x-button type="submit"
@@ -113,7 +107,7 @@
                                         data-permission-row
                                         data-id="{{ $perm->id }}"
                                         data-name="{{ $perm->name }}"
-                                        x-show="matchesPermissionSearch('{{ addslashes($perm->name) }}')">
+                                        x-show="isItemVisible({{ $perm->id }}, 'permission')">
                                         <td class="p-4 font-mono text-xs text-accent">
                                             <div class="flex flex-row items-center gap-xs">
                                                 <span>{{ $perm->name }}</span>
@@ -141,7 +135,7 @@
                             </x-table>
 
                             <script type="application/json" class="permissions-json-payload hidden">
-                                {!! collect($allPermissions ?? [])->map(fn($p) => ['id' => (string) $p->id, 'name' => $p->name])->values()->toJson() !!}
+                                {!! collect($allPermissions ?? [])->map(fn ($p) => ['id' => (string) $p->id, 'name' => $p->name])->values()->toJson() !!}
                             </script>
                         </div>
                     </x-tab>
@@ -185,7 +179,7 @@
                                 data-id="{{ $role->id }}"
                                 data-name="{{ $role->name }}"
                                 data-permissions="{{ $rolePermNames }}"
-                                x-show="matchesRoleSearch('{{ addslashes($role->name) }}', '{{ addslashes($rolePermNames) }}')">
+                                x-show="isItemVisible({{ $role->id }}, 'role')">
                                 <td class="p-4 font-bold text-h">{{ ucfirst($role->name) }}</td>
                                 <td class="p-4">
                                     <div class="flex flex-row flex-wrap gap-xs items-center">
@@ -217,7 +211,7 @@
                                                       size="sm"
                                                       icon="bi-pencil-square"
                                                       :tooltip="lexicon('tooltip_common_EditRole', 'Edit assigned role permissions')"
-                                                      @click="openEditModal({{ $role->id }}, '{{ addslashes($role->name) }}', {{ Js::from($rolePermIds) }})">
+                                                      @click="openModal({{ $role->id }}, '{{ addslashes($role->name) }}', {{ Js::from($rolePermIds) }})">
                                                 {{ lexicon('btn_common_Edit', 'Edit') }}
                                             </x-button>
 
@@ -272,15 +266,21 @@
                              :emptyText="lexicon('msg_Roles_NoNavLinksFound', 'No navigation links discovered.')">
                         @foreach($navigationLinks ?? [] as $navLink)
                             @php
-                                $navKey = $navLink->translation_code_key ?? $navLink->lexicon_key ?? '';
-                                $navUrl = $navLink->destination_url ?? $navLink->url ?? '';
-                                $navLoc = $navLink->display_location ?? $navLink->location ?? 'primary';
-                                $navVis = $navLink->access_clearance ?? $navLink->visibility ?? 'public';
+                                $navKey = $navLink->translation_code_key ?? '';
+                                $navUrl = $navLink->destination_url ?? '';
+                                $navLoc = $navLink->display_location ?? 'primary';
+                                $navVis = $navLink->access_clearance ?? 'public';
                                 $navPerm = $navLink->required_permission ?? '';
                             @endphp
                             <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
                                 data-audit-row
-                                x-show="matchesAuditSearch('{{ addslashes($navKey) }}', '{{ addslashes($navUrl) }}', '{{ addslashes($navLoc) }}', '{{ addslashes($navVis) }}', '{{ addslashes($navPerm) }}')">
+                                data-id="{{ $navLink->id }}"
+                                data-key="{{ $navKey }}"
+                                data-url="{{ $navUrl }}"
+                                data-location="{{ $navLoc }}"
+                                data-visibility="{{ $navVis }}"
+                                data-perm="{{ $navPerm }}"
+                                x-show="isItemVisible({{ $navLink->id }}, 'audit')">
                                 <td class="p-4 font-mono text-xs text-h">
                                     <div class="flex flex-row items-center gap-xs">
                                         <span>{{ $navKey }}</span>
@@ -316,7 +316,7 @@
 
     {{-- MODAL: EDIT ROLE & PERMISSIONS --}}
     @can('manage_access_clearance_roles')
-        <x-modal show="modals.role.open" onClose="closeEditModal()" maxWidth="max-w-lg">
+        <x-modal show="modals.role.open" onClose="closeModal()" maxWidth="max-w-lg">
             <x-slot:top>
                 <span>{{ lexicon('label_Roles_EditRoleTitle', 'Edit Role & Permissions') }}</span>
             </x-slot:top>
@@ -337,28 +337,22 @@
                             ::readonly="modals.role.editRoleName === 'webmaster'"
                             :required="true" />
 
-                <div class="flex flex-col gap-xs"
-                     x-tooltip="'{{ addslashes(lexicon('tooltip_Roles_AssignPermissionsSelect', 'Search and select one or more system permissions for this role')) }}'">
-                    <label for="edit-role-permissions" class="text-xs font-bold text-input-muted uppercase text-wider">
-                        {{ lexicon('label_Roles_AssignPermissions', 'Assign System Permissions') }}
-                    </label>
-                    <select id="edit-role-permissions"
+                <x-metadata type="select"
+                            id="edit-role-permissions"
                             name="permissions[]"
                             multiple
-                            aria-label="{{ lexicon('label_Roles_AssignPermissions', 'Assign Permissions') }}"
-                            class="w-full h-input p-input bg-input text-input border-input border-rounded text-sm"
-                            placeholder="{{ lexicon('label_Roles_SelectPermissionsPlaceholder', 'Select permissions...') }}">
-                        @foreach($allPermissions ?? [] as $permission)
-                            <option value="{{ $permission->id }}">{{ $permission->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
+                            :label="lexicon('label_Roles_AssignPermissions', 'Assign System Permissions')"
+                            :tooltip="lexicon('tooltip_Roles_AssignPermissionsSelect', 'Search and select one or more system permissions for this role')">
+                    @foreach($allPermissions ?? [] as $permission)
+                        <option value="{{ $permission->id }}">{{ $permission->name }}</option>
+                    @endforeach
+                </x-metadata>
 
-                <x-slot:footer>
+                <x-slot:bottom>
                     <x-button type="button"
                               variant="secondary"
                               :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
-                              @click="closeEditModal()">
+                              @click="closeModal()">
                         {{ lexicon('btn_common_Cancel', 'Cancel') }}
                     </x-button>
 
@@ -368,7 +362,7 @@
                               :tooltip="lexicon('tooltip_common_SaveRole', 'Save this user permission role')">
                         {{ lexicon('btn_common_SaveChanges', 'Save Changes') }}
                     </x-button>
-                </x-slot:footer>
+                </x-slot:bottom>
             </x-meta>
         </x-modal>
     @endcan

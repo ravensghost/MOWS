@@ -1,20 +1,33 @@
 // resources/js/managers/thematicBindingManager.js
 
+/**
+ * Create a fresh default state object for the Upload Skin modal.
+ *
+ * @param {string} [action='/admin/thematic-bindings/upload']
+ * @returns {Object}
+ */
+function createDefaultUploadSkinState(action = '/admin/thematic-bindings/upload') {
+    return {
+        isOpen: false,
+        open: false,
+        mode: 'create',
+        id: '',
+        action,
+        method: 'POST',
+    };
+}
+
+/**
+ * Thematic Bindings & Skin Engine Manager
+ * Handles skin archive uploads, theme CSS variable search/filtering, and DOM refreshes.
+ */
 export default function thematicBindingManager() {
     return {
         // 1. State Properties Upfront (Unified Modals & Search Contract)
         modals: {
-            uploadSkin: {
-                isOpen: false,
-                open: false,
-                mode: 'create',
-                id: '',
-                action: '/admin/thematic-bindings/upload',
-                method: 'POST'
-            }
+            uploadSkin: createDefaultUploadSkinState(),
         },
         searchQuery: '',
-        varSearchQuery: '',
         searchHelperInstance: null,
         filteredIds: null,
         isLoading: false,
@@ -22,59 +35,61 @@ export default function thematicBindingManager() {
         // 2. Lifecycle Hook
         init() {
             this.initSearch();
-            this.$watch('varSearchQuery', (val) => {
-                this.searchQuery = val;
-                if (!val.trim() || !this.searchHelperInstance) {
-                    this.filteredIds = null;
-                    return;
-                }
-                const results = this.searchHelperInstance.search(val.trim());
-                this.filteredIds = results ? results.map(String) : [];
+            this.$watch('searchQuery', () => {
+                this.performSearch();
             });
         },
 
         // 3. Search & Filtering (Fuse.js Integration)
         initSearch() {
-            if (window.Search && this.$el && this.$el.querySelector('[data-search-item], [data-theme-var-item], [data-var-search-item]')) {
+            const selector = '[data-search-item], [data-theme-var-item], [data-var-search-item]';
+            if (window.Search && this.$el?.querySelector(selector)) {
                 try {
                     this.searchHelperInstance = window.Search.create(
-                        '[data-search-item], [data-theme-var-item], [data-var-search-item]',
+                        selector,
                         ['label', 'key', 'usage'],
                         { threshold: 0.35 }
                     );
-                } catch (e) {
+                } catch (error) {
+                    console.error('[ThematicBindingManager] Search initialisation failed:', error);
                     this.searchHelperInstance = null;
                 }
             }
+
+            this.performSearch();
         },
 
-        initFuse() {
-            this.initSearch();
+        performSearch() {
+            const query = this.searchQuery.trim();
+            if (!query || !this.searchHelperInstance) {
+                this.filteredIds = null;
+                return;
+            }
+
+            const results = this.searchHelperInstance.search(query);
+            this.filteredIds = Array.isArray(results) ? results.map(String) : [];
         },
 
         isItemVisible(idOrKey) {
-            const q = (this.varSearchQuery || this.searchQuery).trim().toLowerCase();
-            if (!q) return true;
-            if (this.filteredIds !== null && this.filteredIds.length > 0) {
-                return this.filteredIds.includes(String(idOrKey));
-            }
-            return String(idOrKey || '').toLowerCase().includes(q);
-        },
-
-        matchesVarSearch(label = '', key = '', usage = '') {
-            const q = (this.varSearchQuery || this.searchQuery).trim().toLowerCase();
-            if (!q) return true;
-            if (this.filteredIds !== null && this.filteredIds.length > 0 && key && this.filteredIds.includes(String(key))) {
+            const query = this.searchQuery.trim().toLowerCase();
+            if (!query) {
                 return true;
             }
-            return [label, key, usage].some(val =>
-                String(val || '').toLowerCase().includes(q)
-            );
+
+            if (Array.isArray(this.filteredIds) && this.filteredIds.length > 0) {
+                return this.filteredIds.includes(String(idOrKey));
+            }
+
+            return String(idOrKey || '').toLowerCase().includes(query);
         },
 
         // 4. Modal Handlers (Using window.Modal utility)
         openUploadModal(baseUrl = '/admin/thematic-bindings/upload') {
-            window.Modal.create(this.modals.uploadSkin, {}, baseUrl);
+            window.Modal.create(
+                this.modals.uploadSkin,
+                createDefaultUploadSkinState(baseUrl),
+                baseUrl
+            );
         },
 
         closeUploadModal() {
@@ -84,13 +99,17 @@ export default function thematicBindingManager() {
         // 5. DOM Refresh Handler (sanitize = false)
         async refreshDOM() {
             this.closeUploadModal();
+
             if (typeof window.updateDOM === 'function') {
-                await window.updateDOM(this.$refs, ['skinsTableWrapper', 'thematicBindingsWrapper'], () => {
-                    this.$nextTick(() => {
-                        this.initSearch();
-                    });
-                }, false);
+                await window.updateDOM(
+                    this.$refs,
+                    ['skinsTableWrapper', 'thematicBindingsWrapper'],
+                    () => {
+                        this.$nextTick(() => this.initSearch());
+                    },
+                    false
+                );
             }
-        }
+        },
     };
 }

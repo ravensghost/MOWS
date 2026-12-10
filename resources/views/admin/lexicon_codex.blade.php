@@ -23,7 +23,7 @@
                                 :placeholder="lexicon('label_Lexicon_SearchPlaceholder', 'Search by token, group, or translation...')"
                                 :tooltip="lexicon('tooltip_Lexicon_SearchInput', 'Instantaneously filter lexicon terms using fuzzy search')" />
 
-                    @can('manage_lexicon_codex_codex')
+                    @can('manage_lexicon_codex')
                         <x-button type="button"
                                   variant="success"
                                   size="sm"
@@ -68,7 +68,7 @@
                 <div id="lexicon-tabs-header"
                      x-ref="lexiconTabsHeader"
                      class="bg-panel-header border-b-panel p-2 flex flex-row flex-wrap items-center gap-xs border-rounded-sm">
-                    @foreach($locales as $code =>$label)
+                    @foreach($locales as $code => $label)
                         <x-button type="button"
                                   size="sm"
                                   ::variant="activeTab === '{{ $code }}' ? 'primary' : 'ghost'"
@@ -81,7 +81,7 @@
                 </div>
 
                 <div id="lexicon-active-toolbar" x-ref="lexiconActiveToolbar" x-cloak>
-                    @foreach($locales as $code =>$label)
+                    @foreach($locales as $code => $label)
                         <div x-show="activeTab === '{{ $code }}'"
                              x-cloak
                              class="flex flex-row flex-wrap items-center justify-between gap-md pt-2">
@@ -90,7 +90,7 @@
                                 <x-badge type="pill" variant="info">{{ strtoupper($code) }}</x-badge>
                             </div>
 
-                            @can('manage_lexicon_codex_codex')
+                            @can('manage_lexicon_codex')
                                 <div class="flex flex-row flex-wrap items-center gap-xs">
                                     <x-button type="button"
                                               variant="ghost"
@@ -132,14 +132,14 @@
 
         <x-slot:middle>
             <div id="lexicon-table-content" x-ref="lexiconTableContent" class="flex flex-col gap-md">
-                @forelse($groupedTerms as $prefixGroup =>$groups)
+                @forelse($groupedTerms as $prefixGroup => $groups)
                     <div x-show="masterVisible('{{ addslashes($prefixGroup) }}')">
                         <x-tab type="accordion"
                                :title="$prefixGroup"
                                icon="bi-folder2-open"
                                :open="false">
                             <x-slot:top>
-                                @can('manage_lexicon_codex_codex')
+                                @can('manage_lexicon_codex')
                                     <div @click.stop>
                                         <x-button type="button"
                                                   variant="danger"
@@ -162,7 +162,7 @@
                                          lexicon('label_Lexicon_Translation', 'Translation Payload'),
                                          lexicon('label_common_Actions', 'Actions')
                                      ]">
-                                @foreach($groups as $groupTitle =>$groupEntries)
+                                @foreach($groups as $groupTitle => $groupEntries)
                                     <tbody class="text-sm text-p"
                                            x-data="{ subExpanded: false }"
                                            x-show="subgroupVisible('{{ addslashes($prefixGroup) }}', '{{ addslashes($groupTitle) }}')">
@@ -181,7 +181,7 @@
                                                         </x-badge>
                                                     </div>
 
-                                                    @can('manage_lexicon_codex_codex')
+                                                    @can('manage_lexicon_codex')
                                                         <div @click.stop>
                                                             <x-button type="button"
                                                                       variant="danger"
@@ -198,16 +198,13 @@
 
                                         {{-- Translation Entries --}}
                                         @foreach($groupEntries as $entry)
-                                            <tr x-show="(subExpanded || searchQuery.trim() !== '') && termVisible({{ $entry->id }})"
+                                            <tr x-show="(subExpanded || searchQuery.trim() !== '') && isItemVisible({{ $entry->id }})"
                                                 x-cloak
                                                 data-search-item
                                                 data-term-row
                                                 data-id="{{ $entry->id }}"
-                                                data-master="{{ $prefixGroup }}"
                                                 data-prefix-group-title="{{ $prefixGroup }}"
-                                                data-sub="{{ $groupTitle }}"
                                                 data-group-title="{{ $groupTitle }}"
-                                                data-key="{{ $entry->semantic_token }}"
                                                 data-semantic-token="{{ $entry->semantic_token }}"
                                                 data-translation-payloads="{{ json_encode($entry->translation_payloads ?? []) }}"
                                                 class="border-b-table-row hover-bg-panel-hover transition-colors">
@@ -224,14 +221,14 @@
                                                     </div>
                                                 </td>
                                                 <td class="p-4 text-p">
-                                                    @foreach($locales as $code =>$label)
+                                                    @foreach($locales as $code => $label)
                                                         <span x-show="activeTab === '{{ $code }}'" x-cloak>
                                                             {{ $entry->translation_payloads[$code] ?? $entry->default_lexicon_string ?? '' }}
                                                         </span>
                                                     @endforeach
                                                 </td>
                                                 <td class="p-4 text-right">
-                                                    @can('manage_lexicon_codex_codex')
+                                                    @can('manage_lexicon_codex')
                                                         <div class="flex flex-row flex-wrap items-center justify-end gap-xs">
                                                             <x-button type="button"
                                                                       variant="ghost"
@@ -314,7 +311,7 @@
                         </span>
 
                         <div class="grid grid-cols-1 md-grid-cols-2 gap-md pt-2">
-                            @foreach($locales as $code =>$label)
+                            @foreach($locales as $code => $label)
                                 <x-metadata type="text"
                                             name="translation_payloads[{{ $code }}]"
                                             id="translation_payload_{{ $code }}"
@@ -325,7 +322,7 @@
                         </div>
                     </x-tab>
 
-                    <x-slot:footer>
+                    <x-slot:bottom>
                         <x-button type="button"
                                   variant="secondary"
                                   :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
@@ -339,7 +336,7 @@
                                   :tooltip="lexicon('tooltip_Lexicon_SaveTerm', 'Save translation term changes')">
                             {{ lexicon('btn_common_Save', 'Save Changes') }}
                         </x-button>
-                    </x-slot:footer>
+                    </x-slot:bottom>
                 </x-meta>
             </x-modal>
 
@@ -375,19 +372,18 @@
                         </label>
                     </div>
 
-                    <div x-show="modals.addLang.langType === 'common'" class="flex flex-col gap-xs">
-                        <label for="common_lang_code" class="text-xs font-bold text-input-muted uppercase text-wider">
-                            {{ lexicon('label_Lexicon_SelectLanguage', 'Select Target Language') }}
-                        </label>
-                        <select id="common_lang_code"
-                                name="common_lang_code"
-                                x-ref="commonLangSelect"
-                                class="w-full h-input p-input bg-input text-input border-input border-rounded text-sm transition-colors hover-border-accent">
+                    <div x-show="modals.addLang.langType === 'common'">
+                        <x-metadata type="select"
+                                    id="common_lang_code"
+                                    x-ref="commonLangSelect"
+                                    name="common_lang_code"
+                                    :label="lexicon('label_Lexicon_SelectLanguage', 'Select Target Language')"
+                                    :tooltip="lexicon('tooltip_Lexicon_SelectCommonLang', 'Select a language for AI auto-translation')">
                             <option value="es">{{ lexicon('label_Lexicon_OptLangEs', 'Spanish (ES)') }}</option>
                             <option value="fr">{{ lexicon('label_Lexicon_OptLangFr', 'French (FR)') }}</option>
                             <option value="de">{{ lexicon('label_Lexicon_OptLangDe', 'German (DE)') }}</option>
                             <option value="it">{{ lexicon('label_Lexicon_OptLangIt', 'Italian (IT)') }}</option>
-                        </select>
+                        </x-metadata>
                         <span class="text-xs text-muted">{{ lexicon('msg_Lexicon_AITranslationWarning', 'This will use AI to translate all current English terms. This may take a moment.') }}</span>
                     </div>
 
@@ -407,7 +403,7 @@
                                     :tooltip="lexicon('tooltip_Lexicon_CustomLangCode', 'Short unique locale code')" />
                     </div>
 
-                    <x-slot:footer>
+                    <x-slot:bottom>
                         <x-button type="button"
                                   variant="secondary"
                                   :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
@@ -421,7 +417,7 @@
                                   :tooltip="lexicon('tooltip_Lexicon_InitLang', 'Initialise language pack')">
                             {{ lexicon('btn_Lexicon_InitializeLanguage', 'Initialise Language') }}
                         </x-button>
-                    </x-slot:footer>
+                    </x-slot:bottom>
                 </x-meta>
             </x-modal>
 
@@ -495,7 +491,7 @@
                                 :tooltip="lexicon('tooltip_Lexicon_EditLangLabel', 'Update language display name')"
                                 :required="true" />
 
-                    <x-slot:footer>
+                    <x-slot:bottom>
                         <x-button type="button"
                                   variant="secondary"
                                   @click="closeModals()">
@@ -508,7 +504,7 @@
                                   :tooltip="lexicon('tooltip_Lexicon_UpdateLang', 'Save language settings')">
                             {{ lexicon('btn_common_Update', 'Update') }}
                         </x-button>
-                    </x-slot:footer>
+                    </x-slot:bottom>
                 </x-meta>
             </x-modal>
         </x-slot:bottom>

@@ -1,53 +1,93 @@
 // resources/js/managers/publicationManager.js
 
+/**
+ * Create a fresh default state object for the Shelf modal.
+ *
+ * @returns {Object}
+ */
+function createDefaultShelfState() {
+    return {
+        isOpen: false,
+        open: false,
+        mode: 'create',
+        id: '',
+        shelf_title: '',
+        action: '/admin/shelves',
+        method: 'POST',
+    };
+}
+
+/**
+ * Create a fresh default state object for the Volume modal.
+ *
+ * @returns {Object}
+ */
+function createDefaultVolumeState() {
+    return {
+        isOpen: false,
+        open: false,
+        mode: 'create',
+        id: '',
+        volume_title: '',
+        volume_synopsis: '',
+        publication_state_id: '',
+        ic_day: '',
+        ic_time: '',
+        shelf_id: '',
+        action: '/admin/volumes',
+        method: 'POST',
+    };
+}
+
+/**
+ * Create a fresh default state object for the Move Folio modal.
+ *
+ * @returns {Object}
+ */
+function createDefaultMoveFolioState() {
+    return {
+        isOpen: false,
+        open: false,
+        mode: 'edit',
+        id: '',
+        folio_id: '',
+        volume_id: '',
+        action: '',
+        method: 'PUT',
+    };
+}
+
+/**
+ * Create a fresh default state object for the Publication State modal.
+ *
+ * @returns {Object}
+ */
+function createDefaultPublicationState() {
+    return {
+        isOpen: false,
+        open: false,
+        mode: 'create',
+        id: '',
+        state_title: '',
+        state_token: 'primary',
+        state_sort_order: 0,
+        action: '/admin/publication-states',
+        method: 'POST',
+    };
+}
+
+/**
+ * Publication Library Manager
+ * Manages narrative Shelves, story Volumes, Folio relocation, and Publication States.
+ */
 export default function publicationManager() {
     return {
         // 1. State Properties Upfront (Unified Modals & Search Contract)
         modals: {
-            shelf: {
-                isOpen: false,
-                open: false,
-                mode: 'create',
-                id: '',
-                shelf_title: '',
-                action: '/admin/shelves',
-                method: 'POST'
-            },
-            volume: {
-                isOpen: false,
-                open: false,
-                mode: 'create',
-                id: '',
-                volume_title: '',
-                volume_synopsis: '',
-                publication_state_id: '',
-                ic_day: '',
-                ic_time: '',
-                shelf_id: '',
-                action: '/admin/volumes',
-                method: 'POST'
-            },
-            move: {
-                isOpen: false,
-                open: false,
-                mode: 'edit',
-                id: '',
-                folio_id: '',
-                volume_id: '',
-                action: '',
-                method: 'PUT'
-            },
-            status: {
-                isOpen: false,
-                open: false,
-                mode: 'create',
-                id: '',
-                state_title: '',
-                state_token: 'primary',
-                state_sort_order: 0,
-                action: '/admin/publication-states',
-                method: 'POST'
-            }
+            shelf: createDefaultShelfState(),
+            volume: createDefaultVolumeState(),
+            move: createDefaultMoveFolioState(),
+            status: createDefaultPublicationState(),
         },
         searchQuery: '',
         searchHelperInstance: null,
@@ -83,25 +123,25 @@ export default function publicationManager() {
                         ['shelf_title', 'volumes.volume_title', 'volumes.volume_synopsis'],
                         { threshold: 0.35 }
                     );
-                } catch (e) {
+                } catch (error) {
+                    console.error('[PublicationManager] Search initialisation failed:', error);
                     this.searchHelperInstance = null;
                 }
             }
-        },
 
-        initFuse() {
-            this.initSearch();
+            this.filterLibrary();
         },
 
         filterLibrary() {
-            const q = this.searchQuery.trim();
-            if (!q || !this.searchHelperInstance) {
+            const query = this.searchQuery.trim();
+            if (!query || !this.searchHelperInstance) {
                 this.matchedShelfIds = null;
                 this.filteredIds = null;
                 return;
             }
-            const results = this.searchHelperInstance.search(q);
-            const ids = results ? results.map(Number) : [];
+
+            const results = this.searchHelperInstance.search(query);
+            const ids = Array.isArray(results) ? results.map(Number) : [];
             this.matchedShelfIds = ids;
             this.filteredIds = ids;
         },
@@ -111,63 +151,78 @@ export default function publicationManager() {
         },
 
         matchesShelf(id, title = '') {
-            const q = this.searchQuery.trim().toLowerCase();
-            if (!q) return true;
+            const query = this.searchQuery.trim().toLowerCase();
+            if (!query) {
+                return true;
+            }
+
             return this.matchedShelfIds !== null
                 ? this.matchedShelfIds.includes(Number(id))
-                : String(title || '').toLowerCase().includes(q);
+                : String(title || '').toLowerCase().includes(query);
         },
 
         matchesVolume(title = '', synopsis = '') {
-            const q = this.searchQuery.trim().toLowerCase();
-            if (!q) return true;
-            return String(title || '').toLowerCase().includes(q)
-                || String(synopsis || '').toLowerCase().includes(q);
+            const query = this.searchQuery.trim().toLowerCase();
+            if (!query) {
+                return true;
+            }
+
+            return String(title || '').toLowerCase().includes(query)
+                || String(synopsis || '').toLowerCase().includes(query);
         },
 
         // 4. Modal Handlers (Using window.Modal utility)
-        openModal(mode = 'create', data = {}, type = 'shelf') {
-            if (type === 'shelf') {
+        openModal(mode = 'create', data = {}, target = 'shelf') {
+            if (target === 'shelf') {
                 const baseUrl = '/admin/shelves';
                 if (mode === 'edit') {
-                    window.Modal.edit(this.modals.shelf, data, (id) => `${baseUrl}/${id}`);
+                    window.Modal.edit(
+                        this.modals.shelf,
+                        { ...createDefaultShelfState(), ...data },
+                        (id) => `${baseUrl}/${id}`
+                    );
                 } else {
-                    window.Modal.create(this.modals.shelf, { shelf_title: '' }, baseUrl);
+                    window.Modal.create(this.modals.shelf, createDefaultShelfState(), baseUrl);
                 }
                 return;
             }
 
-            if (type === 'status' || type === 'publication-state') {
+            if (target === 'status' || target === 'publication-state') {
                 const baseUrl = '/admin/publication-states';
                 if (mode === 'edit') {
-                    window.Modal.edit(this.modals.status, data, (id) => `${baseUrl}/${id}`);
+                    window.Modal.edit(
+                        this.modals.status,
+                        { ...createDefaultPublicationState(), ...data },
+                        (id) => `${baseUrl}/${id}`
+                    );
                 } else {
-                    window.Modal.create(this.modals.status, {
-                        state_title: '',
-                        state_token: 'primary',
-                        state_sort_order: 0
-                    }, baseUrl);
+                    window.Modal.create(this.modals.status, createDefaultPublicationState(), baseUrl);
                 }
                 return;
             }
 
-            if (type === 'volume') {
+            if (target === 'volume') {
                 const baseUrl = '/admin/volumes';
                 if (mode === 'edit') {
-                    window.Modal.edit(this.modals.volume, {
-                        ...data,
-                        publication_state_id: String(data.publication_state_id ?? ''),
-                        shelf_id: String(data.shelf_id ?? '')
-                    }, (id) => `${baseUrl}/${id}`);
+                    window.Modal.edit(
+                        this.modals.volume,
+                        {
+                            ...createDefaultVolumeState(),
+                            ...data,
+                            publication_state_id: String(data.publication_state_id ?? ''),
+                            shelf_id: String(data.shelf_id ?? ''),
+                        },
+                        (id) => `${baseUrl}/${id}`
+                    );
                 } else {
-                    window.Modal.create(this.modals.volume, {
-                        volume_title: '',
-                        volume_synopsis: '',
-                        publication_state_id: '',
-                        ic_day: '',
-                        ic_time: '',
-                        shelf_id: String(data.shelf_id ?? '')
-                    }, baseUrl);
+                    window.Modal.create(
+                        this.modals.volume,
+                        {
+                            ...createDefaultVolumeState(),
+                            shelf_id: String(data.shelf_id ?? ''),
+                        },
+                        baseUrl
+                    );
                 }
 
                 this.$nextTick(() => {
@@ -178,43 +233,57 @@ export default function publicationManager() {
                 return;
             }
 
-            if (type === 'move') {
+            if (target === 'move') {
                 const folioId = data.id ?? data.folio_id ?? '';
-                window.Modal.edit(this.modals.move, {
-                    id: folioId,
-                    folio_id: folioId,
-                    volume_id: String(data.volume_id ?? '')
-                }, (id) => `/admin/folios/${id}/move`);
+                window.Modal.edit(
+                    this.modals.move,
+                    {
+                        ...createDefaultMoveFolioState(),
+                        id: folioId,
+                        folio_id: folioId,
+                        volume_id: String(data.volume_id ?? ''),
+                    },
+                    (id) => `/admin/folios/${id}/move`
+                );
             }
         },
 
-        closeModal(type = null) {
-            window.Modal.close(this.modals, type);
+        closeModal(target = null) {
+            window.Modal.close(this.modals, target);
         },
 
         // 5. DOM Refresh Handler (sanitize = false)
         async refreshDOM(responseData = {}) {
-            const refs = ['publicationSearchData', 'shelvesWrapper', 'looseVolumesWrapper', 'statusesWrapper'];
-            if (typeof window.updateDOM === 'function') {
-                await window.updateDOM(this.$refs, refs, () => {
-                    this.closeModal();
-                    this.initSearch();
-                    this.filterLibrary();
+            const refs = [
+                'publicationSearchData',
+                'shelvesWrapper',
+                'looseVolumesWrapper',
+                'statusesWrapper',
+            ];
 
-                    if (responseData?.trigger_review && responseData?.data) {
-                        window.dispatchEvent(new CustomEvent('open-volume-review', {
-                            detail: {
-                                volumeId: responseData.data.id,
-                                volumeTitle: responseData.data.volume_title
-                            }
-                        }));
-                    }
-                }, false);
+            if (typeof window.updateDOM === 'function') {
+                await window.updateDOM(
+                    this.$refs,
+                    refs,
+                    () => {
+                        this.closeModal();
+                        this.initSearch();
+
+                        if (responseData?.trigger_review && responseData?.data) {
+                            window.dispatchEvent(new CustomEvent('open-volume-review', {
+                                detail: {
+                                    volumeId: responseData.data.id,
+                                    volumeTitle: responseData.data.volume_title,
+                                },
+                            }));
+                        }
+                    },
+                    false
+                );
             } else {
                 this.closeModal();
                 this.initSearch();
-                this.filterLibrary();
             }
-        }
+        },
     };
 }
