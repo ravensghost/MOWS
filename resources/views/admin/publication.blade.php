@@ -88,7 +88,7 @@
                                                       size="sm"
                                                       icon="bi-pencil"
                                                       :tooltip="lexicon('tooltip_Story_EditShelf', 'Rename this shelf')"
-                                                      @click="openModal('edit', {{ Js::from(['id' => $shelf->id, 'shelf_title' => $shelf->shelf_title]) }}, 'shelf')">
+                                                      @click="openModal('edit', {{ Js::from(['id' => $shelf->id, 'shelf_title' =>$shelf->shelf_title]) }}, 'shelf')">
                                                 {{ lexicon('btn_common_Edit', 'Edit') }}
                                             </x-button>
 
@@ -104,11 +104,11 @@
                                         </div>
                                     </x-slot:top>
 
-                                    <div class="flex flex-col gap-md sortable-volumes"
+                                    <div class="flex flex-col gap-md"
                                          id="sortable-volumes-{{ $shelf->id }}"
                                          data-shelf-id="{{ $shelf->id }}"
                                          x-data="sortableHelper('/admin/volumes/reorder', 'volume_sort_order')">
-                                        @forelse($shelf->volumes as $volume)
+                                        @forelse($shelf->volumes as$volume)
                                             <x-tab type="volume" :volume="$volume" :isLoose="false" />
                                         @empty
                                             <div class="p-4 text-center text-muted font-italic">
@@ -138,7 +138,7 @@
                             <div class="flex flex-col gap-md"
                                  id="sortable-loose-volumes"
                                  x-data="sortableHelper('/admin/volumes/reorder', 'volume_sort_order')">
-                                @foreach($looseVolumes as $volume)
+                                @foreach($looseVolumes as$volume)
                                     <x-tab type="volume" :volume="$volume" :isLoose="true" />
                                 @endforeach
                             </div>
@@ -353,14 +353,14 @@
                                 :required="true">
                         @foreach($shelves ?? [] as $sh)
                             <optgroup label="{{ $sh->shelf_title }}">
-                                @foreach($sh->volumes as $v)
+                                @foreach($sh->volumes as$v)
                                     <option value="{{ $v->id }}">{{ $v->volume_title }}</option>
                                 @endforeach
                             </optgroup>
                         @endforeach
                         @if(count($looseVolumes ?? []) > 0)
                             <optgroup label="{{ lexicon('label_Story_LooseVolumes', 'Loose Volumes (Unassigned)') }}">
-                                @foreach($looseVolumes as $v)
+                                @foreach($looseVolumes as$v)
                                     <option value="{{ $v->id }}">{{ $v->volume_title }}</option>
                                 @endforeach
                             </optgroup>

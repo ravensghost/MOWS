@@ -83,14 +83,13 @@
 
             <template x-if="revealed">
                 <div class="flex flex-col gap-sm">
-                    <span class="text-sm text-p leading-relaxed block">
+                    <span class="text-sm text-p block">
                         {{ \Illuminate\Support\Str::limit(strip_tags((string) $folio->folio_text), 300) }}
                     </span>
 
                     <div class="border-t-actions pt-2 flex flex-row items-center justify-end">
                         <a href="/folio/{{ $folio->id }}"
                            class="text-accent hover-text-h text-sm font-bold inline-block transition-colors no-underline"
-                           x-tooltip="'{{ addslashes(lexicon('tooltip_Folio_ReadFull', 'Open full story folio')) }}'"
                            title="{{ lexicon('tooltip_Folio_ReadFull', 'Open full story folio') }}">
                             {{ lexicon('btn_Folio_ReadFull', 'Read Full Folio') }} &rarr;
                         </a>
