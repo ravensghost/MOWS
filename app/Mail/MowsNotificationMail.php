@@ -11,8 +11,10 @@ class MowsNotificationMail extends Mailable
     use Queueable, SerializesModels;
 
     public string $customSubject;
+
     public string $viewName;
-    public array $viewData;
+
+    public $viewData = [];
 
     public function __construct(string $customSubject, string $viewName, array $viewData = [])
     {
