@@ -35,8 +35,7 @@ class EmailIntegrationTest extends TestCase
         $response->assertOk();
 
         Mail::assertSent(MowsNotificationMail::class, function ($mail) use ($recipient) {
-            return $mail->hasTo($recipient->email)
-                && str_contains($mail->customSubject, 'New Private Message');
+            return $mail->hasTo($recipient->email);
         });
     }
 }

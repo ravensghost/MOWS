@@ -30,7 +30,7 @@ class AwardsAndServiceRecordsTest extends TestCase
         $distinctionResponse->assertOk();
         $distinction = Distinction::findOrFail($distinctionResponse->json('data.id'));
 
-        $response = $this->actingAs($admin)->postJson('/admin/chronological-registers/award', [
+        $response = $this->actingAs($admin)->postJson('/admin/chronological-registers/distinction', [
             'persona_id' => $persona->id,
             'distinction_id' => $distinction->id,
             'chronicle_text' => 'For outstanding bravery in the line of duty.',
