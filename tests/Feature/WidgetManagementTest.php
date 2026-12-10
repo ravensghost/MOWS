@@ -87,7 +87,7 @@ BLADE;
             $this->assertTrue(Schema::hasColumn($testTableName, 'item_title'));
             $this->assertTrue(Schema::hasColumn($testTableName, 'display_count'));
             $this->assertTrue(Schema::hasColumn($testTableName, 'is_visible'));
-            $this->assertContains($testTableName, $response->json('schema_changes.tables_created'));
+            $this->assertContains($testTableName, $response->json('data.schema_changes.tables_created'));
 
             // Second sync with an additional column via 'alter' to verify idempotency and column addition
             $updatedManifestContent = <<<'BLADE'
@@ -129,7 +129,7 @@ BLADE;
 
             $secondResponse->assertOk();
             $this->assertTrue(Schema::hasColumn($testTableName, 'extra_notes'));
-            $this->assertContains("{$testTableName}.extra_notes", $secondResponse->json('schema_changes.columns_added'));
+            $this->assertContains("{$testTableName}.extra_notes", $secondResponse->json('data.schema_changes.columns_added'));
         } finally {
             if (File::exists($tempWidgetFile)) {
                 File::delete($tempWidgetFile);

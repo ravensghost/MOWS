@@ -85,8 +85,7 @@ class SecurityPermissionTest extends TestCase
                 'grid_module_id' => 1,
                 'module_sort_order' => 0,
                 'access_clearance' => 'applications_view',
-                'book_config' => [],
-                'instance_options' => ['title' => 'Council Box', 'content' => "<p>{$secretText}</p>"],
+                'book_config' => ['title' => 'Council Box', 'content' => "<p>{$secretText}</p>"],
             ],
         ];
         $book = (object) [
