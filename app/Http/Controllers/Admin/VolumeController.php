@@ -13,8 +13,8 @@ class VolumeController extends Controller
     public function store(Request $request): JsonResponse
     {
         $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
-            'msg_Story_Unauthorised',
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
+            'msg_Publication_Unauthorised',
             'Unauthorised access to Volume Management.'
         );
 
@@ -26,7 +26,7 @@ class VolumeController extends Controller
         $volume = Volume::create($validated);
 
         return $this->jsonSuccess(
-            lexicon('msg_Story_VolumeCreated', 'Volume created successfully.'),
+            lexicon('msg_Publication_VolumeCreated', 'Volume created successfully.'),
             $volume
         );
     }
@@ -34,8 +34,8 @@ class VolumeController extends Controller
     public function update(Request $request, int|string $id): JsonResponse
     {
         $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
-            'msg_Story_Unauthorised',
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
+            'msg_Publication_Unauthorised',
             'Unauthorised access to Volume Management.'
         );
 
@@ -51,7 +51,7 @@ class VolumeController extends Controller
         // Preserve root-level trigger_review flag read by publicationManager.js to launch Volume Review
         return response()->json([
             'status' => 'success',
-            'message' => lexicon('msg_Story_VolumeUpdated', 'Volume updated successfully.'),
+            'message' => lexicon('msg_Publication_VolumeUpdated', 'Volume updated successfully.'),
             'data' => $volume,
             'redirect' => null,
             'trigger_review' => (! $wasCompleted && $isNowCompleted),
@@ -61,8 +61,8 @@ class VolumeController extends Controller
     public function destroy(int|string $id): JsonResponse
     {
         $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
-            'msg_Story_Unauthorised',
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
+            'msg_Publication_Unauthorised',
             'Unauthorised access to Volume Management.'
         );
 
@@ -70,15 +70,15 @@ class VolumeController extends Controller
         $volume->delete();
 
         return $this->jsonSuccess(
-            lexicon('msg_Story_VolumeDeleted', 'Volume deleted successfully.')
+            lexicon('msg_Publication_VolumeDeleted', 'Volume deleted successfully.')
         );
     }
 
     public function reorder(Request $request): JsonResponse
     {
         $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
-            'msg_Story_Unauthorised',
+            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
+            'msg_Publication_Unauthorised',
             'Unauthorised access to Volume Management.'
         );
 
@@ -103,7 +103,7 @@ class VolumeController extends Controller
         });
 
         return $this->jsonSuccess(
-            lexicon('msg_Story_VolumesReordered', 'Volumes reordered successfully.')
+            lexicon('msg_Publication_VolumesReordered', 'Volumes reordered successfully.')
         );
     }
 

@@ -29,7 +29,7 @@ class InsigniaPromotionController extends Controller
                 'access_admin',
                 'access-admin',
             ],
-            'msg_Ranks_Unauthorised',
+            'msg_Insignia_Unauthorised',
             'Unauthorised access to Insignia Management.'
         );
 
@@ -69,7 +69,7 @@ class InsigniaPromotionController extends Controller
         $this->forgetCaches('module_personae_table_divisions');
 
         return $this->jsonSuccess(
-            lexicon('msg_Ranks_Promoted', 'Insignia updated and logged in chronological register!'),
+            lexicon('msg_Insignia_Promoted', 'Insignia updated and logged in chronological register!'),
             $persona
         );
     }
