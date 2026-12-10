@@ -67,7 +67,7 @@
                         </x-button>
                     </div>
 
-                    <div class="w-full md-w-64">
+                    <div class="w-64">
                         <x-metadata type="search"
                                     name="petition_search"
                                     :bare="true"
@@ -201,12 +201,12 @@
                             {{ lexicon('heading_Petitions_SubmittedEntries', 'Submitted Petition Entries') }}
                         </span>
 
-                        <div class="flex flex-col gap-sm max-h-96 overflow-y-auto pr-1">
+                        <div class="flex flex-col gap-sm max-h-50vh overflow-y-auto pr-2">
                             <template x-for="(entry, idx) in (modals.review.answers || [])" :key="idx">
                                 <x-tab type="sub">
                                     <span class="text-xs font-bold text-accent uppercase text-wider"
                                           x-text="entry.label || ('Field #' + (idx + 1))"></span>
-                                    <div class="text-sm text-p whitespace-pre-line"
+                                    <div class="text-sm text-p whitespace-pre-wrap"
                                          x-text="entry.answer || '—'"></div>
                                 </x-tab>
                             </template>
@@ -219,7 +219,7 @@
                     </div>
 
                     {{-- Initial Insignia & Assignment Selection on Approval --}}
-                    <div class="grid grid-cols-1 md-grid-cols-2 gap-md border-t-panel pt-4">
+                    <div class="grid grid-cols-1 md-grid-cols-2 gap-md border-t-actions pt-2">
                         <x-metadata type="select"
                                     name="insignia_id"
                                     :label="lexicon('label_Demographics_Rank', 'Initial Rank Insignia')"

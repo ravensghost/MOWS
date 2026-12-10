@@ -80,9 +80,9 @@
                                          lexicon('col_common_Actions', 'Actions')
                                      ]"
                                      :emptyText="lexicon('msg_books_NoBooksFound', 'No portal books configured.')">
-                                @foreach($books as $bItem)
+                                @foreach($books as$bItem)
                                     @php
-                                        $liveBookUrl = $bItem->book_url === '/'
+                                        $liveBookUrl =$bItem->book_url === '/'
                                             ? url('/')
                                             : url('/' . ltrim($bItem->book_url, '/'));
                                     @endphp
@@ -170,11 +170,11 @@
                                          lexicon('col_common_Actions', 'Actions')
                                      ]"
                                      :emptyText="lexicon('msg_grids_NoGridsFound', 'No layout grids configured.')">
-                                @foreach($grids as $gItem)
+                                @foreach($grids as$gItem)
                                     @php
-                                        $gId = is_array($gItem) ? ($gItem['id'] ?? '') : $gItem->id;
-                                        $gTitle = is_array($gItem) ? ($gItem['grid_title'] ?? '') : $gItem->grid_title;
-                                        $gSynopsis = is_array($gItem) ? ($gItem['grid_synopsis'] ?? '') : $gItem->grid_synopsis;
+                                        $gId = is_array($gItem) ? ($gItem['id'] ?? '') :$gItem->id;
+                                        $gTitle = is_array($gItem) ? ($gItem['grid_title'] ?? '') :$gItem->grid_title;
+                                        $gSynopsis = is_array($gItem) ? ($gItem['grid_synopsis'] ?? '') :$gItem->grid_synopsis;
                                         $gModules = is_array($gItem)
                                             ? ($gItem['grid_modules'] ?? [])
                                             : ($gItem->gridModules
@@ -196,9 +196,9 @@
                                         <td class="p-4 text-sm text-muted">{{ $gSynopsis ?: '—' }}</td>
                                         <td class="p-4">
                                             <div class="flex flex-row flex-wrap items-center gap-xs">
-                                                @forelse($gModules as $gmCell)
+                                                @forelse($gModules as$gmCell)
                                                     <x-badge type="pill" variant="info">
-                                                        {{ $gmCell['grid_module_title'] }} ({{ $gmCell['column_span'] }}×{{ $gmCell['row_span'] }})
+                                                        {{ $gmCell['grid_module_title'] }} ({{ $gmCell['column_span'] }}×{{$gmCell['row_span'] }})
                                                     </x-badge>
                                                 @empty
                                                     <span class="text-xs text-muted font-italic">{{ lexicon('msg_grids_NoCells', 'No slots defined') }}</span>
@@ -273,8 +273,8 @@
                         <option value="">{{ lexicon('option_common_SelectGrid', '— Select Grid —') }}</option>
                         @foreach($grids ?? [] as $gridOpt)
                             @php
-                                $optId = is_array($gridOpt) ? ($gridOpt['id'] ?? '') : $gridOpt->id;
-                                $optTitle = is_array($gridOpt) ? ($gridOpt['grid_title'] ?? '') : $gridOpt->grid_title;
+                                $optId = is_array($gridOpt) ? ($gridOpt['id'] ?? '') :$gridOpt->id;
+                                $optTitle = is_array($gridOpt) ? ($gridOpt['grid_title'] ?? '') :$gridOpt->grid_title;
                             @endphp
                             <option value="{{ $optId }}">{{ $optTitle }}</option>
                         @endforeach
@@ -363,49 +363,41 @@
 
                         <div class="flex flex-col gap-sm pt-2">
                             <template x-for="(cell, idx) in modals.grid.grid_modules" :key="idx">
-                                <div class="bg-panel-body border-panel border-rounded p-3 grid grid-cols-1 md-grid-cols-12 gap-sm items-end">
-                                    <input type="hidden"
-                                           :name="'grid_modules[' + idx + '][id]'"
-                                           :value="cell.id || ''">
+                                <div class="bg-panel-body border-panel border-rounded p-3 grid grid-cols-12 gap-sm items-end">
+                                    <x-metadata type="hidden"
+                                                x-bind:name="'grid_modules[' + idx + '][id]'"
+                                                x-bind:value="cell.id || ''" />
 
-                                    <div class="md-col-span-5 flex flex-col gap-xs">
-                                        <label class="text-xs font-bold text-input-muted uppercase text-wider">
-                                            {{ lexicon('label_grids_SlotName', 'Slot / Cell Title') }} <span class="text-required">*</span>
-                                        </label>
-                                        <input type="text"
-                                               :name="'grid_modules[' + idx + '][grid_module_title]'"
-                                               x-model="cell.grid_module_title"
-                                               placeholder="e.g. top, middle, bottom, content, sidebar"
-                                               required
-                                               class="w-full h-input p-input bg-input text-input border-input border-rounded text-sm transition-colors hover-border-accent">
+                                    <div class="col-span-5">
+                                        <x-metadata type="text"
+                                                    x-bind:name="'grid_modules[' + idx + '][grid_module_title]'"
+                                                    xModel="cell.grid_module_title"
+                                                    :label="lexicon('label_grids_SlotName', 'Slot / Cell Title')"
+                                                    placeholder="e.g. top, middle, bottom, content, sidebar"
+                                                    :required="true" />
                                     </div>
 
-                                    <div class="md-col-span-3 flex flex-col gap-xs">
-                                        <label class="text-xs font-bold text-input-muted uppercase text-wider">
-                                            {{ lexicon('label_grids_ColumnSpan', 'Column Span (1–12)') }}
-                                        </label>
-                                        <select :name="'grid_modules[' + idx + '][column_span]'"
-                                                x-model.number="cell.column_span"
-                                                class="w-full h-input p-input bg-input text-input border-input border-rounded text-sm transition-colors hover-border-accent">
+                                    <div class="col-span-3">
+                                        <x-metadata type="select"
+                                                    x-bind:name="'grid_modules[' + idx + '][column_span]'"
+                                                    x-model.number="cell.column_span"
+                                                    :label="lexicon('label_grids_ColumnSpan', 'Column Span (1–12)')">
                                             @for($col = 1; $col <= 12; $col++)
-                                                <option value="{{ $col }}">{{ $col }} / 12 {{ Str::plural('Col', $col) }}</option>
+                                                <option value="{{ $col }}">{{ $col }} / 12 {{ Str::plural('Col',$col) }}</option>
                                             @endfor
-                                        </select>
+                                        </x-metadata>
                                     </div>
 
-                                    <div class="md-col-span-3 flex flex-col gap-xs">
-                                        <label class="text-xs font-bold text-input-muted uppercase text-wider">
-                                            {{ lexicon('label_grids_RowSpan', 'Row Span') }}
-                                        </label>
-                                        <input type="number"
-                                               min="1"
-                                               max="12"
-                                               :name="'grid_modules[' + idx + '][row_span]'"
-                                               x-model.number="cell.row_span"
-                                               class="w-full h-input p-input bg-input text-input border-input border-rounded text-sm transition-colors hover-border-accent">
+                                    <div class="col-span-3">
+                                        <x-metadata type="number"
+                                                    min="1"
+                                                    max="12"
+                                                    x-bind:name="'grid_modules[' + idx + '][row_span]'"
+                                                    x-model.number="cell.row_span"
+                                                    :label="lexicon('label_grids_RowSpan', 'Row Span')" />
                                     </div>
 
-                                    <div class="md-col-span-1 flex flex-row justify-end">
+                                    <div class="col-span-1 flex flex-row justify-end">
                                         <x-button type="button"
                                                   variant="danger"
                                                   size="sm"

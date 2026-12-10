@@ -33,6 +33,36 @@
         return is_array($value) ? $value : [];
     };
 
+    $resolveColSpanClass = static fn (int $span): string => match ($span) {
+        1  => 'col-span-1',
+        2  => 'col-span-2',
+        3  => 'col-span-3',
+        4  => 'col-span-4',
+        5  => 'col-span-5',
+        6  => 'col-span-6',
+        7  => 'col-span-7',
+        8  => 'col-span-8',
+        9  => 'col-span-9',
+        10 => 'col-span-10',
+        11 => 'col-span-11',
+        default => 'col-span-12',
+    };
+
+    $resolveRowSpanClass = static fn (int $span): string => match ($span) {
+        2  => 'row-span-2',
+        3  => 'row-span-3',
+        4  => 'row-span-4',
+        5  => 'row-span-5',
+        6  => 'row-span-6',
+        7  => 'row-span-7',
+        8  => 'row-span-8',
+        9  => 'row-span-9',
+        10 => 'row-span-10',
+        11 => 'row-span-11',
+        12 => 'row-span-12',
+        default => 'row-span-1',
+    };
+
     $moduleAliases = [
         'news'                   => 'bulletins',
         'posts'                  => 'folio',
@@ -70,18 +100,18 @@
     };
 @endphp
 
-<div {{ $attributes->merge(['class' => 'mows-books-grid-wrapper max-w-container mx-auto px-container grid grid-cols-12 gap-4']) }}>
+<div {{ $attributes->merge(['class' => 'max-w-container mx-auto px-container grid grid-cols-12 gap-md']) }}>
     @forelse($gridModules as $gridModule)
         @php
-            $colSpan = $gridModule->column_span ?? 12;
-            $rowSpan = $gridModule->row_span ?? 1;
+            $colSpanClass = $resolveColSpanClass((int) ($gridModule->column_span ?? 12));
+            $rowSpanClass = $resolveRowSpanClass((int) ($gridModule->row_span ?? 1));
             $areaSlot = $namedSlots->get($normaliseSlotName($gridModule->grid_module_title));
             $assignedModules = $bookModules
                 ->where('pivot.grid_module_id', $gridModule->id)
                 ->sortBy('pivot.module_sort_order');
         @endphp
 
-        <div class="mows-grid-module col-span-{{ $colSpan }} row-span-{{ $rowSpan }}" data-grid-module-id="{{ $gridModule->id }}">
+        <div class="{{ $colSpanClass }} {{ $rowSpanClass }}" data-grid-module-id="{{ $gridModule->id }}">
             @if($areaSlot?->hasActualContent())
                 {{ $areaSlot }}
             @endif

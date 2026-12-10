@@ -1,5 +1,5 @@
 {{-- resources/views/modules/bulletins.blade.php --}}
-{{-- @ModuleManifest({ "name": "Station Bulletins", "description": "Displays recent bulletins and announcements.", "icon": "bi-megaphone", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Station Bulletins" }, "limit": { "type": "number", "label": "Number of Bulletins to Show", "default": "5" } } }) --}}
+{{-- @ModuleManifest({ "name": "Bulletins", "description": "Displays recent bulletins and announcements.", "icon": "bi-megaphone", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Bulletins" }, "limit": { "type": "number", "label": "Number of Bulletins to Show", "default": "5" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config
@@ -9,7 +9,7 @@
     $options = is_string($rawOptions) ? (json_decode($rawOptions, true) ?: []) : (is_array($rawOptions) ? $rawOptions : []);
 
     $rawTitle = trim($options['title'] ?? '');
-    $title = $rawTitle !== '' ? $rawTitle : lexicon('label_Bulletins_DefaultTitle', 'Station Bulletins');
+    $title = $rawTitle !== '' ? $rawTitle : lexicon('label_Bulletins_DefaultTitle', 'Bulletins');
     $limit = max(1, (int) ($options['limit'] ?? 5));
 
     $bulletinsList = $newsItems
@@ -33,14 +33,13 @@
             $publishedDate = $bulletin->published_at
                 ? \Carbon\Carbon::parse($bulletin->published_at)->format('M d, Y')
                 : ($bulletin->created_at ? $bulletin->created_at->format('M d, Y') : '');
-            $dateTooltip = lexicon('tooltip_Bulletins_PublishedDate', 'Date this bulletin was broadcast');
+            $dateTooltip = lexicon('tooltip_Bulletins_PublishedDate', 'Date this bulletin was published');
         @endphp
 
         <x-tab type="sub"
                :title="$bulletin->bulletin_title"
                icon="bi-broadcast">
             <span class="text-muted text-xs flex flex-row flex-wrap items-center gap-xs pb-2 border-b-panel"
-                  x-tooltip="'{{ addslashes($dateTooltip) }}'"
                   title="{{ $dateTooltip }}"
                   aria-label="{{ $dateTooltip }}">
                 <i class="bi bi-calendar-event text-accent" aria-hidden="true"></i>
@@ -53,7 +52,7 @@
                 </span>
             </span>
 
-            <div class="text-sm text-p leading-relaxed tiptap-content">
+            <div class="text-sm text-p tiptap-content">
                 {!! \Stevebauman\Purify\Facades\Purify::clean($bulletin->bulletin_text) !!}
             </div>
         </x-tab>
