@@ -1,7 +1,7 @@
 {{-- resources/views/admin/insignia.blade.php --}}
 @extends('layouts.app')
 
-@section('title', lexicon('admin_label_ranks', 'Insignia & Rank Management'))
+@section('title', lexicon('admin_label_Insignia', 'Insignia Manager'))
 
 @php
     $defaultDeptColour = $divisionColour ?? '#ffffffFF';
@@ -19,7 +19,7 @@
              class="flex flex-col gap-lg">
 
             {{-- Page Header --}}
-            <x-page-header :title="lexicon('admin_label_ranks', 'Insignia & Rank Management')"
+            <x-page-header :title="lexicon('admin_label_Insignia', 'Insignia Manager')"
                            :subtitle="lexicon('desc_admin_ranks', 'Manage insignia catalogues, division colour bindings, and 3-layer insignia badges.')"
                            icon="bi-chevron-double-up">
                 <x-slot:actions>

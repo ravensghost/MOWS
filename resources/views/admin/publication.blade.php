@@ -1,7 +1,7 @@
 {{-- resources/views/admin/publication.blade.php --}}
 @extends('layouts.app')
 
-@section('title', lexicon('admin_label_story', 'Publication & Story Library Manager'))
+@section('title', lexicon('admin_label_Publication', 'Publication & Story Library Manager'))
 
 @section('content')
 <div x-data="publicationManager()"
@@ -21,7 +21,7 @@
                 ])->values()) !!}
             </script>
 
-            <x-page-header :title="lexicon('admin_label_story', 'Publication & Story Library Manager')"
+            <x-page-header :title="lexicon('admin_label_Publication', 'Publication & Story Library Manager')"
                            :subtitle="lexicon('desc_admin_story', 'Organise narrative shelves, story volumes, folio ordering, and publication states.')"
                            icon="bi-book-half">
                 <x-slot:actions>

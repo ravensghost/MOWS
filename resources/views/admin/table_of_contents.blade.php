@@ -1,7 +1,7 @@
 {{-- resources/views/admin/table_of_contents.blade.php --}}
 @extends('layouts.app')
 
-@section('title', lexicon('admin_label_navigation', 'Table of Contents Manager'))
+@section('title', lexicon('admin_label_TableOfContents', 'Table of Contents Manager'))
 
 @section('content')
 <div x-data="tableOfContentsManager()"
@@ -11,7 +11,7 @@
 
     <x-grid-wrapper :book="$systemBook">
         <x-slot:content>
-            <x-page-header :title="lexicon('admin_label_navigation', 'Table of Contents Manager')"
+            <x-page-header :title="lexicon('admin_label_TableOfContents', 'Table of Contents Manager')"
                            :subtitle="lexicon('desc_admin_navigation', 'Manage primary navigation links, nested dropdown hierarchies, context drawer groups, and access clearance gates.')"
                            icon="bi-list-nested">
                 <x-slot:actions>
@@ -57,7 +57,7 @@
                                  lexicon('label_common_GroupSortOrder', 'Group Order'),
                                  lexicon('label_common_LexiconKey', 'Translation Token'),
                                  lexicon('label_common_url', 'Destination URL'),
-                                 lexicon('label_nav_location', 'Display Location'),
+                                 lexicon('label_TableOfContents_Location', 'Display Location'),
                                  lexicon('label_common_Actions', 'Actions')
                              ]"
                              :emptyText="lexicon('msg_Navigation_NoLinks', 'No navigation links found.')">
@@ -110,8 +110,8 @@
                                              :variant="$entry->display_location === 'primary' ? 'success' : 'warning'"
                                              :tooltip="lexicon('tooltip_Navigation_LinkLocation', 'Assigned menu display location')">
                                         {{ $entry->display_location === 'primary'
-                                            ? lexicon('label_nav_primary', 'Main Nav')
-                                            : lexicon('label_nav_drawer', 'Context Drawer') }}
+                                            ? lexicon('label_TableOfContents_Primary', 'Main Nav')
+                                            : lexicon('label_TableOfContents_Drawer', 'Context Drawer') }}
                                     </x-badge>
                                 </td>
                                 <td class="p-4 text-right">
@@ -203,8 +203,8 @@
                                                  :variant="$child->display_location === 'primary' ? 'success' : 'warning'"
                                                  :tooltip="lexicon('tooltip_Navigation_LinkLocation', 'Assigned menu display location')">
                                             {{ $child->display_location === 'primary'
-                                                ? lexicon('label_nav_primary', 'Main Nav')
-                                                : lexicon('label_nav_drawer', 'Context Drawer') }}
+                                                ? lexicon('label_TableOfContents_Primary', 'Main Nav')
+                                                : lexicon('label_TableOfContents_Drawer', 'Context Drawer') }}
                                         </x-badge>
                                     </td>
                                     <td class="p-4 text-right">
@@ -256,8 +256,8 @@
                 <x-modal show="modals.entry.open" onClose="closeModal()" maxWidth="4xl">
                     <x-slot:top>
                         <span x-text="modals.entry.mode === 'create'
-                            ? '{{ addslashes(lexicon('label_nav_CreateLink', 'Add Menu Item')) }}'
-                            : '{{ addslashes(lexicon('label_nav_EditLink', 'Edit Menu Item')) }}'"></span>
+                            ? '{{ addslashes(lexicon('label_TableOfContents_CreateEntry', 'Add Menu Item')) }}'
+                            : '{{ addslashes(lexicon('label_TableOfContents_EditEntry', 'Edit Menu Item')) }}'"></span>
                     </x-slot:top>
 
                     <x-meta type="modal" xAction="modals.entry.action" xMethod="modals.entry.method">
@@ -276,7 +276,7 @@
                                                 id="modal_parent_entry_id"
                                                 name="parent_entry_id"
                                                 xModel="modals.entry.parent_entry_id"
-                                                :label="lexicon('label_nav_ParentLink', 'Parent Entry (Optional Dropdown)')"
+                                                :label="lexicon('label_TableOfContents_ParentEntry', 'Parent Entry (Optional Dropdown)')"
                                                 :tooltip="lexicon('tooltip_Navigation_ParentLink', 'Assign under a top-level main nav link to create a dropdown item')">
                                         <option value="">— {{ lexicon('label_common_None', 'Top Level') }} —</option>
                                         @foreach($parentOptions ?? [] as $parent)
@@ -288,7 +288,7 @@
                                                 id="modal_group_title"
                                                 name="group_title"
                                                 xModel="modals.entry.group_title"
-                                                :label="lexicon('label_nav_group', 'Group Title')"
+                                                :label="lexicon('label_TableOfContents_Group', 'Group Title')"
                                                 :tooltip="lexicon('tooltip_Navigation_GroupName', 'Assign this link to a collapsible drawer group')"
                                                 @change="
                                                     let selected = $el.options[$el.selectedIndex];
@@ -313,7 +313,7 @@
                                                 name="translation_code_key"
                                                 id="modal_translation_code_key"
                                                 xModel="modals.entry.translation_code_key"
-                                                :label="lexicon('label_nav_LexiconKey', 'Translation Token')"
+                                                :label="lexicon('label_TableOfContents_LexiconKey', 'Translation Token')"
                                                 :tooltip="lexicon('tooltip_Navigation_LexiconKey', 'Translation code key for this menu item')"
                                                 :required="true" />
 
@@ -321,7 +321,7 @@
                                                 name="destination_url"
                                                 id="modal_destination_url"
                                                 xModel="modals.entry.destination_url"
-                                                :label="lexicon('label_nav_url', 'Destination URL')"
+                                                :label="lexicon('label_TableOfContents_Url', 'Destination URL')"
                                                 :tooltip="lexicon('tooltip_Navigation_Url', 'Destination path or full address')"
                                                 :required="true" />
 
@@ -341,7 +341,7 @@
                                                 id="modal_display_location"
                                                 name="display_location"
                                                 xModel="modals.entry.display_location"
-                                                :label="lexicon('label_nav_location', 'Display Location')"
+                                                :label="lexicon('label_TableOfContents_Location', 'Display Location')"
                                                 :tooltip="lexicon('tooltip_Navigation_Location', 'Display in the Main Nav bar or Context Drawer')">
                                         @foreach($locationOptions ?? [] as $opt)
                                             <option value="{{ $opt->parameter_value }}">{{ lexicon($opt->parameter_label,$opt->parameter_value) }}</option>

@@ -1,7 +1,7 @@
 {{-- resources/views/admin/thematic_bindings.blade.php --}}
 @extends('layouts.app')
 
-@section('title', lexicon('admin_label_theme', 'Thematic Bindings & Skin Engine'))
+@section('title', lexicon('admin_label_ThematicBindings', 'Thematic Bindings & Skin Engine'))
 
 @section('content')
 <div x-data="thematicBindingManager()"
@@ -11,7 +11,7 @@
 
     <x-grid-wrapper :book="$systemBook">
         <x-slot:top>
-            <x-page-header :title="lexicon('admin_label_theme', 'Thematic Bindings & Skin Engine')"
+            <x-page-header :title="lexicon('admin_label_ThematicBindings', 'Thematic Bindings & Skin Engine')"
                            :subtitle="lexicon('desc_admin_theme', 'Manage installed thematic skin packages, custom head font/CDN injections, and live CSS design tokens.')"
                            icon="bi-palette2">
                 <x-slot:actions>

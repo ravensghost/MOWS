@@ -7,7 +7,7 @@
     $divisionCatalogues = $divisionCatalogues ?? $catalogues ?? collect();
 @endphp
 
-@section('title', lexicon('admin_label_SectionsPositions', 'Divisions & Duty Assignments'))
+@section('title', lexicon('admin_label_Divisions', 'Divisions & Duty Assignments'))
 
 @section('content')
 <x-grid-wrapper :book="$systemBook">
@@ -20,7 +20,7 @@
              class="flex flex-col gap-lg">
 
             {{-- Page Header --}}
-            <x-page-header :title="lexicon('admin_label_SectionsPositions', 'Divisions & Duty Assignments')"
+            <x-page-header :title="lexicon('admin_label_Divisions', 'Divisions & Duty Assignments')"
                            :subtitle="lexicon('desc_admin_Divisions', 'Manage organisational divisions, colour bindings, linked insignia catalogues, and duty assignment slots.')"
                            icon="bi-diagram-3">
                 <x-slot:actions>

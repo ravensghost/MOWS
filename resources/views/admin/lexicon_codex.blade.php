@@ -1,7 +1,7 @@
 {{-- resources/views/admin/lexicon_codex.blade.php --}}
 @extends('layouts.app')
 
-@section('title', lexicon('admin_label_lexicon', 'Lexicon Codex Manager'))
+@section('title', lexicon('admin_label_LexiconCodex', 'Lexicon Codex Manager'))
 
 @section('content')
 <div x-data="lexiconCodexManager()"
@@ -11,7 +11,7 @@
 
     <x-grid-wrapper :book="$systemBook">
         <x-slot:top>
-            <x-page-header :title="lexicon('admin_label_lexicon', 'Lexicon Codex Manager')"
+            <x-page-header :title="lexicon('admin_label_LexiconCodex', 'Lexicon Codex Manager')"
                            :subtitle="lexicon('desc_admin_lexicon', 'Manage semantic tokens, prefix groups, custom conlang dialects, and AI-assisted locale packs.')"
                            icon="bi-translate">
                 <x-slot:actions>

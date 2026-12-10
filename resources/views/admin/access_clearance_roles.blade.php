@@ -1,7 +1,7 @@
 {{-- resources/views/admin/access_clearance_roles.blade.php --}}
 @extends('layouts.app')
 
-@section('title', lexicon('admin_label_roles', 'Access Clearance & Roles Hub'))
+@section('title', lexicon('admin_label_AccessClearanceRoles', 'Access Clearance & Roles Hub'))
 
 @section('content')
 <div x-data="accessClearanceRoleManager()"
@@ -11,7 +11,7 @@
 
     <x-grid-wrapper :book="$systemBook">
         <x-slot:top>
-            <x-page-header :title="lexicon('admin_label_roles', 'Access Clearance & Roles Hub')"
+            <x-page-header :title="lexicon('admin_label_AccessClearanceRoles', 'Access Clearance & Roles Hub')"
                            :subtitle="lexicon('desc_admin_roles', 'Manage Spatie access clearance roles, granular system permissions, and navigation clearance audits.')"
                            icon="bi-shield-lock" />
 

@@ -10,7 +10,7 @@
 
     <x-grid-wrapper :book="$systemBook">
         <x-slot:top>
-            <x-page-header :title="lexicon('admin_label_WikiManager', 'Encyclopedia Codex Manager')"
+            <x-page-header :title="lexicon('admin_label_EncyclopediaCodex', 'Encyclopedia Codex Manager')"
                            :subtitle="lexicon('desc_admin_WikiManager', 'Author and categorise in-universe lore entries, technical schematics, species dossiers, and historical archives.')"
                            icon="bi-journal-bookmark">
                 <x-slot:actions>

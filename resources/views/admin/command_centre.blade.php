@@ -1,7 +1,7 @@
 {{-- resources/views/admin/command_centre.blade.php --}}
 @extends('layouts.app')
 
-@section('title', lexicon('admin_label_AdminDashboard', 'Command Centre'))
+@section('title', lexicon('admin_label_CommandCentre', 'Command Centre'))
 
 @section('content')
 <div x-data="userAvailabilityManager()"
@@ -11,7 +11,7 @@
 
     <x-grid-wrapper :book="$systemBook">
         <x-slot:top>
-            <x-page-header :title="lexicon('admin_label_AdminDashboard', 'Command Centre')"
+            <x-page-header :title="lexicon('admin_label_CommandCentre', 'Command Centre')"
                            :subtitle="lexicon('desc_admin_AdminDashboard', 'Monitor roster readiness, leave of absence countdowns, player activity thresholds, and monthly writing metrics.')"
                            icon="bi-speedometer2">
                 <x-slot:actions>

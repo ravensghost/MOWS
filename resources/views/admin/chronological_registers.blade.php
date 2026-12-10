@@ -11,7 +11,7 @@
     $eventGroups = $eventTypeGroups ?? \App\Models\ChronologicalRegister::eventTypeGroups();
 @endphp
 
-@section('title', lexicon('admin_label_ServiceRecords', 'Service Records Hub'))
+@section('title', lexicon('admin_label_ChronologicalRegisters', 'Chronological Registers'))
 
 @section('content')
 <div class="flex flex-col gap-lg"
@@ -21,7 +21,7 @@
     <x-grid-wrapper :book="$systemBook">
         {{-- TOP SLOT: Page Header & Quick Issue Actions --}}
         <x-slot:top>
-            <x-page-header :title="lexicon('admin_label_ServiceRecords', 'Service Records Hub')"
+            <x-page-header :title="lexicon('admin_label_ChronologicalRegisters', 'Chronological Registers')"
                            :subtitle="lexicon('desc_admin_ServiceRecords', 'Issue distinctions, promotions, transfers, duty status updates, and biographical service entries.')"
                            icon="bi-journal-bookmark-fill">
                 <x-slot:actions>

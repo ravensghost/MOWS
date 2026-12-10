@@ -68,7 +68,7 @@
     ];
 @endphp
 
-@section('title', lexicon('admin_label_settings', 'Global Settings'))
+@section('title', lexicon('admin_label_Configurations', 'Global Configurations'))
 
 @section('content')
 <div class="flex flex-col gap-lg"

@@ -157,7 +157,7 @@
                                     :tooltip="lexicon('tooltip_Navigation_OptionTypeSelect', 'Select the category of dropdown option')"
                                     :required="true">
                             <option value="group">{{ lexicon('label_common_group', 'Group') }}</option>
-                            <option value="display_location">{{ lexicon('label_nav_location', 'Display Location') }}</option>
+                            <option value="display_location">{{ lexicon('label_TableOfContents_Location', 'Display Location') }}</option>
                             <option value="access_clearance">{{ lexicon('label_vis_title', 'Access Clearance') }}</option>
                         </x-metadata>
 

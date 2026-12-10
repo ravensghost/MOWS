@@ -6,7 +6,7 @@
     $autoSaveInterval = (int) (\App\Models\Configuration::where('configuration_token', 'draft_autosave_interval')->value('configuration_payload') ?: 30000);
 @endphp
 
-@section('title', lexicon('admin_label_news', 'Bulletins & Announcements'))
+@section('title', lexicon('admin_label_Bulletins', 'Bulletins & Announcements'))
 
 @section('content')
 <div x-data="bulletinManager()"
@@ -15,7 +15,7 @@
 
     <x-grid-wrapper :book="$systemBook">
         <x-slot:top>
-            <x-page-header :title="lexicon('admin_label_news', 'Bulletins & Announcements')"
+            <x-page-header :title="lexicon('admin_label_Bulletins', 'Bulletins & Announcements')"
                            :subtitle="lexicon('desc_admin_news', 'Broadcast official portal bulletins, command dispatches, and community announcements.')"
                            icon="bi-megaphone">
                 <x-slot:actions>

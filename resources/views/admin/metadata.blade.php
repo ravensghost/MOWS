@@ -1,7 +1,7 @@
 {{-- resources/views/admin/metadata.blade.php --}}
 @extends('layouts.app')
 
-@section('title', lexicon('admin_label_FormsHub', 'Metadata & Forms Hub'))
+@section('title', lexicon('admin_label_Metadata', 'Metadata & Forms Hub'))
 
 @section('content')
 <div x-data="metadataManager()"
@@ -11,7 +11,7 @@
 
     <x-grid-wrapper :book="$systemBook">
         <x-slot:top>
-            <x-page-header :title="lexicon('admin_label_FormsHub', 'Metadata & Forms Hub')"
+            <x-page-header :title="lexicon('admin_label_Metadata', 'Metadata & Forms Hub')"
                            :subtitle="lexicon('desc_admin_FormsHub', 'Configure candidate petition forms, persona metadata fields, and chronological service record timeline inputs.')"
                            icon="bi-ui-checks-grid">
                 <x-slot:actions>

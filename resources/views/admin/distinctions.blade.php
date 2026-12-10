@@ -1,7 +1,7 @@
 {{-- resources/views/admin/distinctions.blade.php --}}
 @extends('layouts.app')
 
-@section('title', lexicon('admin_label_Awards', 'Distinction & Award Management'))
+@section('title', lexicon('admin_label_Distinctions', 'Distinctions Manager'))
 
 @section('content')
 <x-grid-wrapper :book="$systemBook">
@@ -11,7 +11,7 @@
              class="flex flex-col gap-lg">
 
             {{-- Page Header --}}
-            <x-page-header :title="lexicon('admin_label_Awards', 'Distinction & Award Management')"
+            <x-page-header :title="lexicon('admin_label_Distinctions', 'Distinctions Manager')"
                            :subtitle="lexicon('desc_admin_Awards', 'Configure 3-layered IC/OOC distinction medals, ribbons, and subgroup catalogues.')"
                            icon="bi-award">
                 <x-slot:actions>
