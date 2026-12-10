@@ -193,15 +193,16 @@
                         <div class="flex flex-col gap-sm mb-4" x-data="{ expanded: false }">
                             <button type="button"
                                     @click="expanded = !expanded"
-                                    class="text-xs font-bold text-muted uppercase text-wider border-b-panel bg-transparent hover-text-h flex flex-row flex-wrap items-center justify-between w-full p-2 cursor-pointer border-rounded-sm"
+                                    class="text-xs font-bold text-muted uppercase text-wider border-b-panel bg-transparent hover-text-h flex flex-row items-center justify-between w-full p-2 cursor-pointer border-rounded-sm"
                                     x-tooltip="'{{ addslashes(lexicon('tooltip_common_TogglePanel', 'Click to expand or collapse panel')) }}'"
                                     title="{{ lexicon('tooltip_common_TogglePanel', 'Click to expand or collapse panel') }}">
                                     @php
                                     $groupLexiconKey = $tocGroupLabelMap[$group]
                                         ?? ('label_TableOfContents_Group' . \Illuminate\Support\Str::studly($group));
                                     @endphp
-                                    <span>{{ lexicon($groupLexiconKey, $group) }}</span>
-                                <span class="text-xs text-muted" x-text="expanded ? '▼' : '▶'"></span>
+                                    <span>{{ lexicon($groupLexiconKey, $group) }} </span>
+                                    <span class="text-xs text-muted " x-text="expanded ? '▼' : '▶'"></span>
+                               
                             </button>
 
                             <div class="flex flex-col gap-xs" x-show="expanded" x-collapse x-cloak>
