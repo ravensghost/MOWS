@@ -69,8 +69,8 @@
     $noData = lexicon('msg_common_NoData', 'No information provided.');
 
     $personaName = $targetPersona?->persona_name ?? $petition?->proposed_persona_name ?? $getEntryValue(['Persona Name', 'Character Name']) ?? $notSpecified;
-    $insigniaName = $targetPersona?->insignia?->insignia_title ?? lexicon('label_Demographics_Unranked', 'Unranked');
-    $assignmentName = $targetPersona?->assignment?->assignment_title ?? lexicon('label_Demographics_Unassigned', 'Unassigned');
+    $insigniaName = $targetPersona?->insignia?->insignia_title ?? lexicon('label_PersonaMetadata_Unranked', 'Unranked');
+    $assignmentName = $targetPersona?->assignment?->assignment_title ?? lexicon('label_PersonaMetadata_Unassigned', 'Unassigned');
 
     $species = $getEntryValue(['Species / Heritage', 'Species', 'Heritage']) ?? $notSpecified;
     $age = $getEntryValue(['Age']) ?? $notSpecified;
@@ -100,7 +100,7 @@
     {{-- Primary In-Character Identity Banner (Persona Name, Division, Insignia, Assignment) --}}
     <div class="bg-panel-sub border-panel border-rounded p-4 flex flex-row flex-wrap justify-between items-center gap-md {{ $divisionColour !== '' ? 'border-l-divisions' : '' }}">
         <div class="flex flex-col gap-xs">
-            <span class="text-xs font-bold text-input-muted uppercase text-wider">{{ lexicon('label_Demographics_PersonaName', 'Persona Name') }}</span>
+            <span class="text-xs font-bold text-input-muted uppercase text-wider">{{ lexicon('label_PersonaMetadata_PersonaName', 'Persona Name') }}</span>
             <span class="text-lg font-bold text-accent">{{ $personaName }}</span>
         </div>
 
@@ -113,44 +113,44 @@
             @endif
 
             <div class="flex flex-col gap-xs">
-                <span class="text-xs font-bold text-input-muted uppercase text-wider">{{ lexicon('label_Demographics_Rank', 'Insignia') }}</span>
+                <span class="text-xs font-bold text-input-muted uppercase text-wider">{{ lexicon('label_PersonaMetadata_Rank', 'Insignia') }}</span>
                 <span class="text-sm font-bold text-p"
                       x-tooltip="'{{ addslashes(lexicon('tooltip_common_PersonaRank', 'Assigned Insignia')) }}'"
                       title="{{ lexicon('tooltip_common_PersonaRank', 'Assigned Insignia') }}">{{ $insigniaName }}</span>
             </div>
 
             <div class="flex flex-col gap-xs">
-                <span class="text-xs font-bold text-input-muted uppercase text-wider">{{ lexicon('label_Demographics_Position', 'Assignment') }}</span>
+                <span class="text-xs font-bold text-input-muted uppercase text-wider">{{ lexicon('label_PersonaMetadata_Position', 'Assignment') }}</span>
                 <span class="text-sm font-bold text-p"
-                      x-tooltip="'{{ addslashes(lexicon('tooltip_Demographics_DutyPosition', 'Assigned position')) }}'"
-                      title="{{ lexicon('tooltip_Demographics_DutyPosition', 'Assigned position') }}">{{ $assignmentName }}</span>
+                      x-tooltip="'{{ addslashes(lexicon('tooltip_PersonaMetadata_DutyPosition', 'Assigned position')) }}'"
+                      title="{{ lexicon('tooltip_PersonaMetadata_DutyPosition', 'Assigned position') }}">{{ $assignmentName }}</span>
             </div>
         </div>
     </div>
 
     {{-- Physical Vitals Grid --}}
     <div class="grid grid-cols-1 md-grid-cols-2 lg-grid-cols-3 gap-md w-full">
-        <x-tab type="sub" :title="lexicon('label_Demographics_Species', 'Species / Heritage')">
+        <x-tab type="sub" :title="lexicon('label_PersonaMetadata_Species', 'Species / Heritage')">
             <span class="text-sm font-bold text-p">{{ $species }}</span>
         </x-tab>
 
-        <x-tab type="sub" :title="lexicon('label_Demographics_Age', 'Age')">
+        <x-tab type="sub" :title="lexicon('label_PersonaMetadata_Age', 'Age')">
             <span class="text-sm font-bold text-p">{{ $age }}</span>
         </x-tab>
 
-        <x-tab type="sub" :title="lexicon('label_Demographics_Gender', 'Gender')">
+        <x-tab type="sub" :title="lexicon('label_PersonaMetadata_Gender', 'Gender')">
             <span class="text-sm font-bold text-p">{{ $gender }}</span>
         </x-tab>
 
-        <x-tab type="sub" :title="lexicon('label_Demographics_Origin', 'Place of Origin')">
+        <x-tab type="sub" :title="lexicon('label_PersonaMetadata_Origin', 'Place of Origin')">
             <span class="text-sm font-bold text-p">{{ $origin }}</span>
         </x-tab>
 
-        <x-tab type="sub" :title="lexicon('label_Demographics_HeightBuild', 'Height & Build')">
+        <x-tab type="sub" :title="lexicon('label_PersonaMetadata_HeightBuild', 'Height & Build')">
             <span class="text-sm font-bold text-p">{{ $height }}</span>
         </x-tab>
 
-        <x-tab type="sub" :title="lexicon('label_Demographics_HairEyeColour', 'Hair & Eye Colour')">
+        <x-tab type="sub" :title="lexicon('label_PersonaMetadata_HairEyeColour', 'Hair & Eye Colour')">
             <span class="text-sm font-bold text-p">{{ $appearance }}</span>
         </x-tab>
     </div>

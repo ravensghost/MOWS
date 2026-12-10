@@ -130,7 +130,7 @@
                             @else
                                 <x-badge variant="success"
                                          :tooltip="lexicon('tooltip_Dashboard_ActiveStatus', 'Your characters are currently on active duty')">
-                                    {{ lexicon('label_ServiceRecords_StatusActive', 'Active Duty') }}
+                                    {{ lexicon('label_ChronologicalRegisters_StatusActive', 'Active Duty') }}
                                 </x-badge>
                             @endif
                         </div>
@@ -147,7 +147,7 @@
                                         :tooltip="lexicon('tooltip_Dashboard_DutyAvailability', 'Select whether you are on active duty or taking leave')"
                                         xModel="isOnLoa"
                                         x-init="initLoaSelect($el)">
-                                <option value="0">{{ lexicon('label_ServiceRecords_StatusActive', 'Active Duty') }}</option>
+                                <option value="0">{{ lexicon('label_ChronologicalRegisters_StatusActive', 'Active Duty') }}</option>
                                 <option value="1">{{ lexicon('label_Dashboard_OnLeave', 'On Leave (LOA / ELOA)') }}</option>
                             </x-metadata>
 
@@ -170,7 +170,7 @@
                                             id="loa_reason"
                                             name="reason"
                                             rows="2"
-                                            :label="lexicon('label_ServiceRecords_ReasonJustification', 'Reason / Note (Optional)')"
+                                            :label="lexicon('label_ChronologicalRegisters_ReasonJustification', 'Reason / Note (Optional)')"
                                             :placeholder="lexicon('label_Dashboard_LoaReasonPlaceholder', 'e.g. Holiday, exams...')"
                                             :tooltip="lexicon('tooltip_Dashboard_LoaReason', 'Optional note logged in your service record')"
                                             x-init="

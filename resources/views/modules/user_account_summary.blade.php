@@ -40,9 +40,9 @@
     };
 
     $statusLabel = match($dutyStatusKey) {
-        'active' => lexicon('label_ServiceRecords_StatusActive', 'Active'),
-        'loa' => lexicon('label_ServiceRecords_StatusLoa', 'Leave of Absence (LOA)'),
-        'eloa' => lexicon('label_ServiceRecords_StatusEloa', 'Extended Leave of Absence (ELOA)'),
+        'active' => lexicon('label_ChronologicalRegisters_StatusActive', 'Active'),
+        'loa' => lexicon('label_ChronologicalRegisters_StatusLoa', 'Leave of Absence (LOA)'),
+        'eloa' => lexicon('label_ChronologicalRegisters_StatusEloa', 'Extended Leave of Absence (ELOA)'),
         default => strtoupper($dutyStatusKey),
     };
 

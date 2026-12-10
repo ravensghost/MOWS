@@ -50,8 +50,8 @@
                             <x-slot:top>
                                 <x-badge type="pill"
                                          variant="info"
-                                         :tooltip="lexicon('tooltip_SectionsPositions_SlotAvailability', 'Current assignment slot capacity')">
-                                    {{ lexicon('label_SectionsPositions_Capacity', 'Max Capacity') }}: {{ $assignment->maximum_occupants }}
+                                         :tooltip="lexicon('tooltip_Divisions_SlotAvailability', 'Current assignment slot capacity')">
+                                    {{ lexicon('label_Divisions_Capacity', 'Max Capacity') }}: {{ $assignment->maximum_occupants }}
                                 </x-badge>
                             </x-slot:top>
 

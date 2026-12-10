@@ -36,7 +36,7 @@
         @case('insignia-preview')
             @if(!$label)
                 <span class="text-xs font-bold text-muted uppercase text-wider">
-                    {{ lexicon('label_ranks_LivePreview', 'Live Insignia Preview') }}
+                    {{ lexicon('label_Insignia_LivePreview', 'Live Insignia Preview') }}
                 </span>
             @endif
             <div class="flex items-center justify-center p-3 drop-shadow-badge w-full">
@@ -46,7 +46,7 @@
                          :reactive="true" />
             </div>
             <div class="flex flex-col items-center gap-xs text-center">
-                <span class="font-bold text-h text-sm" x-text="modals.{{ $modalKey }}.insignia_title || '{{ addslashes(lexicon('label_ranks_PreviewTitlePlaceholder', 'Insignia Title')) }}'"></span>
+                <span class="font-bold text-h text-sm" x-text="modals.{{ $modalKey }}.insignia_title || '{{ addslashes(lexicon('label_Insignia_PreviewTitlePlaceholder', 'Insignia Title')) }}'"></span>
                 <span class="text-xs text-muted" x-text="modals.{{ $modalKey }}.abbreviated_title ? '(' + modals.{{ $modalKey }}.abbreviated_title + ')' : ''"></span>
             </div>
             @break
@@ -54,7 +54,7 @@
         @case('distinction')
             @if(!$label)
                 <span class="text-xs font-bold text-muted uppercase text-wider">
-                    {{ lexicon('label_awards_LivePreview', 'Live Distinction Preview') }}
+                    {{ lexicon('label_Distinctions_LivePreview', 'Live Distinction Preview') }}
                 </span>
             @endif
             <div class="flex items-center justify-center p-3 drop-shadow-badge w-full">

@@ -3,7 +3,7 @@
     $globalSkinName = $activeSkin?->binding_title ?? $activeSkin?->directory_name ?? 'Default';
     $userSkinName = auth()->check() && !empty(auth()->user()->selected_skin)
         ? auth()->user()->selected_skin
-        : lexicon('label_Themes_StatusGlobalDefault', 'Global Default');
+        : lexicon('label_ThematicBindings_StatusGlobalDefault', 'Global Default');
 @endphp
 
 <footer data-global-sync="footer" class="bg-panel-header border-t-panel p-4 mt-auto w-full">

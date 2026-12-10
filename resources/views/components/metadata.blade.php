@@ -37,8 +37,8 @@
     }
 
     $inputId = $id ?? ($name ?: null);
-    $resolvedLabel = $label ?: ($type === 'context-select' && !$bare ? lexicon('label_ServiceRecords_IcOoc', 'Display Target (IC/OOC)') : '');
-    $resolvedTooltip = $tooltip ?: ($type === 'context-select' ? lexicon('tooltip_ServiceRecords_SelectTargetScope', 'Select display target scope') : '');
+    $resolvedLabel = $label ?: ($type === 'context-select' && !$bare ? lexicon('label_ChronologicalRegisters_IcOoc', 'Display Target (IC/OOC)') : '');
+    $resolvedTooltip = $tooltip ?: ($type === 'context-select' ? lexicon('tooltip_ChronologicalRegisters_SelectTargetScope', 'Select display target scope') : '');
 @endphp
 
 <div class="{{ $type === 'checkbox' ? 'flex flex-row items-center gap-sm' : ($bare ? 'inline-block' : 'flex flex-col gap-xs w-full') }}">
@@ -85,13 +85,13 @@
                 @if($slot->isNotEmpty())
                     {{ $slot }}
                 @elseif($detailedLabels)
-                    <option value="BOTH" @selected($contextValue === 'BOTH')>{{ lexicon('label_awards_OptBoth', 'BOTH (User & Character)') }}</option>
-                    <option value="IC" @selected($contextValue === 'IC')>{{ lexicon('label_awards_OptIC', 'IC (Character Only)') }}</option>
-                    <option value="OOC" @selected($contextValue === 'OOC')>{{ lexicon('label_awards_OptOOC', 'OOC (User Only)') }}</option>
+                    <option value="BOTH" @selected($contextValue === 'BOTH')>{{ lexicon('label_Distinctions_OptBoth', 'BOTH (User & Character)') }}</option>
+                    <option value="IC" @selected($contextValue === 'IC')>{{ lexicon('label_Distinctions_OptIC', 'IC (Character Only)') }}</option>
+                    <option value="OOC" @selected($contextValue === 'OOC')>{{ lexicon('label_Distinctions_OptOOC', 'OOC (User Only)') }}</option>
                 @else
-                    <option value="BOTH" @selected($contextValue === 'BOTH')>{{ lexicon('label_ServiceRecords_OptBoth', 'BOTH') }}</option>
-                    <option value="IC" @selected($contextValue === 'IC')>{{ lexicon('label_ServiceRecords_OptIcOnly', 'IC Only') }}</option>
-                    <option value="OOC" @selected($contextValue === 'OOC')>{{ lexicon('label_ServiceRecords_OptOocOnly', 'OOC Only') }}</option>
+                    <option value="BOTH" @selected($contextValue === 'BOTH')>{{ lexicon('label_ChronologicalRegisters_OptBoth', 'BOTH') }}</option>
+                    <option value="IC" @selected($contextValue === 'IC')>{{ lexicon('label_ChronologicalRegisters_OptIcOnly', 'IC Only') }}</option>
+                    <option value="OOC" @selected($contextValue === 'OOC')>{{ lexicon('label_ChronologicalRegisters_OptOocOnly', 'OOC Only') }}</option>
                 @endif
             </select>
             @break
@@ -179,18 +179,18 @@
                 <!-- Middle Layer Configuration -->
                 <div class="bg-panel-sub border-panel border-rounded p-4 flex flex-col gap-sm">
                     <span class="text-sm font-bold text-h border-b-panel pb-2">
-                        {{ lexicon('label_ranks_MidLayerConfig', 'Middle Layer (Background / Trim)') }}
+                        {{ lexicon('label_Insignia_MidLayerConfig', 'Middle Layer (Background / Trim)') }}
                     </span>
 
                     <div class="flex flex-col gap-xs">
                         <label class="text-xs font-bold text-input-muted uppercase text-wider">
-                            {{ lexicon('label_ranks_MidLayerMode', 'Layer Mode') }}
+                            {{ lexicon('label_Insignia_MidLayerMode', 'Layer Mode') }}
                         </label>
                         <select name="mid_layer_mode"
                                 x-model="modals.{{ $modalKey }}.mid_layer_mode"
                                 class="w-full h-input p-input bg-input text-input border-input border-rounded text-sm transition-colors hover-border-accent">
-                            <option value="css">{{ lexicon('label_ranks_ModeCss', 'CSS Shape / Modifier') }}</option>
-                            <option value="image">{{ lexicon('label_ranks_ModeImage', 'Image Asset') }}</option>
+                            <option value="css">{{ lexicon('label_Insignia_ModeCss', 'CSS Shape / Modifier') }}</option>
+                            <option value="image">{{ lexicon('label_Insignia_ModeImage', 'Image Asset') }}</option>
                             <option value="none">{{ lexicon('label_common_None', 'None') }}</option>
                         </select>
                     </div>
@@ -198,7 +198,7 @@
                     <div x-show="modals.{{ $modalKey }}.mid_layer_mode === 'css'" class="flex flex-col gap-sm">
                         <div class="flex flex-col gap-xs">
                             <label class="text-xs font-bold text-input-muted uppercase text-wider">
-                                {{ lexicon('label_ranks_MidLayerShape', 'CSS Shape Modifier') }}
+                                {{ lexicon('label_Insignia_MidLayerShape', 'CSS Shape Modifier') }}
                             </label>
                             <select name="mid_layer_modifier"
                                     x-model="modals.{{ $modalKey }}.mid_layer_modifier"
@@ -211,13 +211,13 @@
                         </div>
 
                         <x-colour-picker name="mid_layer_hue"
-                                         :label="lexicon('label_ranks_MidLayerHue', 'Layer Hue (8-Digit Hex)')"
+                                         :label="lexicon('label_Insignia_MidLayerHue', 'Layer Hue (8-Digit Hex)')"
                                          :xModel="'modals.' . $modalKey . '.mid_layer_hue'" />
                     </div>
 
                     <div x-show="modals.{{ $modalKey }}.mid_layer_mode === 'image'" class="flex flex-col gap-xs">
                         <label class="text-xs font-bold text-input-muted uppercase text-wider">
-                            {{ lexicon('label_ranks_MidLayerAsset', 'Middle Layer Image') }}
+                            {{ lexicon('label_Insignia_MidLayerAsset', 'Middle Layer Image') }}
                         </label>
                         <select name="mid_layer_asset"
                                 x-model="modals.{{ $modalKey }}.mid_layer_asset"
@@ -233,25 +233,25 @@
                 <!-- Top Layer Configuration -->
                 <div class="bg-panel-sub border-panel border-rounded p-4 flex flex-col gap-sm">
                     <span class="text-sm font-bold text-h border-b-panel pb-2">
-                        {{ lexicon('label_ranks_TopLayerConfig', 'Top Layer (Pips / Bars / Insignia)') }}
+                        {{ lexicon('label_Insignia_TopLayerConfig', 'Top Layer (Pips / Bars / Insignia)') }}
                     </span>
 
                     <div class="flex flex-col gap-xs">
                         <label class="text-xs font-bold text-input-muted uppercase text-wider">
-                            {{ lexicon('label_ranks_TopLayerMode', 'Layer Mode') }}
+                            {{ lexicon('label_Insignia_TopLayerMode', 'Layer Mode') }}
                         </label>
                         <select name="top_layer_mode"
                                 x-model="modals.{{ $modalKey }}.top_layer_mode"
                                 class="w-full h-input p-input bg-input text-input border-input border-rounded text-sm transition-colors hover-border-accent">
-                            <option value="image">{{ lexicon('label_ranks_ModeImage', 'Image Asset') }}</option>
-                            <option value="css">{{ lexicon('label_ranks_ModeCss', 'CSS Shape / Modifier') }}</option>
+                            <option value="image">{{ lexicon('label_Insignia_ModeImage', 'Image Asset') }}</option>
+                            <option value="css">{{ lexicon('label_Insignia_ModeCss', 'CSS Shape / Modifier') }}</option>
                             <option value="none">{{ lexicon('label_common_None', 'None') }}</option>
                         </select>
                     </div>
 
                     <div x-show="modals.{{ $modalKey }}.top_layer_mode === 'image'" class="flex flex-col gap-xs">
                         <label class="text-xs font-bold text-input-muted uppercase text-wider">
-                            {{ lexicon('label_ranks_TopLayerAsset', 'Top Layer Image') }}
+                            {{ lexicon('label_Insignia_TopLayerAsset', 'Top Layer Image') }}
                         </label>
                         <select name="top_layer_asset"
                                 x-model="modals.{{ $modalKey }}.top_layer_asset"
@@ -266,7 +266,7 @@
                     <div x-show="modals.{{ $modalKey }}.top_layer_mode === 'css'" class="flex flex-col gap-sm">
                         <div class="flex flex-col gap-xs">
                             <label class="text-xs font-bold text-input-muted uppercase text-wider">
-                                {{ lexicon('label_ranks_TopLayerShape', 'CSS Shape Modifier') }}
+                                {{ lexicon('label_Insignia_TopLayerShape', 'CSS Shape Modifier') }}
                             </label>
                             <select name="top_layer_modifier"
                                     x-model="modals.{{ $modalKey }}.top_layer_modifier"
@@ -279,7 +279,7 @@
                         </div>
 
                         <x-colour-picker name="top_layer_hue"
-                                         :label="lexicon('label_ranks_TopLayerHue', 'Layer Hue (8-Digit Hex)')"
+                                         :label="lexicon('label_Insignia_TopLayerHue', 'Layer Hue (8-Digit Hex)')"
                                          :xModel="'modals.' . $modalKey . '.top_layer_hue'" />
                     </div>
                 </div>
@@ -379,15 +379,15 @@
                         <template x-for="(entry, idx) in entries" :key="idx">
                             <div class="grid grid-cols-1 lg-grid-cols-3 gap-md items-end bg-panel-sub border-panel border-rounded p-3">
                                 <div class="flex flex-col gap-xs">
-                                    <label class="text-xs font-bold text-input-muted uppercase text-wider">{{ lexicon('label_ServiceRecords_EraDate', 'Era / Year') }}</label>
+                                    <label class="text-xs font-bold text-input-muted uppercase text-wider">{{ lexicon('label_ChronologicalRegisters_EraDate', 'Era / Year') }}</label>
                                     <input type="text"
                                            :name="'{{ $fieldInputKey }}[' + idx + '][era]'"
                                            x-model="entry.era"
                                            class="w-full h-input p-input bg-input text-input border-input border-rounded text-sm transition-colors hover-border-accent"
-                                           placeholder="{{ lexicon('label_ServiceRecords_EraPlaceholder', 'e.g., 2380') }}">
+                                           placeholder="{{ lexicon('label_ChronologicalRegisters_EraPlaceholder', 'e.g., 2380') }}">
                                 </div>
                                 <div class="flex flex-col gap-xs">
-                                    <label class="text-xs font-bold text-input-muted uppercase text-wider">{{ lexicon('label_ServiceRecords_EventType', 'Event Type') }}</label>
+                                    <label class="text-xs font-bold text-input-muted uppercase text-wider">{{ lexicon('label_ChronologicalRegisters_EventType', 'Event Type') }}</label>
                                     <select :name="'{{ $fieldInputKey }}[' + idx + '][register_event_mode]'"
                                             x-model="entry.register_event_mode"
                                             class="w-full h-input p-input bg-input text-input border-input border-rounded text-sm transition-colors hover-border-accent">
@@ -423,7 +423,7 @@
                                                   icon="bi-trash"
                                                   x-show="entries.length > 1"
                                                   @click="entries.splice(idx, 1)"
-                                                  :tooltip="lexicon('tooltip_ServiceRecords_RemoveTimelineEntry', 'Remove this timeline entry')" />
+                                                  :tooltip="lexicon('tooltip_ChronologicalRegisters_RemoveTimelineEntry', 'Remove this timeline entry')" />
                                     </div>
                                 </div>
                             </div>
@@ -434,8 +434,8 @@
                                       size="sm"
                                       icon="bi-plus-lg"
                                       @click="entries.push({ era: '', register_event_mode: '{{ $firstEventCategory }}', chronicle_text: '' })"
-                                      :tooltip="lexicon('tooltip_ServiceRecords_AddTimelineEntry', 'Add another service record timeline entry')">
-                                {{ lexicon('btn_ServiceRecords_AddTimelineEntry', 'Add Timeline Entry') }}
+                                      :tooltip="lexicon('tooltip_ChronologicalRegisters_AddTimelineEntry', 'Add another service record timeline entry')">
+                                {{ lexicon('btn_ChronologicalRegisters_AddTimelineEntry', 'Add Timeline Entry') }}
                             </x-button>
                         </div>
                     </div>

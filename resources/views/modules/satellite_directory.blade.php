@@ -9,7 +9,7 @@
     $options = is_string($rawOptions) ? (json_decode($rawOptions, true) ?: []) : (is_array($rawOptions) ? $rawOptions : []);
 
     $rawTitle = trim((string) ($options['title'] ?? ''));
-    $title = $rawTitle !== '' ? $rawTitle : lexicon('label_FleetDirectory_DefaultTitle', 'Allied Satellite Directory');
+    $title = $rawTitle !== '' ? $rawTitle : lexicon('label_SatelliteDirectory_DefaultTitle', 'Allied Satellite Directory');
     $satellites = $satelliteDirectory ?? $fleetDirectory ?? [];
 @endphp
 
@@ -19,7 +19,7 @@
        :open="true">
     @if(empty($satellites))
         <div class="bg-panel-sub border-dashed-panel border-rounded p-panel-body text-center">
-            <span class="text-sm text-muted font-italic">{{ lexicon('msg_FleetDirectory_Empty', 'No allied satellite portals are currently connected.') }}</span>
+            <span class="text-sm text-muted font-italic">{{ lexicon('msg_SatelliteDirectory_Empty', 'No allied satellite portals are currently connected.') }}</span>
         </div>
     @else
         <div class="grid grid-cols-1 md-grid-cols-2 gap-md w-full">
@@ -30,15 +30,15 @@
                     <x-slot:top>
                         <x-badge type="ai-rating"
                                  :rating="$satellite['ai_rating'] ?? 'R0-S0-V0'"
-                                 :tooltip="lexicon('tooltip_FleetDirectory_AiRating', 'Satellite AI & Content Rating')" />
+                                 :tooltip="lexicon('tooltip_SatelliteDirectory_AiRating', 'Satellite AI & Content Rating')" />
                     </x-slot:top>
 
                     <div class="flex flex-col gap-xs text-xs text-muted">
                         @if(! empty($satellite['unit_class']))
-                            <span><strong class="text-h">{{ lexicon('label_FleetDirectory_Class', 'Classification:') }}</strong> {{ $satellite['unit_class'] }}</span>
+                            <span><strong class="text-h">{{ lexicon('label_SatelliteDirectory_Class', 'Classification:') }}</strong> {{ $satellite['unit_class'] }}</span>
                         @endif
                         @if(! empty($satellite['era_setting']))
-                            <span><strong class="text-h">{{ lexicon('label_FleetDirectory_Era', 'Era / Setting:') }}</strong> {{ $satellite['era_setting'] }}</span>
+                            <span><strong class="text-h">{{ lexicon('label_SatelliteDirectory_Era', 'Era / Setting:') }}</strong> {{ $satellite['era_setting'] }}</span>
                         @endif
                     </div>
 
@@ -50,8 +50,8 @@
                                       variant="ghost"
                                       size="sm"
                                       icon="bi-box-arrow-up-right"
-                                      :tooltip="lexicon('tooltip_FleetDirectory_VisitSim', 'Open allied portal in a new tab')">
-                                {{ lexicon('btn_FleetDirectory_HailUnit', 'Visit Portal') }}
+                                      :tooltip="lexicon('tooltip_SatelliteDirectory_VisitSim', 'Open allied portal in a new tab')">
+                                {{ lexicon('btn_SatelliteDirectory_HailUnit', 'Visit Portal') }}
                             </x-button>
                         </div>
                     @endif

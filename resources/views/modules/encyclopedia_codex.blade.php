@@ -8,7 +8,7 @@
         ?? [];
     $options = is_string($rawOptions) ? (json_decode($rawOptions, true) ?: []) : (is_array($rawOptions) ?$rawOptions : []);
 
-    $rawTitle = trim($options['title'] ?? '');$title = $rawTitle !== '' ?$rawTitle : lexicon('label_Wiki_DefaultWidgetTitle', 'Encyclopedia Codex');
+    $rawTitle = trim($options['title'] ?? '');$title = $rawTitle !== '' ?$rawTitle : lexicon('label_EncyclopediaCodex_DefaultWidgetTitle', 'Encyclopedia Codex');
     $defaultCategory = trim($options['category'] ?? '');
 
     $articles =$codexArticles
@@ -37,8 +37,8 @@
                 <x-metadata type="search"
                             name="codex_search"
                             xModel="searchQuery"
-                            :placeholder="lexicon('placeholder_Wiki_SearchArticles', 'Search lore articles, locations, or technology...')"
-                            :tooltip="lexicon('tooltip_Wiki_SearchArticles', 'Filter encyclopedia articles by title, category, or content')" />
+                            :placeholder="lexicon('placeholder_EncyclopediaCodex_SearchArticles', 'Search lore articles, locations, or technology...')"
+                            :tooltip="lexicon('tooltip_EncyclopediaCodex_SearchArticles', 'Filter encyclopedia articles by title, category, or content')" />
 
                 @if($categories->isNotEmpty())
                     <div class="flex flex-row flex-wrap items-center gap-xs">
@@ -47,7 +47,7 @@
                                   variant="ghost"
                                   ::class="activeCategory === '' ? 'bg-primary text-h border-accent' : 'bg-transparent text-muted hover-bg-panel-hover hover-text-h'"
                                   @click="activeCategory = ''"
-                                  :tooltip="lexicon('tooltip_Wiki_ShowAllCategories', 'Show articles from all categories')">
+                                  :tooltip="lexicon('tooltip_EncyclopediaCodex_ShowAllCategories', 'Show articles from all categories')">
                             {{ lexicon('btn_common_All', 'All') }}
                         </x-button>
 
@@ -57,7 +57,7 @@
                                       variant="ghost"
                                       ::class="activeCategory === @js($categoryName) ? 'bg-primary text-h border-accent' : 'bg-transparent text-muted hover-bg-panel-hover hover-text-h'"
                                       @click="activeCategory = @js($categoryName)"
-                                      :tooltip="lexicon('tooltip_Wiki_FilterByCategory', 'Filter by category') . ': ' . $categoryName">
+                                      :tooltip="lexicon('tooltip_EncyclopediaCodex_FilterByCategory', 'Filter by category') . ': ' . $categoryName">
                                 {{ $categoryName }}
                             </x-button>
                         @endforeach
@@ -68,7 +68,7 @@
             {{-- Articles List --}}
             @if($articles->isEmpty())
                 <div class="bg-panel-sub border-dashed-panel border-rounded p-panel-body text-center">
-                    <span class="text-sm text-muted font-italic">{{ lexicon('msg_Wiki_NoArticles', 'No encyclopedia codex entries have been published yet.') }}</span>
+                    <span class="text-sm text-muted font-italic">{{ lexicon('msg_EncyclopediaCodex_NoArticles', 'No encyclopedia codex entries have been published yet.') }}</span>
                 </div>
             @else
                 <div class="flex flex-col gap-sm">
@@ -88,7 +88,7 @@
                                     @if(!empty($article->article_category))
                                         <x-badge type="pill"
                                                  variant="info"
-                                                 :tooltip="lexicon('tooltip_Wiki_CategoryBadge', 'Codex Category')">
+                                                 :tooltip="lexicon('tooltip_EncyclopediaCodex_CategoryBadge', 'Codex Category')">
                                             {{ $article->article_category }}
                                         </x-badge>
                                     @endif

@@ -28,9 +28,9 @@
         <button type="button"
                 class="bg-transparent text-accent border-none hover-text-h cursor-pointer p-1 font-mono text-xs flex flex-row items-center gap-xs"
                 x-clipboard="'{{ addslashes($resolvedKey) }}'"
-                aria-label="{{ lexicon('tooltip_Themes_CopyVarKey', 'Copy CSS variable name') }}"
-                title="{{ lexicon('tooltip_Themes_CopyVarKey', 'Copy CSS variable name') }}"
-                x-tooltip="'{{ addslashes(lexicon('tooltip_Themes_CopyVarKey', 'Copy CSS variable name')) }}'">
+                aria-label="{{ lexicon('tooltip_ThematicBindings_CopyVarKey', 'Copy CSS variable name') }}"
+                title="{{ lexicon('tooltip_ThematicBindings_CopyVarKey', 'Copy CSS variable name') }}"
+                x-tooltip="'{{ addslashes(lexicon('tooltip_ThematicBindings_CopyVarKey', 'Copy CSS variable name')) }}'">
             <span>({{ $resolvedKey }})</span>
             <i class="bi bi-clipboard" aria-hidden="true"></i>
         </button>
@@ -38,7 +38,7 @@
 
     @if(array_key_exists($resolvedKey, $structuralOptions))
         <div class="w-full"
-             x-tooltip="'{{ addslashes(lexicon('tooltip_Themes_SelectStructuralOption', 'Select preset structural dimension')) }}'">
+             x-tooltip="'{{ addslashes(lexicon('tooltip_ThematicBindings_SelectStructuralOption', 'Select preset structural dimension')) }}'">
             <select name="theme_vars[{{ $resolvedKey }}]"
                     x-model="val"
                     aria-label="{{ $resolvedLabel }}"
@@ -61,7 +61,7 @@
         <div class="flex flex-col gap-xs w-full">
             <template x-if="isFontStack">
                 <div class="w-full"
-                     x-tooltip="'{{ addslashes(lexicon('tooltip_Themes_SelectFonts', 'Add, remove, or reorder font family stack')) }}'">
+                     x-tooltip="'{{ addslashes(lexicon('tooltip_ThematicBindings_SelectFonts', 'Add, remove, or reorder font family stack')) }}'">
                     <input type="hidden" name="theme_vars[{{ $resolvedKey }}]" :value="val">
                     <select multiple
                             aria-label="{{ $resolvedLabel }}"
@@ -94,8 +94,8 @@
 
                             <template x-if="part.type === 'transitionProp'">
                                 <div class="w-full"
-                                     x-tooltip="'{{ addslashes(lexicon('tooltip_Themes_SelectTransitionProp', 'Select CSS transition property')) }}'">
-                                    <select :aria-label="`{{ addslashes($resolvedLabel) }} ({{ lexicon('label_Themes_Property', 'Property') }})`"
+                                     x-tooltip="'{{ addslashes(lexicon('tooltip_ThematicBindings_SelectTransitionProp', 'Select CSS transition property')) }}'">
+                                    <select :aria-label="`{{ addslashes($resolvedLabel) }} ({{ lexicon('label_ThematicBindings_Property', 'Property') }})`"
                                             x-init="initTransitionPropTomSelect($el, index)"
                                             class="w-full font-mono text-sm">
                                     </select>
@@ -110,13 +110,13 @@
                                                x-model="part.num"
                                                @input="updateValue()"
                                                :aria-label="`{{ addslashes($resolvedLabel) }} (${getSideLabel(index)})`"
-                                               x-tooltip="'{{ addslashes(lexicon('tooltip_Themes_EnterNumericValue', 'Enter numeric value')) }}'"
+                                               x-tooltip="'{{ addslashes(lexicon('tooltip_ThematicBindings_EnterNumericValue', 'Enter numeric value')) }}'"
                                                class="w-full h-input p-input bg-input text-input border-input border-rounded text-sm font-mono transition-colors hover-border-accent"
                                                required>
                                     </div>
 
                                     <div class="w-24"
-                                         x-tooltip="'{{ addslashes(lexicon('tooltip_Themes_SelectUnit', 'Select CSS unit')) }}'">
+                                         x-tooltip="'{{ addslashes(lexicon('tooltip_ThematicBindings_SelectUnit', 'Select CSS unit')) }}'">
                                         <select :aria-label="`{{ addslashes($resolvedLabel) }} (Unit)`"
                                                 x-init="initUnitTomSelect($el, index)"
                                                 class="w-full font-mono text-sm">
@@ -127,7 +127,7 @@
 
                             <template x-if="part.type === 'easing'">
                                 <div class="w-full"
-                                     x-tooltip="'{{ addslashes(lexicon('tooltip_Themes_SelectEasing', 'Select transition timing function')) }}'">
+                                     x-tooltip="'{{ addslashes(lexicon('tooltip_ThematicBindings_SelectEasing', 'Select transition timing function')) }}'">
                                     <select :aria-label="`{{ addslashes($resolvedLabel) }} (Easing)`"
                                             x-init="initEasingTomSelect($el, index)"
                                             class="w-full font-mono text-sm">
@@ -145,7 +145,7 @@
                                       icon="bi-plus-circle"
                                       class="w-full"
                                       @click="addDimensionPart()">
-                                {{ lexicon('btn_Themes_AddSide', 'Add Side') }}
+                                {{ lexicon('btn_ThematicBindings_AddSide', 'Add Side') }}
                             </x-button>
                         </div>
                     </template>
@@ -157,7 +157,7 @@
                        name="theme_vars[{{ $resolvedKey }}]"
                        x-model="val"
                        aria-label="{{ $resolvedLabel }}"
-                       x-tooltip="'{{ addslashes(lexicon('tooltip_Themes_EnterVarValue', 'Enter CSS property value')) }}'"
+                       x-tooltip="'{{ addslashes(lexicon('tooltip_ThematicBindings_EnterVarValue', 'Enter CSS property value')) }}'"
                        class="w-full h-input p-input bg-input text-input border-input border-rounded text-sm font-mono transition-colors hover-border-accent"
                        required>
             </template>

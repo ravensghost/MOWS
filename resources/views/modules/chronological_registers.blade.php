@@ -9,7 +9,7 @@
     $options = is_string($rawOptions) ? (json_decode($rawOptions, true) ?: []) : (is_array($rawOptions) ? $rawOptions : []);
 
     $rawTitle = trim($options['title'] ?? '');
-    $title = $rawTitle !== '' ? $rawTitle : lexicon('label_ServiceRecords_DefaultWidgetTitle', 'Service Log');
+    $title = $rawTitle !== '' ? $rawTitle : lexicon('label_ChronologicalRegisters_DefaultWidgetTitle', 'Service Log');
     $mode = trim($options['mode'] ?? 'auto');
     $scopeTarget = trim($options['scope_target'] ?? $options['display_target'] ?? '');
     $eventTypesRaw = trim($options['event_types'] ?? '');
@@ -83,7 +83,7 @@
                     $formattedDate = function_exists('world_date')
                         ? world_date($record->created_at)
                         : ($record->created_at ? $record->created_at->format('Y-m-d') : '');
-                    $dateTooltip = lexicon('tooltip_ServiceRecords_RecordDate', 'Date recorded');
+                    $dateTooltip = lexicon('tooltip_ChronologicalRegisters_RecordDate', 'Date recorded');
                     $authoriserName = $record->authorisingUser->user_handle
                         ?? $record->authorisingUser->name
                         ?? null;
@@ -95,21 +95,21 @@
                             @if($isRevoked)
                                 <x-badge type="pill"
                                          variant="danger"
-                                         :tooltip="lexicon('tooltip_ServiceRecords_Revoked', 'This record has been revoked')">
-                                    {{ lexicon('label_ServiceRecords_Revoked', 'Revoked') }}
+                                         :tooltip="lexicon('tooltip_ChronologicalRegisters_Revoked', 'This record has been revoked')">
+                                    {{ lexicon('label_ChronologicalRegisters_Revoked', 'Revoked') }}
                                 </x-badge>
                             @endif
 
                             @if($record->distinction)
                                 <x-badge type="pill"
                                          :variant="$badgeVariant"
-                                         :tooltip="lexicon('tooltip_ServiceRecords_AwardBadge', 'Award record entry')">
+                                         :tooltip="lexicon('tooltip_ChronologicalRegisters_AwardBadge', 'Award record entry')">
                                     {{ $record->distinction->distinction_title }}
                                 </x-badge>
                             @else
                                 <x-badge type="pill"
                                          :variant="$badgeVariant"
-                                         :tooltip="lexicon('tooltip_ServiceRecords_EventBadge', 'Career event record entry')">
+                                         :tooltip="lexicon('tooltip_ChronologicalRegisters_EventBadge', 'Career event record entry')">
                                     {{ str_replace('_', ' ', (string) $record->register_event_mode) }}
                                 </x-badge>
                             @endif
@@ -131,7 +131,7 @@
 
                     @if($authoriserName)
                         <span class="text-xs text-muted block">
-                            {{ lexicon('label_ServiceRecords_AuthorisedBy', 'Authorised by:') }} {{ $authoriserName }}
+                            {{ lexicon('label_ChronologicalRegisters_AuthorisedBy', 'Authorised by:') }} {{ $authoriserName }}
                         </span>
                     @endif
                 </div>

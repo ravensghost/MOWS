@@ -91,8 +91,8 @@
                         @if($isRevoked)
                             <x-badge type="pill"
                                      variant="danger"
-                                     :tooltip="lexicon('tooltip_ServiceRecords_Revoked', 'This record has been revoked')">
-                                {{ lexicon('label_ServiceRecords_Revoked', 'Revoked') }}
+                                     :tooltip="lexicon('tooltip_ChronologicalRegisters_Revoked', 'This record has been revoked')">
+                                {{ lexicon('label_ChronologicalRegisters_Revoked', 'Revoked') }}
                             </x-badge>
                         @endif
 
@@ -107,7 +107,7 @@
 
                     @if($authoriserName)
                         <span class="text-xs text-muted block">
-                            {{ lexicon('label_ServiceRecords_AuthorisedBy', 'Authorised by:') }} {{ $authoriserName }}
+                            {{ lexicon('label_ChronologicalRegisters_AuthorisedBy', 'Authorised by:') }} {{ $authoriserName }}
                         </span>
                     @endif
                 </x-tab>

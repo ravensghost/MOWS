@@ -223,15 +223,15 @@
                 $resolvedSexRatings = $sexRatings ?? [];
                 $resolvedViolenceRatings = $violenceRatings ?? [];
             @endphp
-            <x-tab type="accordion" :title="lexicon('label_WriteChapter_ToggleRatings', 'Toggle Content Ratings (L-S-V)')" :open="false">
+            <x-tab type="accordion" :title="lexicon('label_Folio_ToggleRatings', 'Toggle Content Ratings (L-S-V)')" :open="false">
                 <div class="grid grid-cols-1 lg-grid-cols-3 gap-lg">
                     <x-metadata type="select"
                                 id="content_tier_l"
                                 name="content_tier_l"
-                                :label="lexicon('label_WriteChapter_LanguageRating', 'Language (L) Rating')"
-                                :tooltip="lexicon('tooltip_WriteChapter_LanguageRating', 'Select the language maturity rating for this folio')"
+                                :label="lexicon('label_Folio_LanguageRating', 'Language (L) Rating')"
+                                :tooltip="lexicon('tooltip_Folio_LanguageRating', 'Select the language maturity rating for this folio')"
                                 required>
-                        <option value="">{{ lexicon('label_WriteChapter_OptSelectRating', '-- Select Rating --') }}</option>
+                        <option value="">{{ lexicon('label_Folio_OptSelectRating', '-- Select Rating --') }}</option>
                         @foreach($resolvedLanguageRatings as $tier)
                             <option value="{{ $tier->tier_level }}">{{ $tier->tier_label }}</option>
                         @endforeach
@@ -240,10 +240,10 @@
                     <x-metadata type="select"
                                 id="content_tier_s"
                                 name="content_tier_s"
-                                :label="lexicon('label_WriteChapter_SexRating', 'Sex (S) Rating')"
-                                :tooltip="lexicon('tooltip_WriteChapter_SexRating', 'Select the sexual content maturity rating for this folio')"
+                                :label="lexicon('label_Folio_SexRating', 'Sex (S) Rating')"
+                                :tooltip="lexicon('tooltip_Folio_SexRating', 'Select the sexual content maturity rating for this folio')"
                                 required>
-                        <option value="">{{ lexicon('label_WriteChapter_OptSelectRating', '-- Select Rating --') }}</option>
+                        <option value="">{{ lexicon('label_Folio_OptSelectRating', '-- Select Rating --') }}</option>
                         @foreach($resolvedSexRatings as $tier)
                             <option value="{{ $tier->tier_level }}">{{ $tier->tier_label }}</option>
                         @endforeach
@@ -252,10 +252,10 @@
                     <x-metadata type="select"
                                 id="content_tier_v"
                                 name="content_tier_v"
-                                :label="lexicon('label_WriteChapter_ViolenceRating', 'Violence (V) Rating')"
-                                :tooltip="lexicon('tooltip_WriteChapter_ViolenceRating', 'Select the violence maturity rating for this folio')"
+                                :label="lexicon('label_Folio_ViolenceRating', 'Violence (V) Rating')"
+                                :tooltip="lexicon('tooltip_Folio_ViolenceRating', 'Select the violence maturity rating for this folio')"
                                 required>
-                        <option value="">{{ lexicon('label_WriteChapter_OptSelectRating', '-- Select Rating --') }}</option>
+                        <option value="">{{ lexicon('label_Folio_OptSelectRating', '-- Select Rating --') }}</option>
                         @foreach($resolvedViolenceRatings as $tier)
                             <option value="{{ $tier->tier_level }}">{{ $tier->tier_label }}</option>
                         @endforeach

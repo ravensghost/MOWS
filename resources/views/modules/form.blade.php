@@ -25,8 +25,8 @@
         : collect();
 
     $formTitle = $formDefinition
-        ? lexicon('label_FormsHub_' . \Illuminate\Support\Str::studly($formDefinition->metadata_title), $formDefinition->metadata_title)
-        : lexicon('label_FormsHub_DefaultWidgetTitle', 'Custom Form');
+        ? lexicon('label_Metadata_' . \Illuminate\Support\Str::studly($formDefinition->metadata_title), $formDefinition->metadata_title)
+        : lexicon('label_Metadata_DefaultWidgetTitle', 'Custom Form');
 @endphp
 
 <x-tab type="accordion"

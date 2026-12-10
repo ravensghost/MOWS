@@ -136,14 +136,14 @@
                         <!-- Left Column: Thread List -->
                         <div class="flex flex-col gap-md">
                             <div class="flex flex-row items-center justify-between">
-                                <span class="text-xs font-bold text-muted uppercase text-wider">{{ lexicon('label_messenger_Conversations', 'Conversations') }}</span>
+                                <span class="text-xs font-bold text-muted uppercase text-wider">{{ lexicon('label_Correspondence_Conversations', 'Conversations') }}</span>
                                 <x-button type="button"
                                           variant="primary"
                                           size="sm"
                                           icon="bi-plus-lg"
-                                          :tooltip="lexicon('tooltip_messenger_NewMessage', 'Start a new conversation')"
+                                          :tooltip="lexicon('tooltip_Correspondence_NewMessage', 'Start a new conversation')"
                                           @click="activeTab = 'new'">
-                                    {{ lexicon('btn_messenger_NewMessage', 'New Message') }}
+                                    {{ lexicon('btn_Correspondence_NewMessage', 'New Message') }}
                                 </x-button>
                             </div>
 
@@ -152,7 +152,7 @@
                                     @php
                                         $badgeLabel = $t->thread_mode ?? 'OOC';
                                         $badgeVariant = $badgeLabel === 'IC' ? 'info' : 'muted';
-                                        $threadTitle = $t->thread_title ?: lexicon('label_messenger_DirectMessage', 'Direct Message');
+                                        $threadTitle = $t->thread_title ?: lexicon('label_Correspondence_DirectMessage', 'Direct Message');
                                     @endphp
                                     <button type="button"
                                             @click="activeTab = 'thread-{{ $t->id }}'"
@@ -166,7 +166,7 @@
                                     </button>
                                 @empty
                                     <div class="p-4 text-center text-muted font-italic text-sm">
-                                        <span>{{ lexicon('msg_messenger_NoMessages', 'No messages found.') }}</span>
+                                        <span>{{ lexicon('msg_Correspondence_NoMessages', 'No messages found.') }}</span>
                                     </div>
                                 @endforelse
                             </div>
@@ -175,28 +175,28 @@
                         <!-- Right Column: Active Thread or New Conversation Form -->
                         <div class="flex flex-col gap-md">
                             <div x-show="activeTab === 'new'" x-cloak class="flex flex-col gap-md">
-                                <span class="font-bold text-lg text-h">{{ lexicon('label_messenger_StartNewConversation', 'Start a New Conversation') }}</span>
+                                <span class="font-bold text-lg text-h">{{ lexicon('label_Correspondence_StartNewConversation', 'Start a New Conversation') }}</span>
                                 <x-meta action="/correspondence/new"
                                         method="POST"
-                                        :loadingTitle="lexicon('msg_messenger_Sending', 'Sending Message...')">
+                                        :loadingTitle="lexicon('msg_Correspondence_Sending', 'Sending Message...')">
                                     <div class="grid grid-cols-1 md-grid-cols-2 gap-md bg-panel-sub border-panel border-rounded p-3">
                                         <x-metadata type="select"
                                                     id="modal_pm_type"
                                                     name="thread_mode"
                                                     :label="lexicon('label_common_Context', 'Context')"
-                                                    :tooltip="lexicon('tooltip_messenger_ContextType', 'Choose Out-Of-Character (User) or In-Character (Character) message')"
+                                                    :tooltip="lexicon('tooltip_Correspondence_ContextType', 'Choose Out-Of-Character (User) or In-Character (Character) message')"
                                                     xModel="pmType"
                                                     required>
-                                            <option value="OOC">{{ lexicon('label_messenger_OocUser', 'Out-Of-Character (User to User)') }}</option>
-                                            <option value="IC">{{ lexicon('label_messenger_IcChar', 'In-Character (Character to Character)') }}</option>
+                                            <option value="OOC">{{ lexicon('label_Correspondence_OocUser', 'Out-Of-Character (User to User)') }}</option>
+                                            <option value="IC">{{ lexicon('label_Correspondence_IcChar', 'In-Character (Character to Character)') }}</option>
                                         </x-metadata>
 
                                         <div x-show="pmType === 'IC'" x-cloak>
                                             <x-metadata type="select"
                                                         id="modal_sender_persona_id"
                                                         name="sender_persona_id"
-                                                        :label="lexicon('label_messenger_SendingAs', 'Sending As')"
-                                                        :tooltip="lexicon('tooltip_messenger_SendingAs', 'Select which of your characters is sending this message')"
+                                                        :label="lexicon('label_Correspondence_SendingAs', 'Sending As')"
+                                                        :tooltip="lexicon('tooltip_Correspondence_SendingAs', 'Select which of your characters is sending this message')"
                                                         x-bind:required="pmType === 'IC'">
                                                 <option value="">{{ lexicon('label_common_SelectCharacter', '-- Select Character --') }}</option>
                                                 @foreach($resolvedMyCharacters as $myChar)
@@ -209,7 +209,7 @@
                                     <x-metadata type="select"
                                                 id="modal_recipients"
                                                 name="recipients[]"
-                                                :label="lexicon('label_messenger_ToMultiple', 'To: (Search and select multiple)')"
+                                                :label="lexicon('label_Correspondence_ToMultiple', 'To: (Search and select multiple)')"
                                                 multiple
                                                 required
                                                 x-init="initRecipientSelect($el)" />
@@ -217,8 +217,8 @@
                                     <x-metadata type="text"
                                                 id="modal_thread_title"
                                                 name="thread_title"
-                                                :label="lexicon('label_messenger_SubjectOptional', 'Subject / Group Name (Optional)')"
-                                                :placeholder="lexicon('label_messenger_SubjectPlaceholder', 'e.g. Planning the weekend event...')" />
+                                                :label="lexicon('label_Correspondence_SubjectOptional', 'Subject / Group Name (Optional)')"
+                                                :placeholder="lexicon('label_Correspondence_SubjectPlaceholder', 'e.g. Planning the weekend event...')" />
 
                                     <x-metadata type="textarea"
                                                 id="modal_correspondence_text"
@@ -231,8 +231,8 @@
                                     <x-slot:bottom>
                                         <x-button type="submit"
                                                   variant="primary"
-                                                  :tooltip="lexicon('tooltip_messenger_SendMessage', 'Send this message')">
-                                            {{ lexicon('btn_messenger_SendMessage', 'Send Message') }}
+                                                  :tooltip="lexicon('tooltip_Correspondence_SendMessage', 'Send this message')">
+                                            {{ lexicon('btn_Correspondence_SendMessage', 'Send Message') }}
                                         </x-button>
                                     </x-slot:bottom>
                                 </x-meta>
@@ -245,7 +245,7 @@
                                 @endphp
                                 <div x-show="activeTab === 'thread-{{ $t->id }}'" x-cloak class="flex flex-col gap-md h-full">
                                     <div class="p-3 bg-panel-header border-b-panel flex flex-row justify-between items-center border-rounded">
-                                        <span class="font-bold text-m text-h">{{ $t->thread_title ?: lexicon('label_messenger_DirectMessage', 'Direct Message') }}</span>
+                                        <span class="font-bold text-m text-h">{{ $t->thread_title ?: lexicon('label_Correspondence_DirectMessage', 'Direct Message') }}</span>
                                         <span class="text-xs text-muted">
                                             {{ lexicon('label_common_Participants', 'Participants:') }}
                                             @foreach($threadParticipants as $p)
@@ -269,15 +269,15 @@
 
                                     <x-meta action="/correspondence/{{ $t->id }}/reply"
                                             method="POST"
-                                            :loadingTitle="lexicon('msg_messenger_SendingReply', 'Sending Reply...')"
+                                            :loadingTitle="lexicon('msg_Correspondence_SendingReply', 'Sending Reply...')"
                                             class="bg-panel-sub border-t-actions p-4 flex flex-col gap-sm border-rounded">
                                         @if($t->thread_mode === 'IC')
                                             <x-metadata type="select"
                                                         name="sender_persona_id"
-                                                        :label="lexicon('label_messenger_SendingAs', 'Sending As')"
-                                                        :tooltip="lexicon('tooltip_messenger_SendingAs', 'Select which of your characters is replying')"
+                                                        :label="lexicon('label_Correspondence_SendingAs', 'Sending As')"
+                                                        :tooltip="lexicon('tooltip_Correspondence_SendingAs', 'Select which of your characters is replying')"
                                                         required>
-                                                <option value="">{{ lexicon('label_messenger_ReplyingAs', '-- Replying As --') }}</option>
+                                                <option value="">{{ lexicon('label_Correspondence_ReplyingAs', '-- Replying As --') }}</option>
                                                 @foreach($resolvedMyCharacters as $myChar)
                                                     <option value="{{ $myChar->id }}">{{ $myChar->persona_name }}</option>
                                                 @endforeach
@@ -288,14 +288,14 @@
                                                 <x-metadata type="textarea"
                                                             name="correspondence_text"
                                                             rows="2"
-                                                            :placeholder="lexicon('label_messenger_WriteReplyPlaceholder', 'Write a reply...')"
+                                                            :placeholder="lexicon('label_Correspondence_WriteReplyPlaceholder', 'Write a reply...')"
                                                             x-init="window.Autosize && window.Autosize.init($el)"
                                                             required />
                                             </div>
                                             <x-button type="submit"
                                                       variant="primary"
                                                       size="sm"
-                                                      :tooltip="lexicon('tooltip_messenger_SendReply', 'Send reply to thread')">
+                                                      :tooltip="lexicon('tooltip_Correspondence_SendReply', 'Send reply to thread')">
                                                 {{ lexicon('btn_common_Send', 'Send') }}
                                             </x-button>
                                         </div>
@@ -327,7 +327,7 @@
                     <div class="bg-panel-header text-h border-b-panel p-panel-header flex flex-row justify-between items-center gap-md">
                         <div class="flex flex-row items-center gap-sm">
                             <i class="bi bi-journal-richtext text-accent"></i>
-                            <span class="text-lg font-bold text-h">{{ lexicon('public_label_WriteChapter', 'Write Folio') }}</span>
+                            <span class="text-lg font-bold text-h">{{ lexicon('public_label_Folio', 'Write Folio') }}</span>
                         </div>
                         <button type="button"
                                 @click="closeModal()"
@@ -344,19 +344,19 @@
                             footerClass="bg-panel-sub border-t-actions p-4 flex flex-row flex-wrap justify-between items-center gap-sm">
                         <div x-data="autoSave({{ $autoSaveInterval }})" class="flex flex-col gap-md">
                             <div class="flex flex-col gap-md">
-                                <span class="text-xs font-bold text-muted uppercase text-wider">{{ lexicon('label_WriteChapter_PlacementAndCharacter', 'Placement & Persona') }}</span>
+                                <span class="text-xs font-bold text-muted uppercase text-wider">{{ lexicon('label_Folio_PlacementAndCharacter', 'Placement & Persona') }}</span>
 
                                 <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
                                     <x-metadata type="select"
                                                 id="modal_volume_id"
                                                 name="volume_id"
-                                                :label="lexicon('label_WriteChapter_TargetVolume', 'Target Volume')"
-                                                :tooltip="lexicon('tooltip_WriteChapter_TargetVolume', 'Select the volume this folio belongs to')"
+                                                :label="lexicon('label_Folio_TargetVolume', 'Target Volume')"
+                                                :tooltip="lexicon('tooltip_Folio_TargetVolume', 'Select the volume this folio belongs to')"
                                                 required>
-                                        <option value="">{{ lexicon('label_WriteChapter_SelectVolume', '-- Select a Volume --') }}</option>
+                                        <option value="">{{ lexicon('label_Folio_SelectVolume', '-- Select a Volume --') }}</option>
                                         @foreach($resolvedVolumes as $volume)
                                             <option value="{{ $volume->id }}">
-                                                {{ $volume->volume_title }} ({{ $volume->shelf->shelf_title ?? lexicon('label_Story_LooseVolume', 'Loose') }})
+                                                {{ $volume->volume_title }} ({{ $volume->shelf->shelf_title ?? lexicon('label_Publication_LooseVolume', 'Loose') }})
                                             </option>
                                         @endforeach
                                     </x-metadata>
@@ -364,10 +364,10 @@
                                     <x-metadata type="select"
                                                 id="modal_active_persona_id"
                                                 name="active_persona_id"
-                                                :label="lexicon('label_WriteChapter_PostingAs', 'Posting As')"
-                                                :tooltip="lexicon('tooltip_WriteChapter_PostingAs', 'Select the active persona authoring this folio')"
+                                                :label="lexicon('label_Folio_PostingAs', 'Posting As')"
+                                                :tooltip="lexicon('tooltip_Folio_PostingAs', 'Select the active persona authoring this folio')"
                                                 required>
-                                        <option value="">{{ lexicon('label_WriteChapter_SelectPersona', '-- Select Persona --') }}</option>
+                                        <option value="">{{ lexicon('label_Folio_SelectPersona', '-- Select Persona --') }}</option>
                                         @foreach($resolvedActivePersonae as $persona)
                                             <option value="{{ $persona->id }}">{{ $persona->persona_name }}</option>
                                         @endforeach
@@ -378,32 +378,32 @@
                                     <x-metadata type="select"
                                                 id="modal_folio_mode"
                                                 name="folio_mode"
-                                                :label="lexicon('label_WriteChapter_FolioMode', 'Folio Mode')"
-                                                :tooltip="lexicon('tooltip_WriteChapter_FolioMode', 'Choose whether this folio is a mission entry or personal log')"
+                                                :label="lexicon('label_Folio_FolioMode', 'Folio Mode')"
+                                                :tooltip="lexicon('tooltip_Folio_FolioMode', 'Choose whether this folio is a mission entry or personal log')"
                                                 required>
-                                        <option value="mission">{{ lexicon('label_WriteChapter_ModeMission', 'Mission') }}</option>
-                                        <option value="personal_log">{{ lexicon('label_WriteChapter_ModePersonalLog', 'Personal Log') }}</option>
+                                        <option value="mission">{{ lexicon('label_Folio_ModeMission', 'Mission') }}</option>
+                                        <option value="personal_log">{{ lexicon('label_Folio_ModePersonalLog', 'Personal Log') }}</option>
                                     </x-metadata>
 
                                     <x-metadata type="number"
                                                 id="modal_ic_day"
                                                 name="ic_day"
-                                                :label="lexicon('label_WriteChapter_InUniverseDay', 'In-Universe Day')"
-                                                :tooltip="lexicon('tooltip_WriteChapter_InUniverseDay', 'Enter the in-universe mission day')"
+                                                :label="lexicon('label_Folio_InUniverseDay', 'In-Universe Day')"
+                                                :tooltip="lexicon('tooltip_Folio_InUniverseDay', 'Enter the in-universe mission day')"
                                                 required />
 
                                     <x-metadata type="text"
                                                 id="modal_ic_time"
                                                 name="ic_time"
-                                                :label="lexicon('label_WriteChapter_InUniverseTime', 'In-Universe Time')"
-                                                :tooltip="lexicon('tooltip_WriteChapter_InUniverseTime', 'Enter the in-universe scene time')"
+                                                :label="lexicon('label_Folio_InUniverseTime', 'In-Universe Time')"
+                                                :tooltip="lexicon('tooltip_Folio_InUniverseTime', 'Enter the in-universe scene time')"
                                                 required />
 
                                     <x-metadata type="select"
                                                 id="modal_character_ids"
                                                 name="character_ids[]"
-                                                :label="lexicon('label_WriteChapter_PersonaePresent', 'Personae Present')"
-                                                :tooltip="lexicon('tooltip_WriteChapter_PersonaePresent', 'Select or type NPCs and co-writers participating in this scene')"
+                                                :label="lexicon('label_Folio_PersonaePresent', 'Personae Present')"
+                                                :tooltip="lexicon('tooltip_Folio_PersonaePresent', 'Select or type NPCs and co-writers participating in this scene')"
                                                 multiple
                                                 x-init="window.Select && window.Select.init($el, { create: true, plugins: ['remove_button'] })">
                                         @foreach($resolvedAllCharacters as $char)
@@ -415,13 +415,13 @@
                                 <x-metadata type="text"
                                             id="modal_scene_location"
                                             name="scene_location"
-                                            :label="lexicon('label_WriteChapter_SceneLocation', 'Scene Location')"
-                                            :tooltip="lexicon('tooltip_WriteChapter_SceneLocation', 'Specify the deck, compartment, or location of this scene')"
+                                            :label="lexicon('label_Folio_SceneLocation', 'Scene Location')"
+                                            :tooltip="lexicon('tooltip_Folio_SceneLocation', 'Specify the deck, compartment, or location of this scene')"
                                             required />
                             </div>
 
                             <div class="flex flex-col gap-md pt-2 border-t-actions">
-                                <span class="text-xs font-bold text-muted uppercase text-wider">{{ lexicon('label_WriteChapter_ContentAndTiers', 'Folio Content & Content Tiers') }}</span>
+                                <span class="text-xs font-bold text-muted uppercase text-wider">{{ lexicon('label_Folio_ContentAndTiers', 'Folio Content & Content Tiers') }}</span>
 
                                 <x-badge type="ai-rating"
                                          :languageRatings="$languageRatings"
@@ -429,7 +429,7 @@
                                          :violenceRatings="$violenceRatings" />
 
                                 <div class="flex flex-col gap-xs">
-                                    <label class="text-xs font-bold text-input-muted uppercase text-wider">{{ lexicon('label_WriteChapter_StoryText', 'Story Text') }}</label>
+                                    <label class="text-xs font-bold text-input-muted uppercase text-wider">{{ lexicon('label_Folio_StoryText', 'Story Text') }}</label>
                                     <div class="bg-panel-body border-panel border-rounded shadow-panel overflow-hidden flex flex-col" x-data="tiptapHelper(@js($folio->folio_text ?? ''))">
                                         <x-tt-tb name="folio_text" />
                                     </div>
@@ -441,16 +441,16 @@
                             <x-metadata type="select"
                                         id="modal_folio_status"
                                         name="folio_status"
-                                        :label="lexicon('label_WriteChapter_PublishingStatus', 'Publishing Status')"
-                                        :tooltip="lexicon('tooltip_WriteChapter_PublishingStatus', 'Save as a private draft or publish immediately to the volume')">
-                                <option value="draft">{{ lexicon('label_WriteChapter_StatusDraft', 'Save as Draft') }}</option>
-                                <option value="published">{{ lexicon('label_WriteChapter_StatusPublished', 'Publish Immediately') }}</option>
+                                        :label="lexicon('label_Folio_PublishingStatus', 'Publishing Status')"
+                                        :tooltip="lexicon('tooltip_Folio_PublishingStatus', 'Save as a private draft or publish immediately to the volume')">
+                                <option value="draft">{{ lexicon('label_Folio_StatusDraft', 'Save as Draft') }}</option>
+                                <option value="published">{{ lexicon('label_Folio_StatusPublished', 'Publish Immediately') }}</option>
                             </x-metadata>
 
                             <x-button type="submit"
                                       variant="primary"
-                                      :tooltip="lexicon('tooltip_WriteChapter_SaveFolio', 'Save this folio')">
-                                {{ lexicon('btn_WriteChapter_SaveFolio', 'Save Folio') }}
+                                      :tooltip="lexicon('tooltip_Folio_SaveFolio', 'Save this folio')">
+                                {{ lexicon('btn_Folio_SaveFolio', 'Save Folio') }}
                             </x-button>
                         </x-slot:bottom>
                     </x-meta>
