@@ -18,13 +18,21 @@ Route::middleware('guest')->group(function () {
     Route::get('forgot-password', fn () => redirect('/'))->name('password.request');
 
     Route::post('register', [RegisteredUserController::class, 'store'])
-        ->middleware(CheckBannedIpOrEmail::class);
+        ->middleware([CheckBannedIpOrEmail::class, 'throttle:auth-register-reset']);
 
-    Route::post('login', [AuthController::class, 'authenticate']);
+    Route::post('login', [AuthController::class, 'authenticate'])
+        ->middleware('throttle:auth-login');
 
-    Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])->name('password.email');
-    Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
-    Route::post('reset-password', [NewPasswordController::class, 'store'])->name('password.store');
+    Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
+        ->middleware('throttle:auth-register-reset')
+        ->name('password.email');
+
+    Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
+        ->name('password.reset');
+
+    Route::post('reset-password', [NewPasswordController::class, 'store'])
+        ->middleware('throttle:auth-register-reset')
+        ->name('password.store');
 });
 
 Route::middleware('auth')->group(function () {
@@ -35,7 +43,7 @@ Route::middleware('auth')->group(function () {
         ->name('verification.verify');
 
     Route::post('email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
-        ->middleware('throttle:6,1')
+        ->middleware('throttle:auth-register-reset')
         ->name('verification.send');
 
     Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])->name('password.confirm');

@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use App\Mail\Transport\PhpMailTransport;
 use App\Models\Bulletin;
 use App\Models\Configuration;
@@ -32,6 +36,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // 1. Register native PHP mail() custom transport driver
         Mail::extend('phpmail', fn () => new PhpMailTransport);
+
+        // Register named shared-hosting RateLimiter profiles (Priority 4 — Section 5.2B)
+        $this->configureRateLimiters();
 
         // 2. Register Global Chronological Eloquent Macros (Gold Standard Section 6.3)
         Builder::macro('worldDateFor', function (string $column = 'created_at', string $format = 'M d, Y H:i'): string {
@@ -253,6 +260,72 @@ class AppServiceProvider extends ServiceProvider
                     'draftFolios' => $drafts,
                 ]);
             }
+        });
+    }
+    /**
+     * Register named shared-hosting RateLimiter profiles for auth, public forms, and API endpoints.
+     */
+    protected function configureRateLimiters(): void
+    {
+        $buildTooManyAttemptsResponse = static function (Request $request, array $headers) {
+            $retryAfter = (int) ($headers['Retry-After'] ?? 60);
+            $message = lexicon(
+                'msg_Security_TooManyRequests',
+                "Too many requests. Please wait {$retryAfter} seconds before trying again."
+            );
+
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => $message,
+                    'data' => ['retry_after' => $retryAfter],
+                    'redirect' => null,
+                ], 429, $headers);
+            }
+
+            return back()
+                ->with('error', $message)
+                ->withHeaders($headers);
+        };
+
+        // 1. Login attempts: 5 per minute per email + IP combination
+        RateLimiter::for('auth-login', function (Request $request) use ($buildTooManyAttemptsResponse) {
+            $email = Str::lower(trim((string) $request->input('email', '')));
+
+            return Limit::perMinute(5)
+                ->by($email . '|' . $request->ip())
+                ->response($buildTooManyAttemptsResponse);
+        });
+
+        // 2. Registration, password resets, and verification resends: 5 per minute per IP
+        RateLimiter::for('auth-register-reset', function (Request $request) use ($buildTooManyAttemptsResponse) {
+            return Limit::perMinute(5)
+                ->by((string) $request->ip())
+                ->response($buildTooManyAttemptsResponse);
+        });
+
+        // 3. Public submissions (Candidate Petitions & future Content Reports): 10 per minute per IP
+        RateLimiter::for('public-submissions', function (Request $request) use ($buildTooManyAttemptsResponse) {
+            return Limit::perMinute(10)
+                ->by((string) $request->ip())
+                ->response($buildTooManyAttemptsResponse);
+        });
+
+        // 4. Read-only public API endpoints (/api/engine/version, /api/engine/telemetry): 60 per minute per IP
+        RateLimiter::for('api-public', function (Request $request) use ($buildTooManyAttemptsResponse) {
+            return Limit::perMinute(60)
+                ->by((string) $request->ip())
+                ->response($buildTooManyAttemptsResponse);
+        });
+
+        // 5. Inbound webhooks & Federation relays: 30 per minute per paired-site key or IP
+        RateLimiter::for('api-inbound', function (Request $request) use ($buildTooManyAttemptsResponse) {
+            $siteKey = trim((string) $request->header('X-Mows-Site-Key', ''));
+            $throttleKey = $siteKey !== '' ? 'site:' . $siteKey : 'ip:' . $request->ip();
+
+            return Limit::perMinute(30)
+                ->by($throttleKey)
+                ->response($buildTooManyAttemptsResponse);
         });
     }
 }

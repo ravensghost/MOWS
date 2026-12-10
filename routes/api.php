@@ -5,7 +5,7 @@ use App\Models\Persona;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('engine')->name('api.engine.')->group(function () {
+Route::middleware('throttle:api-public')->prefix('engine')->name('api.engine.')->group(function () {
     Route::get('/version', function (): JsonResponse {
         return response()->json([
             'status'   => 'success',

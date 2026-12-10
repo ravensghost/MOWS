@@ -42,9 +42,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/bio/{persona}/portrait/primary', [PortalController::class, 'setPrimaryPersonaPortrait'])->name('bio.portrait.primary');
     Route::delete('/bio/{persona}/portrait', [PortalController::class, 'deletePersonaPortrait'])->name('bio.portrait.delete');
 
-    // Explicit Candidate Petition Submission
+    // Explicit Candidate Petition Submission (inside auth group)
     Route::post('/form/submit/{identifier}', [CandidatePetitionSubmissionController::class, 'submit'])
-        ->middleware(CheckBannedIpOrEmail::class)
+        ->middleware([CheckBannedIpOrEmail::class, 'throttle:public-submissions'])
         ->name('petition.submit.id');
 });
 
@@ -62,10 +62,9 @@ require __DIR__ . '/admin.php';
 |--------------------------------------------------------------------------
 */
 
-// Dynamic Candidate Petition Forms
-Route::get('/form/{type}', [CandidatePetitionSubmissionController::class, 'show'])->name('petition.show');
+// Dynamic Candidate Petition Forms (public section)
 Route::post('/form/{type}', [CandidatePetitionSubmissionController::class, 'submit'])
-    ->middleware(CheckBannedIpOrEmail::class)
+    ->middleware([CheckBannedIpOrEmail::class, 'throttle:public-submissions'])
     ->name('petition.submit');
 
 // Public Persona Biographies
