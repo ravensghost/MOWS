@@ -19,8 +19,8 @@
         : null;
 
     $canEditPortrait = $targetPersona &&$user && (
-        (int) $user->id === (int) $targetPersona->user_id \vert{}\vert{}$user->hasRole('webmaster') ||
-        $user->can('manage_persona_assignments') \vert{}\vert{}$user->can('manage_users')
+        (int) $user->id === (int) $targetPersona->user_id ||$user->hasRole('webmaster') ||
+        $user->can('manage_persona_assignments') ||$user->can('manage_users')
     );
 
     $primaryUrl = null;
@@ -85,7 +85,7 @@
 @if($targetPersona)
     <div x-data="personaPortraitManager(@js($portraitConfig))"
          x-ref="portraitGalleryContent"
-         @ajax-success.window="if ($event.detail && ($event.detail.data \vert{}\vert{}$event.detail.payload)) { syncPortraits($event.detail.data \vert{}\vert{}$event.detail.payload); }"
+         @ajax-success.window="if ($event.detail && ($event.detail.data ||$event.detail.payload)) { syncPortraits($event.detail.data ||$event.detail.payload); }"
          class="w-full">
         <x-tab type="accordion"
                :title="$title"
