@@ -1,5 +1,5 @@
 {{-- resources/views/modules/image.blade.php --}}
-{{-- @WidgetManifest({ "name": "Single Image", "description": "Displays a single image with an optional caption.", "icon": "bi-image", "fields": { "title": { "type": "text", "label": "Image Title (Leave blank to hide header)", "default": "" }, "url": { "type": "text", "label": "Image URL", "default": "" }, "alt": { "type": "text", "label": "Alt Text / Caption", "default": "" } } }) --}}
+{{-- @ModuleManifest({ "name": "Single Image", "description": "Displays a single image with an optional caption.", "icon": "bi-image", "fields": { "title": { "type": "text", "label": "Image Title (Leave blank to hide header)", "default": "" }, "url": { "type": "text", "label": "Image URL", "default": "" }, "alt": { "type": "text", "label": "Alt Text / Caption", "default": "" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config

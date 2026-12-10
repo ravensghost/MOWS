@@ -1,5 +1,5 @@
 {{-- resources/views/modules/html.blade.php --}}
-{{-- @WidgetManifest({ "name": "Raw HTML Embed", "description": "Used internally. Hidden from page builder.", "hidden": true, "fields": { "content": { "type": "textarea", "label": "HTML Code", "default": "" } } }) --}}
+{{-- @ModuleManifest({ "name": "Raw HTML Embed", "description": "Used internally. Hidden from page builder.", "hidden": true, "fields": { "content": { "type": "textarea", "label": "HTML Code", "default": "" } } }) --}}
 @php
     $rawOptions =$moduleSettings
         ?? $module?->pivot?->book_config

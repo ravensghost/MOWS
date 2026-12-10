@@ -1,5 +1,5 @@
 {{-- resources/views/modules/form.blade.php --}}
-{{-- @WidgetManifest({ "name": "Custom Form", "description": "Renders a form created in the Metadata & Forms Hub.", "icon": "bi-ui-radios", "fields": { "form_id": { "type": "form", "label": "Select a Form", "default": "" } } }) --}}
+{{-- @ModuleManifest({ "name": "Custom Form", "description": "Renders a form created in the Metadata & Forms Hub.", "icon": "bi-ui-radios", "fields": { "form_id": { "type": "form", "label": "Select a Form", "default": "" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config

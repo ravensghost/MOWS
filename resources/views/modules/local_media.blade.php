@@ -1,5 +1,5 @@
 {{-- resources/views/modules/local_media.blade.php --}}
-{{-- @WidgetManifest({ "name": "Local Media Player", "description": "Embeds a local audio or video file.", "icon": "bi-play-circle", "fields": { "title": { "type": "text", "label": "Title", "default": "Media Player" }, "media_type": { "type": "dropdown", "label": "Media Type", "options": {"video": "Video", "audio": "Audio"}, "default": "video" }, "url": { "type": "text", "label": "File URL (e.g. /audio/theme.mp3)", "default": "" } } }) --}}
+{{-- @ModuleManifest({ "name": "Local Media Player", "description": "Embeds a local audio or video file.", "icon": "bi-play-circle", "fields": { "title": { "type": "text", "label": "Title", "default": "Media Player" }, "media_type": { "type": "dropdown", "label": "Media Type", "options": {"video": "Video", "audio": "Audio"}, "default": "video" }, "url": { "type": "text", "label": "File URL (e.g. /audio/theme.mp3)", "default": "" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config

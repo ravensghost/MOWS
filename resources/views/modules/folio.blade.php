@@ -1,5 +1,5 @@
 {{-- resources/views/modules/folio.blade.php --}}
-{{-- @WidgetManifest({ "name": "Story Folios", "description": "Displays the latest published story folios.", "icon": "bi-journal-text", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Recent Story Folios" }, "limit": { "type": "number", "label": "Number of Folios to Show", "default": "5" } } }) --}}
+{{-- @ModuleManifest({ "name": "Story Folios", "description": "Displays the latest published story folios.", "icon": "bi-journal-text", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Recent Story Folios" }, "limit": { "type": "number", "label": "Number of Folios to Show", "default": "5" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config

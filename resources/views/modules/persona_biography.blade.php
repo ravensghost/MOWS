@@ -1,5 +1,5 @@
 {{-- resources/views/modules/persona_biography.blade.php --}}
-{{-- @WidgetManifest({ "name": "Persona Biography", "description": "Displays the persona narrative history, background, and service biography.", "icon": "bi-journal-richtext", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Persona Biography" } } }) --}}
+{{-- @ModuleManifest({ "name": "Persona Biography", "description": "Displays the persona narrative history, background, and service biography.", "icon": "bi-journal-richtext", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Persona Biography" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config

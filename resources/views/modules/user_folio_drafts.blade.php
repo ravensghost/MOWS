@@ -1,5 +1,5 @@
 {{-- resources/views/modules/user_folio_drafts.blade.php --}}
-{{-- @WidgetManifest({ "name": "Draft Folios", "description": "Displays the user's unpublished folio drafts.", "icon": "bi-journal-text", "fields": { "title": { "type": "text", "label": "Module Title", "default": "My Folio Drafts" } } }) --}}
+{{-- @ModuleManifest({ "name": "Draft Folios", "description": "Displays the user's unpublished folio drafts.", "icon": "bi-journal-text", "fields": { "title": { "type": "text", "label": "Module Title", "default": "My Folio Drafts" } } }) --}}
 @php
     $rawOptions =$moduleSettings
         ?? $module?->pivot?->book_config

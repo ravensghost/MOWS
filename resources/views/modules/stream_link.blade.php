@@ -1,5 +1,5 @@
 {{-- resources/views/modules/stream_link.blade.php --}}
-{{-- @WidgetManifest({ "name": "Stream Link", "description": "Displays a link to a live broadcast.", "icon": "bi-broadcast", "fields": { "platform": { "type": "text", "label": "Platform (e.g. Twitch)", "default": "Twitch" }, "url": { "type": "text", "label": "Channel URL", "default": "/" } } }) --}}
+{{-- @ModuleManifest({ "name": "Stream Link", "description": "Displays a link to a live broadcast.", "icon": "bi-broadcast", "fields": { "platform": { "type": "text", "label": "Platform (e.g. Twitch)", "default": "Twitch" }, "url": { "type": "text", "label": "Channel URL", "default": "/" } } }) --}}
 @php
     $rawOptions =$moduleSettings
         ?? $module?->pivot?->book_config

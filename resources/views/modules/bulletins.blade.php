@@ -1,5 +1,5 @@
 {{-- resources/views/modules/bulletins.blade.php --}}
-{{-- @WidgetManifest({ "name": "Station Bulletins", "description": "Displays recent bulletins and announcements.", "icon": "bi-megaphone", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Station Bulletins" }, "limit": { "type": "number", "label": "Number of Bulletins to Show", "default": "5" } } }) --}}
+{{-- @ModuleManifest({ "name": "Station Bulletins", "description": "Displays recent bulletins and announcements.", "icon": "bi-megaphone", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Station Bulletins" }, "limit": { "type": "number", "label": "Number of Bulletins to Show", "default": "5" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config

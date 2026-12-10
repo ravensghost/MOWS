@@ -1,5 +1,5 @@
 {{-- resources/views/modules/video_embed.blade.php --}}
-{{-- @WidgetManifest({ "name": "Video & Soundtrack Player", "description": "Embeds an iframe for external videos (e.g. YouTube) or an ambient scene soundtrack.", "icon": "bi-play-btn", "fields": { "title": { "type": "text", "label": "Media / Soundtrack Title", "default": "Video Player" }, "url": { "type": "text", "label": "Iframe Embed or Audio URL", "default": "" }, "ambient_mode": { "type": "dropdown", "label": "Display Mode", "options": {"standard": "Standard Video Player", "ambient": "Compact Ambient Soundtrack Bar"}, "default": "standard" } } }) --}}
+{{-- @ModuleManifest({ "name": "Video & Soundtrack Player", "description": "Embeds an iframe for external videos (e.g. YouTube) or an ambient scene soundtrack.", "icon": "bi-play-btn", "fields": { "title": { "type": "text", "label": "Media / Soundtrack Title", "default": "Video Player" }, "url": { "type": "text", "label": "Iframe Embed or Audio URL", "default": "" }, "ambient_mode": { "type": "dropdown", "label": "Display Mode", "options": {"standard": "Standard Video Player", "ambient": "Compact Ambient Soundtrack Bar"}, "default": "standard" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config

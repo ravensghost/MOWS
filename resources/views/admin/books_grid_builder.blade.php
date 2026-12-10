@@ -28,7 +28,7 @@
                               variant="secondary"
                               size="sm"
                               icon="bi-arrow-repeat"
-                              :tooltip="lexicon('tooltip_books_SyncModules', 'Synchronise @WidgetManifest declarations from resources/views/modules')"
+                              :tooltip="lexicon('tooltip_books_SyncModules', 'Synchronise @ModuleManifest declarations from resources/views/modules')"
                               @click="syncModules()">
                         <span x-text="isSyncing ? '{{ addslashes(lexicon('msg_common_Syncing', 'Syncing...')) }}' : '{{ addslashes(lexicon('btn_books_SyncModules', 'Sync Modules')) }}'"></span>
                     </x-button>

@@ -1,5 +1,5 @@
 {{-- resources/views/modules/encyclopedia_codex.blade.php --}}
-{{-- @WidgetManifest({ "name": "Encyclopedia Codex", "description": "Displays world-building lore articles, technical manuals, and location guides with instant search and category filtering.", "icon": "bi-journal-bookmark-fill", "fields": { "title": { "type": "text", "label": "Encyclopedia Title", "default": "Encyclopedia Codex" }, "category": { "type": "text", "label": "Default Category Filter (Optional)", "default": "" } } }) --}}
+{{-- @ModuleManifest({ "name": "Encyclopedia Codex", "description": "Displays world-building lore articles, technical manuals, and location guides with instant search and category filtering.", "icon": "bi-journal-bookmark-fill", "fields": { "title": { "type": "text", "label": "Encyclopedia Title", "default": "Encyclopedia Codex" }, "category": { "type": "text", "label": "Default Category Filter (Optional)", "default": "" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config

@@ -1,5 +1,5 @@
 {{-- resources/views/modules/compendium_exporter.blade.php --}}
-{{-- @WidgetManifest({ "name": "Starter-Pack Compendium Exporter", "description": "Master Site-only starter-pack .zip compiler, granular JSON manifest exporter, and universe preset registry manager.", "icon": "bi-box-seam", "hidden": true, "fields": { "title": { "type": "text", "label": "Module Title", "default": "Starter-Pack Compendium Exporter" } } }) --}}
+{{-- @ModuleManifest({ "name": "Starter-Pack Compendium Exporter", "description": "Master Site-only starter-pack .zip compiler, granular JSON manifest exporter, and universe preset registry manager.", "icon": "bi-box-seam", "hidden": true, "fields": { "title": { "type": "text", "label": "Module Title", "default": "Starter-Pack Compendium Exporter" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config

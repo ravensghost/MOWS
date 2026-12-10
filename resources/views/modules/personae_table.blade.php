@@ -1,5 +1,5 @@
 {{-- resources/views/modules/personae_table.blade.php --}}
-{{-- @WidgetManifest({ "name": "Personae Table", "description": "Displays the active personae manifest.", "icon": "bi-people", "fields": { "show_vacant": { "type": "dropdown", "label": "Show Vacant Positions?", "options": {"yes": "Yes", "no": "No"}, "default": "yes" }, "division_catalogue_id": { "type": "number", "label": "Division Catalogue ID (Optional)", "default": "" } } }) --}}
+{{-- @ModuleManifest({ "name": "Personae Table", "description": "Displays the active personae manifest.", "icon": "bi-people", "fields": { "show_vacant": { "type": "dropdown", "label": "Show Vacant Positions?", "options": {"yes": "Yes", "no": "No"}, "default": "yes" }, "division_catalogue_id": { "type": "number", "label": "Division Catalogue ID (Optional)", "default": "" } } }) --}}
 @php
     // 1. Extract instance options
     $rawOptions = $moduleSettings

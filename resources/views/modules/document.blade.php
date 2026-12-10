@@ -1,5 +1,5 @@
 {{-- resources/views/modules/document.blade.php --}}
-{{-- @WidgetManifest({ "name": "Rich Text Document", "description": "A standard formatted text block.", "icon": "bi-file-text", "fields": { "title": { "type": "text", "label": "Document Title (Leave blank to hide header)", "default": "" }, "content": { "type": "richtext", "label": "Document Content", "default": "<p>Start typing here...</p>" } } }) --}}
+{{-- @ModuleManifest({ "name": "Rich Text Document", "description": "A standard formatted text block.", "icon": "bi-file-text", "fields": { "title": { "type": "text", "label": "Document Title (Leave blank to hide header)", "default": "" }, "content": { "type": "richtext", "label": "Document Content", "default": "<p>Start typing here...</p>" } } }) --}}
 @php
     $rawOptions =$moduleSettings
         ?? $module?->pivot?->book_config

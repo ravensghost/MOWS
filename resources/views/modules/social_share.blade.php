@@ -1,5 +1,5 @@
 {{-- resources/views/modules/social_share.blade.php --}}
-{{-- @WidgetManifest({ "name": "Social Share", "description": "Adds buttons to share the current page.", "icon": "bi-share", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Share This Page" } } }) --}}
+{{-- @ModuleManifest({ "name": "Social Share", "description": "Adds buttons to share the current page.", "icon": "bi-share", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Share This Page" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config

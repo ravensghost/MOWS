@@ -1,5 +1,5 @@
 {{-- resources/views/modules/social_feed.blade.php --}}
-{{-- @WidgetManifest({ "name": "Social Feed Embed", "description": "Embeds a raw social media script or iframe.", "icon": "bi-chat-quote", "fields": { "platform": { "type": "text", "label": "Platform Name", "default": "Social" }, "embed_code": { "type": "textarea", "label": "Native Embed HTML", "default": "" } } }) --}}
+{{-- @ModuleManifest({ "name": "Social Feed Embed", "description": "Embeds a raw social media script or iframe.", "icon": "bi-chat-quote", "fields": { "platform": { "type": "text", "label": "Platform Name", "default": "Social" }, "embed_code": { "type": "textarea", "label": "Native Embed HTML", "default": "" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config

@@ -1,5 +1,5 @@
 {{-- resources/views/modules/image_gallery.blade.php --}}
-{{-- @WidgetManifest({ "name": "Image Gallery Carousel", "description": "Displays multiple images in a carousel with navigation arrows and GLightbox zoom support.", "icon": "bi-images", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Image Gallery" }, "images": { "type": "textarea", "label": "Image URLs (One per line or comma-separated, with optional captions using | e.g. URL|Caption)", "default": "" } } }) --}}
+{{-- @ModuleManifest({ "name": "Image Gallery Carousel", "description": "Displays multiple images in a carousel with navigation arrows and GLightbox zoom support.", "icon": "bi-images", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Image Gallery" }, "images": { "type": "textarea", "label": "Image URLs (One per line or comma-separated, with optional captions using | e.g. URL|Caption)", "default": "" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config

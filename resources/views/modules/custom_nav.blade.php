@@ -1,5 +1,5 @@
 {{-- resources/views/modules/custom_nav.blade.php --}}
-{{-- @WidgetManifest({ "name": "Custom Navigation", "description": "Displays a custom list of links.", "icon": "bi-link-45deg", "fields": { "Navtitle": { "type": "text", "label": "Document Title (Leave blank to hide header)", "default": "" }, "links": { "type": "textarea", "label": "Links (Format: Title | /url, Title 2 | /url2)", "default": "" } } }) --}}
+{{-- @ModuleManifest({ "name": "Custom Navigation", "description": "Displays a custom list of links.", "icon": "bi-link-45deg", "fields": { "Navtitle": { "type": "text", "label": "Document Title (Leave blank to hide header)", "default": "" }, "links": { "type": "textarea", "label": "Links (Format: Title | /url, Title 2 | /url2)", "default": "" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config

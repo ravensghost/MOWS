@@ -1,5 +1,5 @@
 {{-- resources/views/modules/discord.blade.php --}}
-{{-- @WidgetManifest({ "name": "Discord Server", "description": "Embeds a Discord server widget.", "icon": "bi-discord", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Discord Comms" }, "server_id": { "type": "text", "label": "Discord Server ID", "default": "" }, "theme": { "type": "dropdown", "label": "Theme", "options": {"dark": "Dark", "light": "Light"}, "default": "dark" } } }) --}}
+{{-- @ModuleManifest({ "name": "Discord Server", "description": "Embeds a Discord server widget.", "icon": "bi-discord", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Discord Comms" }, "server_id": { "type": "text", "label": "Discord Server ID", "default": "" }, "theme": { "type": "dropdown", "label": "Theme", "options": {"dark": "Dark", "light": "Light"}, "default": "dark" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config

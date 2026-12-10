@@ -1,5 +1,5 @@
 {{-- resources/views/modules/persona_portrait.blade.php --}}
-{{-- @WidgetManifest({ "name": "Persona Portrait Gallery", "description": "Displays persona portraits in a carousel view with bottom navigation controls, GLightbox zoom, and Dropzone upload management.", "icon": "bi-person-bounding-box", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Persona Portraits" } } }) --}}
+{{-- @ModuleManifest({ "name": "Persona Portrait Gallery", "description": "Displays persona portraits in a carousel view with bottom navigation controls, GLightbox zoom, and Dropzone upload management.", "icon": "bi-person-bounding-box", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Persona Portraits" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config

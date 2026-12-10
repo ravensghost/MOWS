@@ -1,5 +1,5 @@
 {{-- resources/views/modules/persona_relationships.blade.php --}}
-{{-- @WidgetManifest({ "name": "Persona Relationships", "description": "Displays interpersonal connections, family ties, and known associates for this persona.", "icon": "bi-diagram-3", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Persona Relationships" } } }) --}}
+{{-- @ModuleManifest({ "name": "Persona Relationships", "description": "Displays interpersonal connections, family ties, and known associates for this persona.", "icon": "bi-diagram-3", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Persona Relationships" } } }) --}}
 @php
     $rawOptions =$moduleSettings
         ?? $module?->pivot?->book_config
