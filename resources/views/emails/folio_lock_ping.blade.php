@@ -44,7 +44,7 @@
             </p>
         </div>
 
-        <div class="border-t-actions pt-4 flex flex-row items-center justify-between">
+        <div class="border-t-actions pt-2 flex flex-row items-center justify-between">
             <a href="{{ url('/dashboard') }}" class="text-accent font-bold no-underline">
                 {{ lexicon('btn_common_ReturnToDashboard', 'Return to Dashboard') }} &rarr;
             </a>
