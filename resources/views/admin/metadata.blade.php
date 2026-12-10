@@ -1,4 +1,4 @@
-{{-- resources/views/admin/meta.blade.php --}}
+{{-- resources/views/admin/metadata.blade.php --}}
 @extends('layouts.app')
 
 @section('title', lexicon('admin_label_FormsHub', 'Metadata & Forms Hub'))
@@ -234,7 +234,7 @@
                                 :tooltip="lexicon('tooltip_FormsHub_FormNameInput', 'Enter display name for the form')"
                                 :required="true" />
 
-                    <input type="hidden" name="is_visible" value="0">
+                    <x-metadata type="hidden" name="is_visible" value="0" />
                     <x-metadata type="checkbox"
                                 name="is_visible"
                                 id="form_is_visible"
@@ -329,43 +329,38 @@
                             {{ lexicon('label_FormsHub_ServiceRecordGroups', 'Allowed Event Optgroups') }}
                         </span>
                         <div class="grid grid-cols-1 md-grid-cols-2 gap-sm bg-panel-sub border-panel border-rounded p-3">
-                            <label class="flex flex-row items-center gap-sm cursor-pointer">
-                                <input type="checkbox"
-                                       name="service_record_groups[]"
-                                       value="career"
-                                       x-model="modals.field.serviceRecordGroups"
-                                       class="w-4 h-4 m-0 bg-input border-input border-rounded-sm grid items-center justify-center checkbox-engine cursor-pointer">
-                                <span class="text-xs text-p">{{ lexicon('label_ServiceRecords_GroupCareer', 'Career & Duty') }}</span>
-                            </label>
-                            <label class="flex flex-row items-center gap-sm cursor-pointer">
-                                <input type="checkbox"
-                                       name="service_record_groups[]"
-                                       value="biographical"
-                                       x-model="modals.field.serviceRecordGroups"
-                                       class="w-4 h-4 m-0 bg-input border-input border-rounded-sm grid items-center justify-center checkbox-engine cursor-pointer">
-                                <span class="text-xs text-p">{{ lexicon('label_ServiceRecords_GroupBiographical', 'Biographical History') }}</span>
-                            </label>
-                            <label class="flex flex-row items-center gap-sm cursor-pointer">
-                                <input type="checkbox"
-                                       name="service_record_groups[]"
-                                       value="personal"
-                                       x-model="modals.field.serviceRecordGroups"
-                                       class="w-4 h-4 m-0 bg-input border-input border-rounded-sm grid items-center justify-center checkbox-engine cursor-pointer">
-                                <span class="text-xs text-p">{{ lexicon('label_ServiceRecords_GroupPersonal', 'Personal & Family') }}</span>
-                            </label>
-                            <label class="flex flex-row items-center gap-sm cursor-pointer">
-                                <input type="checkbox"
-                                       name="service_record_groups[]"
-                                       value="medical_factional"
-                                       x-model="modals.field.serviceRecordGroups"
-                                       class="w-4 h-4 m-0 bg-input border-input border-rounded-sm grid items-center justify-center checkbox-engine cursor-pointer">
-                                <span class="text-xs text-p">{{ lexicon('label_ServiceRecords_GroupMedicalFactional', 'Medical & Factional') }}</span>
-                            </label>
+                            <x-metadata type="checkbox"
+                                        id="sr_group_career"
+                                        name="service_record_groups[]"
+                                        value="career"
+                                        xModel="modals.field.serviceRecordGroups"
+                                        :label="lexicon('label_ServiceRecords_GroupCareer', 'Career & Duty')" />
+
+                            <x-metadata type="checkbox"
+                                        id="sr_group_biographical"
+                                        name="service_record_groups[]"
+                                        value="biographical"
+                                        xModel="modals.field.serviceRecordGroups"
+                                        :label="lexicon('label_ServiceRecords_GroupBiographical', 'Biographical History')" />
+
+                            <x-metadata type="checkbox"
+                                        id="sr_group_personal"
+                                        name="service_record_groups[]"
+                                        value="personal"
+                                        xModel="modals.field.serviceRecordGroups"
+                                        :label="lexicon('label_ServiceRecords_GroupPersonal', 'Personal & Family')" />
+
+                            <x-metadata type="checkbox"
+                                        id="sr_group_medical_factional"
+                                        name="service_record_groups[]"
+                                        value="medical_factional"
+                                        xModel="modals.field.serviceRecordGroups"
+                                        :label="lexicon('label_ServiceRecords_GroupMedicalFactional', 'Medical & Factional')" />
                         </div>
                     </div>
 
                     <div class="flex flex-col gap-sm pt-2">
-                        <input type="hidden" name="is_visible" value="0">
+                        <x-metadata type="hidden" name="is_visible" value="0" />
                         <x-metadata type="checkbox"
                                     name="is_visible"
                                     id="field_is_visible"
@@ -373,7 +368,7 @@
                                     xModel="modals.field.is_visible"
                                     :label="lexicon('label_common_ShowOnSite', 'Show on Site (Visible)')" />
 
-                        <input type="hidden" name="is_required" value="0">
+                        <x-metadata type="hidden" name="is_required" value="0" />
                         <x-metadata type="checkbox"
                                     name="is_required"
                                     id="field-required"
