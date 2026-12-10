@@ -20,22 +20,22 @@
 
             {{-- Page Header --}}
             <x-page-header :title="lexicon('admin_label_Insignia', 'Insignia Manager')"
-                           :subtitle="lexicon('desc_admin_ranks', 'Manage insignia catalogues, division colour bindings, and 3-layer insignia badges.')"
+                           :subtitle="lexicon('desc_admin_Insignia', 'Manage insignia catalogues, division colour bindings, and 3-layer insignia badges.')"
                            icon="bi-chevron-double-up">
                 <x-slot:actions>
                     <x-metadata type="search"
                                 name="insignia_search"
                                 :bare="true"
                                 xModel="searchQuery"
-                                :placeholder="lexicon('placeholder_ranks_Search', 'Search insignia or catalogues...')"
-                                :tooltip="lexicon('tooltip_ranks_Search', 'Filter insignia by title, abbreviation, catalogue, or synopsis')" />
+                                :placeholder="lexicon('placeholder_Insignia_Search', 'Search insignia or catalogues...')"
+                                :tooltip="lexicon('tooltip_Insignia_Search', 'Filter insignia by title, abbreviation, catalogue, or synopsis')" />
 
                     @can('manage_insignia')
                         <x-button variant="secondary"
                                   size="sm"
                                   href="{{ route('admin.insignia.export') }}"
                                   icon="bi-download"
-                                  :tooltip="lexicon('tooltip_ranks_Export', 'Download insignia JSON manifest')">
+                                  :tooltip="lexicon('tooltip_Insignia_Export', 'Download insignia JSON manifest')">
                             {{ lexicon('btn_common_Export', 'Export') }}
                         </x-button>
 
@@ -43,7 +43,7 @@
                                   size="sm"
                                   href="{{ route('admin.insignia.template') }}"
                                   icon="bi-file-earmark-code"
-                                  :tooltip="lexicon('tooltip_ranks_Template', 'Download blank JSON insignia template')">
+                                  :tooltip="lexicon('tooltip_Insignia_Template', 'Download blank JSON insignia template')">
                             {{ lexicon('btn_common_DownloadTemplate', 'Template') }}
                         </x-button>
 
@@ -51,7 +51,7 @@
                                   variant="secondary"
                                   size="sm"
                                   icon="bi-upload"
-                                  :tooltip="lexicon('tooltip_ranks_Import', 'Import insignia from JSON manifest')"
+                                  :tooltip="lexicon('tooltip_Insignia_Import', 'Import insignia from JSON manifest')"
                                   @click="openModal('create', {}, 'import')">
                             {{ lexicon('btn_common_Import', 'Import') }}
                         </x-button>
@@ -60,18 +60,18 @@
                                   variant="secondary"
                                   size="sm"
                                   icon="bi-folder-plus"
-                                  :tooltip="lexicon('tooltip_ranks_CreateSet', 'Create a new insignia catalogue folder')"
+                                  :tooltip="lexicon('tooltip_Insignia_CreateSet', 'Create a new insignia catalogue folder')"
                                   @click="openModal('create', {}, 'catalogue')">
-                            + {{ lexicon('btn_ranks_NewSet', 'New Catalogue') }}
+                            + {{ lexicon('btn_Insignia_NewSet', 'New Catalogue') }}
                         </x-button>
 
                         <x-button type="button"
                                   variant="success"
                                   size="sm"
                                   icon="bi-plus-lg"
-                                  :tooltip="lexicon('tooltip_ranks_CreateRank', 'Create a new insignia badge')"
+                                  :tooltip="lexicon('tooltip_Insignia_CreateRank', 'Create a new insignia badge')"
                                   @click="openModal('create', {}, 'insignia')">
-                            + {{ lexicon('btn_ranks_CreateRank', 'Create Insignia') }}
+                            + {{ lexicon('btn_Insignia_CreateRank', 'Create Insignia') }}
                         </x-button>
                     @endcan
                 </x-slot:actions>
@@ -86,7 +86,7 @@
                            :open="true">
                         <x-slot:top>
                             <div class="flex flex-row flex-wrap items-center gap-xs" @click.stop>
-                                <span class="text-xs text-muted">{{ lexicon('label_ranks_AssignedTo', 'Assigned to:') }}</span>
+                                <span class="text-xs text-muted">{{ lexicon('label_Insignia_AssignedTo', 'Assigned to:') }}</span>
                                 @if($set->divisions && $set->divisions->count() > 0)
                                     @foreach($set->divisions as $assignedDivision)
                                         <x-badge type="pill" variant="primary">{{ $assignedDivision->division_title }}</x-badge>
@@ -100,24 +100,24 @@
                                               variant="secondary"
                                               size="sm"
                                               icon="bi-diagram-3"
-                                              :tooltip="lexicon('tooltip_ranks_Assigndivisions', 'Assign organisational divisions to this insignia catalogue')"
+                                              :tooltip="lexicon('tooltip_Insignia_Assigndivisions', 'Assign organisational divisions to this insignia catalogue')"
                                               @click="openModal('assign', {
                                                   id: {{ $set->id }},
                                                   catalogue_title: '{{ addslashes($set->catalogue_title) }}',
                                                   assignedIds: {{ $set->divisions ? $set->divisions->pluck('id')->map(fn ($id) => (string) $id)->toJson() : '[]' }},
                                                   is_visible: {{ $set->is_visible ? 'true' : 'false' }}
                                               }, 'catalogue')">
-                                        {{ lexicon('btn_ranks_Assigndivisions', 'Assign Divisions') }}
+                                        {{ lexicon('btn_Insignia_Assigndivisions', 'Assign Divisions') }}
                                     </x-button>
 
                                     <x-button type="button"
                                               variant="danger"
                                               size="sm"
                                               icon="bi-trash"
-                                              :tooltip="lexicon('tooltip_ranks_DeleteSet', 'Delete this insignia catalogue and all its insignia')"
+                                              :tooltip="lexicon('tooltip_Insignia_DeleteSet', 'Delete this insignia catalogue and all its insignia')"
                                               x-data="deleteAction('/admin/insignia/catalogues/{{ $set->id }}', 'DELETE', '{{ addslashes($set->catalogue_title) }}')"
                                               @click="confirmDelete()">
-                                        {{ lexicon('btn_ranks_DeleteSet', 'Delete Set') }}
+                                        {{ lexicon('btn_Insignia_DeleteSet', 'Delete Set') }}
                                     </x-button>
                                 @endcan
                             </div>
@@ -168,7 +168,7 @@
                                                       variant="ghost"
                                                       size="sm"
                                                       icon="bi-pencil"
-                                                      :tooltip="lexicon('tooltip_ranks_EditRank', 'Edit this insignia')"
+                                                      :tooltip="lexicon('tooltip_Insignia_EditRank', 'Edit this insignia')"
                                                       @click="openModal('edit', {{ Js::from([
                                                           'id' => $insignia->id,
                                                           'insignia_catalogue_id' => $set->id,
@@ -195,7 +195,7 @@
                                                       variant="danger"
                                                       size="sm"
                                                       icon="bi-trash"
-                                                      :tooltip="lexicon('tooltip_ranks_DeleteRank', 'Delete this insignia')"
+                                                      :tooltip="lexicon('tooltip_Insignia_DeleteRank', 'Delete this insignia')"
                                                       x-data="deleteAction('/admin/insignia/{{ $insignia->id }}', 'DELETE', '{{ addslashes($insignia->insignia_title) }}')"
                                                       @click="confirmDelete()" />
                                         </div>
@@ -203,7 +203,7 @@
                                 </div>
                             @empty
                                 <div class="col-span-full text-sm text-muted font-italic p-2">
-                                    <span>{{ lexicon('msg_ranks_NoneInSet', 'No insignia have been added to this catalogue yet.') }}</span>
+                                    <span>{{ lexicon('msg_Insignia_NoneInSet', 'No insignia have been added to this catalogue yet.') }}</span>
                                 </div>
                             @endforelse
                         </div>
@@ -211,7 +211,7 @@
                 @empty
                     <x-tab type="panel">
                         <p class="text-center text-muted font-italic m-0">
-                            {{ lexicon('msg_ranks_NoSetsCreated', 'No insignia catalogues have been created.') }}
+                            {{ lexicon('msg_Insignia_NoSetsCreated', 'No insignia catalogues have been created.') }}
                         </p>
                     </x-tab>
                 @endforelse
@@ -222,8 +222,8 @@
                 <x-modal show="modals.catalogue.open" onClose="closeModal('catalogue')" maxWidth="max-w-lg">
                     <x-slot:top>
                         <span x-text="modals.catalogue.mode !== 'create'
-                            ? '{{ addslashes(lexicon('label_ranks_Assigndivisions', 'Assign Divisions')) }} — ' + modals.catalogue.catalogue_title
-                            : '{{ addslashes(lexicon('label_ranks_CreateRankSet', 'Create Insignia Catalogue')) }}'"></span>
+                            ? '{{ addslashes(lexicon('label_Insignia_Assigndivisions', 'Assign Divisions')) }} — ' + modals.catalogue.catalogue_title
+                            : '{{ addslashes(lexicon('label_Insignia_CreateRankSet', 'Create Insignia Catalogue')) }}'"></span>
                     </x-slot:top>
 
                     <x-meta type="modal" xAction="modals.catalogue.action" xMethod="modals.catalogue.method">
@@ -231,9 +231,9 @@
                             <x-metadata type="text"
                                         name="catalogue_title"
                                         xModel="modals.catalogue.catalogue_title"
-                                        :label="lexicon('label_ranks_SetFolderName', 'Catalogue Folder Name')"
-                                        :placeholder="lexicon('msg_ranks_SetFolderPlaceholder', 'e.g. Starfleet_2409')"
-                                        :tooltip="lexicon('tooltip_ranks_SetFolderName', 'Must match the folder inside public/images/insignia/')" />
+                                        :label="lexicon('label_Insignia_SetFolderName', 'Catalogue Folder Name')"
+                                        :placeholder="lexicon('msg_Insignia_SetFolderPlaceholder', 'e.g. Starfleet_2409')"
+                                        :tooltip="lexicon('tooltip_Insignia_SetFolderName', 'Must match the folder inside public/images/insignia/')" />
                         </div>
 
                         <div x-show="modals.catalogue.mode !== 'create'"
@@ -271,8 +271,8 @@
                 <x-modal show="modals.insignia.open" onClose="closeModal('insignia')" maxWidth="4xl">
                     <x-slot:top>
                         <span x-text="modals.insignia.mode === 'edit'
-                            ? '{{ addslashes(lexicon('label_ranks_EditRankTitle', 'Edit Insignia')) }}: ' + (modals.insignia.insignia_title || '')
-                            : '{{ addslashes(lexicon('label_ranks_CreateRankTitle', 'Create Insignia')) }}'"></span>
+                            ? '{{ addslashes(lexicon('label_Insignia_EditRankTitle', 'Edit Insignia')) }}: ' + (modals.insignia.insignia_title || '')
+                            : '{{ addslashes(lexicon('label_Insignia_CreateRankTitle', 'Create Insignia')) }}'"></span>
                     </x-slot:top>
 
                     <x-meta type="modal" xAction="modals.insignia.action" xMethod="modals.insignia.method">
@@ -284,11 +284,11 @@
                                                 x-ref="insigniaCatalogueSelect"
                                                 name="insignia_catalogue_id"
                                                 xModel="modals.insignia.insignia_catalogue_id"
-                                                :label="lexicon('label_ranks_RankSet', 'Insignia Catalogue')"
-                                                :tooltip="lexicon('tooltip_ranks_SelectRankSet', 'Select which insignia catalogue this insignia belongs to')"
+                                                :label="lexicon('label_Insignia_RankSet', 'Insignia Catalogue')"
+                                                :tooltip="lexicon('tooltip_Insignia_SelectRankSet', 'Select which insignia catalogue this insignia belongs to')"
                                                 :required="true"
                                                 @change="onCatalogueChange($event)">
-                                        <option value="">{{ lexicon('msg_ranks_SelectSet', 'Select a Catalogue...') }}</option>
+                                        <option value="">{{ lexicon('msg_Insignia_SelectSet', 'Select a Catalogue...') }}</option>
                                         @foreach($cataloguesList as $setOpt)
                                             @php
                                                 $setColour = $setOpt->divisions && $setOpt->divisions->count() > 0
@@ -317,16 +317,16 @@
                                         <x-metadata type="text"
                                                     name="insignia_title"
                                                     xModel="modals.insignia.insignia_title"
-                                                    :label="lexicon('label_ranks_RankName', 'Insignia Title')"
-                                                    :tooltip="lexicon('tooltip_ranks_RankName', 'Full title of the insignia (e.g. Captain)')"
+                                                    :label="lexicon('label_Insignia_RankName', 'Insignia Title')"
+                                                    :tooltip="lexicon('tooltip_Insignia_RankName', 'Full title of the insignia (e.g. Captain)')"
                                                     :required="true" />
                                     </div>
                                     <div>
                                         <x-metadata type="text"
                                                     name="abbreviated_title"
                                                     xModel="modals.insignia.abbreviated_title"
-                                                    :label="lexicon('label_ranks_ShortName', 'Abbreviation')"
-                                                    :tooltip="lexicon('tooltip_ranks_ShortName', 'Abbreviated insignia prefix (e.g. Capt.)')"
+                                                    :label="lexicon('label_Insignia_ShortName', 'Abbreviation')"
+                                                    :tooltip="lexicon('tooltip_Insignia_ShortName', 'Abbreviated insignia prefix (e.g. Capt.)')"
                                                     :required="true" />
                                     </div>
                                 </div>
@@ -337,14 +337,14 @@
                                                     name="insignia_synopsis"
                                                     xModel="modals.insignia.insignia_synopsis"
                                                     :label="lexicon('label_common_Synopsis', 'Synopsis')"
-                                                    :tooltip="lexicon('tooltip_ranks_Description', 'Optional synopsis of this insignia')" />
+                                                    :tooltip="lexicon('tooltip_Insignia_Description', 'Optional synopsis of this insignia')" />
                                     </div>
                                     <div>
                                         <x-metadata type="number"
                                                     name="insignia_sort_order"
                                                     xModel="modals.insignia.insignia_sort_order"
                                                     :label="lexicon('label_common_SortOrder', 'Sort Order')"
-                                                    :tooltip="lexicon('tooltip_ranks_SortOrder', 'Numeric hierarchy order (lower numbers appear first)')" />
+                                                    :tooltip="lexicon('tooltip_Insignia_SortOrder', 'Numeric hierarchy order (lower numbers appear first)')" />
                                     </div>
                                 </div>
 
@@ -354,7 +354,7 @@
                                             value="1"
                                             xModel="modals.insignia.is_visible"
                                             :label="lexicon('label_common_ShowOnSite', 'Show on Site (Visible)')"
-                                            :tooltip="lexicon('tooltip_ranks_Visible', 'Toggle whether this insignia is visible on the site')" />
+                                            :tooltip="lexicon('tooltip_Insignia_Visible', 'Toggle whether this insignia is visible on the site')" />
                             </div>
 
                             <div class="flex flex-col gap-md">
@@ -376,10 +376,10 @@
                             <x-button type="submit"
                                       variant="primary"
                                       icon="bi-save"
-                                      :tooltip="lexicon('tooltip_ranks_SaveRank', 'Save insignia configuration')">
+                                      :tooltip="lexicon('tooltip_Insignia_SaveRank', 'Save insignia configuration')">
                                 <span x-text="modals.insignia.mode === 'edit'
                                     ? '{{ addslashes(lexicon('btn_common_Update', 'Update Insignia')) }}'
-                                    : '{{ addslashes(lexicon('btn_ranks_SaveRank', 'Save Insignia')) }}'"></span>
+                                    : '{{ addslashes(lexicon('btn_Insignia_SaveRank', 'Save Insignia')) }}'"></span>
                             </x-button>
                         </x-slot:bottom>
                     </x-meta>
@@ -390,7 +390,7 @@
                     <x-slot:top>
                         <div class="flex flex-row items-center gap-xs">
                             <i class="bi bi-upload text-accent"></i>
-                            <span>{{ lexicon('label_ranks_ImportModal', 'Import Insignia Manifest') }}</span>
+                            <span>{{ lexicon('label_Insignia_ImportModal', 'Import Insignia Manifest') }}</span>
                         </div>
                     </x-slot:top>
 
@@ -408,7 +408,7 @@
                                     id="insignia-import-dropzone"
                                     :maxFiles="1"
                                     acceptedFiles="application/json,.json,.txt"
-                                    :title="lexicon('label_ranks_DropzoneTitle', 'Drop insignia manifest (.json) here')" />
+                                    :title="lexicon('label_Insignia_DropzoneTitle', 'Drop insignia manifest (.json) here')" />
                     </div>
 
                     <x-slot:bottom>

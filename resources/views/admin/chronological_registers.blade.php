@@ -22,24 +22,24 @@
         {{-- TOP SLOT: Page Header & Quick Issue Actions --}}
         <x-slot:top>
             <x-page-header :title="lexicon('admin_label_ChronologicalRegisters', 'Chronological Registers')"
-                           :subtitle="lexicon('desc_admin_ServiceRecords', 'Issue distinctions, promotions, transfers, duty status updates, and biographical service entries.')"
+                           :subtitle="lexicon('desc_admin_ChronologicalRegisters', 'Issue distinctions, promotions, transfers, duty status updates, and biographical service entries.')"
                            icon="bi-journal-bookmark-fill">
                 <x-slot:actions>
                     <x-metadata type="search"
                                 name="register_search"
                                 :bare="true"
                                 xModel="searchQuery"
-                                :placeholder="lexicon('placeholder_ServiceRecords_Search', 'Search recipient, event, or citation...')"
-                                :tooltip="lexicon('tooltip_ServiceRecords_Search', 'Filter chronological registers by recipient, event mode, or citation')" />
+                                :placeholder="lexicon('placeholder_ChronologicalRegisters_Search', 'Search recipient, event, or citation...')"
+                                :tooltip="lexicon('tooltip_ChronologicalRegisters_Search', 'Filter chronological registers by recipient, event mode, or citation')" />
 
                     @canany(['manage_distinctions', 'issue_distinctions'])
                         <x-button type="button"
                                   variant="primary"
                                   size="sm"
                                   icon="bi-award"
-                                  :tooltip="lexicon('tooltip_ServiceRecords_IssueAward', 'Issue an IC or OOC distinction badge')"
+                                  :tooltip="lexicon('tooltip_ChronologicalRegisters_IssueAward', 'Issue an IC or OOC distinction badge')"
                                   @click="openModal('award', 'create')">
-                            + {{ lexicon('btn_ServiceRecords_IssueAward', 'Issue Distinction') }}
+                            + {{ lexicon('btn_ChronologicalRegisters_IssueAward', 'Issue Distinction') }}
                         </x-button>
                     @endcanany
 
@@ -48,9 +48,9 @@
                                   variant="secondary"
                                   size="sm"
                                   icon="bi-chevron-double-up"
-                                  :tooltip="lexicon('tooltip_ServiceRecords_Promotion', 'Log a rank promotion or demotion')"
+                                  :tooltip="lexicon('tooltip_ChronologicalRegisters_Promotion', 'Log a rank promotion or demotion')"
                                   @click="openModal('promotion', 'create')">
-                            + {{ lexicon('btn_ServiceRecords_Promotion', 'Promotion') }}
+                            + {{ lexicon('btn_ChronologicalRegisters_Promotion', 'Promotion') }}
                         </x-button>
                     @endcanany
 
@@ -59,9 +59,9 @@
                                   variant="secondary"
                                   size="sm"
                                   icon="bi-arrow-left-right"
-                                  :tooltip="lexicon('tooltip_ServiceRecords_Transfer', 'Transfer a persona to a new duty assignment')"
+                                  :tooltip="lexicon('tooltip_ChronologicalRegisters_Transfer', 'Transfer a persona to a new duty assignment')"
                                   @click="openModal('transfer', 'create')">
-                            + {{ lexicon('btn_ServiceRecords_Transfer', 'Transfer') }}
+                            + {{ lexicon('btn_ChronologicalRegisters_Transfer', 'Transfer') }}
                         </x-button>
                     @endcanany
 
@@ -70,9 +70,9 @@
                                   variant="secondary"
                                   size="sm"
                                   icon="bi-person-check"
-                                  :tooltip="lexicon('tooltip_ServiceRecords_StatusChange', 'Change persona duty status (Active, LOA, Memorial)')"
+                                  :tooltip="lexicon('tooltip_ChronologicalRegisters_StatusChange', 'Change persona duty status (Active, LOA, Memorial)')"
                                   @click="openModal('status_change', 'create')">
-                            + {{ lexicon('btn_ServiceRecords_StatusChange', 'Duty Status') }}
+                            + {{ lexicon('btn_ChronologicalRegisters_StatusChange', 'Duty Status') }}
                         </x-button>
                     @endcanany
 
@@ -80,9 +80,9 @@
                               variant="secondary"
                               size="sm"
                               icon="bi-journal-plus"
-                              :tooltip="lexicon('tooltip_ServiceRecords_ManualEntry', 'Add a manual career, medical, or biographical entry')"
+                              :tooltip="lexicon('tooltip_ChronologicalRegisters_ManualEntry', 'Add a manual career, medical, or biographical entry')"
                               @click="openModal('manual_entry', 'create')">
-                        + {{ lexicon('btn_ServiceRecords_ManualEntry', 'Log Entry') }}
+                        + {{ lexicon('btn_ChronologicalRegisters_ManualEntry', 'Log Entry') }}
                     </x-button>
                 </x-slot:actions>
             </x-page-header>
@@ -96,20 +96,20 @@
                 </script>
 
                 <x-tab type="accordion"
-                       :title="lexicon('heading_ServiceRecords_Ledger', 'Chronological Service Register')"
+                       :title="lexicon('heading_ChronologicalRegisters_Ledger', 'Chronological Service Register')"
                        icon="bi-clock-history"
                        :open="true">
                     <x-table type="admin"
                              :headers="[
-                                 lexicon('col_ServiceRecords_Recipient', 'Recipient'),
-                                 lexicon('col_ServiceRecords_Scope', 'Scope'),
-                                 lexicon('col_ServiceRecords_EventMode', 'Event Mode'),
-                                 lexicon('col_ServiceRecords_Distinction', 'Distinction / Details'),
-                                 lexicon('col_ServiceRecords_Chronicle', 'Chronicle Citation'),
-                                 lexicon('col_ServiceRecords_Date', 'Logged At'),
+                                 lexicon('col_ChronologicalRegisters_Recipient', 'Recipient'),
+                                 lexicon('col_ChronologicalRegisters_Scope', 'Scope'),
+                                 lexicon('col_ChronologicalRegisters_EventMode', 'Event Mode'),
+                                 lexicon('col_ChronologicalRegisters_Distinction', 'Distinction / Details'),
+                                 lexicon('col_ChronologicalRegisters_Chronicle', 'Chronicle Citation'),
+                                 lexicon('col_ChronologicalRegisters_Date', 'Logged At'),
                                  lexicon('col_common_Actions', 'Actions')
                              ]"
-                             :emptyText="lexicon('msg_ServiceRecords_Empty', 'No chronological register entries recorded yet.')">
+                             :emptyText="lexicon('msg_ChronologicalRegisters_Empty', 'No chronological register entries recorded yet.')">
                         @foreach($recordsList as $record)
                             @php
                                 $recipientName = $record->persona?->persona_name
@@ -169,7 +169,7 @@
                                                   variant="ghost"
                                                   size="sm"
                                                   icon="bi-pencil"
-                                                  :tooltip="lexicon('tooltip_ServiceRecords_Edit', 'Edit this register entry')"
+                                                  :tooltip="lexicon('tooltip_ChronologicalRegisters_Edit', 'Edit this register entry')"
                                                   @click="openModal('{{ $eventMode }}', 'edit', {{ Js::from([
                                                       'id' => $record->id,
                                                       'persona_id' => $record->persona_id,
@@ -186,7 +186,7 @@
                                                   variant="danger"
                                                   size="sm"
                                                   icon="bi-trash"
-                                                  :tooltip="lexicon('tooltip_ServiceRecords_Delete', 'Remove this register entry')"
+                                                  :tooltip="lexicon('tooltip_ChronologicalRegisters_Delete', 'Remove this register entry')"
                                                   x-data="deleteAction('/admin/chronological-registers/{{ $record->id }}/remove', 'POST', '{{ addslashes($recipientName . ' - ' . $eventMode) }}')"
                                                   @click="confirmDelete()">
                                             {{ lexicon('btn_common_Delete', 'Delete') }}
@@ -205,8 +205,8 @@
             <x-modal show="modals.register.open" onClose="closeModal()" maxWidth="max-w-lg">
                 <x-slot:top>
                     <span x-text="modals.register.mode === 'edit'
-                        ? '{{ addslashes(lexicon('modal_ServiceRecords_EditTitle', 'Edit Service Register Entry')) }}'
-                        : '{{ addslashes(lexicon('modal_ServiceRecords_CreateTitle', 'Issue Service Register Entry')) }}'"></span>
+                        ? '{{ addslashes(lexicon('modal_ChronologicalRegisters_EditTitle', 'Edit Service Register Entry')) }}'
+                        : '{{ addslashes(lexicon('modal_ChronologicalRegisters_CreateTitle', 'Issue Service Register Entry')) }}'"></span>
                 </x-slot:top>
 
                 <x-meta type="modal" xAction="modals.register.action" xMethod="modals.register.method">
@@ -216,31 +216,31 @@
                                   size="sm"
                                   ::variant="actionTab === 'award' ? 'primary' : 'ghost'"
                                   @click="actionTab = 'award'; modals.register.register_event_mode = 'award'">
-                            {{ lexicon('tab_ServiceRecords_Award', 'Distinction') }}
+                            {{ lexicon('tab_ChronologicalRegisters_Award', 'Distinction') }}
                         </x-button>
                         <x-button type="button"
                                   size="sm"
                                   ::variant="actionTab === 'promotion' ? 'primary' : 'ghost'"
                                   @click="actionTab = 'promotion'; modals.register.register_event_mode = 'promotion'">
-                            {{ lexicon('tab_ServiceRecords_Promotion', 'Promotion') }}
+                            {{ lexicon('tab_ChronologicalRegisters_Promotion', 'Promotion') }}
                         </x-button>
                         <x-button type="button"
                                   size="sm"
                                   ::variant="actionTab === 'transfer' ? 'primary' : 'ghost'"
                                   @click="actionTab = 'transfer'; modals.register.register_event_mode = 'transfer'">
-                            {{ lexicon('tab_ServiceRecords_Transfer', 'Transfer') }}
+                            {{ lexicon('tab_ChronologicalRegisters_Transfer', 'Transfer') }}
                         </x-button>
                         <x-button type="button"
                                   size="sm"
                                   ::variant="actionTab === 'status_change' ? 'primary' : 'ghost'"
                                   @click="actionTab = 'status_change'; modals.register.register_event_mode = 'status_change'">
-                            {{ lexicon('tab_ServiceRecords_Status', 'Status') }}
+                            {{ lexicon('tab_ChronologicalRegisters_Status', 'Status') }}
                         </x-button>
                         <x-button type="button"
                                   size="sm"
                                   ::variant="actionTab === 'manual_entry' ? 'primary' : 'ghost'"
                                   @click="actionTab = 'manual_entry'; modals.register.register_event_mode = 'manual_entry'">
-                            {{ lexicon('tab_ServiceRecords_Manual', 'Manual / Bio') }}
+                            {{ lexicon('tab_ChronologicalRegisters_Manual', 'Manual / Bio') }}
                         </x-button>
                     </div>
 
@@ -250,17 +250,17 @@
                         <x-metadata type="select"
                                     name="recipient_type"
                                     xModel="recipientType"
-                                    :label="lexicon('label_ServiceRecords_RecipientType', 'Recipient Type')"
-                                    :tooltip="lexicon('tooltip_ServiceRecords_RecipientType', 'Target an in-character Persona or an out-of-character Player account')">
-                            <option value="character">{{ lexicon('option_ServiceRecords_PersonaIC', 'Persona (In-Character)') }}</option>
-                            <option value="user">{{ lexicon('option_ServiceRecords_UserOOC', 'Player Account (OOC)') }}</option>
+                                    :label="lexicon('label_ChronologicalRegisters_RecipientType', 'Recipient Type')"
+                                    :tooltip="lexicon('tooltip_ChronologicalRegisters_RecipientType', 'Target an in-character Persona or an out-of-character Player account')">
+                            <option value="character">{{ lexicon('option_ChronologicalRegisters_PersonaIC', 'Persona (In-Character)') }}</option>
+                            <option value="user">{{ lexicon('option_ChronologicalRegisters_UserOOC', 'Player Account (OOC)') }}</option>
                         </x-metadata>
 
                         <x-metadata type="select"
                                     name="scope_target"
                                     xModel="modals.register.scope_target"
-                                    :label="lexicon('label_ServiceRecords_ScopeTarget', 'Register Scope')"
-                                    :tooltip="lexicon('tooltip_ServiceRecords_ScopeTarget', 'Visibility scope (IC, OOC, or BOTH)')">
+                                    :label="lexicon('label_ChronologicalRegisters_ScopeTarget', 'Register Scope')"
+                                    :tooltip="lexicon('tooltip_ChronologicalRegisters_ScopeTarget', 'Visibility scope (IC, OOC, or BOTH)')">
                             <option value="IC">IC (In-Character)</option>
                             <option value="OOC">OOC (Out-of-Character)</option>
                             <option value="BOTH">BOTH</option>
@@ -272,8 +272,8 @@
                         <x-metadata type="select"
                                     name="persona_id"
                                     xModel="modals.register.persona_id"
-                                    :label="lexicon('label_ServiceRecords_SelectPersona', 'Target Persona')"
-                                    :tooltip="lexicon('tooltip_ServiceRecords_SelectPersona', 'Select the persona receiving this entry')">
+                                    :label="lexicon('label_ChronologicalRegisters_SelectPersona', 'Target Persona')"
+                                    :tooltip="lexicon('tooltip_ChronologicalRegisters_SelectPersona', 'Select the persona receiving this entry')">
                             <option value="">{{ lexicon('option_common_SelectPersona', '— Select Persona —') }}</option>
                             @foreach($personaeList as $pItem)
                                 <option value="{{ $pItem->id }}">{{ $pItem->persona_name }}</option>
@@ -286,8 +286,8 @@
                         <x-metadata type="select"
                                     name="user_id"
                                     xModel="modals.register.user_id"
-                                    :label="lexicon('label_ServiceRecords_SelectUser', 'Target Player Account')"
-                                    :tooltip="lexicon('tooltip_ServiceRecords_SelectUser', 'Select the player receiving this OOC entry')">
+                                    :label="lexicon('label_ChronologicalRegisters_SelectUser', 'Target Player Account')"
+                                    :tooltip="lexicon('tooltip_ChronologicalRegisters_SelectUser', 'Select the player receiving this OOC entry')">
                             <option value="">{{ lexicon('option_common_SelectUser', '— Select Player —') }}</option>
                             @foreach($usersList as $uItem)
                                 <option value="{{ $uItem->id }}">{{ $uItem->name }}</option>
@@ -300,9 +300,9 @@
                         <x-metadata type="select"
                                     name="distinction_id"
                                     xModel="modals.register.distinction_id"
-                                    :label="lexicon('label_ServiceRecords_SelectDistinction', 'Distinction / Award')"
-                                    :tooltip="lexicon('tooltip_ServiceRecords_SelectDistinction', 'Select the distinction medal or ribbon to issue')">
-                            <option value="">{{ lexicon('option_ServiceRecords_SelectAward', '— Select Distinction —') }}</option>
+                                    :label="lexicon('label_ChronologicalRegisters_SelectDistinction', 'Distinction / Award')"
+                                    :tooltip="lexicon('tooltip_ChronologicalRegisters_SelectDistinction', 'Select the distinction medal or ribbon to issue')">
+                            <option value="">{{ lexicon('option_ChronologicalRegisters_SelectAward', '— Select Distinction —') }}</option>
                             <template x-for="award in filteredAwards" :key="award.id">
                                 <option :value="award.id" x-text="award.distinction_title + ' (' + (award.scope_target || 'BOTH') + ')'"></option>
                             </template>
@@ -313,8 +313,8 @@
                     <div x-show="actionTab === 'promotion' && modals.register.mode === 'create'">
                         <x-metadata type="select"
                                     name="insignia_id"
-                                    :label="lexicon('label_ServiceRecords_NewInsignia', 'New Rank Insignia')"
-                                    :tooltip="lexicon('tooltip_ServiceRecords_NewInsignia', 'Select the new rank insignia for this persona')">
+                                    :label="lexicon('label_ChronologicalRegisters_NewInsignia', 'New Rank Insignia')"
+                                    :tooltip="lexicon('tooltip_ChronologicalRegisters_NewInsignia', 'Select the new rank insignia for this persona')">
                             <option value="">{{ lexicon('option_common_SelectRank', '— Select Rank Insignia —') }}</option>
                             @foreach($insigniasList as $insItem)
                                 <option value="{{ $insItem->id }}">{{ $insItem->insignia_title }} ({{ $insItem->abbreviated_title }})</option>
@@ -326,8 +326,8 @@
                     <div x-show="actionTab === 'transfer' && modals.register.mode === 'create'">
                         <x-metadata type="select"
                                     name="assignment_id"
-                                    :label="lexicon('label_ServiceRecords_NewAssignment', 'New Duty Assignment')"
-                                    :tooltip="lexicon('tooltip_ServiceRecords_NewAssignment', 'Select the new duty assignment for this persona')">
+                                    :label="lexicon('label_ChronologicalRegisters_NewAssignment', 'New Duty Assignment')"
+                                    :tooltip="lexicon('tooltip_ChronologicalRegisters_NewAssignment', 'Select the new duty assignment for this persona')">
                             <option value="">{{ lexicon('option_common_SelectAssignment', '— Select Duty Assignment —') }}</option>
                             @foreach($assignmentsList as $assItem)
                                 <option value="{{ $assItem->id }}">{{ $assItem->assignment_title }}</option>
@@ -339,8 +339,8 @@
                     <div x-show="actionTab === 'status_change' && modals.register.mode === 'create'">
                         <x-metadata type="select"
                                     name="persona_status"
-                                    :label="lexicon('label_ServiceRecords_NewStatus', 'New Duty Status')"
-                                    :tooltip="lexicon('tooltip_ServiceRecords_NewStatus', 'Select updated duty status for this persona')">
+                                    :label="lexicon('label_ChronologicalRegisters_NewStatus', 'New Duty Status')"
+                                    :tooltip="lexicon('tooltip_ChronologicalRegisters_NewStatus', 'Select updated duty status for this persona')">
                             <option value="active">{{ lexicon('status_Persona_Active', 'Active Duty') }}</option>
                             <option value="loa">{{ lexicon('status_Persona_Loa', 'Leave of Absence (LOA)') }}</option>
                             <option value="eloa">{{ lexicon('status_Persona_Eloa', 'Extended Leave (ELOA)') }}</option>
@@ -355,8 +355,8 @@
                         <x-metadata type="select"
                                     name="register_event_mode"
                                     xModel="modals.register.register_event_mode"
-                                    :label="lexicon('label_ServiceRecords_EventMode', 'Register Event Mode')"
-                                    :tooltip="lexicon('tooltip_ServiceRecords_EventMode', 'Select the classification for this register entry')">
+                                    :label="lexicon('label_ChronologicalRegisters_EventMode', 'Register Event Mode')"
+                                    :tooltip="lexicon('tooltip_ChronologicalRegisters_EventMode', 'Select the classification for this register entry')">
                             @foreach($eventGroups as $groupKey => $groupData)
                                 <optgroup label="{{ $groupData['label'] }}">
                                     @foreach($groupData['types'] as $modeKey => $modeLabel)
@@ -371,9 +371,9 @@
                     <x-metadata type="textarea"
                                 name="chronicle_text"
                                 xModel="modals.register.chronicle_text"
-                                :label="lexicon('label_ServiceRecords_ChronicleText', 'Official Citation / Chronicle Text')"
-                                :placeholder="lexicon('placeholder_ServiceRecords_ChronicleText', 'Enter the official service record citation or biographical note...')"
-                                :tooltip="lexicon('tooltip_ServiceRecords_ChronicleText', 'Displayed on the persona or player chronological service record')"
+                                :label="lexicon('label_ChronologicalRegisters_ChronicleText', 'Official Citation / Chronicle Text')"
+                                :placeholder="lexicon('placeholder_ChronologicalRegisters_ChronicleText', 'Enter the official service record citation or biographical note...')"
+                                :tooltip="lexicon('tooltip_ChronologicalRegisters_ChronicleText', 'Displayed on the persona or player chronological service record')"
                                 :required="true" />
 
                     <x-slot:bottom>
@@ -387,7 +387,7 @@
                         <x-button type="submit"
                                   variant="primary"
                                   icon="bi-save"
-                                  :tooltip="lexicon('tooltip_ServiceRecords_Save', 'Save chronological register entry')">
+                                  :tooltip="lexicon('tooltip_ChronologicalRegisters_Save', 'Save chronological register entry')">
                             {{ lexicon('btn_common_Save', 'Save Entry') }}
                         </x-button>
                     </x-slot:bottom>

@@ -79,7 +79,7 @@
     <x-grid-wrapper :book="$systemBook">
         <x-slot:top>
             {{-- Page Header --}}
-            <x-page-header :title="lexicon('admin_label_settings', 'Global Settings & Chronological Engines')"
+            <x-page-header :title="lexicon('admin_label_Configurations', 'Global Settings & Chronological Engines')"
                            :subtitle="lexicon('desc_admin_settings', 'Configure system-wide governance, AI integration, multi-channel webhooks, and in-universe time engines.')"
                            icon="bi-gear-wide-connected">
                 <x-slot:actions>

@@ -12,33 +12,33 @@
 
             {{-- Page Header --}}
             <x-page-header :title="lexicon('admin_label_Distinctions', 'Distinctions Manager')"
-                           :subtitle="lexicon('desc_admin_Awards', 'Configure 3-layered IC/OOC distinction medals, ribbons, and subgroup catalogues.')"
+                           :subtitle="lexicon('desc_admin_Distinctions', 'Configure 3-layered IC/OOC distinction medals, ribbons, and subgroup catalogues.')"
                            icon="bi-award">
                 <x-slot:actions>
                     <x-metadata type="search"
                                 name="distinction_search"
                                 :bare="true"
                                 xModel="searchQuery"
-                                :placeholder="lexicon('placeholder_awards_Search', 'Search distinctions...')"
-                                :tooltip="lexicon('tooltip_awards_Search', 'Filter distinctions by title or synopsis')" />
+                                :placeholder="lexicon('placeholder_Distinctions_Search', 'Search distinctions...')"
+                                :tooltip="lexicon('tooltip_Distinctions_Search', 'Filter distinctions by title or synopsis')" />
 
                     @can('manage_distinctions')
                         <x-button type="button"
                                   variant="secondary"
                                   size="sm"
                                   icon="bi-folder2-open"
-                                  :tooltip="lexicon('tooltip_awards_ManageSubgroups', 'Manage distinction subgroup categories')"
+                                  :tooltip="lexicon('tooltip_Distinctions_ManageSubgroups', 'Manage distinction subgroup categories')"
                                   @click="openModal('create', {}, 'catalogue')">
-                            {{ lexicon('btn_awards_Subgroups', 'Manage Subgroups') }}
+                            {{ lexicon('btn_Distinctions_Subgroups', 'Manage Subgroups') }}
                         </x-button>
 
                         <x-button type="button"
                                   variant="primary"
                                   size="sm"
                                   icon="bi-plus-lg"
-                                  :tooltip="lexicon('tooltip_awards_CreateAward', 'Create a new distinction badge')"
+                                  :tooltip="lexicon('tooltip_Distinctions_CreateAward', 'Create a new distinction badge')"
                                   @click="openModal('create', {}, 'distinction')">
-                            + {{ lexicon('btn_awards_CreateAward', 'Create Distinction') }}
+                            + {{ lexicon('btn_Distinctions_CreateAward', 'Create Distinction') }}
                         </x-button>
                     @endcan
                 </x-slot:actions>
@@ -46,19 +46,19 @@
 
             {{-- Distinctions Table --}}
             <x-tab type="accordion"
-                   :title="lexicon('heading_awards_Catalogue', 'Configured Distinctions')"
+                   :title="lexicon('heading_Distinctions_Catalogue', 'Configured Distinctions')"
                    icon="bi-trophy"
                    :open="true">
                 <div x-ref="distinctionsTableWrapper">
                     <x-table type="admin"
                              :headers="[
                                  lexicon('label_common_Name', 'Distinction Title'),
-                                 lexicon('label_awards_Grouping', 'Scope & Catalogue'),
+                                 lexicon('label_Distinctions_Grouping', 'Scope & Catalogue'),
                                  lexicon('label_common_Type', 'Layer Mode'),
                                  lexicon('label_common_Preview', 'Preview'),
                                  lexicon('label_common_Actions', 'Actions')
                              ]"
-                             :emptyText="lexicon('msg_no_awards', 'No distinctions configured yet.')">
+                             :emptyText="lexicon('msg_Distinctions_None', 'No distinctions configured yet.')">
                         @foreach($distinctions ?? [] as $distinction)
                             @php
                                 $scopeVariant = match($distinction->scope_target) {
@@ -94,8 +94,8 @@
                                 <td class="p-4">
                                     <x-badge type="pill" :variant="! empty($distinction->top_layer_mode) && $distinction->top_layer_mode !== 'none' ? 'info' : 'muted'">
                                         {{ ! empty($distinction->top_layer_mode) && $distinction->top_layer_mode !== 'none'
-                                            ? lexicon('label_awards_3Layered', '3-Layered')
-                                            : lexicon('label_awards_BaseMidOnly', 'Base / Mid') }}
+                                            ? lexicon('label_Distinctions_3Layered', '3-Layered')
+                                            : lexicon('label_Distinctions_BaseMidOnly', 'Base / Mid') }}
                                     </x-badge>
                                 </td>
                                 <td class="p-4">
@@ -162,31 +162,31 @@
                                         name="distinction_title"
                                         xModel="modals.distinction.distinction_title"
                                         :label="lexicon('label_distinctions_Title', 'Distinction Title')"
-                                        :tooltip="lexicon('tooltip_awards_NameInput', 'Enter the full title of the distinction')"
+                                        :tooltip="lexicon('tooltip_Distinctions_NameInput', 'Enter the full title of the distinction')"
                                         :required="true" />
 
                             <x-metadata type="textarea"
                                         name="distinction_synopsis"
                                         xModel="modals.distinction.distinction_synopsis"
                                         :label="lexicon('label_distinctions_Synopsis', 'Citation / Synopsis')"
-                                        :tooltip="lexicon('tooltip_awards_DescriptionInput', 'Provide a brief explanation or citation for this distinction')" />
+                                        :tooltip="lexicon('tooltip_Distinctions_DescriptionInput', 'Provide a brief explanation or citation for this distinction')" />
 
                             <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
                                 <x-metadata type="context-select"
                                             name="scope_target"
                                             :detailedLabels="true"
                                             xModel="modals.distinction.scope_target"
-                                            :label="lexicon('label_awards_MasterGroup', 'Target Scope (IC / OOC / BOTH)')"
-                                            :tooltip="lexicon('tooltip_awards_MasterGroupSelect', 'Select whether this distinction targets users, personae, or both')"
+                                            :label="lexicon('label_Distinctions_MasterGroup', 'Target Scope (IC / OOC / BOTH)')"
+                                            :tooltip="lexicon('tooltip_Distinctions_MasterGroupSelect', 'Select whether this distinction targets users, personae, or both')"
                                             :required="true" />
 
                                 <div x-ref="catalogueSelectWrapper">
                                     <x-metadata type="select"
                                                 name="distinction_catalogue_id"
                                                 xModel="modals.distinction.distinction_catalogue_id"
-                                                :label="lexicon('label_awards_SubgroupCategory', 'Subgroup Catalogue')"
-                                                :tooltip="lexicon('tooltip_awards_SubgroupSelect', 'Assign this distinction to a subgroup category')">
-                                        <option value="">{{ lexicon('label_awards_NoSubgroup', '— No Subgroup —') }}</option>
+                                                :label="lexicon('label_Distinctions_SubgroupCategory', 'Subgroup Catalogue')"
+                                                :tooltip="lexicon('tooltip_Distinctions_SubgroupSelect', 'Assign this distinction to a subgroup category')">
+                                        <option value="">{{ lexicon('label_Distinctions_NoSubgroup', '— No Subgroup —') }}</option>
                                         @foreach($catalogues ?? [] as $catalogue)
                                             <option value="{{ $catalogue->id }}">{{ $catalogue->catalogue_title }}</option>
                                         @endforeach
@@ -197,8 +197,8 @@
                             <div class="border-t-actions pt-2">
                                 <x-colour-picker name="distinction_base_colour"
                                                  xModel="modals.distinction.distinction_base_colour"
-                                                 :label="lexicon('label_awards_BaseColor', 'Base Layer Colour (8-Digit Hex #RRGGBBAA)')"
-                                                 :tooltip="lexicon('tooltip_awards_BaseColor', 'Select the base background colour and alpha for this distinction')" />
+                                                 :label="lexicon('label_Distinctions_BaseColor', 'Base Layer Colour (8-Digit Hex #RRGGBBAA)')"
+                                                 :tooltip="lexicon('tooltip_Distinctions_BaseColor', 'Select the base background colour and alpha for this distinction')" />
                             </div>
 
                             {{-- Reusable Polymorphic 3-Layer Component bound to modals.distinction --}}
@@ -240,7 +240,7 @@
             {{-- MODAL 2: SUBGROUP CATALOGUE MANAGER --}}
             <x-modal show="modals.catalogue.open" onClose="closeModal('catalogue')" maxWidth="max-w-lg">
                 <x-slot:top>
-                    <span>{{ lexicon('label_awards_ManageSubgroups', 'Manage Distinction Subgroups') }}</span>
+                    <span>{{ lexicon('label_Distinctions_ManageSubgroups', 'Manage Distinction Subgroups') }}</span>
                 </x-slot:top>
 
                 <div class="flex flex-col gap-md">
@@ -249,9 +249,9 @@
                             <div class="flex-grow">
                                 <x-metadata type="text"
                                             name="catalogue_title"
-                                            :label="lexicon('label_awards_NewSubgroup', 'New Subgroup Title')"
-                                            :placeholder="lexicon('msg_awards_NewSubgroupName', 'e.g. Campaign Ribbons')"
-                                            :tooltip="lexicon('tooltip_awards_NewSubgroupInput', 'Enter new distinction category title')"
+                                            :label="lexicon('label_Distinctions_NewSubgroup', 'New Subgroup Title')"
+                                            :placeholder="lexicon('msg_Distinctions_NewSubgroupName', 'e.g. Campaign Ribbons')"
+                                            :tooltip="lexicon('tooltip_Distinctions_NewSubgroupInput', 'Enter new distinction category title')"
                                             :required="true" />
                             </div>
                             <x-button type="submit"
@@ -266,10 +266,10 @@
                     <div x-ref="cataloguesTableWrapper">
                         <x-table type="admin"
                                  :headers="[
-                                     lexicon('label_awards_SubgroupName', 'Subgroup Title'),
+                                     lexicon('label_Distinctions_SubgroupName', 'Subgroup Title'),
                                      lexicon('label_common_Actions', 'Actions')
                                  ]"
-                                 :emptyText="lexicon('msg_awards_NoSubgroups', 'No subgroups defined.')">
+                                 :emptyText="lexicon('msg_Distinctions_NoSubgroups', 'No subgroups defined.')">
                             @foreach($catalogues ?? [] as $catalogue)
                                 <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
                                     <td class="p-3">
@@ -278,7 +278,7 @@
                                                 <x-metadata type="text"
                                                             name="catalogue_title"
                                                             :value="$catalogue->catalogue_title"
-                                                            :tooltip="lexicon('tooltip_awards_EditSubgroupInput', 'Edit category title')"
+                                                            :tooltip="lexicon('tooltip_Distinctions_EditSubgroupInput', 'Edit category title')"
                                                             :required="true" />
                                                 <x-button type="submit"
                                                           variant="ghost"

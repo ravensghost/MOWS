@@ -20,25 +20,25 @@
                                 id="toc_search"
                                 :bare="true"
                                 xModel="searchQuery"
-                                :placeholder="lexicon('label_Navigation_FilterPlaceholder', 'Search by token, URL, or group...')"
-                                :tooltip="lexicon('tooltip_Navigation_FilterInput', 'Instantaneously filter navigation menu items using fuzzy search')" />
+                                :placeholder="lexicon('label_TableOfContents_FilterPlaceholder', 'Search by token, URL, or group...')"
+                                :tooltip="lexicon('tooltip_TableOfContents_FilterInput', 'Instantaneously filter navigation menu items using fuzzy search')" />
 
                     @can('manage_table_of_contents')
                         <x-button variant="secondary"
                                   size="sm"
                                   href="{{ route('admin.table_of_contents.options') }}"
                                   icon="bi-sliders2"
-                                  :tooltip="lexicon('tooltip_Navigation_ManageOptions', 'Configure custom navigation groups and parameters')">
-                            {{ lexicon('btn_Navigation_Options', 'Parameters') }}
+                                  :tooltip="lexicon('tooltip_TableOfContents_ManageOptions', 'Configure custom navigation groups and parameters')">
+                            {{ lexicon('btn_TableOfContents_Options', 'Parameters') }}
                         </x-button>
 
                         <x-button type="button"
                                   variant="success"
                                   size="sm"
                                   icon="bi-plus-lg"
-                                  :tooltip="lexicon('tooltip_Navigation_AddMenuItem', 'Create a new navigation menu link')"
+                                  :tooltip="lexicon('tooltip_TableOfContents_AddMenuItem', 'Create a new navigation menu link')"
                                   @click="openModal('create')">
-                            + {{ lexicon('btn_Navigation_AddMenuItem', 'Add Menu Item') }}
+                            + {{ lexicon('btn_TableOfContents_AddMenuItem', 'Add Menu Item') }}
                         </x-button>
                     @endcan
                 </x-slot:actions>
@@ -46,7 +46,7 @@
 
             {{-- Table of Contents Hierarchy --}}
             <x-tab type="accordion"
-                   :title="lexicon('heading_Navigation_MenuTree', 'Configured Table of Contents Entries')"
+                   :title="lexicon('heading_TableOfContents_MenuTree', 'Configured Table of Contents Entries')"
                    icon="bi-signpost-2"
                    :open="true">
                 <div x-ref="navigationTreeWrapper">
@@ -60,7 +60,7 @@
                                  lexicon('label_TableOfContents_Location', 'Display Location'),
                                  lexicon('label_common_Actions', 'Actions')
                              ]"
-                             :emptyText="lexicon('msg_Navigation_NoLinks', 'No navigation links found.')">
+                             :emptyText="lexicon('msg_TableOfContents_NoLinks', 'No navigation links found.')">
                         @foreach($entries ?? [] as $entry)
                             {{-- TOP LEVEL PARENT ROW --}}
                             <tr id="entry-row-{{ $entry->id }}"
@@ -101,14 +101,14 @@
                                                   variant="ghost"
                                                   size="sm"
                                                   icon="bi-clipboard"
-                                                  :tooltip="lexicon('tooltip_Navigation_CopyUrl', 'Copy destination address to clipboard')"
+                                                  :tooltip="lexicon('tooltip_TableOfContents_CopyUrl', 'Copy destination address to clipboard')"
                                                   x-clipboard="'{{ addslashes($entry->destination_url) }}'" />
                                     </div>
                                 </td>
                                 <td class="p-4">
                                     <x-badge type="pill"
                                              :variant="$entry->display_location === 'primary' ? 'success' : 'warning'"
-                                             :tooltip="lexicon('tooltip_Navigation_LinkLocation', 'Assigned menu display location')">
+                                             :tooltip="lexicon('tooltip_TableOfContents_LinkLocation', 'Assigned menu display location')">
                                         {{ $entry->display_location === 'primary'
                                             ? lexicon('label_TableOfContents_Primary', 'Main Nav')
                                             : lexicon('label_TableOfContents_Drawer', 'Context Drawer') }}
@@ -121,7 +121,7 @@
                                                       variant="ghost"
                                                       size="sm"
                                                       icon="bi-pencil"
-                                                      :tooltip="lexicon('tooltip_Navigation_EditLink', 'Edit this menu item')"
+                                                      :tooltip="lexicon('tooltip_TableOfContents_EditLink', 'Edit this menu item')"
                                                       @click="openModal('edit', {{ Js::from([
                                                           'id' => $entry->id,
                                                           'parent_entry_id' => '',
@@ -143,8 +143,8 @@
                                                       variant="danger"
                                                       size="sm"
                                                       icon="bi-trash"
-                                                      :tooltip="lexicon('tooltip_Navigation_DeleteLink', 'Delete this menu item')"
-                                                      x-data="deleteAction('/admin/table-of-contents/{{ $entry->id }}', 'DELETE', '{{ addslashes($entry->translation_code_key) }}', '{{ addslashes(lexicon('msg_Navigation_ConfirmDelete', 'Are you sure you want to remove this menu item?')) }}')"
+                                                      :tooltip="lexicon('tooltip_TableOfContents_DeleteLink', 'Delete this menu item')"
+                                                      x-data="deleteAction('/admin/table-of-contents/{{ $entry->id }}', 'DELETE', '{{ addslashes($entry->translation_code_key) }}', '{{ addslashes(lexicon('msg_TableOfContents_ConfirmDelete', 'Are you sure you want to remove this menu item?')) }}')"
                                                       @click="confirmDelete()">
                                                 {{ lexicon('btn_common_Delete', 'Delete') }}
                                             </x-button>
@@ -194,14 +194,14 @@
                                                       variant="ghost"
                                                       size="sm"
                                                       icon="bi-clipboard"
-                                                      :tooltip="lexicon('tooltip_Navigation_CopyUrl', 'Copy destination address to clipboard')"
+                                                      :tooltip="lexicon('tooltip_TableOfContents_CopyUrl', 'Copy destination address to clipboard')"
                                                       x-clipboard="'{{ addslashes($child->destination_url) }}'" />
                                         </div>
                                     </td>
                                     <td class="p-4">
                                         <x-badge type="pill"
                                                  :variant="$child->display_location === 'primary' ? 'success' : 'warning'"
-                                                 :tooltip="lexicon('tooltip_Navigation_LinkLocation', 'Assigned menu display location')">
+                                                 :tooltip="lexicon('tooltip_TableOfContents_LinkLocation', 'Assigned menu display location')">
                                             {{ $child->display_location === 'primary'
                                                 ? lexicon('label_TableOfContents_Primary', 'Main Nav')
                                                 : lexicon('label_TableOfContents_Drawer', 'Context Drawer') }}
@@ -214,7 +214,7 @@
                                                           variant="ghost"
                                                           size="sm"
                                                           icon="bi-pencil"
-                                                          :tooltip="lexicon('tooltip_Navigation_EditLink', 'Edit this menu item')"
+                                                          :tooltip="lexicon('tooltip_TableOfContents_EditLink', 'Edit this menu item')"
                                                           @click="openModal('edit', {{ Js::from([
                                                               'id' => $child->id,
                                                               'parent_entry_id' => (string) $child->parent_entry_id,
@@ -236,8 +236,8 @@
                                                           variant="danger"
                                                           size="sm"
                                                           icon="bi-trash"
-                                                          :tooltip="lexicon('tooltip_Navigation_DeleteLink', 'Delete this menu item')"
-                                                          x-data="deleteAction('/admin/table-of-contents/{{ $child->id }}', 'DELETE', '{{ addslashes($child->translation_code_key) }}', '{{ addslashes(lexicon('msg_Navigation_ConfirmDelete', 'Are you sure you want to remove this menu item?')) }}')"
+                                                          :tooltip="lexicon('tooltip_TableOfContents_DeleteLink', 'Delete this menu item')"
+                                                          x-data="deleteAction('/admin/table-of-contents/{{ $child->id }}', 'DELETE', '{{ addslashes($child->translation_code_key) }}', '{{ addslashes(lexicon('msg_TableOfContents_ConfirmDelete', 'Are you sure you want to remove this menu item?')) }}')"
                                                           @click="confirmDelete()">
                                                     {{ lexicon('btn_common_Delete', 'Delete') }}
                                                 </x-button>
@@ -277,7 +277,7 @@
                                                 name="parent_entry_id"
                                                 xModel="modals.entry.parent_entry_id"
                                                 :label="lexicon('label_TableOfContents_ParentEntry', 'Parent Entry (Optional Dropdown)')"
-                                                :tooltip="lexicon('tooltip_Navigation_ParentLink', 'Assign under a top-level main nav link to create a dropdown item')">
+                                                :tooltip="lexicon('tooltip_TableOfContents_ParentLink', 'Assign under a top-level main nav link to create a dropdown item')">
                                         <option value="">— {{ lexicon('label_common_None', 'Top Level') }} —</option>
                                         @foreach($parentOptions ?? [] as $parent)
                                             <option value="{{ $parent->id }}">{{ lexicon($parent->translation_code_key, \Illuminate\Support\Str::headline(str_replace('nav_link_', '',$parent->translation_code_key))) }}</option>
@@ -289,7 +289,7 @@
                                                 name="group_title"
                                                 xModel="modals.entry.group_title"
                                                 :label="lexicon('label_TableOfContents_Group', 'Group Title')"
-                                                :tooltip="lexicon('tooltip_Navigation_GroupName', 'Assign this link to a collapsible drawer group')"
+                                                :tooltip="lexicon('tooltip_TableOfContents_GroupName', 'Assign this link to a collapsible drawer group')"
                                                 @change="
                                                     let selected = $el.options[$el.selectedIndex];
                                                     if (selected && selected.dataset.sortOrder) {
@@ -307,14 +307,14 @@
                                                 id="modal_group_sort_order"
                                                 xModel="modals.entry.group_sort_order"
                                                 :label="lexicon('label_common_GroupSortOrder', 'Group Sort Order')"
-                                                :tooltip="lexicon('tooltip_Navigation_GroupSortOrder', 'Numeric display sort order for the group')" />
+                                                :tooltip="lexicon('tooltip_TableOfContents_GroupSortOrder', 'Numeric display sort order for the group')" />
 
                                     <x-metadata type="text"
                                                 name="translation_code_key"
                                                 id="modal_translation_code_key"
                                                 xModel="modals.entry.translation_code_key"
                                                 :label="lexicon('label_TableOfContents_LexiconKey', 'Translation Token')"
-                                                :tooltip="lexicon('tooltip_Navigation_LexiconKey', 'Translation code key for this menu item')"
+                                                :tooltip="lexicon('tooltip_TableOfContents_LexiconKey', 'Translation code key for this menu item')"
                                                 :required="true" />
 
                                     <x-metadata type="text"
@@ -322,7 +322,7 @@
                                                 id="modal_destination_url"
                                                 xModel="modals.entry.destination_url"
                                                 :label="lexicon('label_TableOfContents_Url', 'Destination URL')"
-                                                :tooltip="lexicon('tooltip_Navigation_Url', 'Destination path or full address')"
+                                                :tooltip="lexicon('tooltip_TableOfContents_Url', 'Destination path or full address')"
                                                 :required="true" />
 
                                     <x-metadata type="number"
@@ -330,7 +330,7 @@
                                                 id="modal_entry_sort_order"
                                                 xModel="modals.entry.entry_sort_order"
                                                 :label="lexicon('label_sort_order', 'Entry Sort Order')"
-                                                :tooltip="lexicon('tooltip_Navigation_SortOrder', 'Numeric display sort order within its group or bar')"
+                                                :tooltip="lexicon('tooltip_TableOfContents_SortOrder', 'Numeric display sort order within its group or bar')"
                                                 :required="true" />
                                 </div>
                             </x-tab>
@@ -342,7 +342,7 @@
                                                 name="display_location"
                                                 xModel="modals.entry.display_location"
                                                 :label="lexicon('label_TableOfContents_Location', 'Display Location')"
-                                                :tooltip="lexicon('tooltip_Navigation_Location', 'Display in the Main Nav bar or Context Drawer')">
+                                                :tooltip="lexicon('tooltip_TableOfContents_Location', 'Display in the Main Nav bar or Context Drawer')">
                                         @foreach($locationOptions ?? [] as $opt)
                                             <option value="{{ $opt->parameter_value }}">{{ lexicon($opt->parameter_label,$opt->parameter_value) }}</option>
                                         @endforeach
@@ -353,7 +353,7 @@
                                                 name="access_clearance"
                                                 xModel="modals.entry.access_clearance"
                                                 :label="lexicon('label_vis_title', 'Access Clearance')"
-                                                :tooltip="lexicon('tooltip_Navigation_Visibility', 'Minimum user access clearance required to view this link')">
+                                                :tooltip="lexicon('tooltip_TableOfContents_Visibility', 'Minimum user access clearance required to view this link')">
                                         @foreach($visibilityOptions ?? [] as $opt)
                                             <option value="{{ $opt->parameter_value }}">{{ lexicon($opt->parameter_label,$opt->parameter_value) }}</option>
                                         @endforeach
@@ -364,7 +364,7 @@
                                                 name="window_target"
                                                 xModel="modals.entry.window_target"
                                                 :label="lexicon('label_target_WindowTarget', 'Window Target')"
-                                                :tooltip="lexicon('tooltip_Navigation_WindowTarget', 'Open link in the same window or a new tab')">
+                                                :tooltip="lexicon('tooltip_TableOfContents_WindowTarget', 'Open link in the same window or a new tab')">
                                         <option value="_self">{{ lexicon('label_target_self', 'Same Window (_self)') }}</option>
                                         <option value="_blank">{{ lexicon('label_target_blank', 'New Tab (_blank)') }}</option>
                                     </x-metadata>
@@ -376,8 +376,8 @@
                                         name="required_permission"
                                         xModel="modals.entry.required_permission"
                                         :label="lexicon('label_PageBuilder_RequiredPermission', 'Required Spatie Permission')"
-                                        :tooltip="lexicon('tooltip_Navigation_RequiredPermission', 'Restrict this link to users holding a specific permission')">
-                                <option value="">— {{ lexicon('label_Roles_NoneVisibilityBased', 'None (Public / Access Clearance Based)') }} —</option>
+                                        :tooltip="lexicon('tooltip_TableOfContents_RequiredPermission', 'Restrict this link to users holding a specific permission')">
+                                <option value="">— {{ lexicon('label_AccessClearanceRoles_NoneVisibilityBased', 'None (Public / Access Clearance Based)') }} —</option>
                                 @foreach($permissions ?? [] as $perm)
                                     <option value="{{ $perm->name }}">{{ $perm->name }}</option>
                                 @endforeach
@@ -395,7 +395,7 @@
                             <x-button type="submit"
                                     variant="primary"
                                     icon="bi-save"
-                                    :tooltip="lexicon('tooltip_Navigation_SaveLink', 'Save navigation menu item')">
+                                    :tooltip="lexicon('tooltip_TableOfContents_SaveLink', 'Save navigation menu item')">
                                 <span x-text="modals.entry.mode === 'create'
                                     ? '{{ addslashes(lexicon('btn_nav_SaveLink', 'Save Menu Item')) }}'
                                     : '{{ addslashes(lexicon('btn_nav_UpdateLink', 'Update Menu Item')) }}'"></span>

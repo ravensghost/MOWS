@@ -20,25 +20,25 @@
                                 id="param_search"
                                 :bare="true"
                                 xModel="searchQuery"
-                                :placeholder="lexicon('label_Navigation_FilterOptionsPlaceholder', 'Search options by type, value, or token...')"
-                                :tooltip="lexicon('tooltip_Navigation_FilterOptionsInput', 'Instantaneously filter dropdown options using fuzzy search')" />
+                                :placeholder="lexicon('label_TableOfContents_FilterOptionsPlaceholder', 'Search options by type, value, or token...')"
+                                :tooltip="lexicon('tooltip_TableOfContents_FilterOptionsInput', 'Instantaneously filter dropdown options using fuzzy search')" />
 
                     @can('manage_table_of_contents')
                         <x-button variant="secondary"
                                   size="sm"
                                   href="{{ route('admin.table_of_contents.index') }}"
                                   icon="bi-list-nested"
-                                  :tooltip="lexicon('tooltip_Navigation_BackToManager', 'Return to Table of Contents Manager')">
-                            {{ lexicon('btn_Navigation_Manager', 'Menu Manager') }}
+                                  :tooltip="lexicon('tooltip_TableOfContents_BackToManager', 'Return to Table of Contents Manager')">
+                            {{ lexicon('btn_TableOfContents_Manager', 'Menu Manager') }}
                         </x-button>
 
                         <x-button type="button"
                                   variant="primary"
                                   size="sm"
                                   icon="bi-plus-lg"
-                                  :tooltip="lexicon('tooltip_Navigation_AddNewOption', 'Create a new Table of Contents parameter')"
+                                  :tooltip="lexicon('tooltip_TableOfContents_AddNewOption', 'Create a new Table of Contents parameter')"
                                   @click="openModal('create')">
-                            + {{ lexicon('label_Navigation_AddNewOption', 'Add Parameter') }}
+                            + {{ lexicon('label_TableOfContents_AddNewOption', 'Add Parameter') }}
                         </x-button>
                     @endcan
                 </x-slot:actions>
@@ -46,18 +46,18 @@
 
             {{-- Registered Parameters Table --}}
             <x-tab type="accordion"
-                   :title="lexicon('label_Navigation_RegisteredOptions', 'Registered Table of Contents Parameters')"
+                   :title="lexicon('label_TableOfContents_RegisteredOptions', 'Registered Table of Contents Parameters')"
                    icon="bi-table"
                    :open="true">
                 <x-table type="admin"
                          :headers="[
-                             lexicon('label_Navigation_OptionType', 'Parameter Mode'),
-                             lexicon('label_Navigation_OptionValueShort', 'Database Value'),
-                             lexicon('label_Navigation_OptionLabelShort', 'Lexicon Token'),
+                             lexicon('label_TableOfContents_OptionType', 'Parameter Mode'),
+                             lexicon('label_TableOfContents_OptionValueShort', 'Database Value'),
+                             lexicon('label_TableOfContents_OptionLabelShort', 'Lexicon Token'),
                              lexicon('label_common_SortOrder', 'Sort Order'),
                              lexicon('label_common_Actions', 'Actions')
                          ]"
-                         :emptyText="lexicon('msg_Navigation_NoOptionsFound', 'No Table of Contents parameters registered.')">
+                         :emptyText="lexicon('msg_TableOfContents_NoOptionsFound', 'No Table of Contents parameters registered.')">
                     @foreach($parameters ?? [] as $parameter)
                         @php
                             $modeVariant = match($parameter->parameter_mode) {
@@ -77,7 +77,7 @@
                             <td class="p-4">
                                 <x-badge type="pill"
                                          :variant="$modeVariant"
-                                         :tooltip="lexicon('tooltip_Navigation_OptionCategoryBadge', 'Parameter category mode')">
+                                         :tooltip="lexicon('tooltip_TableOfContents_OptionCategoryBadge', 'Parameter category mode')">
                                     {{ ucfirst(str_replace('_', ' ', $parameter->parameter_mode)) }}
                                 </x-badge>
                             </td>
@@ -105,7 +105,7 @@
                                                   variant="ghost"
                                                   size="sm"
                                                   icon="bi-pencil"
-                                                  :tooltip="lexicon('tooltip_Navigation_EditOption', 'Edit this parameter')"
+                                                  :tooltip="lexicon('tooltip_TableOfContents_EditOption', 'Edit this parameter')"
                                                   @click="openModal('edit', {{ Js::from([
                                                       'id' => $parameter->id,
                                                       'parameterId' => $parameter->id,
@@ -121,12 +121,12 @@
                                                   variant="danger"
                                                   size="sm"
                                                   icon="bi-trash"
-                                                  :tooltip="lexicon('tooltip_Navigation_DeleteOption', 'Delete this parameter')"
+                                                  :tooltip="lexicon('tooltip_TableOfContents_DeleteOption', 'Delete this parameter')"
                                                   x-data="deleteAction(
                                                       '/admin/table-of-contents/options/{{ $parameter->id }}',
                                                       'DELETE',
                                                       '{{ addslashes($parameter->parameter_value) }}',
-                                                      '{{ addslashes(lexicon('msg_Navigation_ConfirmDeleteOption', 'Are you sure you want to delete this dropdown option?')) }}'
+                                                      '{{ addslashes(lexicon('msg_TableOfContents_ConfirmDeleteOption', 'Are you sure you want to delete this dropdown option?')) }}'
                                                   )"
                                                   @click="confirmDelete()">
                                             {{ lexicon('btn_common_Delete', 'Delete') }}
@@ -144,8 +144,8 @@
                 <x-modal show="modals.parameter.open" onClose="closeModal()" maxWidth="max-w-lg">
                     <x-slot:top>
                         <span x-text="modals.parameter.mode === 'edit'
-                            ? '{{ addslashes(lexicon('label_Navigation_EditingOption', 'Edit Parameter')) }}: ' + (modals.parameter.parameter_value || '')
-                            : '{{ addslashes(lexicon('label_Navigation_AddNewOption', 'Create Table of Contents Parameter')) }}'"></span>
+                            ? '{{ addslashes(lexicon('label_TableOfContents_EditingOption', 'Edit Parameter')) }}: ' + (modals.parameter.parameter_value || '')
+                            : '{{ addslashes(lexicon('label_TableOfContents_AddNewOption', 'Create Table of Contents Parameter')) }}'"></span>
                     </x-slot:top>
 
                     <x-meta type="modal" xAction="modals.parameter.action" xMethod="modals.parameter.method">
@@ -153,8 +153,8 @@
                                     name="parameter_mode"
                                     id="parameter_mode"
                                     xModel="modals.parameter.parameter_mode"
-                                    :label="lexicon('label_Navigation_OptionType', 'Parameter Mode')"
-                                    :tooltip="lexicon('tooltip_Navigation_OptionTypeSelect', 'Select the category of dropdown option')"
+                                    :label="lexicon('label_TableOfContents_OptionType', 'Parameter Mode')"
+                                    :tooltip="lexicon('tooltip_TableOfContents_OptionTypeSelect', 'Select the category of dropdown option')"
                                     :required="true">
                             <option value="group">{{ lexicon('label_common_group', 'Group') }}</option>
                             <option value="display_location">{{ lexicon('label_TableOfContents_Location', 'Display Location') }}</option>
@@ -165,25 +165,25 @@
                                     name="parameter_value"
                                     id="parameter_value"
                                     xModel="modals.parameter.parameter_value"
-                                    :label="lexicon('label_Navigation_OptionValue', 'Value (Database Key)')"
-                                    :placeholder="lexicon('label_Navigation_OptionValuePlaceholder', 'e.g. primary, Lore')"
-                                    :tooltip="lexicon('tooltip_Navigation_OptionValueInput', 'Internal database key stored on navigation links')"
+                                    :label="lexicon('label_TableOfContents_OptionValue', 'Value (Database Key)')"
+                                    :placeholder="lexicon('label_TableOfContents_OptionValuePlaceholder', 'e.g. primary, Lore')"
+                                    :tooltip="lexicon('tooltip_TableOfContents_OptionValueInput', 'Internal database key stored on navigation links')"
                                     :required="true" />
 
                         <x-metadata type="text"
                                     name="parameter_label"
                                     id="parameter_label"
                                     xModel="modals.parameter.parameter_label"
-                                    :label="lexicon('label_Navigation_OptionLabelKey', 'Label (Lexicon Token)')"
-                                    :placeholder="lexicon('label_Navigation_OptionLabelPlaceholder', 'e.g. label_nav_group_lore')"
-                                    :tooltip="lexicon('tooltip_Navigation_OptionLabelInput', 'Lexicon code key used to translate this option')" />
+                                    :label="lexicon('label_TableOfContents_OptionLabelKey', 'Label (Lexicon Token)')"
+                                    :placeholder="lexicon('label_TableOfContents_OptionLabelPlaceholder', 'e.g. label_nav_group_lore')"
+                                    :tooltip="lexicon('tooltip_TableOfContents_OptionLabelInput', 'Lexicon code key used to translate this option')" />
 
                         <x-metadata type="number"
                                     name="parameter_sort_order"
                                     id="parameter_sort_order"
                                     xModel="modals.parameter.parameter_sort_order"
                                     :label="lexicon('label_common_SortOrder', 'Sort Order')"
-                                    :tooltip="lexicon('tooltip_Navigation_OptionSortOrder', 'Numeric display order in dropdown menus')" />
+                                    :tooltip="lexicon('tooltip_TableOfContents_OptionSortOrder', 'Numeric display order in dropdown menus')" />
 
                         <x-slot:footer>
                             <x-button type="button"
@@ -196,10 +196,10 @@
                             <x-button type="submit"
                                       variant="primary"
                                       icon="bi-save"
-                                      :tooltip="lexicon('tooltip_Navigation_SaveOption', 'Save navigation dropdown option')">
+                                      :tooltip="lexicon('tooltip_TableOfContents_SaveOption', 'Save navigation dropdown option')">
                                 <span x-text="modals.parameter.mode === 'create'
-                                    ? '{{ addslashes(lexicon('btn_Navigation_SaveOption', 'Save Parameter')) }}'
-                                    : '{{ addslashes(lexicon('btn_Navigation_UpdateOption', 'Update Parameter')) }}'"></span>
+                                    ? '{{ addslashes(lexicon('btn_TableOfContents_SaveOption', 'Save Parameter')) }}'
+                                    : '{{ addslashes(lexicon('btn_TableOfContents_UpdateOption', 'Update Parameter')) }}'"></span>
                             </x-button>
                         </x-slot:footer>
                     </x-meta>

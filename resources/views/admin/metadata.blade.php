@@ -12,41 +12,41 @@
     <x-grid-wrapper :book="$systemBook">
         <x-slot:top>
             <x-page-header :title="lexicon('admin_label_Metadata', 'Metadata & Forms Hub')"
-                           :subtitle="lexicon('desc_admin_FormsHub', 'Configure candidate petition forms, persona metadata fields, and chronological service record timeline inputs.')"
+                           :subtitle="lexicon('desc_admin_Metadata', 'Configure candidate petition forms, persona metadata fields, and chronological service record timeline inputs.')"
                            icon="bi-ui-checks-grid">
                 <x-slot:actions>
                     <x-metadata type="search"
                                 name="metadata_search"
                                 :bare="true"
                                 xModel="searchQuery"
-                                :placeholder="lexicon('placeholder_FormsHub_Search', 'Search forms or fields...')"
-                                :tooltip="lexicon('tooltip_FormsHub_Search', 'Filter metadata forms and fields by title or mode')" />
+                                :placeholder="lexicon('placeholder_Metadata_Search', 'Search forms or fields...')"
+                                :tooltip="lexicon('tooltip_Metadata_Search', 'Filter metadata forms and fields by title or mode')" />
 
                     @can('manage_metadata')
                         <x-button variant="secondary"
                                   size="sm"
                                   href="{{ route('admin.books.index') }}"
                                   icon="bi-journal-richtext"
-                                  :tooltip="lexicon('tooltip_FormsHub_ManagePages', 'Manage portal books and grid layouts')">
-                            {{ lexicon('btn_FormsHub_ManagePages', 'Manage Books') }}
+                                  :tooltip="lexicon('tooltip_Metadata_ManagePages', 'Manage portal books and grid layouts')">
+                            {{ lexicon('btn_Metadata_ManagePages', 'Manage Books') }}
                         </x-button>
 
                         <x-button type="button"
                                   variant="secondary"
                                   size="sm"
                                   icon="bi-input-cursor-text"
-                                  :tooltip="lexicon('tooltip_FormsHub_AddField', 'Add a new metadata input field')"
+                                  :tooltip="lexicon('tooltip_Metadata_AddField', 'Add a new metadata input field')"
                                   @click="openField('create')">
-                            + {{ lexicon('btn_FormsHub_AddFormField', 'Add Field') }}
+                            + {{ lexicon('btn_Metadata_AddFormField', 'Add Field') }}
                         </x-button>
 
                         <x-button type="button"
                                   variant="primary"
                                   size="sm"
                                   icon="bi-plus-lg"
-                                  :tooltip="lexicon('tooltip_FormsHub_CreateForm', 'Create a new metadata form')"
+                                  :tooltip="lexicon('tooltip_Metadata_CreateForm', 'Create a new metadata form')"
                                   @click="openForm('create')">
-                            + {{ lexicon('btn_FormsHub_CreateNewForm', 'New Form') }}
+                            + {{ lexicon('btn_Metadata_CreateNewForm', 'New Form') }}
                         </x-button>
                     @endcan
                 </x-slot:actions>
@@ -57,18 +57,18 @@
             <div class="flex flex-col gap-lg">
                 {{-- 1. ALL FORMS TABLE --}}
                 <x-tab type="accordion"
-                       :title="lexicon('label_FormsHub_AllForms', 'All Metadata Forms (Joining, Petition, Profile)')"
+                       :title="lexicon('label_Metadata_AllForms', 'All Metadata Forms (Joining, Petition, Profile)')"
                        icon="bi-card-checklist"
                        :open="true">
                     <div id="forms-table-content" x-ref="formsTableContent">
                         <x-table type="admin"
                                  :headers="[
                                      lexicon('label_common_FormName', 'Form Title'),
-                                     lexicon('label_FormsHub_AttachedFields', 'Attached Fields'),
+                                     lexicon('label_Metadata_AttachedFields', 'Attached Fields'),
                                      lexicon('label_common_Status', 'Status'),
                                      lexicon('label_common_Actions', 'Actions')
                                  ]"
-                                 :emptyText="lexicon('msg_FormsHub_NoForms', 'No custom metadata forms have been established yet.')">
+                                 :emptyText="lexicon('msg_Metadata_NoForms', 'No custom metadata forms have been established yet.')">
                             @foreach($forms ?? [] as $form)
                                 @php
                                     $attachedFields = ($fields ?? collect())->where('linked_metadata', $form->id);
@@ -84,7 +84,7 @@
                                         @if($attachedFields->count() > 0)
                                             {{ $attachedFields->pluck('metadata_title')->join(', ') }}
                                         @else
-                                            <span class="font-italic">{{ lexicon('msg_FormsHub_NoFieldsAssigned', 'No fields assigned') }}</span>
+                                            <span class="font-italic">{{ lexicon('msg_Metadata_NoFieldsAssigned', 'No fields assigned') }}</span>
                                         @endif
                                     </td>
                                     <td class="p-4">
@@ -99,7 +99,7 @@
                                                           variant="ghost"
                                                           size="sm"
                                                           icon="bi-pencil"
-                                                          :tooltip="lexicon('tooltip_FormsHub_EditForm', 'Edit form details')"
+                                                          :tooltip="lexicon('tooltip_Metadata_EditForm', 'Edit form details')"
                                                           @click="openForm('edit', {{ Js::from([
                                                               'id' => $form->id,
                                                               'metadata_title' => $form->metadata_title,
@@ -112,7 +112,7 @@
                                                           variant="danger"
                                                           size="sm"
                                                           icon="bi-trash"
-                                                          :tooltip="lexicon('tooltip_FormsHub_DeleteForm', 'Delete this form')"
+                                                          :tooltip="lexicon('tooltip_Metadata_DeleteForm', 'Delete this form')"
                                                           x-data="deleteAction('{{ route('admin.metadata.destroy', $form->id) }}', 'DELETE', '{{ addslashes($form->metadata_title) }}')"
                                                           @click="confirmDelete()">
                                                     {{ lexicon('btn_common_Delete', 'Delete') }}
@@ -128,7 +128,7 @@
 
                 {{-- 2. ALL FORM FIELDS TABLE --}}
                 <x-tab type="accordion"
-                       :title="lexicon('label_FormsHub_AllFields', 'All Metadata Fields (Inputs, Rich Text & Timelines)')"
+                       :title="lexicon('label_Metadata_AllFields', 'All Metadata Fields (Inputs, Rich Text & Timelines)')"
                        icon="bi-list-columns-reverse"
                        :open="true">
                     <div id="fields-table-content" x-ref="fieldsTableContent">
@@ -140,7 +140,7 @@
                                      lexicon('label_common_Status', 'Status'),
                                      lexicon('label_common_Actions', 'Actions')
                                  ]"
-                                 :emptyText="lexicon('msg_FormsHub_NoFields', 'No metadata fields exist yet.')">
+                                 :emptyText="lexicon('msg_Metadata_NoFields', 'No metadata fields exist yet.')">
                             @foreach($fields ?? [] as $field)
                                 @php
                                     $rawOpts = $field->metadata_payloads;
@@ -183,7 +183,7 @@
                                                           variant="ghost"
                                                           size="sm"
                                                           icon="bi-pencil"
-                                                          :tooltip="lexicon('tooltip_FormsHub_EditField', 'Edit metadata field configuration')"
+                                                          :tooltip="lexicon('tooltip_Metadata_EditField', 'Edit metadata field configuration')"
                                                           @click="openField('edit', {{ Js::from([
                                                               'id' => $field->id,
                                                               'metadata_title' => $field->metadata_title,
@@ -201,7 +201,7 @@
                                                           variant="danger"
                                                           size="sm"
                                                           icon="bi-trash"
-                                                          :tooltip="lexicon('tooltip_FormsHub_DeleteField', 'Delete this metadata field')"
+                                                          :tooltip="lexicon('tooltip_Metadata_DeleteField', 'Delete this metadata field')"
                                                           x-data="deleteAction('{{ route('admin.metadata.fields.destroy', $field->id) }}', 'DELETE', '{{ addslashes($field->metadata_title) }}')"
                                                           @click="confirmDelete()">
                                                     {{ lexicon('btn_common_Delete', 'Delete') }}
@@ -220,8 +220,8 @@
             <x-modal show="modals.form.open" onClose="closeModals()" maxWidth="max-w-lg">
                 <x-slot:top>
                     <span x-text="modals.form.mode === 'create'
-                        ? '{{ addslashes(lexicon('label_FormsHub_CreateNewFormTitle', 'Create New Metadata Form')) }}'
-                        : '{{ addslashes(lexicon('label_FormsHub_EditFormTitle', 'Edit Metadata Form')) }}'"></span>
+                        ? '{{ addslashes(lexicon('label_Metadata_CreateNewFormTitle', 'Create New Metadata Form')) }}'
+                        : '{{ addslashes(lexicon('label_Metadata_EditFormTitle', 'Edit Metadata Form')) }}'"></span>
                 </x-slot:top>
 
                 <x-meta type="modal" xAction="modals.form.action" xMethod="modals.form.method">
@@ -230,8 +230,8 @@
                                 id="form_metadata_title"
                                 xModel="modals.form.metadata_title"
                                 :label="lexicon('label_common_FormName', 'Form Title')"
-                                :placeholder="lexicon('label_FormsHub_FormNamePlaceholder', 'e.g. Candidate Petition')"
-                                :tooltip="lexicon('tooltip_FormsHub_FormNameInput', 'Enter display name for the form')"
+                                :placeholder="lexicon('label_Metadata_FormNamePlaceholder', 'e.g. Candidate Petition')"
+                                :tooltip="lexicon('tooltip_Metadata_FormNameInput', 'Enter display name for the form')"
                                 :required="true" />
 
                     <x-metadata type="hidden" name="is_visible" value="0" />
@@ -241,7 +241,7 @@
                                 value="1"
                                 xModel="modals.form.is_visible"
                                 :label="lexicon('label_common_ShowOnSite', 'Show on Site (Visible)')"
-                                :tooltip="lexicon('tooltip_FormsHub_FormVisible', 'Toggle whether this form is active')" />
+                                :tooltip="lexicon('tooltip_Metadata_FormVisible', 'Toggle whether this form is active')" />
 
                     <x-slot:footer>
                         <x-button type="button"
@@ -254,7 +254,7 @@
                         <x-button type="submit"
                                   variant="primary"
                                   icon="bi-save"
-                                  :tooltip="lexicon('tooltip_FormsHub_SaveForm', 'Save form configuration')">
+                                  :tooltip="lexicon('tooltip_Metadata_SaveForm', 'Save form configuration')">
                             <span x-text="modals.form.mode === 'create'
                                 ? '{{ addslashes(lexicon('btn_common_SaveForm', 'Save Form')) }}'
                                 : '{{ addslashes(lexicon('btn_common_UpdateForm', 'Update Form')) }}'"></span>
@@ -267,8 +267,8 @@
             <x-modal show="modals.field.open" onClose="closeModals()" maxWidth="max-w-lg">
                 <x-slot:top>
                     <span x-text="modals.field.mode === 'create'
-                        ? '{{ addslashes(lexicon('label_FormsHub_AddFormFieldTitle', 'Add Metadata Field')) }}'
-                        : '{{ addslashes(lexicon('label_FormsHub_EditFormFieldTitle', 'Edit Metadata Field')) }}'"></span>
+                        ? '{{ addslashes(lexicon('label_Metadata_AddFormFieldTitle', 'Add Metadata Field')) }}'
+                        : '{{ addslashes(lexicon('label_Metadata_EditFormFieldTitle', 'Edit Metadata Field')) }}'"></span>
                 </x-slot:top>
 
                 <x-meta type="modal" xAction="modals.field.action" xMethod="modals.field.method">
@@ -278,8 +278,8 @@
                                     id="field_metadata_title"
                                     xModel="modals.field.metadata_title"
                                     :label="lexicon('label_common_FieldName', 'Field Title')"
-                                    :placeholder="lexicon('label_FormsHub_FieldNamePlaceholder', 'e.g. Species, Psychological Profile')"
-                                    :tooltip="lexicon('tooltip_FormsHub_FieldNameInput', 'Enter display label for the field')"
+                                    :placeholder="lexicon('label_Metadata_FieldNamePlaceholder', 'e.g. Species, Psychological Profile')"
+                                    :tooltip="lexicon('tooltip_Metadata_FieldNameInput', 'Enter display label for the field')"
                                     :required="true" />
 
                         <x-metadata type="select"
@@ -287,13 +287,13 @@
                                     id="field_metadata_mode"
                                     xModel="modals.field.metadata_mode"
                                     :label="lexicon('label_common_InputType', 'Input Mode')"
-                                    :tooltip="lexicon('tooltip_FormsHub_InputTypeSelect', 'Select input component type')"
+                                    :tooltip="lexicon('tooltip_Metadata_InputTypeSelect', 'Select input component type')"
                                     :required="true">
-                            <option value="text">{{ lexicon('label_FormsHub_SingleLineText', 'Single Line Text') }}</option>
-                            <option value="textarea">{{ lexicon('label_FormsHub_MultiLineText', 'Multi-line Text Area') }}</option>
-                            <option value="richtext">{{ lexicon('label_FormsHub_RichTextEditor', 'Rich Text Editor (TipTap)') }}</option>
-                            <option value="dropdown">{{ lexicon('label_FormsHub_DropdownMenu', 'Dropdown Menu') }}</option>
-                            <option value="service_record">{{ lexicon('label_FormsHub_ServiceRecordTimeline', 'Service Record Timeline') }}</option>
+                            <option value="text">{{ lexicon('label_Metadata_SingleLineText', 'Single Line Text') }}</option>
+                            <option value="textarea">{{ lexicon('label_Metadata_MultiLineText', 'Multi-line Text Area') }}</option>
+                            <option value="richtext">{{ lexicon('label_Metadata_RichTextEditor', 'Rich Text Editor (TipTap)') }}</option>
+                            <option value="dropdown">{{ lexicon('label_Metadata_DropdownMenu', 'Dropdown Menu') }}</option>
+                            <option value="service_record">{{ lexicon('label_Metadata_ServiceRecordTimeline', 'Service Record Timeline') }}</option>
                         </x-metadata>
                     </div>
 
@@ -301,8 +301,8 @@
                                 name="linked_metadata"
                                 id="field_linked_metadata"
                                 xModel="modals.field.linked_metadata"
-                                :label="lexicon('label_FormsHub_AssignToForm', 'Assign to Form')"
-                                :tooltip="lexicon('tooltip_FormsHub_AssignFormSelect', 'Assign field to a target form')"
+                                :label="lexicon('label_Metadata_AssignToForm', 'Assign to Form')"
+                                :tooltip="lexicon('tooltip_Metadata_AssignFormSelect', 'Assign field to a target form')"
                                 :required="true">
                         <option value="">{{ lexicon('label_common_SelectAForm', '— Select a Form —') }}</option>
                         @foreach($forms ?? [] as $f)
@@ -316,17 +316,17 @@
                                     name="metadata_payloads"
                                     id="field_metadata_payloads"
                                     xModel="modals.field.metadata_payloads"
-                                    :label="lexicon('label_FormsHub_DropdownOptions', 'Dropdown Options')"
-                                    :placeholder="lexicon('label_FormsHub_DropdownPlaceholder', 'Option 1, Option 2, Option 3')"
-                                    :tooltip="lexicon('tooltip_FormsHub_OptionsInput', 'Comma-separated options for dropdown menus')"
+                                    :label="lexicon('label_Metadata_DropdownOptions', 'Dropdown Options')"
+                                    :placeholder="lexicon('label_Metadata_DropdownPlaceholder', 'Option 1, Option 2, Option 3')"
+                                    :tooltip="lexicon('tooltip_Metadata_OptionsInput', 'Comma-separated options for dropdown menus')"
                                     x-bind:disabled="modals.field.metadata_mode !== 'dropdown'" />
-                        <span class="text-xs text-muted">{{ lexicon('msg_FormsHub_DropdownHelp', 'Separate dropdown choices with a comma.') }}</span>
+                        <span class="text-xs text-muted">{{ lexicon('msg_Metadata_DropdownHelp', 'Separate dropdown choices with a comma.') }}</span>
                     </div>
 
                     {{-- Service Record Optgroup Checkboxes --}}
                     <div x-show="modals.field.metadata_mode === 'service_record'" x-cloak class="flex flex-col gap-sm">
                         <span class="text-xs font-bold text-input-muted uppercase text-wider">
-                            {{ lexicon('label_FormsHub_ServiceRecordGroups', 'Allowed Event Optgroups') }}
+                            {{ lexicon('label_Metadata_ServiceRecordGroups', 'Allowed Event Optgroups') }}
                         </span>
                         <div class="grid grid-cols-1 md-grid-cols-2 gap-sm bg-panel-sub border-panel border-rounded p-3">
                             <x-metadata type="checkbox"
@@ -334,28 +334,28 @@
                                         name="service_record_groups[]"
                                         value="career"
                                         xModel="modals.field.serviceRecordGroups"
-                                        :label="lexicon('label_ServiceRecords_GroupCareer', 'Career & Duty')" />
+                                        :label="lexicon('label_ChronologicalRegisters_GroupCareer', 'Career & Duty')" />
 
                             <x-metadata type="checkbox"
                                         id="sr_group_biographical"
                                         name="service_record_groups[]"
                                         value="biographical"
                                         xModel="modals.field.serviceRecordGroups"
-                                        :label="lexicon('label_ServiceRecords_GroupBiographical', 'Biographical History')" />
+                                        :label="lexicon('label_ChronologicalRegisters_GroupBiographical', 'Biographical History')" />
 
                             <x-metadata type="checkbox"
                                         id="sr_group_personal"
                                         name="service_record_groups[]"
                                         value="personal"
                                         xModel="modals.field.serviceRecordGroups"
-                                        :label="lexicon('label_ServiceRecords_GroupPersonal', 'Personal & Family')" />
+                                        :label="lexicon('label_ChronologicalRegisters_GroupPersonal', 'Personal & Family')" />
 
                             <x-metadata type="checkbox"
                                         id="sr_group_medical_factional"
                                         name="service_record_groups[]"
                                         value="medical_factional"
                                         xModel="modals.field.serviceRecordGroups"
-                                        :label="lexicon('label_ServiceRecords_GroupMedicalFactional', 'Medical & Factional')" />
+                                        :label="lexicon('label_ChronologicalRegisters_GroupMedicalFactional', 'Medical & Factional')" />
                         </div>
                     </div>
 
@@ -374,8 +374,8 @@
                                     id="field-required"
                                     value="1"
                                     xModel="modals.field.is_required"
-                                    :label="lexicon('label_FormsHub_MakeRequired', 'Make this a required field')"
-                                    :tooltip="lexicon('tooltip_FormsHub_RequiredToggle', 'Mark field as mandatory for submissions')" />
+                                    :label="lexicon('label_Metadata_MakeRequired', 'Make this a required field')"
+                                    :tooltip="lexicon('tooltip_Metadata_RequiredToggle', 'Mark field as mandatory for submissions')" />
                     </div>
 
                     <x-slot:footer>
@@ -389,7 +389,7 @@
                         <x-button type="submit"
                                   variant="primary"
                                   icon="bi-save"
-                                  :tooltip="lexicon('tooltip_FormsHub_SaveField', 'Save form field configuration')">
+                                  :tooltip="lexicon('tooltip_Metadata_SaveField', 'Save form field configuration')">
                             <span x-text="modals.field.mode === 'create'
                                 ? '{{ addslashes(lexicon('btn_common_SaveField', 'Save Field')) }}'
                                 : '{{ addslashes(lexicon('btn_common_UpdateField', 'Update Field')) }}'"></span>

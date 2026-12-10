@@ -11,7 +11,7 @@
     <x-grid-wrapper :book="$systemBook">
         <x-slot:top>
             <x-page-header :title="lexicon('admin_label_EncyclopediaCodex', 'Encyclopedia Codex Manager')"
-                           :subtitle="lexicon('desc_admin_WikiManager', 'Author and categorise in-universe lore entries, technical schematics, species dossiers, and historical archives.')"
+                           :subtitle="lexicon('desc_admin_EncyclopediaCodex', 'Author and categorise in-universe lore entries, technical schematics, species dossiers, and historical archives.')"
                            icon="bi-journal-bookmark">
                 <x-slot:actions>
                     <x-metadata type="search"
@@ -19,17 +19,17 @@
                                 id="codex_search"
                                 :bare="true"
                                 xModel="searchQuery"
-                                :placeholder="lexicon('label_Wiki_SearchPlaceholder', 'Search by title, category, or lore text...')"
-                                :tooltip="lexicon('tooltip_Wiki_SearchInput', 'Instantaneously filter codex articles using fuzzy search')" />
+                                :placeholder="lexicon('label_EncyclopediaCodex_SearchPlaceholder', 'Search by title, category, or lore text...')"
+                                :tooltip="lexicon('tooltip_EncyclopediaCodex_SearchInput', 'Instantaneously filter codex articles using fuzzy search')" />
 
                     @can('manage_encyclopedia_codex')
                         <x-button type="button"
                                   variant="success"
                                   size="sm"
                                   icon="bi-plus-lg"
-                                  :tooltip="lexicon('tooltip_Wiki_CreateArticle', 'Create a new encyclopedia codex article')"
+                                  :tooltip="lexicon('tooltip_EncyclopediaCodex_CreateArticle', 'Create a new encyclopedia codex article')"
                                   @click="openModal('create')">
-                            + {{ lexicon('btn_Wiki_CreateArticle', 'Create Article') }}
+                            + {{ lexicon('btn_EncyclopediaCodex_CreateArticle', 'Create Article') }}
                         </x-button>
                     @endcan
                 </x-slot:actions>
@@ -38,7 +38,7 @@
 
         <x-slot:middle>
             <x-tab type="accordion"
-                   :title="lexicon('heading_Wiki_Articles', 'Encyclopedia Codex Entries')"
+                   :title="lexicon('heading_EncyclopediaCodex_Articles', 'Encyclopedia Codex Entries')"
                    icon="bi-collection"
                    :open="true">
                 <div id="codex-table-content" x-ref="codexTableContent">
@@ -49,12 +49,12 @@
                                  lexicon('label_common_Status', 'Status'),
                                  lexicon('label_common_Actions', 'Actions')
                              ]"
-                             :emptyText="lexicon('msg_Wiki_NoArticles', 'No encyclopedia codex articles found.')">
+                             :emptyText="lexicon('msg_EncyclopediaCodex_NoArticles', 'No encyclopedia codex articles found.')">
                         @foreach($articles ?? [] as $article)
                             @php
                                 $statusTooltip =$article->is_visible
-                                    ? lexicon('tooltip_Wiki_StatusPublished', 'This article is live and visible')
-                                    : lexicon('tooltip_Wiki_StatusHidden', 'This article is hidden from view');
+                                    ? lexicon('tooltip_EncyclopediaCodex_StatusPublished', 'This article is live and visible')
+                                    : lexicon('tooltip_EncyclopediaCodex_StatusHidden', 'This article is hidden from view');
                             @endphp
                             <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
                                 data-search-item
@@ -119,8 +119,8 @@
                     <x-modal show="modals.article.open" onClose="closeModal()" maxWidth="4xl">
                         <x-slot:top>
                             <span x-text="modals.article.mode === 'create'
-                                ? '{{ addslashes(lexicon('label_Wiki_CreateTitle', 'Create Encyclopedia Article')) }}'
-                                : '{{ addslashes(lexicon('label_Wiki_EditTitle', 'Edit Encyclopedia Article')) }}'"></span>
+                                ? '{{ addslashes(lexicon('label_EncyclopediaCodex_CreateTitle', 'Create Encyclopedia Article')) }}'
+                                : '{{ addslashes(lexicon('label_EncyclopediaCodex_EditTitle', 'Edit Encyclopedia Article')) }}'"></span>
                         </x-slot:top>
 
                         <x-meta type="modal" xAction="modals.article.action" xMethod="modals.article.method">
@@ -130,7 +130,7 @@
                                             id="codex_article_title"
                                             xModel="modals.article.article_title"
                                             :label="lexicon('label_common_Title', 'Article Title')"
-                                            :tooltip="lexicon('tooltip_Wiki_TitleInput', 'Enter article title')"
+                                            :tooltip="lexicon('tooltip_EncyclopediaCodex_TitleInput', 'Enter article title')"
                                             :required="true" />
 
                                 <x-metadata type="text"
@@ -138,7 +138,7 @@
                                             id="codex_article_category"
                                             xModel="modals.article.article_category"
                                             :label="lexicon('label_common_Category', 'Category Namespace')"
-                                            :tooltip="lexicon('tooltip_Wiki_CategoryInput', 'Enter category namespace (e.g. Technology, Species, History)')"
+                                            :tooltip="lexicon('tooltip_EncyclopediaCodex_CategoryInput', 'Enter category namespace (e.g. Technology, Species, History)')"
                                             :required="true" />
                             </div>
 
@@ -173,10 +173,10 @@
                                 <x-button type="submit"
                                           variant="primary"
                                           icon="bi-save"
-                                          :tooltip="lexicon('tooltip_Wiki_SaveArticle', 'Save encyclopedia article')">
+                                          :tooltip="lexicon('tooltip_EncyclopediaCodex_SaveArticle', 'Save encyclopedia article')">
                                     <span x-text="modals.article.mode === 'create'
-                                        ? '{{ addslashes(lexicon('btn_Wiki_SaveArticle', 'Save Article')) }}'
-                                        : '{{ addslashes(lexicon('btn_Wiki_UpdateArticle', 'Update Article')) }}'"></span>
+                                        ? '{{ addslashes(lexicon('btn_EncyclopediaCodex_SaveArticle', 'Save Article')) }}'
+                                        : '{{ addslashes(lexicon('btn_EncyclopediaCodex_UpdateArticle', 'Update Article')) }}'"></span>
                                 </x-button>
                             </x-slot:bottom>
                         </x-meta>

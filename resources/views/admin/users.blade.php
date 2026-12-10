@@ -106,7 +106,7 @@
                                                                 name="is_on_loa"
                                                                 xModel="isOnLoa"
                                                                 :tooltip="lexicon('tooltip_Users_SelectLoaStatus', 'Set duty or leave status')">
-                                                        <option value="0">{{ lexicon('label_ServiceRecords_StatusActive', 'Active') }}</option>
+                                                        <option value="0">{{ lexicon('label_ChronologicalRegisters_StatusActive', 'Active') }}</option>
                                                         <option value="1">{{ $user->is_on_loa ? $loaBadge : lexicon('label_Users_OptLoaEloa', 'LOA / ELOA') }}</option>
                                                     </x-metadata>
                                                 </div>

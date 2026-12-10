@@ -300,7 +300,7 @@
                         xModel="modals.loa.is_on_loa"
                         :label="lexicon('label_Dashboard_DutyAvailability', 'Duty Availability')"
                         :tooltip="lexicon('tooltip_Users_SelectLoaStatus', 'Set player duty or leave status')">
-                <option value="0">{{ lexicon('label_ServiceRecords_StatusActive', 'Active Duty') }}</option>
+                <option value="0">{{ lexicon('label_ChronologicalRegisters_StatusActive', 'Active Duty') }}</option>
                 <option value="1">{{ lexicon('label_Dashboard_OnLeave', 'On Leave (LOA / ELOA)') }}</option>
             </x-metadata>
 
@@ -316,7 +316,7 @@
                             name="reason"
                             id="hub-loa-reason"
                             xModel="modals.loa.reason"
-                            :label="lexicon('label_ServiceRecords_ReasonJustification', 'Reason / Note (Optional)')"
+                            :label="lexicon('label_ChronologicalRegisters_ReasonJustification', 'Reason / Note (Optional)')"
                             :placeholder="lexicon('label_Dashboard_LoaReasonPlaceholder', 'e.g. Holiday, exams...')"
                             :tooltip="lexicon('tooltip_Dashboard_LoaReason', 'Optional note logged in the chronological service register')" />
             </div>

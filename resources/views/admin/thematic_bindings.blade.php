@@ -20,9 +20,9 @@
                                   variant="primary"
                                   size="sm"
                                   icon="bi-cloud-arrow-up"
-                                  :tooltip="lexicon('tooltip_Themes_UploadSkin', 'Upload a new .zip skin package')"
+                                  :tooltip="lexicon('tooltip_ThematicBindings_UploadSkin', 'Upload a new .zip skin package')"
                                   @click="openUploadModal('{{ route('admin.thematic_bindings.upload') }}')">
-                            + {{ lexicon('btn_Themes_UploadSkin', 'Upload Skin') }}
+                            + {{ lexicon('btn_ThematicBindings_UploadSkin', 'Upload Skin') }}
                         </x-button>
                     @endcan
                 </x-slot:actions>
@@ -37,18 +37,18 @@
             <div class="flex flex-col gap-lg">
                 {{-- ACCORDION 1: Installed Skins Manager --}}
                 <x-tab type="accordion"
-                       :title="lexicon('label_Themes_InstalledSkins', 'Installed Thematic Binding Packages')"
+                       :title="lexicon('label_ThematicBindings_InstalledSkins', 'Installed Thematic Binding Packages')"
                        icon="bi-box-seam"
                        :open="true">
                     <div id="skins-table-wrapper" x-ref="skinsTableWrapper">
                         <x-table type="admin"
                                  :headers="[
-                                     lexicon('label_Themes_SkinName', 'Binding Title'),
-                                     lexicon('label_Themes_DirectoryVersion', 'Directory / Version'),
+                                     lexicon('label_ThematicBindings_SkinName', 'Binding Title'),
+                                     lexicon('label_ThematicBindings_DirectoryVersion', 'Directory / Version'),
                                      lexicon('label_common_Status', 'Status'),
                                      lexicon('label_common_Actions', 'Actions')
                                  ]"
-                                 :emptyText="lexicon('msg_Themes_NoSkins', 'No custom thematic bindings installed.')">
+                                 :emptyText="lexicon('msg_ThematicBindings_NoSkins', 'No custom thematic bindings installed.')">
                             @foreach($skins ?? [] as $skin)
                                 <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
                                     <td class="p-4 font-bold text-h">{{ $skin->binding_title }}</td>
@@ -59,7 +59,7 @@
                                                       variant="ghost"
                                                       size="sm"
                                                       icon="bi-clipboard"
-                                                      :tooltip="lexicon('tooltip_Themes_CopyPath', 'Copy skin directory path')"
+                                                      :tooltip="lexicon('tooltip_ThematicBindings_CopyPath', 'Copy skin directory path')"
                                                       x-clipboard="'/skins/{{ addslashes($skin->directory_name) }}'" />
                                         </div>
                                         <span class="block text-xs text-muted">v{{ $skin->package_version ?? '1.0' }}</span>
@@ -69,14 +69,14 @@
                                             <x-badge type="pill"
                                                      variant="success"
                                                      icon="bi-check-circle"
-                                                     :tooltip="lexicon('tooltip_Themes_GlobalDefault', 'Active global default skin')">
-                                                {{ lexicon('label_Themes_StatusActive', 'Global Default') }}
+                                                     :tooltip="lexicon('tooltip_ThematicBindings_GlobalDefault', 'Active global default skin')">
+                                                {{ lexicon('label_ThematicBindings_StatusActive', 'Global Default') }}
                                             </x-badge>
                                         @else
                                             <x-badge type="pill"
                                                      variant="muted"
-                                                     :tooltip="lexicon('tooltip_Themes_StatusInactive', 'Installed but not set as global default')">
-                                                {{ lexicon('msg_Themes_StatusInactive', 'Inactive') }}
+                                                     :tooltip="lexicon('tooltip_ThematicBindings_StatusInactive', 'Installed but not set as global default')">
+                                                {{ lexicon('msg_ThematicBindings_StatusInactive', 'Inactive') }}
                                             </x-badge>
                                         @endif
                                     </td>
@@ -87,13 +87,13 @@
                                                     <x-meta type="default"
                                                             :action="route('admin.thematic_bindings.activate', $skin->id)"
                                                             method="POST"
-                                                            :loadingTitle="lexicon('msg_Themes_ActivatingSkin', 'Activating Skin...')">
+                                                            :loadingTitle="lexicon('msg_ThematicBindings_ActivatingSkin', 'Activating Skin...')">
                                                         <x-button type="submit"
                                                                   variant="primary"
                                                                   size="sm"
                                                                   icon="bi-lightning-charge"
-                                                                  :tooltip="lexicon('tooltip_Themes_ActivateSkin', 'Set this skin as the global site default')">
-                                                            {{ lexicon('btn_Themes_Activate', 'Activate') }}
+                                                                  :tooltip="lexicon('tooltip_ThematicBindings_ActivateSkin', 'Set this skin as the global site default')">
+                                                            {{ lexicon('btn_ThematicBindings_Activate', 'Activate') }}
                                                         </x-button>
                                                     </x-meta>
                                                 @endif
@@ -103,8 +103,8 @@
                                                       size="sm"
                                                       href="{{ route('admin.thematic_bindings.export', $skin->id) }}"
                                                       icon="bi-download"
-                                                      :tooltip="lexicon('tooltip_Themes_ExportSkin', 'Download this skin package as a .zip archive')">
-                                                {{ lexicon('btn_Themes_Export', 'Export') }}
+                                                      :tooltip="lexicon('tooltip_ThematicBindings_ExportSkin', 'Download this skin package as a .zip archive')">
+                                                {{ lexicon('btn_ThematicBindings_Export', 'Export') }}
                                             </x-button>
                                         </div>
                                     </td>
@@ -118,27 +118,27 @@
                 <x-meta type="default"
                         :action="route('admin.thematic_bindings.css')"
                         method="POST"
-                        :loadingTitle="lexicon('msg_Themes_SavingCss', 'Saving Theme Variables...')">
+                        :loadingTitle="lexicon('msg_ThematicBindings_SavingCss', 'Saving Theme Variables...')">
 
                     {{-- ACCORDION 2: Custom Head Injection --}}
                     <x-tab type="accordion"
-                           :title="lexicon('label_Themes_CustomHead', 'Custom <head> Injection (Fonts, CDNs, Meta)')"
+                           :title="lexicon('label_ThematicBindings_CustomHead', 'Custom <head> Injection (Fonts, CDNs, Meta)')"
                            icon="bi-code-square"
                            :open="false">
                         <x-slot:top>
-                            <span class="text-xs text-muted">{{ lexicon('msg_Themes_CustomHeadSub', 'Manage external scripts, fonts, and meta tags.') }}</span>
+                            <span class="text-xs text-muted">{{ lexicon('msg_ThematicBindings_CustomHeadSub', 'Manage external scripts, fonts, and meta tags.') }}</span>
                         </x-slot:top>
 
                         <x-metadata type="textarea"
                                     name="custom_head_injection"
                                     class="font-mono"
                                     :value="old('custom_head_injection', ($skins ?? collect())->where('is_global_default', 1)->first()->custom_head_injection ?? '')"
-                                    :placeholder="lexicon('label_Themes_CustomHeadPlaceholder', '<link href=\'https://fonts.googleapis.com/css2?family=Roboto&display=swap\' rel=\'stylesheet\'>')"
-                                    :tooltip="lexicon('tooltip_Themes_CustomHeadInput', 'Enter custom HTML link or meta tags for the active skin')"
+                                    :placeholder="lexicon('label_ThematicBindings_CustomHeadPlaceholder', '<link href=\'https://fonts.googleapis.com/css2?family=Roboto&display=swap\' rel=\'stylesheet\'>')"
+                                    :tooltip="lexicon('tooltip_ThematicBindings_CustomHeadInput', 'Enter custom HTML link or meta tags for the active skin')"
                                     x-init="window.Autosize && window.Autosize.init($el)" />
 
                         <span class="block text-xs text-muted border-l-2 border-accent pl-2">
-                            {{ lexicon('msg_Themes_CustomHeadHint', 'These tags will be injected directly into the master layout for the active skin. Do not include your core CSS files here.') }}
+                            {{ lexicon('msg_ThematicBindings_CustomHeadHint', 'These tags will be injected directly into the master layout for the active skin. Do not include your core CSS files here.') }}
                         </span>
 
                         @can('manage_thematic_bindings')
@@ -147,8 +147,8 @@
                                           variant="primary"
                                           size="sm"
                                           icon="bi-floppy"
-                                          :tooltip="lexicon('tooltip_Themes_SaveCustomHead', 'Save custom head injection tags')">
-                                    {{ lexicon('btn_Themes_SaveCustomHead', 'Save Custom Head') }}
+                                          :tooltip="lexicon('tooltip_ThematicBindings_SaveCustomHead', 'Save custom head injection tags')">
+                                    {{ lexicon('btn_ThematicBindings_SaveCustomHead', 'Save Custom Head') }}
                                 </x-button>
                             </div>
                         @endcan
@@ -156,7 +156,7 @@
 
                     {{-- ACCORDION 3: Visual Theme Customiser --}}
                     <x-tab type="accordion"
-                           :title="lexicon('label_Themes_Editor', 'Visual Theme Token Customiser')"
+                           :title="lexicon('label_ThematicBindings_Editor', 'Visual Theme Token Customiser')"
                            icon="bi-sliders"
                            :open="true">
                         <x-slot:top>
@@ -166,8 +166,8 @@
                                             id="theme-var-search"
                                             :bare="true"
                                             xModel="varSearchQuery"
-                                            :placeholder="lexicon('label_Themes_SearchVarsPlaceholder', 'Search by token, label, or usage...')"
-                                            :tooltip="lexicon('tooltip_Themes_SearchVars', 'Instantaneously filter theme variables using fuzzy search')" />
+                                            :placeholder="lexicon('label_ThematicBindings_SearchVarsPlaceholder', 'Search by token, label, or usage...')"
+                                            :tooltip="lexicon('tooltip_ThematicBindings_SearchVars', 'Instantaneously filter theme variables using fuzzy search')" />
                             </div>
                         </x-slot:top>
 
@@ -203,8 +203,8 @@
                                           variant="primary"
                                           size="lg"
                                           icon="bi-floppy"
-                                          :tooltip="lexicon('tooltip_Themes_SaveCss', 'Save custom head tags and theme variables')">
-                                    {{ lexicon('btn_Themes_SaveCss', 'Save Theme Variables') }}
+                                          :tooltip="lexicon('tooltip_ThematicBindings_SaveCss', 'Save custom head tags and theme variables')">
+                                    {{ lexicon('btn_ThematicBindings_SaveCss', 'Save Theme Variables') }}
                                 </x-button>
                             </div>
                         @endcan
@@ -218,12 +218,12 @@
             @can('manage_thematic_bindings')
                 <x-modal show="modals.uploadSkin.open" onClose="closeUploadModal()" maxWidth="max-w-lg">
                     <x-slot:top>
-                        <span>{{ lexicon('label_Themes_UploadNew', 'Upload Skin Package (.zip)') }}</span>
+                        <span>{{ lexicon('label_ThematicBindings_UploadNew', 'Upload Skin Package (.zip)') }}</span>
                     </x-slot:top>
 
                     <div class="flex flex-col gap-md" @upload-completed.window="refreshDOM()">
                         <x-tab type="sub">
-                            <span class="text-xs font-bold text-h">{{ lexicon('msg_Themes_UploadDesc', 'Your .zip file must match this exact folder structure:') }}</span>
+                            <span class="text-xs font-bold text-h">{{ lexicon('msg_ThematicBindings_UploadDesc', 'Your .zip file must match this exact folder structure:') }}</span>
                             <ul class="font-mono text-xs text-muted flex flex-col gap-xs pl-2 m-0">
                                 <li><i class="bi bi-folder2-open text-accent"></i> css/theme.css</li>
                                 <li><i class="bi bi-folder2-open text-accent"></i> images/site/ (banner.png, logo.png, favicon.png)</li>
@@ -236,8 +236,8 @@
                                     :maxFiles="1"
                                     :maxFilesize="10"
                                     acceptedFiles=".zip,application/zip,application/x-zip-compressed"
-                                    :title="lexicon('label_Themes_Package', 'Drop Skin Archive (.zip) here')"
-                                    :tooltip="lexicon('tooltip_Themes_DropzoneUpload', 'Drag and drop a .zip archive (max 10 MB) or click to browse')" />
+                                    :title="lexicon('label_ThematicBindings_Package', 'Drop Skin Archive (.zip) here')"
+                                    :tooltip="lexicon('tooltip_ThematicBindings_DropzoneUpload', 'Drag and drop a .zip archive (max 10 MB) or click to browse')" />
                     </div>
 
                     <x-slot:bottom>

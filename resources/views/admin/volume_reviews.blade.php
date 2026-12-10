@@ -5,7 +5,7 @@
             <x-modal show="modals.review.open" onClose="closeModal()" maxWidth="max-w-lg">
                 <x-slot:top>
                     <div class="flex flex-col gap-xs">
-                        <span class="text-lg font-bold text-h">{{ lexicon('modal_Story_VolumeReviewTitle', 'End-of-Volume Service Record Citations') }}</span>
+                        <span class="text-lg font-bold text-h">{{ lexicon('modal_Publication_VolumeReviewTitle', 'End-of-Volume Service Record Citations') }}</span>
                         <span class="text-xs text-accent" x-text="modals.review.volumeTitle"></span>
                     </div>
                 </x-slot:top>
@@ -28,26 +28,26 @@
                                             name="register_event_mode"
                                             id="review-event-mode"
                                             xModel="modals.review.registerEventMode"
-                                            :label="lexicon('label_Story_RegisterEventMode', 'Citation Event Mode')"
-                                            :tooltip="lexicon('tooltip_Story_RegisterEventMode', 'Select the chronological register classification')">
-                                    <option value="milestone">{{ lexicon('opt_Story_EventMilestone', 'Major Campaign / Career Milestone') }}</option>
-                                    <option value="assignment">{{ lexicon('opt_Story_EventAssignment', 'Mission Assignment') }}</option>
-                                    <option value="commendation">{{ lexicon('opt_Story_EventCommendation', 'Official Commendation') }}</option>
-                                    <option value="award">{{ lexicon('opt_Story_EventAward', 'Award / Decoration') }}</option>
+                                            :label="lexicon('label_Publication_RegisterEventMode', 'Citation Event Mode')"
+                                            :tooltip="lexicon('tooltip_Publication_RegisterEventMode', 'Select the chronological register classification')">
+                                    <option value="milestone">{{ lexicon('opt_Publication_EventMilestone', 'Major Campaign / Career Milestone') }}</option>
+                                    <option value="assignment">{{ lexicon('opt_Publication_EventAssignment', 'Mission Assignment') }}</option>
+                                    <option value="commendation">{{ lexicon('opt_Publication_EventCommendation', 'Official Commendation') }}</option>
+                                    <option value="award">{{ lexicon('opt_Publication_EventAward', 'Award / Decoration') }}</option>
                                 </x-metadata>
 
                                 <x-metadata type="text"
                                             name="chronicle_text"
                                             id="review-chronicle-text"
                                             xModel="modals.review.chronicleText"
-                                            :label="lexicon('label_Story_ChronicleText', 'Citation / Chronicle Text')"
-                                            :placeholder="lexicon('placeholder_Story_ChronicleText', 'Defaults to volume synopsis or title...')"
-                                            :tooltip="lexicon('tooltip_Story_ChronicleText', 'Official citation recorded on each selected service record')" />
+                                            :label="lexicon('label_Publication_ChronicleText', 'Citation / Chronicle Text')"
+                                            :placeholder="lexicon('placeholder_Publication_ChronicleText', 'Defaults to volume synopsis or title...')"
+                                            :tooltip="lexicon('tooltip_Publication_ChronicleText', 'Official citation recorded on each selected service record')" />
                             </div>
 
                             <div class="flex flex-col gap-xs">
                                 <span class="text-xs font-bold text-input-muted uppercase text-wider">
-                                    {{ lexicon('label_Story_SelectRecipients', 'Participating Personae & Co-Writers') }}
+                                    {{ lexicon('label_Publication_SelectRecipients', 'Participating Personae & Co-Writers') }}
                                 </span>
 
                                 <div class="bg-panel-sub border-panel border-rounded p-3 max-h-64 overflow-y-auto flex flex-col gap-sm">
@@ -63,7 +63,7 @@
 
                                     <template x-if="modals.review.recipients.length === 0">
                                         <div class="text-xs text-muted font-italic p-2 text-center">
-                                            <span>{{ lexicon('msg_Story_NoRecipientsFound', 'No participating personae or authors found in this volume.') }}</span>
+                                            <span>{{ lexicon('msg_Publication_NoRecipientsFound', 'No participating personae or authors found in this volume.') }}</span>
                                         </div>
                                     </template>
                                 </div>
@@ -80,8 +80,8 @@
                                 <x-button type="submit"
                                           variant="success"
                                           icon="bi-check2-circle"
-                                          :tooltip="lexicon('tooltip_Story_IssueCitations', 'Bulk-issue chronological register citations')">
-                                    {{ lexicon('btn_Story_IssueCitations', 'Issue Citations') }}
+                                          :tooltip="lexicon('tooltip_Publication_IssueCitations', 'Bulk-issue chronological register citations')">
+                                    {{ lexicon('btn_Publication_IssueCitations', 'Issue Citations') }}
                                 </x-button>
                             </div>
                         </x-meta>

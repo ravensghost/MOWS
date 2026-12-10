@@ -25,22 +25,22 @@
                         <x-meta type="default"
                                 :action="route('admin.access_clearance_roles.store')"
                                 method="POST"
-                                :loadingTitle="lexicon('msg_Roles_SavingRole', 'Saving Role...')">
+                                :loadingTitle="lexicon('msg_AccessClearanceRoles_SavingRole', 'Saving Role...')">
 
                             <x-metadata type="text"
                                         name="name"
                                         id="create-role-name"
-                                        :label="lexicon('label_Roles_RoleName', 'Role Name')"
-                                        :placeholder="lexicon('label_Roles_RoleNamePlaceholder', 'e.g. senior gamemaster')"
-                                        :tooltip="lexicon('tooltip_Roles_RoleNameInput', 'Enter unique role name')"
+                                        :label="lexicon('label_AccessClearanceRoles_RoleName', 'Role Name')"
+                                        :placeholder="lexicon('label_AccessClearanceRoles_RoleNamePlaceholder', 'e.g. senior gamemaster')"
+                                        :tooltip="lexicon('tooltip_AccessClearanceRoles_RoleNameInput', 'Enter unique role name')"
                                         :required="true" />
 
                             <x-metadata type="select"
                                         id="create-role-permissions"
                                         name="permissions[]"
                                         multiple
-                                        :label="lexicon('label_Roles_AssignPermissions', 'Assign System Permissions')"
-                                        :tooltip="lexicon('tooltip_Roles_AssignPermissionsSelect', 'Search and select one or more system permissions for this role')">
+                                        :label="lexicon('label_AccessClearanceRoles_AssignPermissions', 'Assign System Permissions')"
+                                        :tooltip="lexicon('tooltip_AccessClearanceRoles_AssignPermissionsSelect', 'Search and select one or more system permissions for this role')">
                                 @foreach($allPermissions ?? [] as $permission)
                                     <option value="{{ $permission->id }}">{{ $permission->name }}</option>
                                 @endforeach
@@ -51,7 +51,7 @@
                                           variant="primary"
                                           icon="bi-shield-plus"
                                           :tooltip="lexicon('tooltip_common_SaveRole', 'Save this user permission role')">
-                                    {{ lexicon('btn_Roles_SaveRole', 'Save Role') }}
+                                    {{ lexicon('btn_AccessClearanceRoles_SaveRole', 'Save Role') }}
                                 </x-button>
                             </div>
                         </x-meta>
@@ -66,22 +66,22 @@
                             <x-meta type="default"
                                     :action="route('admin.access_clearance_roles.permissions.store')"
                                     method="POST"
-                                    :loadingTitle="lexicon('msg_Roles_CreatingPermission', 'Creating Permission...')">
+                                    :loadingTitle="lexicon('msg_AccessClearanceRoles_CreatingPermission', 'Creating Permission...')">
                                 <div class="flex flex-row flex-wrap items-end gap-sm">
                                     <div class="flex-grow">
                                         <x-metadata type="text"
                                                     name="name"
                                                     id="create-permission-name"
-                                                    :label="lexicon('label_Roles_PermissionName', 'Permission Token')"
-                                                    :placeholder="lexicon('label_Roles_PermissionNamePlaceholder', 'e.g. view_drafts')"
-                                                    :tooltip="lexicon('tooltip_Roles_PermNameInput', 'Enter permission code slug')"
+                                                    :label="lexicon('label_AccessClearanceRoles_PermissionName', 'Permission Token')"
+                                                    :placeholder="lexicon('label_AccessClearanceRoles_PermissionNamePlaceholder', 'e.g. view_drafts')"
+                                                    :tooltip="lexicon('tooltip_AccessClearanceRoles_PermNameInput', 'Enter permission code slug')"
                                                     :required="true" />
                                     </div>
                                     <x-button type="submit"
                                               variant="secondary"
                                               icon="bi-key"
                                               :tooltip="lexicon('tooltip_common_SavePermission', 'Create a new system permission')">
-                                        + {{ lexicon('btn_Roles_CreatePermission', 'Create Permission') }}
+                                        + {{ lexicon('btn_AccessClearanceRoles_CreatePermission', 'Create Permission') }}
                                     </x-button>
                                 </div>
                             </x-meta>
@@ -92,8 +92,8 @@
                                             id="permission-search-input"
                                             :bare="true"
                                             xModel="permissionSearch"
-                                            :placeholder="lexicon('label_Roles_FilterPermissionsPlaceholder', 'Search permissions by token...')"
-                                            :tooltip="lexicon('tooltip_Roles_FilterPermissions', 'Instantaneously filter system permissions')" />
+                                            :placeholder="lexicon('label_AccessClearanceRoles_FilterPermissionsPlaceholder', 'Search permissions by token...')"
+                                            :tooltip="lexicon('tooltip_AccessClearanceRoles_FilterPermissions', 'Instantaneously filter system permissions')" />
                             </div>
 
                             <x-table type="admin"
@@ -101,7 +101,7 @@
                                          lexicon('label_common_Permission', 'Permission Token'),
                                          lexicon('label_common_Actions', 'Actions')
                                      ]"
-                                     :emptyText="lexicon('msg_Roles_NoPermissionsFound', 'No permissions registered.')">
+                                     :emptyText="lexicon('msg_AccessClearanceRoles_NoPermissionsFound', 'No permissions registered.')">
                                 @foreach($allPermissions ?? [] as $perm)
                                     <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
                                         data-permission-row
@@ -157,18 +157,18 @@
                                         id="role-search-input"
                                         :bare="true"
                                         xModel="roleSearch"
-                                        :placeholder="lexicon('label_Roles_FilterRolesPlaceholder', 'Search roles or permissions...')"
-                                        :tooltip="lexicon('tooltip_Roles_FilterRoles', 'Instantaneously filter roles')" />
+                                        :placeholder="lexicon('label_AccessClearanceRoles_FilterRolesPlaceholder', 'Search roles or permissions...')"
+                                        :tooltip="lexicon('tooltip_AccessClearanceRoles_FilterRoles', 'Instantaneously filter roles')" />
                         </div>
                     </x-slot:top>
 
                     <x-table type="admin"
                              :headers="[
                                  lexicon('label_common_Name', 'Role Title'),
-                                 lexicon('label_Roles_Permissions', 'Assigned Permissions'),
+                                 lexicon('label_AccessClearanceRoles_Permissions', 'Assigned Permissions'),
                                  lexicon('label_common_Actions', 'Actions')
                              ]"
-                             :emptyText="lexicon('msg_Roles_NoRolesFound', 'No roles discovered.')">
+                             :emptyText="lexicon('msg_AccessClearanceRoles_NoRolesFound', 'No roles discovered.')">
                         @foreach($roles ?? [] as $role)
                             @php
                                 $rolePermIds = $role->permissions->pluck('id')->values()->all();
@@ -187,14 +187,14 @@
                                             <x-badge type="pill"
                                                      variant="danger"
                                                      icon="bi-shield-fill-check"
-                                                     :tooltip="lexicon('tooltip_Roles_PermissionOverride', 'Bypasses all permission checks globally')">
+                                                     :tooltip="lexicon('tooltip_AccessClearanceRoles_PermissionOverride', 'Bypasses all permission checks globally')">
                                                 {{ lexicon('msg_common_GOD', 'Global Override (Webmaster)') }}
                                             </x-badge>
                                         @else
                                             @forelse($role->permissions as $perm)
                                                 <x-badge type="pill"
                                                          variant="primary"
-                                                         :tooltip="lexicon('tooltip_Roles_AssignedPermissionBadge', 'Assigned role permission')">
+                                                         :tooltip="lexicon('tooltip_AccessClearanceRoles_AssignedPermissionBadge', 'Assigned role permission')">
                                                     {{ $perm->name }}
                                                 </x-badge>
                                             @empty
@@ -246,24 +246,24 @@
                                         id="audit-search-input"
                                         :bare="true"
                                         xModel="auditSearch"
-                                        :placeholder="lexicon('label_Roles_FilterNavPlaceholder', 'Search by token, URL, or permission...')"
-                                        :tooltip="lexicon('tooltip_Roles_FilterNavAudit', 'Instantaneously filter navigation audit items')" />
+                                        :placeholder="lexicon('label_AccessClearanceRoles_FilterNavPlaceholder', 'Search by token, URL, or permission...')"
+                                        :tooltip="lexicon('tooltip_AccessClearanceRoles_FilterNavAudit', 'Instantaneously filter navigation audit items')" />
                         </div>
                     </x-slot:top>
 
                     <p class="text-xs text-muted m-0">
-                        {{ lexicon('msg_Roles_NavAuditDesc', 'Displays all Table of Contents menu entries across the portal and their required access clearance or permission token.') }}
+                        {{ lexicon('msg_AccessClearanceRoles_NavAuditDesc', 'Displays all Table of Contents menu entries across the portal and their required access clearance or permission token.') }}
                     </p>
 
                     <x-table type="admin"
                              :headers="[
                                  lexicon('label_common_LexiconKey', 'Translation Token'),
                                  lexicon('label_common_url', 'Destination URL'),
-                                 lexicon('label_Roles_Location', 'Display Location'),
-                                 lexicon('label_Roles_Visibility', 'Access Clearance'),
+                                 lexicon('label_AccessClearanceRoles_Location', 'Display Location'),
+                                 lexicon('label_AccessClearanceRoles_Visibility', 'Access Clearance'),
                                  lexicon('label_common_Permission', 'Required Permission')
                              ]"
-                             :emptyText="lexicon('msg_Roles_NoNavLinksFound', 'No navigation links discovered.')">
+                             :emptyText="lexicon('msg_AccessClearanceRoles_NoNavLinksFound', 'No navigation links discovered.')">
                         @foreach($navigationLinks ?? [] as $navLink)
                             @php
                                 $navKey = $navLink->translation_code_key ?? '';
@@ -303,7 +303,7 @@
                                     @if($navPerm)
                                         <x-badge type="pill" variant="primary">{{ $navPerm }}</x-badge>
                                     @else
-                                        <span class="text-xs text-muted font-italic">{{ lexicon('label_Roles_NoneVisibilityBased', 'None (Clearance Based)') }}</span>
+                                        <span class="text-xs text-muted font-italic">{{ lexicon('label_AccessClearanceRoles_NoneVisibilityBased', 'None (Clearance Based)') }}</span>
                                     @endif
                                 </td>
                             </tr>
@@ -318,22 +318,22 @@
     @can('manage_access_clearance_roles')
         <x-modal show="modals.role.open" onClose="closeModal()" maxWidth="max-w-lg">
             <x-slot:top>
-                <span>{{ lexicon('label_Roles_EditRoleTitle', 'Edit Role & Permissions') }}</span>
+                <span>{{ lexicon('label_AccessClearanceRoles_EditRoleTitle', 'Edit Role & Permissions') }}</span>
             </x-slot:top>
 
             <x-meta type="modal"
                     :action="route('admin.access_clearance_roles.store')"
                     method="POST"
-                    :loadingTitle="lexicon('msg_Roles_UpdatingRole', 'Updating Role...')">
+                    :loadingTitle="lexicon('msg_AccessClearanceRoles_UpdatingRole', 'Updating Role...')">
                 <x-metadata type="hidden" name="role_id" ::value="modals.role.editRoleId" />
 
                 <x-metadata type="text"
                             name="name"
                             id="edit-role-name"
                             xModel="modals.role.editRoleName"
-                            :label="lexicon('label_Roles_RoleName', 'Role Name')"
-                            :placeholder="lexicon('label_Roles_RoleNamePlaceholder', 'e.g. senior gamemaster')"
-                            :tooltip="lexicon('tooltip_Roles_RoleNameInput', 'Enter unique role name')"
+                            :label="lexicon('label_AccessClearanceRoles_RoleName', 'Role Name')"
+                            :placeholder="lexicon('label_AccessClearanceRoles_RoleNamePlaceholder', 'e.g. senior gamemaster')"
+                            :tooltip="lexicon('tooltip_AccessClearanceRoles_RoleNameInput', 'Enter unique role name')"
                             ::readonly="modals.role.editRoleName === 'webmaster'"
                             :required="true" />
 
@@ -341,8 +341,8 @@
                             id="edit-role-permissions"
                             name="permissions[]"
                             multiple
-                            :label="lexicon('label_Roles_AssignPermissions', 'Assign System Permissions')"
-                            :tooltip="lexicon('tooltip_Roles_AssignPermissionsSelect', 'Search and select one or more system permissions for this role')">
+                            :label="lexicon('label_AccessClearanceRoles_AssignPermissions', 'Assign System Permissions')"
+                            :tooltip="lexicon('tooltip_AccessClearanceRoles_AssignPermissionsSelect', 'Search and select one or more system permissions for this role')">
                     @foreach($allPermissions ?? [] as $permission)
                         <option value="{{ $permission->id }}">{{ $permission->name }}</option>
                     @endforeach

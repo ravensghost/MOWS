@@ -222,9 +222,9 @@
                     <div class="grid grid-cols-1 md-grid-cols-2 gap-md border-t-actions pt-2">
                         <x-metadata type="select"
                                     name="insignia_id"
-                                    :label="lexicon('label_Demographics_Rank', 'Initial Rank Insignia')"
+                                    :label="lexicon('label_PersonaMetadata_Rank', 'Initial Rank Insignia')"
                                     :tooltip="lexicon('tooltip_Petitions_SelectInsignia', 'Assign an initial rank insignia upon approval')">
-                            <option value="">{{ lexicon('label_Demographics_Unranked', 'Default / Unranked') }}</option>
+                            <option value="">{{ lexicon('label_PersonaMetadata_Unranked', 'Default / Unranked') }}</option>
                             @foreach($insignias ?? [] as $insignia)
                                 <option value="{{ $insignia->id }}">{{ $insignia->insignia_title }}</option>
                             @endforeach
@@ -232,9 +232,9 @@
 
                         <x-metadata type="select"
                                     name="assignment_id"
-                                    :label="lexicon('label_Demographics_Position', 'Initial Duty Assignment')"
+                                    :label="lexicon('label_PersonaMetadata_Position', 'Initial Duty Assignment')"
                                     :tooltip="lexicon('tooltip_Petitions_SelectAssignment', 'Assign an initial duty position upon approval')">
-                            <option value="">{{ lexicon('label_Demographics_Unassigned', 'Default / Unassigned') }}</option>
+                            <option value="">{{ lexicon('label_PersonaMetadata_Unassigned', 'Default / Unassigned') }}</option>
                             @foreach($assignments ?? [] as $assignment)
                                 <option value="{{ $assignment->id }}">{{ $assignment->assignment_title }}</option>
                             @endforeach
@@ -291,9 +291,9 @@
                     <x-metadata type="select"
                                 name="insignia_id"
                                 xModel="modals.reassign.insignia_id"
-                                :label="lexicon('label_Demographics_Rank', 'Rank Insignia')"
+                                :label="lexicon('label_PersonaMetadata_Rank', 'Rank Insignia')"
                                 :tooltip="lexicon('tooltip_Petitions_ReassignRank', 'Select new rank insignia for this persona')">
-                        <option value="">{{ lexicon('label_Demographics_Unranked', 'Unranked') }}</option>
+                        <option value="">{{ lexicon('label_PersonaMetadata_Unranked', 'Unranked') }}</option>
                         @foreach($insignias ?? [] as $insignia)
                             <option value="{{ $insignia->id }}">{{ $insignia->insignia_title }}</option>
                         @endforeach
@@ -302,9 +302,9 @@
                     <x-metadata type="select"
                                 name="assignment_id"
                                 xModel="modals.reassign.assignment_id"
-                                :label="lexicon('label_Demographics_Position', 'Duty Assignment')"
+                                :label="lexicon('label_PersonaMetadata_Position', 'Duty Assignment')"
                                 :tooltip="lexicon('tooltip_Petitions_ReassignPosition', 'Select new duty assignment for this persona')">
-                        <option value="">{{ lexicon('label_Demographics_Unassigned', 'Unassigned') }}</option>
+                        <option value="">{{ lexicon('label_PersonaMetadata_Unassigned', 'Unassigned') }}</option>
                         @foreach($assignments ?? [] as $assignment)
                             <option value="{{ $assignment->id }}">{{ $assignment->assignment_title }}</option>
                         @endforeach
