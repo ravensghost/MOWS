@@ -98,7 +98,7 @@
                                                   x-text="img.url"></span>
                                         </div>
 
-                                        <div class="flex flex-row flex-wrap items-center justify-between gap-xs pt-2 border-t-panel">
+                                        <div class="flex flex-row flex-wrap items-center justify-between gap-xs pt-2 border-t-actions">
                                             <x-button type="button"
                                                       variant="secondary"
                                                       size="sm"

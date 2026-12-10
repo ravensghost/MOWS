@@ -161,21 +161,21 @@
            :tabs="$profileTabs">
         <div x-show="activeTab === 'personality'" class="flex flex-col gap-xs">
             <span class="text-xs font-bold text-input-muted uppercase text-wider">{{ lexicon('label_Personality_TraitsHeading', 'Personality & Behavioural Traits') }}</span>
-            <div class="p-4 bg-panel-sub border-panel border-rounded text-sm text-p leading-relaxed whitespace-pre-line">
+            <div class="p-4 bg-panel-sub border-panel border-rounded text-sm text-p whitespace-pre-wrap">
                 {!! nl2br(e($personality)) !!}
             </div>
         </div>
 
         <div x-cloak x-show="activeTab === 'strengths'" class="flex flex-col gap-xs">
             <span class="text-xs font-bold text-input-muted uppercase text-wider">{{ lexicon('label_Personality_StrengthsHeading', 'Strengths & Weaknesses') }}</span>
-            <div class="p-4 bg-panel-sub border-panel border-rounded text-sm text-p leading-relaxed whitespace-pre-line">
+            <div class="p-4 bg-panel-sub border-panel border-rounded text-sm text-p whitespace-pre-wrap">
                 {!! nl2br(e($strengths)) !!}
             </div>
         </div>
 
         <div x-cloak x-show="activeTab === 'hobbies'" class="flex flex-col gap-xs">
             <span class="text-xs font-bold text-input-muted uppercase text-wider">{{ lexicon('label_Personality_HobbiesHeading', 'Interests, Hobbies & Recreations') }}</span>
-            <div class="p-4 bg-panel-sub border-panel border-rounded text-sm text-p leading-relaxed whitespace-pre-line">
+            <div class="p-4 bg-panel-sub border-panel border-rounded text-sm text-p whitespace-pre-wrap">
                 {!! nl2br(e($hobbies)) !!}
             </div>
         </div>

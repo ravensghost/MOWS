@@ -46,7 +46,7 @@
                                 @endforeach
                             </x-metadata>
 
-                            <div class="border-t-actions pt-4 flex flex-row justify-end">
+                            <div class="border-t-actions pt-2 flex flex-row justify-end">
                                 <x-button type="submit"
                                           variant="primary"
                                           icon="bi-shield-plus"
@@ -86,7 +86,7 @@
                                 </div>
                             </x-meta>
 
-                            <div class="w-full md-w-64">
+                            <div class="w-full">
                                 <x-metadata type="search"
                                             name="permission_search"
                                             id="permission-search-input"
@@ -151,7 +151,7 @@
                        icon="bi-person-lock"
                        :open="true">
                     <x-slot:top>
-                        <div @click.stop class="w-full md-w-64">
+                        <div @click.stop class="w-full">
                             <x-metadata type="search"
                                         name="role_search"
                                         id="role-search-input"
@@ -240,7 +240,7 @@
                        icon="bi-signpost-split"
                        :open="false">
                     <x-slot:top>
-                        <div @click.stop class="w-full md-w-64">
+                        <div @click.stop class="w-full">
                             <x-metadata type="search"
                                         name="audit_search"
                                         id="audit-search-input"
@@ -325,7 +325,7 @@
                     :action="route('admin.access_clearance_roles.store')"
                     method="POST"
                     :loadingTitle="lexicon('msg_Roles_UpdatingRole', 'Updating Role...')">
-                <input type="hidden" name="role_id" :value="modals.role.editRoleId">
+                <x-metadata type="hidden" name="role_id" ::value="modals.role.editRoleId" />
 
                 <x-metadata type="text"
                             name="name"
