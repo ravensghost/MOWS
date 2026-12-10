@@ -12,6 +12,10 @@
     $title = $rawTitle !== '' ? $rawTitle : lexicon('label_PersonaBio_DefaultTitle', 'Persona Biography');
 
     $targetPersona = $persona ?? $character ?? null;
+    $divisionColour = trim((string) ($targetPersona?->assignment?->division?->division_base_colour ?? ''));
+    $divisionStyle = $divisionColour !== ''
+        ? "--division-colour: {$divisionColour}; --section-color: {$divisionColour};"
+        : null;
     $petition = null;
 
     if ($targetPersona) {
@@ -72,6 +76,9 @@
 <x-tab type="accordion"
        :title="$title"
        icon="bi-journal-richtext"
+       :style="$divisionStyle"
+       :class="$divisionColour !== '' ? 'border-divisions' : ''"
+       :headerClass="$divisionColour !== '' ? 'border-l-divisions' : ''"
        :open="true">
     @if(filled($biographyContent))
         <div class="p-4 bg-panel-sub border-panel border-rounded text-sm text-p leading-relaxed whitespace-pre-line tiptap-content">

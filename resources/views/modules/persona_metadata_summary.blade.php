@@ -1,5 +1,5 @@
 {{-- resources/views/modules/persona_metadata_summary.blade.php --}}
-{{-- @WidgetManifest({ "name": "Persona Metadata Summary", "description": "Displays persona identity, insignia, assignment, duty status, owning user details, physical vitals, and psychological profile.", "icon": "bi-person-badge", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Persona Metadata Summary" } } }) --}}
+{{-- @ModuleManifest({ "name": "Persona Metadata Summary", "description": "Displays in-character persona identity, insignia, division, assignment, physical vitals, and psychological profile.", "icon": "bi-person-badge", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Persona Metadata Summary" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config
@@ -24,31 +24,11 @@
         }
     }
 
-    $user = $targetPersona?->user;
-    $personaStatus = strtolower((string) ($targetPersona?->persona_status ?? 'active'));
-
-    $statusBadge = match($personaStatus) {
-        'active'                    => 'success',
-        'loa'                       => 'warning',
-        'eloa'                      => 'danger',
-        'honoured_dead', 'memorial' => 'primary',
-        default                     => 'primary',
-    };
-
-    $statusLabel = match($personaStatus) {
-        'active'        => lexicon('label_ServiceRecords_StatusActive', 'Active'),
-        'loa'           => lexicon('label_ServiceRecords_StatusLoa', 'Leave of Absence (LOA)'),
-        'eloa'          => lexicon('label_ServiceRecords_StatusEloa', 'Extended Leave of Absence (ELOA)'),
-        'honoured_dead' => lexicon('label_ServiceRecords_StatusHonouredDead', 'Honoured Dead'),
-        'memorial'      => lexicon('label_ServiceRecords_StatusMemorial', 'Memorial'),
-        default         => strtoupper(str_replace('_', ' ', $personaStatus)),
-    };
-
-    $twitter = $user?->twitter_handle ?? null;
-    $facebook = $user?->facebook_handle ?? null;
-    $facebookUrl = $facebook && \Illuminate\Support\Str::startsWith($facebook, ['http://', 'https://'])
-        ? $facebook
-        : ($facebook ? 'https://facebook.com/' . ltrim($facebook, '/') : null);
+    $divisionTitle = $targetPersona?->assignment?->division?->division_title ?? null;
+    $divisionColour = trim((string) ($targetPersona?->assignment?->division?->division_base_colour ?? ''));
+    $divisionStyle = $divisionColour !== ''
+        ? "--division-colour: {$divisionColour}; --section-color: {$divisionColour};"
+        : null;
 
     $entriesCollection = collect();
     if ($petition) {
@@ -88,7 +68,7 @@
     $notSpecified = lexicon('label_common_NotSpecified', 'Not Specified');
     $noData = lexicon('msg_common_NoData', 'No information provided.');
 
-    $personaName = $targetPersona?->persona_name ?? $petition?->proposed_persona_name ?? $getEntryValue(['Persona Name']) ?? $notSpecified;
+    $personaName = $targetPersona?->persona_name ?? $petition?->proposed_persona_name ?? $getEntryValue(['Persona Name', 'Character Name']) ?? $notSpecified;
     $insigniaName = $targetPersona?->insignia?->insignia_title ?? lexicon('label_Demographics_Unranked', 'Unranked');
     $assignmentName = $targetPersona?->assignment?->assignment_title ?? lexicon('label_Demographics_Unassigned', 'Unassigned');
 
@@ -105,23 +85,33 @@
 
     $profileTabs = [
         'personality' => lexicon('label_Personality_TabTraits', 'Personality & Traits'),
-        'strengths'   => lexicon('label_Personality_TabStrengths', 'Strengths & Weaknesses'),
-        'hobbies'     => lexicon('label_Personality_TabHobbies', 'Interests & Hobbies'),
+        'strengths' => lexicon('label_Personality_TabStrengths', 'Strengths & Weaknesses'),
+        'hobbies' => lexicon('label_Personality_TabHobbies', 'Interests & Hobbies'),
     ];
 @endphp
 
 <x-tab type="accordion"
        :title="$title"
        icon="bi-person-badge"
-       :open="true">
-    {{-- Primary Identity Banner (Persona Name, Insignia, Assignment, Duty Status) --}}
-    <div class="bg-panel-sub border-panel border-rounded p-4 flex flex-row flex-wrap justify-between items-center gap-md">
+       :open="true"
+       :style="$divisionStyle"
+       :class="$divisionColour !== '' ? 'border-divisions' : ''"
+       :headerClass="$divisionColour !== '' ? 'border-l-divisions' : ''">
+    {{-- Primary In-Character Identity Banner (Persona Name, Division, Insignia, Assignment) --}}
+    <div class="bg-panel-sub border-panel border-rounded p-4 flex flex-row flex-wrap justify-between items-center gap-md {{ $divisionColour !== '' ? 'border-l-divisions' : '' }}">
         <div class="flex flex-col gap-xs">
             <span class="text-xs font-bold text-input-muted uppercase text-wider">{{ lexicon('label_Demographics_PersonaName', 'Persona Name') }}</span>
             <span class="text-lg font-bold text-accent">{{ $personaName }}</span>
         </div>
 
         <div class="flex flex-row flex-wrap gap-md items-center">
+            @if($divisionTitle)
+                <div class="flex flex-col gap-xs">
+                    <span class="text-xs font-bold text-input-muted uppercase text-wider">{{ lexicon('label_assignments_Division', 'Division') }}</span>
+                    <span class="text-sm font-bold text-p">{{ $divisionTitle }}</span>
+                </div>
+            @endif
+
             <div class="flex flex-col gap-xs">
                 <span class="text-xs font-bold text-input-muted uppercase text-wider">{{ lexicon('label_Demographics_Rank', 'Insignia') }}</span>
                 <span class="text-sm font-bold text-p"
@@ -135,62 +125,8 @@
                       x-tooltip="'{{ addslashes(lexicon('tooltip_Demographics_DutyPosition', 'Assigned position')) }}'"
                       title="{{ lexicon('tooltip_Demographics_DutyPosition', 'Assigned position') }}">{{ $assignmentName }}</span>
             </div>
-
-            <div class="flex flex-col gap-xs">
-                <span class="text-xs font-bold text-input-muted uppercase text-wider">{{ lexicon('label_Sidebar_DutyStatus', 'Duty Status') }}</span>
-                <div>
-                    <x-badge type="pill"
-                             :variant="$statusBadge"
-                             :tooltip="lexicon('tooltip_Sidebar_CurrentDutyStatus', 'Current persona duty status')">
-                        {{ $statusLabel }}
-                    </x-badge>
-                </div>
-            </div>
         </div>
     </div>
-
-    {{-- Account Writer & Social Channels Row --}}
-    @if($user || $twitter || $facebookUrl)
-        <div class="grid grid-cols-1 md-grid-cols-2 gap-md w-full">
-            @if($user)
-                <x-tab type="sub" :title="lexicon('label_Sidebar_Writer', 'Account Writer')" icon="bi-person-circle">
-                    <span class="text-sm font-bold text-p">{{ $user->user_handle ?? $user->name }}</span>
-                </x-tab>
-            @endif
-
-            @if($twitter || $facebookUrl)
-                <x-tab type="sub" :title="lexicon('label_Sidebar_Socials', 'Social Channels')" icon="bi-share">
-                    <div class="flex flex-row flex-wrap gap-sm items-center">
-                        @if($twitter)
-                            <a href="https://twitter.com/{{ ltrim($twitter, '@') }}"
-                               target="_blank"
-                               rel="noopener noreferrer"
-                               class="text-xs text-accent hover-text-h flex flex-row items-center gap-xs no-underline transition-colors"
-                               x-tooltip="'{{ addslashes(lexicon('tooltip_Sidebar_TwitterProfile', 'View writer on X (Twitter)')) }}'"
-                               title="{{ lexicon('tooltip_Sidebar_TwitterProfile', 'View writer on X (Twitter)') }}"
-                               aria-label="{{ lexicon('tooltip_Sidebar_TwitterProfile', 'View writer on X (Twitter)') }}">
-                                <i class="bi bi-twitter-x" aria-hidden="true"></i>
-                                <span>{{ '@' . ltrim($twitter, '@') }}</span>
-                            </a>
-                        @endif
-
-                        @if($facebookUrl)
-                            <a href="{{ $facebookUrl }}"
-                               target="_blank"
-                               rel="noopener noreferrer"
-                               class="text-xs text-accent hover-text-h flex flex-row items-center gap-xs no-underline transition-colors"
-                               x-tooltip="'{{ addslashes(lexicon('tooltip_Sidebar_FacebookProfile', 'View writer on Facebook')) }}'"
-                               title="{{ lexicon('tooltip_Sidebar_FacebookProfile', 'View writer on Facebook') }}"
-                               aria-label="{{ lexicon('tooltip_Sidebar_FacebookProfile', 'View writer on Facebook') }}">
-                                <i class="bi bi-facebook" aria-hidden="true"></i>
-                                <span>{{ lexicon('label_Sidebar_FacebookLink', 'Facebook') }}</span>
-                            </a>
-                        @endif
-                    </div>
-                </x-tab>
-            @endif
-        </div>
-    @endif
 
     {{-- Physical Vitals Grid --}}
     <div class="grid grid-cols-1 md-grid-cols-2 lg-grid-cols-3 gap-md w-full">

@@ -91,13 +91,15 @@
 .border-b-2-transparent {
     border-bottom: 2px solid transparent;
 }
-
+.border-divisions {
+    border-color: var(--division-colour, var(--theme-border-colour, #374151)) !important;
+}
 .border-l-divisions {
-    border-left: 3px solid var(--section-color, #dc2626);
+    border-left: 3px solid var(--division-colour, #dc2626);
     
 }
 .border-b-divisions { 
-    border-bottom: 3px solid var(--section-color, #dc2626);
+    border-bottom: 3px solid var(--division-colour, #dc2626);
 }
 /* Structural Borders (Moved from Layout _Structural) */
 .border-b {

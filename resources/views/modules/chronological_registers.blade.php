@@ -1,5 +1,5 @@
 {{-- resources/views/modules/chronological_registers.blade.php --}}
-{{-- @WidgetManifest({ "name": "Service Log & Timeline", "description": "Displays a filtered timeline of chronological registers, background history, or family bonds.", "icon": "bi-clock-history", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Service Log" }, "mode": { "type": "dropdown", "label": "Display Mode", "options": {"auto": "Auto-Detect Context", "user": "Force User OOC", "character": "Force Character IC"}, "default": "auto" }, "scope_target": { "type": "dropdown", "label": "Scope Target Filter", "options": {"": "All Targets", "IC": "IC Only", "OOC": "OOC Only", "BOTH": "Both"}, "default": "" }, "event_types": { "type": "text", "label": "Event Modes (comma-separated, leave blank for all)", "default": "" }, "limit": { "type": "text", "label": "Number of Records to Show", "default": "10" } } }) --}}
+{{-- @ModuleManifest({ "name": "Service Log & Timeline", "description": "Displays a filtered timeline of chronological registers, background history, or family bonds.", "icon": "bi-clock-history", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Service Log" }, "mode": { "type": "dropdown", "label": "Display Mode", "options": {"auto": "Auto-Detect Context", "user": "Force User OOC", "persona": "Force Persona IC"}, "default": "auto" }, "scope_target": { "type": "dropdown", "label": "Scope Target Filter", "options": {"": "All Targets", "IC": "IC Only", "OOC": "OOC Only", "BOTH": "Both"}, "default": "" }, "event_types": { "type": "text", "label": "Event Modes (comma-separated, leave blank for all)", "default": "" }, "limit": { "type": "text", "label": "Number of Records to Show", "default": "10" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config
@@ -8,23 +8,23 @@
         ?? [];
     $options = is_string($rawOptions) ? (json_decode($rawOptions, true) ?: []) : (is_array($rawOptions) ? $rawOptions : []);
 
-    $rawTitle = trim($options['title'] ?? '');
+    $rawTitle = trim((string) ($options['title'] ?? ''));
     $title = $rawTitle !== '' ? $rawTitle : lexicon('label_ServiceRecords_DefaultWidgetTitle', 'Service Log');
-    $mode = trim($options['mode'] ?? 'auto');
-    $scopeTarget = trim($options['scope_target'] ?? $options['display_target'] ?? '');
-    $eventTypesRaw = trim($options['event_types'] ?? '');
-    $limit = max(1, (int) trim($options['limit'] ?? '10'));
+    $mode = trim((string) ($options['mode'] ?? 'auto'));
+    $scopeTarget = trim((string) ($options['scope_target'] ?? $options['display_target'] ?? ''));
+    $eventTypesRaw = trim((string) ($options['event_types'] ?? ''));
+    $limit = max(1, (int) trim((string) ($options['limit'] ?? '10')));
 
-    $targetColumn = 'user_id';
-    $targetId = auth()->id();
     $activePersona = $persona ?? $character ?? null;
+    $targetColumn = 'user_id';
+    $targetId = $user->id ?? $activePersona?->user_id ?? auth()->id();
 
-    if ($mode === 'character' || ($mode === 'auto' && isset($activePersona))) {
+    if (in_array($mode, ['persona', 'character'], true) || ($mode === 'auto' && isset($activePersona))) {
         $targetColumn = 'persona_id';
         $targetId = $activePersona->id ?? null;
-    } elseif ($mode === 'user' && isset($user)) {
+    } elseif ($mode === 'user') {
         $targetColumn = 'user_id';
-        $targetId = $user->id ?? auth()->id();
+        $targetId = $user->id ?? $activePersona?->user_id ?? auth()->id();
     }
 
     $types = $eventTypesRaw !== '' ? array_filter(array_map('trim', explode(',', $eventTypesRaw))) : [];
@@ -37,12 +37,12 @@
             $collection = $collection->where('scope_target', $scopeTarget);
         }
 
-        if (!empty($types)) {
+        if (! empty($types)) {
             $collection = $collection->whereIn('register_event_mode', $types);
         }
 
         $records = $collection->sortByDesc('created_at')->take($limit)->values();
-    } else {
+    } elseif ($targetId !== null) {
         $query = \App\Models\ChronologicalRegister::with(['distinction', 'authorisingUser'])
             ->where($targetColumn, $targetId);
 
@@ -50,20 +50,30 @@
             $query->where('scope_target', $scopeTarget);
         }
 
-        if (!empty($types)) {
+        if (! empty($types)) {
             $query->whereIn('register_event_mode', $types);
         }
 
         $records = $query->orderByDesc('created_at')
             ->take($limit)
             ->get();
+    } else {
+        $records = collect();
     }
+
+    $divisionColour = trim((string) ($activePersona?->assignment?->division?->division_base_colour ?? ''));
+    $divisionStyle = $divisionColour !== ''
+        ? "--division-colour: {$divisionColour}; --section-color: {$divisionColour};"
+        : null;
 @endphp
 
 <x-tab type="accordion"
        :title="$title"
        icon="bi-clock-history"
-       :open="true">
+       :open="true"
+       :style="$divisionStyle"
+       :class="$divisionColour !== '' ? 'border-divisions' : ''"
+       :headerClass="$divisionColour !== '' ? 'border-l-divisions' : ''">
     @if($records->isEmpty())
         <div class="bg-panel-sub border-dashed-panel border-rounded p-panel-body text-center">
             <span class="text-sm text-muted font-italic">{{ lexicon('msg_common_NoServiceRecords', 'No service records found.') }}</span>
@@ -73,11 +83,11 @@
             @foreach($records as $record)
                 @php
                     $badgeVariant = match($record->register_event_mode) {
-                        'promotion', 'family'               => 'success',
+                        'promotion', 'family' => 'success',
                         'transfer', 'background', 'academy' => 'primary',
-                        'award', 'commendation'             => 'warning',
-                        'status_change', 'evaluation'       => 'info',
-                        default                             => 'muted',
+                        'award', 'commendation' => 'warning',
+                        'status_change', 'evaluation' => 'info',
+                        default => 'muted',
                     };
                     $isRevoked = \Illuminate\Support\Str::startsWith((string) $record->chronicle_text, 'REVOKED:');
                     $formattedDate = function_exists('world_date')
@@ -103,7 +113,7 @@
                             @if($record->distinction)
                                 <x-badge type="pill"
                                          :variant="$badgeVariant"
-                                         :tooltip="lexicon('tooltip_ServiceRecords_AwardBadge', 'Award record entry')">
+                                         :tooltip="lexicon('tooltip_ServiceRecords_AwardBadge', 'Distinction record entry')">
                                     {{ $record->distinction->distinction_title }}
                                 </x-badge>
                             @else

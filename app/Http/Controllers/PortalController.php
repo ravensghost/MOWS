@@ -56,8 +56,8 @@ class PortalController extends Controller
                 ]);
             },
             'candidatePetition.entries.metadata',
-            'chronologicalRegisters.citation',
-            'chronologicalRegisters.issuer',
+            'chronologicalRegisters.distinction',
+            'chronologicalRegisters.authorisingUser',
             'attributes',
         ]);
 
@@ -124,11 +124,11 @@ class PortalController extends Controller
         }
 
         return [
-            'book'      => $book,
-            'navKey'    => $navKey,
-            'bookKey'   => $bookKey,
+            'book' => $book,
+            'navKey' => $navKey,
+            'bookKey' => $bookKey,
             'bulletins' => $bulletins,
-            'folios'    => $folios,
+            'folios' => $folios,
         ];
     }
 }

@@ -19,6 +19,10 @@
         : [];
 
     $targetPersona = $persona ?? $character ?? null;
+    $divisionColour = trim((string) ($targetPersona?->assignment?->division?->division_base_colour ?? ''));
+    $divisionStyle = $divisionColour !== ''
+        ? "--division-colour: {$divisionColour}; --section-color: {$divisionColour};"
+        : null;
     $registerEntries = collect();
 
     if ($targetPersona) {
@@ -53,6 +57,9 @@
 <x-tab type="accordion"
        :title="$title"
        icon="bi-clock-history"
+       :style="$divisionStyle"
+       :class="$divisionColour !== '' ? 'border-divisions' : ''"
+       :headerClass="$divisionColour !== '' ? 'border-l-divisions' : ''"
        :open="true">
     @if($registerEntries->isNotEmpty())
         <div class="flex flex-col gap-sm">

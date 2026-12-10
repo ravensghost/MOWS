@@ -11,6 +11,10 @@
     $rawTitle = trim((string) ($options['title'] ?? ''));$title = $rawTitle !== '' ?$rawTitle : lexicon('label_PersonaRelationships_DefaultTitle', 'Persona Relationships');
 
     $targetPersona = $persona ?? $character ?? null;
+    $divisionColour = trim((string) ($targetPersona?->assignment?->division?->division_base_colour ?? ''));
+    $divisionStyle = $divisionColour !== ''
+        ? "--division-colour: {$divisionColour}; --section-color: {$divisionColour};"
+        : null;
     $relationships = collect();
 
     if ($targetPersona) {
@@ -51,6 +55,9 @@
 <x-tab type="accordion"
        :title="$title"
        icon="bi-diagram-3"
+       :style="$divisionStyle"
+       :class="$divisionColour !== '' ? 'border-divisions' : ''"
+       :headerClass="$divisionColour !== '' ? 'border-l-divisions' : ''"
        :open="true">
     @if($relationships->isNotEmpty())
         <div class="flex flex-col gap-md w-full">

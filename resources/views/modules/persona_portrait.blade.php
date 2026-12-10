@@ -12,6 +12,10 @@
     $title = $rawTitle !== '' ? $rawTitle : lexicon('label_PersonaPortrait_DefaultTitle', 'Persona Portraits');
 
     $targetPersona = $persona ?? $character ?? null;
+    $divisionColour = trim((string) ($targetPersona?->assignment?->division?->division_base_colour ?? ''));
+    $divisionStyle = $divisionColour !== ''
+        ? "--division-colour: {$divisionColour}; --section-color: {$divisionColour};"
+        : null;
     $user = auth()->user();
 
     $canEditAvatar = $targetPersona && $user && (
@@ -87,6 +91,9 @@
         <x-tab type="accordion"
                :title="$title"
                icon="bi-person-bounding-box"
+               :style="$divisionStyle"
+               :class="$divisionColour !== '' ? 'border-divisions' : ''"
+               :headerClass="$divisionColour !== '' ? 'border-l-divisions' : ''"
                :open="true">
             @if($canEditAvatar)
                 <x-slot:top>

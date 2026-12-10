@@ -1,5 +1,5 @@
 {{-- resources/views/modules/distinctions.blade.php --}}
-{{-- @WidgetManifest({ "name": "Distinctions Display", "description": "Displays earned distinctions for a user or persona.", "icon": "bi-award", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Service Distinctions" }, "mode": { "type": "dropdown", "label": "Display Mode", "options": {"auto": "Auto-Detect Context", "user": "Force User OOC", "persona": "Force Persona IC"}, "default": "auto" } } }) --}}
+{{-- @ModuleManifest({ "name": "Distinctions Display", "description": "Displays earned distinctions for a user or persona.", "icon": "bi-award", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Service Distinctions" }, "mode": { "type": "dropdown", "label": "Display Mode", "options": {"auto": "Auto-Detect Context", "user": "Force User OOC", "persona": "Force Persona IC"}, "default": "auto" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config
@@ -12,16 +12,16 @@
     $title = $rawTitle !== '' ? $rawTitle : lexicon('label_Distinctions_DefaultTitle', 'Service Distinctions');
     $mode = trim((string) ($options['mode'] ?? 'auto'));
 
-    $targetColumn = 'user_id';
-    $targetId = auth()->id();
     $activePersona = $persona ?? $character ?? null;
+    $targetColumn = 'user_id';
+    $targetId = $user->id ?? $activePersona?->user_id ?? auth()->id();
 
     if (in_array($mode, ['persona', 'character'], true) || ($mode === 'auto' && isset($activePersona))) {
         $targetColumn = 'persona_id';
         $targetId = $activePersona->id ?? null;
-    } elseif ($mode === 'user' && isset($user)) {
+    } elseif ($mode === 'user') {
         $targetColumn = 'user_id';
-        $targetId = $user->id ?? auth()->id();
+        $targetId = $user->id ?? $activePersona?->user_id ?? auth()->id();
     }
 
     if ($targetColumn === 'persona_id' && isset($activePersona) && $activePersona->relationLoaded('chronologicalRegisters')) {
@@ -30,7 +30,7 @@
             ->filter(fn ($r) => in_array($r->register_event_mode, ['award', 'distinction'], true) && ! \Illuminate\Support\Str::startsWith((string) $r->chronicle_text, 'REVOKED:'))
             ->sortByDesc('created_at')
             ->values();
-    } else {
+    } elseif ($targetId !== null) {
         $earnedDistinctions = \App\Models\ChronologicalRegister::with('distinction')
             ->where($targetColumn, $targetId)
             ->whereNotNull('distinction_id')
@@ -38,15 +38,27 @@
             ->where('chronicle_text', 'not like', 'REVOKED:%')
             ->orderByDesc('created_at')
             ->get();
+    } else {
+        $earnedDistinctions = collect();
     }
 
-    $skin = $activeSkin?->directory_name ?? ($skinSettings['active_skin'] ?? 'default');
+    $skin = is_object($activeSkin ?? null)
+        ? ($activeSkin->directory_name ?? 'default')
+        : (($activeSkin ?? null) ?: ($skinSettings['active_skin'] ?? 'default'));
+
+    $divisionColour = trim((string) ($activePersona?->assignment?->division?->division_base_colour ?? ''));
+    $divisionStyle = $divisionColour !== ''
+        ? "--division-colour: {$divisionColour}; --section-color: {$divisionColour};"
+        : null;
 @endphp
 
 <x-tab type="accordion"
        :title="$title"
        icon="bi-award"
-       :open="true">
+       :open="true"
+       :style="$divisionStyle"
+       :class="$divisionColour !== '' ? 'border-divisions' : ''"
+       :headerClass="$divisionColour !== '' ? 'border-l-divisions' : ''">
     @if($earnedDistinctions->isEmpty())
         <div class="bg-panel-sub border-dashed-panel border-rounded p-panel-body text-center">
             <span class="text-sm text-muted font-italic">{{ lexicon('msg_common_NoDistinctions', 'No distinctions have been issued yet.') }}</span>
@@ -63,8 +75,8 @@
                             : $record->distinction->distinction_title;
                     @endphp
                     <x-badge type="distinction"
-                             :award="$record->distinction"
-                             :distinctionDescription="$citation"
+                             :distinction="$record->distinction"
+                             :distinctionSynopsis="$citation"
                              :tooltip="$badgeTooltip"
                              :skin="$skin" />
                 @endif
