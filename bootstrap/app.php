@@ -43,6 +43,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'installed'  => EnsureSystemInstalled::class,
             'not.banned' => CheckBannedIpOrEmail::class,
+            'ensure.installed' => \App\Http\Middleware\EnsureSystemInstalled::class,
+            'admin.access' => \App\Http\Middleware\EnsureAdminAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
