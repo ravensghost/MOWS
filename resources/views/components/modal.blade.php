@@ -58,7 +58,6 @@
                         <button type="button"
                                 @click="open = false"
                                 class="text-muted bg-transparent hover-text-h cursor-pointer border-none"
-                                x-tooltip="'{{ addslashes(lexicon('tooltip_common_CloseModal', 'Close Modal')) }}'"
                                 title="{{ lexicon('tooltip_common_CloseModal', 'Close Modal') }}"
                                 aria-label="{{ lexicon('tooltip_common_CloseModal', 'Close Modal') }}">
                             <i class="bi bi-x-lg"></i>
@@ -127,7 +126,6 @@
                         <button type="button"
                                 @click="isOpen = false"
                                 class="text-muted bg-transparent hover-text-h cursor-pointer border-none"
-                                x-tooltip="'{{ addslashes(lexicon('tooltip_common_CloseModal', 'Close Modal')) }}'"
                                 title="{{ lexicon('tooltip_common_CloseModal', 'Close Modal') }}"
                                 aria-label="{{ lexicon('tooltip_common_CloseModal', 'Close Modal') }}">
                             <i class="bi bi-x-lg"></i>
@@ -158,7 +156,7 @@
                                     @endphp
                                     <button type="button"
                                             @click="activeTab = 'thread-{{ $t->id }}'"
-                                            :class="activeTab === 'thread-{{ $t->id }}' ? 'border-accent bg-panel-hover' : 'border-panel bg-panel-sub'"
+                                            :class="activeTab === 'thread-{{ $t->id }}' ? 'border-accent bg-panel-header' : 'border-panel bg-panel-sub'"
                                             class="w-full text-left p-3 border-rounded transition-colors hover-bg-panel-hover cursor-pointer flex flex-col gap-xs">
                                         <div class="flex flex-row items-center justify-between gap-xs">
                                             <x-badge :variant="$badgeVariant">{{ $badgeLabel }}</x-badge>
@@ -286,12 +284,14 @@
                                             </x-metadata>
                                         @endif
                                         <div class="flex flex-row gap-sm items-center">
-                                            <textarea name="correspondence_text"
-                                                      rows="2"
-                                                      class="w-full p-input bg-input text-input border-input border-rounded text-sm transition-colors hover-border-accent flex-grow"
-                                                      placeholder="{{ lexicon('label_messenger_WriteReplyPlaceholder', 'Write a reply...') }}"
-                                                      x-init="window.Autosize && window.Autosize.init($el)"
-                                                      required></textarea>
+                                            <div class="flex-grow">
+                                                <x-metadata type="textarea"
+                                                            name="correspondence_text"
+                                                            rows="2"
+                                                            :placeholder="lexicon('label_messenger_WriteReplyPlaceholder', 'Write a reply...')"
+                                                            x-init="window.Autosize && window.Autosize.init($el)"
+                                                            required />
+                                            </div>
                                             <x-button type="submit"
                                                       variant="primary"
                                                       size="sm"
@@ -332,7 +332,6 @@
                         <button type="button"
                                 @click="closeModal()"
                                 class="text-muted bg-transparent hover-text-h cursor-pointer border-none"
-                                x-tooltip="'{{ addslashes(lexicon('tooltip_common_CloseModal', 'Close Modal')) }}'"
                                 title="{{ lexicon('tooltip_common_CloseModal', 'Close Modal') }}"
                                 aria-label="{{ lexicon('tooltip_common_CloseModal', 'Close Modal') }}">
                             <i class="bi bi-x-lg"></i>
@@ -421,7 +420,7 @@
                                             required />
                             </div>
 
-                            <div class="flex flex-col gap-md pt-2 border-t-panel">
+                            <div class="flex flex-col gap-md pt-2 border-t-actions">
                                 <span class="text-xs font-bold text-muted uppercase text-wider">{{ lexicon('label_WriteChapter_ContentAndTiers', 'Folio Content & Content Tiers') }}</span>
 
                                 <x-badge type="ai-rating"
@@ -476,7 +475,6 @@
                         <button type="button"
                                 @click="{{ $closeExpression }}"
                                 class="text-muted bg-transparent hover-text-h cursor-pointer border-none text-xl font-bold leading-none p-1"
-                                x-tooltip="'{{ addslashes(lexicon('tooltip_common_CloseModal', 'Close Modal')) }}'"
                                 title="{{ lexicon('tooltip_common_CloseModal', 'Close Modal') }}"
                                 aria-label="{{ lexicon('tooltip_common_CloseModal', 'Close Modal') }}">&times;</button>
                     </div>

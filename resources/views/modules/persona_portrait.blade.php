@@ -1,47 +1,49 @@
 {{-- resources/views/modules/persona_portrait.blade.php --}}
 {{-- @ModuleManifest({ "name": "Persona Portrait Gallery", "description": "Displays persona portraits in a carousel view with bottom navigation controls, GLightbox zoom, and Dropzone upload management.", "icon": "bi-person-bounding-box", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Persona Portraits" } } }) --}}
 @php
-    $rawOptions =$moduleSettings
+    $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config
         ?? $module?->pivot?->instance_options
         ?? $widget?->pivot?->instance_options
         ?? [];
-    $options = is_string($rawOptions) ? (json_decode($rawOptions, true) ?: []) : (is_array($rawOptions) ?$rawOptions : []);
+    $options = is_string($rawOptions) ? (json_decode($rawOptions, true) ?: []) : (is_array($rawOptions) ? $rawOptions : []);
 
-    $rawTitle = trim((string) ($options['title'] ?? ''));$title = $rawTitle !== '' ?$rawTitle : lexicon('label_PersonaPortrait_DefaultTitle', 'Persona Portraits');
+    $rawTitle = trim((string) ($options['title'] ?? ''));
+    $title = $rawTitle !== '' ? $rawTitle : lexicon('label_PersonaPortrait_DefaultTitle', 'Persona Portraits');
 
     $targetPersona = $persona ?? $character ?? null;
     $user = auth()->user();
 
     $divisionColour = trim((string) ($targetPersona?->assignment?->division?->division_base_colour ?? ''));
-    $divisionStyle =$divisionColour !== ''
+    $divisionStyle = $divisionColour !== ''
         ? "--division-colour: {$divisionColour}; --section-color: {$divisionColour};"
         : null;
 
-    $canEditPortrait = $targetPersona &&$user && (
-        (int) $user->id === (int) $targetPersona->user_id ||$user->hasRole('webmaster') ||
-        $user->can('manage_persona_assignments') ||$user->can('manage_users')
+    $canEditPortrait = $targetPersona && $user && (
+        (int) $user->id === (int) $targetPersona->user_id || $user->hasRole('webmaster') ||
+        $user->can('manage_persona_assignments') || $user->can('manage_users')
     );
 
     $primaryUrl = null;
     $galleryItems = [];
 
-    if ($targetPersona) {$portraitFile = $targetPersona->primary_portrait_url ?? $targetPersona->primary_portrait_uri ?? null;
+    if ($targetPersona) {
+        $portraitFile = $targetPersona->primary_portrait_url ?? $targetPersona->primary_portrait_uri ?? null;
         if (! empty($portraitFile)) {
             $primaryUrl = \Illuminate\Support\Str::startsWith($portraitFile, ['http://', 'https://', '/'])
                 ? $portraitFile
                 : asset('images/personae/' . $portraitFile);
         }
 
-        $metadataCollection =$targetPersona->relationLoaded('attributes')
+        $metadataCollection = $targetPersona->relationLoaded('attributes')
             ? $targetPersona->attributes
             : $targetPersona->attributes()->get();
 
-        $galleryItems =$metadataCollection
+        $galleryItems = $metadataCollection
             ->where('attribute_key', 'gallery_image')
             ->values()
             ->map(function ($meta) {
-                $val = (string)$meta->attribute_value;
+                $val = (string) $meta->attribute_value;
                 return [
                     'id' => $meta->id,
                     'filename' => $val,
@@ -53,20 +55,20 @@
             ->all();
     }
 
-    $personaDisplayName =$targetPersona?->persona_name ?? lexicon('label_common_Persona', 'Persona');
+    $personaDisplayName = $targetPersona?->persona_name ?? lexicon('label_common_Persona', 'Persona');
     $galleryGroup = $targetPersona ? 'persona-portraits-' . $targetPersona->id : 'persona-portraits';
 
-    $uploadEndpoint =$targetPersona
+    $uploadEndpoint = $targetPersona
         ? (\Illuminate\Support\Facades\Route::has('bio.portrait.upload')
             ? route('bio.portrait.upload', $targetPersona)
             : url('/bio/' . $targetPersona->id . '/portrait'))
         : '';
-    $primaryEndpoint =$targetPersona
+    $primaryEndpoint = $targetPersona
         ? (\Illuminate\Support\Facades\Route::has('bio.portrait.primary')
             ? route('bio.portrait.primary', $targetPersona)
             : url('/bio/' . $targetPersona->id . '/portrait/primary'))
         : '';
-    $deleteEndpoint =$targetPersona
+    $deleteEndpoint = $targetPersona
         ? (\Illuminate\Support\Facades\Route::has('bio.portrait.delete')
             ? route('bio.portrait.delete', $targetPersona)
             : url('/bio/' . $targetPersona->id . '/portrait'))
@@ -85,7 +87,7 @@
 @if($targetPersona)
     <div x-data="personaPortraitManager(@js($portraitConfig))"
          x-ref="portraitGalleryContent"
-         @ajax-success.window="if ($event.detail && ($event.detail.data ||$event.detail.payload)) { syncPortraits($event.detail.data ||$event.detail.payload); }"
+         @ajax-success.window="if ($event.detail && ($event.detail.data || $event.detail.payload)) { syncPortraits($event.detail.data || $event.detail.payload); }"
          class="w-full">
         <x-tab type="accordion"
                :title="$title"
@@ -119,7 +121,7 @@
                            :title="personaName">
                             <img :src="currentImage"
                                  :alt="personaName"
-                                 class="w-full h-auto object-cover border-rounded border-panel block">
+                                 class="w-full object-cover border-rounded border-panel block">
                         </a>
 
                         {{-- Bottom Navigation Bar (Arrows & Counter) --}}
@@ -200,7 +202,7 @@
                     </div>
 
                     {{-- Current Primary Portrait Management --}}
-                    <div class="flex flex-col gap-xs border-t-actions pt-4">
+                    <div class="flex flex-col gap-xs border-t-actions pt-2">
                         <span class="text-sm font-bold text-h">{{ lexicon('label_PersonaPortrait_PrimaryPortrait', 'Primary Portrait') }}</span>
 
                         <template x-if="primaryUrl">
@@ -236,7 +238,7 @@
                     </div>
 
                     {{-- Additional Gallery Portraits Management --}}
-                    <div class="flex flex-col gap-xs border-t-actions pt-4">
+                    <div class="flex flex-col gap-xs border-t-actions pt-2">
                         <span class="text-sm font-bold text-h">{{ lexicon('label_PersonaPortrait_AdditionalPortraits', 'Carousel Gallery Portraits') }}</span>
 
                         <template x-if="gallery.length > 0">
@@ -249,7 +251,7 @@
 
                                         <div class="flex flex-row items-center gap-xs">
                                             <x-meta :action="$primaryEndpoint" method="POST" class="w-auto">
-                                                <input type="hidden" name="attribute_id" :value="item.id">
+                                                <x-metadata type="hidden" name="attribute_id" x-bind:value="item.id" />
                                                 <x-button type="submit"
                                                           variant="primary"
                                                           size="sm"
@@ -261,7 +263,7 @@
 
                                             <x-meta :action="$deleteEndpoint" method="DELETE" class="w-auto">
                                                 <x-metadata type="hidden" name="type" value="gallery" />
-                                                <input type="hidden" name="attribute_id" :value="item.id">
+                                                <x-metadata type="hidden" name="attribute_id" x-bind:value="item.id" />
                                                 <x-button type="submit"
                                                           variant="danger"
                                                           size="sm"
