@@ -101,7 +101,7 @@
                                                 method="PUT"
                                                 :loadingTitle="lexicon('msg_Users_UpdatingLoa', 'Updating Leave Status...')">
                                             <div class="flex flex-row flex-wrap items-center gap-xs">
-                                                <div class="w-36">
+                                                <div class="w-48">
                                                     <x-metadata type="select"
                                                                 name="is_on_loa"
                                                                 xModel="isOnLoa"
@@ -111,7 +111,7 @@
                                                     </x-metadata>
                                                 </div>
 
-                                                <div x-show="isOnLoa === '1'" x-cloak class="w-40">
+                                                <div x-show="isOnLoa === '1'" x-cloak class="w-48">
                                                     <x-metadata type="chronological"
                                                                 name="loa_return_date"
                                                                 :value="$returnDateObj ? $returnDateObj->format('Y-m-d') : ''"

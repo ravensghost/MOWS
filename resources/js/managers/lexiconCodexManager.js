@@ -1,50 +1,58 @@
 // resources/js/managers/lexiconCodexManager.js
 
 /**
- * Create fresh default modal states for the Lexicon Codex Manager.
- *
- * @returns {Object}
+ * Create fresh default modal state objects for individual modal resets.
  */
-function createDefaultModalsState() {
+function createDefaultTermState() {
     return {
-        term: {
-            isOpen: false,
-            open: false,
-            mode: 'create',
-            id: '',
-            semantic_token: '',
-            prefix_group_title: '',
-            group_title: '',
-            default_lexicon_string: '',
-            translation_payloads: {},
-            action: '/admin/lexicon-codex',
-            method: 'POST',
-        },
-        addLang: {
-            isOpen: false,
-            open: false,
-            mode: 'create',
-            langType: 'common',
-            action: '/admin/lexicon-codex/language',
-            method: 'POST',
-        },
-        importLang: {
-            isOpen: false,
-            open: false,
-            mode: 'create',
-            langCode: '',
-            action: '/admin/lexicon-codex/import',
-            method: 'POST',
-        },
-        editLang: {
-            isOpen: false,
-            open: false,
-            mode: 'edit',
-            code: '',
-            label: '',
-            action: '/admin/lexicon-codex/language',
-            method: 'PUT',
-        },
+        isOpen: false,
+        open: false,
+        mode: 'create',
+        id: '',
+        semantic_token: '',
+        prefix_group_title: '',
+        group_title: '',
+        default_lexicon_string: '',
+        translation_payloads: {},
+        action: '/admin/lexicon-codex',
+        method: 'POST',
+    };
+}
+
+function createDefaultAddLangState() {
+    return {
+        isOpen: false,
+        open: false,
+        mode: 'create',
+        id: '',
+        langType: 'common',
+        action: '/admin/lexicon-codex/language',
+        method: 'POST',
+    };
+}
+
+function createDefaultImportLangState() {
+    return {
+        isOpen: false,
+        open: false,
+        mode: 'create',
+        id: '',
+        langCode: '',
+        action: '/admin/lexicon-codex/import',
+        method: 'POST',
+    };
+}
+
+function createDefaultEditLangState() {
+    return {
+        isOpen: false,
+        open: false,
+        mode: 'edit',
+        id: '',
+        code: '',
+        label: '',
+        action: '/admin/lexicon-codex/language',
+        method: 'PUT',
     };
 }
 
@@ -55,8 +63,13 @@ function createDefaultModalsState() {
  */
 export default function lexiconCodexManager() {
     return {
-        // 1. State Properties Upfront (Unified Modals & Search Contract)
-        modals: createDefaultModalsState(),
+        // 1. State Properties Upfront (Unified this.modals.<key> Contract)
+        modals: {
+            term: createDefaultTermState(),
+            addLang: createDefaultAddLangState(),
+            importLang: createDefaultImportLangState(),
+            editLang: createDefaultEditLangState(),
+        },
         activeTab: 'gb',
         searchQuery: '',
         searchHelperInstance: null,
@@ -66,14 +79,12 @@ export default function lexiconCodexManager() {
         matchedMasters: new Set(),
         matchedSubgroups: new Set(),
         tomSelectInstance: null,
-        dropzoneInstance: null,
         isLoading: false,
 
         // 2. Lifecycle Hook
         init() {
             this.initSearch();
             this.initTomSelect();
-            this.initDropzone();
 
             this.$watch('searchQuery', () => {
                 this.performSearch();
@@ -170,71 +181,10 @@ export default function lexiconCodexManager() {
             }
         },
 
-        initDropzone() {
-            if (!this.$refs?.lexiconDropzone || !window.DropzoneHelper) {
-                return;
-            }
-
-            this.dropzoneInstance = window.DropzoneHelper.create(this.$refs.lexiconDropzone, {
-                url: '/admin/lexicon-codex/import',
-                paramName: 'import_file',
-                maxFiles: 1,
-                maxFilesize: 10,
-                acceptedFiles: '.json,application/json,text/plain',
-                autoProcessQueue: false,
-                addRemoveLinks: true,
-                init() {
-                    this.on('maxfilesexceeded', function (file) {
-                        this.removeAllFiles();
-                        this.addFile(file);
-                    });
-                },
-            });
-
-            if (!this.dropzoneInstance) {
-                return;
-            }
-
-            this.dropzoneInstance.on('sending', (file, xhr, formData) => {
-                if (this.modals.importLang.langCode) {
-                    formData.append('import_lang_code', this.modals.importLang.langCode);
-                }
-                window.Swal?.loading?.('Importing Lexicon...', 'Parsing JSON and merging records...');
-            });
-
-            this.dropzoneInstance.on('success', (file, response) => {
-                this.dropzoneInstance.removeAllFiles();
-                this.closeModals();
-                window.Swal?.toast?.('success', response?.message || 'Lexicon imported successfully.');
-                this.refreshDOM();
-            });
-
-            this.dropzoneInstance.on('error', (file, errorMessage) => {
-                this.dropzoneInstance.removeFile(file);
-                const message = typeof errorMessage === 'object' && errorMessage?.message
-                    ? errorMessage.message
-                    : (typeof errorMessage === 'string' ? errorMessage : 'Failed to import lexicon file.');
-
-                window.Swal?.error?.('Import Error', message);
-            });
-        },
-
-        submitImport() {
-            if (!this.dropzoneInstance || this.dropzoneInstance.getQueuedFiles().length === 0) {
-                const swalConfig = typeof window.Swal?.themeConfig === 'function'
-                    ? window.Swal.themeConfig()
-                    : {};
-
-                window.Swal?.fire?.({
-                    icon: 'warning',
-                    title: 'Missing File',
-                    text: 'Please select a JSON file to import.',
-                    ...swalConfig,
-                });
-                return;
-            }
-
-            this.dropzoneInstance.processQueue();
+        handleImportSuccess(detail) {
+            this.closeModals();
+            window.Swal?.toast?.('success', detail?.message || 'Lexicon imported successfully.');
+            this.refreshDOM();
         },
 
         // 4. Modal Handlers (Using window.Modal utility)
@@ -248,7 +198,7 @@ export default function lexiconCodexManager() {
                 window.Modal.edit(
                     this.modals.term,
                     {
-                        ...createDefaultModalsState().term,
+                        ...createDefaultTermState(),
                         id,
                         semantic_token: semanticToken,
                         prefix_group_title: prefixGroup,
@@ -261,7 +211,7 @@ export default function lexiconCodexManager() {
             } else {
                 window.Modal.create(
                     this.modals.term,
-                    createDefaultModalsState().term,
+                    createDefaultTermState(),
                     baseUrl
                 );
             }
@@ -270,7 +220,7 @@ export default function lexiconCodexManager() {
         openAddLangModal(langType = 'common') {
             window.Modal.create(
                 this.modals.addLang,
-                { ...createDefaultModalsState().addLang, langType },
+                { ...createDefaultAddLangState(), langType },
                 '/admin/lexicon-codex/language'
             );
         },
@@ -278,7 +228,7 @@ export default function lexiconCodexManager() {
         openImportLangModal(langCode = '') {
             window.Modal.create(
                 this.modals.importLang,
-                { ...createDefaultModalsState().importLang, langCode },
+                { ...createDefaultImportLangState(), langCode },
                 '/admin/lexicon-codex/import'
             );
         },
@@ -286,7 +236,7 @@ export default function lexiconCodexManager() {
         openEditLangModal(code = '', label = '') {
             window.Modal.edit(
                 this.modals.editLang,
-                { ...createDefaultModalsState().editLang, code, label },
+                { ...createDefaultEditLangState(), code, label },
                 () => '/admin/lexicon-codex/language'
             );
         },

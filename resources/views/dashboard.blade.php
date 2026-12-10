@@ -58,7 +58,7 @@
                                 </div>
                             </div>
 
-                            <div class="pt-2 mt-2 border-t-panel flex flex-col gap-md">
+                            <div class="pt-2 mt-2 border-t-actions flex flex-col gap-md">
                                 <span class="text-xs font-bold text-muted uppercase text-wider">{{ lexicon('label_Profile_SocialMedia', 'Social Media Links') }}</span>
 
                                 <x-metadata type="text"

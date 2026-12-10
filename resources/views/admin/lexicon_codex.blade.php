@@ -170,7 +170,7 @@
                                         {{-- Clickable Subgroup Header Row --}}
                                         <tr class="bg-panel-sub border-b-table-row hover-bg-panel-hover cursor-pointer select-none"
                                             @click="subExpanded = !subExpanded"
-                                            x-tooltip="'{{ addslashes(lexicon('tooltip_common_TogglePanel', 'Click to expand or collapse panel')) }}'">
+                                            title="{{ lexicon('tooltip_common_TogglePanel', 'Click to expand or collapse panel') }}">
                                             <td colspan="4" class="p-3 font-bold text-h">
                                                 <div class="flex flex-row items-center justify-between gap-sm">
                                                     <div class="flex flex-row items-center gap-sm">
@@ -274,7 +274,7 @@
                 </x-slot:top>
 
                 <x-meta type="modal" xAction="modals.term.action" xMethod="modals.term.method">
-                    <input type="hidden" name="id" :value="modals.term.id">
+                    <x-metadata type="hidden" name="id" x-bind:value="modals.term.id" />
 
                     <div class="grid grid-cols-1 lg-grid-cols-3 gap-md">
                         <x-metadata type="text"
@@ -352,24 +352,16 @@
                         :loadingTitle="lexicon('msg_Lexicon_InitialisingLang', 'Initialising Language...')"
                         :loadingMsg="lexicon('msg_Lexicon_AITranslationWarning', 'This will use AI to translate all current English terms. This may take a moment.')">
 
-                    <div class="flex flex-col gap-sm border-b-panel pb-3">
-                        <label class="flex flex-row items-center gap-sm cursor-pointer">
-                            <input type="radio"
-                                   name="lang_type"
-                                   value="common"
-                                   x-model="modals.addLang.langType"
-                                   class="w-4 h-4 m-0 bg-input border-input border-rounded-sm grid items-center justify-center checkbox-engine cursor-pointer">
-                            <span class="text-sm font-bold text-p">{{ lexicon('label_Lexicon_CommonLanguage', 'Real Language (AI Auto-Translate)') }}</span>
-                        </label>
-
-                        <label class="flex flex-row items-center gap-sm cursor-pointer">
-                            <input type="radio"
-                                   name="lang_type"
-                                   value="custom"
-                                   x-model="modals.addLang.langType"
-                                   class="w-4 h-4 m-0 bg-input border-input border-rounded-sm grid items-center justify-center checkbox-engine cursor-pointer">
-                            <span class="text-sm font-bold text-p">{{ lexicon('label_Lexicon_CustomLanguage', 'Custom Conlang / Dialect (Blank Canvas)') }}</span>
-                        </label>
+                    <div class="border-b-panel pb-3">
+                        <x-metadata type="select"
+                                    name="lang_type"
+                                    id="add_lang_type"
+                                    xModel="modals.addLang.langType"
+                                    :label="lexicon('label_Lexicon_LanguageMode', 'Language Pack Mode')"
+                                    :tooltip="lexicon('tooltip_Lexicon_LanguageMode', 'Choose between AI auto-translation or a blank custom dialect')">
+                            <option value="common">{{ lexicon('label_Lexicon_CommonLanguage', 'Real Language (AI Auto-Translate)') }}</option>
+                            <option value="custom">{{ lexicon('label_Lexicon_CustomLanguage', 'Custom Conlang / Dialect (Blank Canvas)') }}</option>
+                        </x-metadata>
                     </div>
 
                     <div x-show="modals.addLang.langType === 'common'">
@@ -427,7 +419,7 @@
                     <span>{{ lexicon('label_Lexicon_ImportLanguage', 'Import Language Pack') }}</span>
                 </x-slot:top>
 
-                <div class="flex flex-col gap-md">
+                <div class="flex flex-col gap-md" @upload-completed.window="handleImportSuccess($event.detail)">
                     <x-metadata type="text"
                                 name="import_lang_code"
                                 id="import_lang_code"
@@ -440,21 +432,12 @@
                         {{ lexicon('msg_Lexicon_ImportCodeHint', 'Leave blank if your JSON file was exported from this system (it contains the language code automatically).') }}
                     </span>
 
-                    <div class="flex flex-col gap-xs">
-                        <span class="text-xs font-bold text-input-muted uppercase text-wider">
-                            {{ lexicon('label_Lexicon_UploadJson', 'Upload JSON File') }} <span class="text-required">*</span>
-                        </span>
-
-                        <div x-ref="lexiconDropzone"
-                             class="dropzone bg-panel-sub border-dashed-panel border-rounded p-6 flex flex-col items-center justify-center gap-sm cursor-pointer transition-colors hover-border-accent text-center"
-                             x-tooltip="'{{ addslashes(lexicon('tooltip_Lexicon_DropzoneUpload', 'Drag and drop a .json lexicon file or click to browse')) }}'">
-                            <div class="dz-message flex flex-col items-center justify-center gap-xs">
-                                <i class="bi bi-file-earmark-arrow-up text-2xl text-accent"></i>
-                                <span class="font-bold text-sm text-h">{{ lexicon('label_Lexicon_DropJsonHere', 'Drop Lexicon JSON (.json) here') }}</span>
-                                <span class="text-xs text-muted">{{ lexicon('msg_Themes_BrowseFiles', 'or click to browse your files') }}</span>
-                            </div>
-                        </div>
-                    </div>
+                    <x-dropzone url="/admin/lexicon-codex/import"
+                                id="lexicon-import-dropzone"
+                                paramName="import_file"
+                                :maxFiles="1"
+                                acceptedFiles="application/json,.json,.txt"
+                                :title="lexicon('label_Lexicon_DropJsonHere', 'Drop Lexicon JSON (.json) here')" />
                 </div>
 
                 <x-slot:bottom>
@@ -462,14 +445,6 @@
                               variant="secondary"
                               @click="closeModals()">
                         {{ lexicon('btn_common_Cancel', 'Cancel') }}
-                    </x-button>
-
-                    <x-button type="button"
-                              variant="primary"
-                              icon="bi-upload"
-                              :tooltip="lexicon('tooltip_Lexicon_UploadImport', 'Upload and merge lexicon file')"
-                              @click="submitImport()">
-                        {{ lexicon('btn_Lexicon_ImportFile', 'Import File') }}
                     </x-button>
                 </x-slot:bottom>
             </x-modal>
@@ -481,7 +456,7 @@
                 </x-slot:top>
 
                 <x-meta type="modal" xAction="modals.editLang.action" xMethod="modals.editLang.method">
-                    <input type="hidden" name="lang_code" :value="modals.editLang.code">
+                    <x-metadata type="hidden" name="lang_code" x-bind:value="modals.editLang.code" />
 
                     <x-metadata type="text"
                                 name="lang_label"
