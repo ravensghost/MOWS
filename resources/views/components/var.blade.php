@@ -165,7 +165,7 @@
     @endif
 
     @if($shortUsageText)
-        <div class="border-t-panel pt-2 mt-1"
+        <div class="border-t-actions pt-2 mt-1"
              @if($fullUsageTooltip)
                  x-tooltip="'{{ addslashes($fullUsageTooltip) }}'"
                  title="{{ $fullUsageTooltip }}"

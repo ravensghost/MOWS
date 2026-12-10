@@ -137,29 +137,30 @@
                                     :tooltip="lexicon('tooltip_Themes_CustomHeadInput', 'Enter custom HTML link or meta tags for the active skin')"
                                     x-init="window.Autosize && window.Autosize.init($el)" />
 
-                                    <span class="block text-xs text-muted border-l-accent pl-2">
-                                        {{ lexicon('msg_Themes_CustomHeadHint', 'These tags will be injected directly into the master layout for the active skin. Do not include your core CSS files here.') }}
-                                    </span>
-                    
-                                    @can('manage_thematic_bindings')
-                                        <div class="border-t-actions pt-4 flex flex-row justify-end">
-                                            <x-button type="submit"
-                                                      variant="primary"
-                                                      size="sm"
-                                                      icon="bi-floppy"
-                                                      :tooltip="lexicon('tooltip_Themes_SaveCustomHead', 'Save custom head injection tags')">
-                                                {{ lexicon('btn_Themes_SaveCustomHead', 'Save Custom Head') }}
-                                            </x-button>
-                                        </div>
-                                    @endcan
-                                </x-tab>
+                        <span class="block text-xs text-muted border-l-2 border-accent pl-2">
+                            {{ lexicon('msg_Themes_CustomHeadHint', 'These tags will be injected directly into the master layout for the active skin. Do not include your core CSS files here.') }}
+                        </span>
+
+                        @can('manage_thematic_bindings')
+                            <div class="border-t-actions pt-2 flex flex-row justify-end">
+                                <x-button type="submit"
+                                          variant="primary"
+                                          size="sm"
+                                          icon="bi-floppy"
+                                          :tooltip="lexicon('tooltip_Themes_SaveCustomHead', 'Save custom head injection tags')">
+                                    {{ lexicon('btn_Themes_SaveCustomHead', 'Save Custom Head') }}
+                                </x-button>
+                            </div>
+                        @endcan
+                    </x-tab>
+
                     {{-- ACCORDION 3: Visual Theme Customiser --}}
                     <x-tab type="accordion"
                            :title="lexicon('label_Themes_Editor', 'Visual Theme Token Customiser')"
                            icon="bi-sliders"
                            :open="true">
                         <x-slot:top>
-                            <div @click.stop class="w-full md-w-64">
+                            <div @click.stop class="w-64">
                                 <x-metadata type="search"
                                             name="theme_var_search"
                                             id="theme-var-search"
@@ -197,7 +198,7 @@
                         </div>
 
                         @can('manage_thematic_bindings')
-                            <div class="border-t-actions pt-4 flex flex-row justify-end">
+                            <div class="border-t-actions pt-2 flex flex-row justify-end">
                                 <x-button type="submit"
                                           variant="primary"
                                           size="lg"
@@ -223,7 +224,7 @@
                     <div class="flex flex-col gap-md" @upload-completed.window="refreshDOM()">
                         <x-tab type="sub">
                             <span class="text-xs font-bold text-h">{{ lexicon('msg_Themes_UploadDesc', 'Your .zip file must match this exact folder structure:') }}</span>
-                            <ul class="font-mono text-xs text-muted flex flex-col gap-xs pl-4 m-0">
+                            <ul class="font-mono text-xs text-muted flex flex-col gap-xs pl-2 m-0">
                                 <li><i class="bi bi-folder2-open text-accent"></i> css/theme.css</li>
                                 <li><i class="bi bi-folder2-open text-accent"></i> images/site/ (banner.png, logo.png, favicon.png)</li>
                             </ul>

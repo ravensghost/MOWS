@@ -50,7 +50,7 @@
                 @endforeach
             </x-table>
 
-            <div class="flex flex-row justify-end gap-sm pt-4">
+            <div class="flex flex-row justify-end gap-sm pt-2">
                 <x-button type="button"
                           variant="primary"
                           icon="bi-arrow-right"
@@ -110,7 +110,7 @@
                             :label="lexicon('label_Setup_DbPassword', 'Database Password')" />
             </div>
 
-            <div class="flex flex-row justify-between gap-sm pt-4">
+            <div class="flex flex-row justify-between gap-sm pt-2">
                 <x-button type="button"
                           variant="secondary"
                           icon="bi-arrow-left"
@@ -170,7 +170,7 @@
                             :required="true" />
             </div>
 
-            <div class="flex flex-row justify-between gap-sm pt-4">
+            <div class="flex flex-row justify-between gap-sm pt-2">
                 <x-button type="button"
                           variant="secondary"
                           icon="bi-arrow-left"
