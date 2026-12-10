@@ -60,9 +60,10 @@ CREATE TABLE `assignments` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `division_id` bigint unsigned NOT NULL,
   `assignment_title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `assignment_description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `assignment_synopsis` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `maximum_occupants` int NOT NULL DEFAULT '1',
   `is_recruitment_open` tinyint(1) NOT NULL DEFAULT '1',
+  `assignment_sort_order` int unsigned NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `is_visible` tinyint(1) NOT NULL DEFAULT '1',
@@ -210,6 +211,7 @@ CREATE TABLE `chronological_registers` (
   `persona_id` bigint unsigned DEFAULT NULL,
   `distinction_id` bigint unsigned DEFAULT NULL,
   `scope_target` enum('IC','OOC','BOTH') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'BOTH',
+  `is_approved` tinyint(1) NOT NULL DEFAULT '1',
   `register_event_mode` enum('promotion','transfer','award','status_change','manual_entry','background','academy','education','training','assignment','commendation','milestone','incident','family','relationship','psychological','evaluation','physicals','affiliation','faction') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `chronicle_text` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
@@ -225,6 +227,28 @@ CREATE TABLE `chronological_registers` (
   CONSTRAINT `chronological_registers_distinction_id_foreign` FOREIGN KEY (`distinction_id`) REFERENCES `distinctions` (`id`) ON DELETE SET NULL,
   CONSTRAINT `chronological_registers_persona_id_foreign` FOREIGN KEY (`persona_id`) REFERENCES `personae` (`id`) ON DELETE CASCADE,
   CONSTRAINT `chronological_registers_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `compendium_presets`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `compendium_presets` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `preset_slug` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `display_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `genre_family` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `faction_era_tag` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `target_skin` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'default',
+  `bundled_fonts_json` json DEFAULT NULL,
+  `asset_folders_json` json DEFAULT NULL,
+  `scope_rules_json` json DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `sort_order` int unsigned NOT NULL DEFAULT '0',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `compendium_presets_preset_slug_unique` (`preset_slug`),
+  KEY `compendium_presets_active_sort_index` (`is_active`,`sort_order`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `configurations`;
@@ -340,14 +364,16 @@ CREATE TABLE `distinctions` (
   `distinction_title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `scope_target` enum('IC','OOC','BOTH') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'BOTH',
   `distinction_catalogue_id` bigint unsigned DEFAULT NULL,
-  `distinction_description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `distinction_synopsis` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `distinction_base_colour` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '#1a1a1a',
   `mid_layer_mode` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'css',
   `mid_layer_asset` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `mid_layer_modifier` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `mid_layer_hue` varchar(9) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '#1a1a1aFF',
   `top_layer_mode` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'image',
   `top_layer_asset` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `top_layer_modifier` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `top_layer_hue` varchar(9) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '#ffffffFF',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -361,7 +387,7 @@ DROP TABLE IF EXISTS `division_catalogues`;
 CREATE TABLE `division_catalogues` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `catalogue_title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `catalogue_description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `catalogue_synopsis` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `is_visible` enum('Yes','No') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
@@ -375,7 +401,7 @@ CREATE TABLE `divisions` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `division_catalogue_id` bigint unsigned DEFAULT NULL,
   `division_title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `division_description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `division_synopsis` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `division_base_colour` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '#374151',
   `division_sort_order` int NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT NULL,
@@ -399,10 +425,13 @@ CREATE TABLE `encyclopedia_codex` (
   `article_category` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'General',
   `article_text` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `is_visible` tinyint(1) NOT NULL DEFAULT '1',
+  `created_by_user_id` bigint unsigned DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `wiki_articles_slug_unique` (`article_url`)
+  UNIQUE KEY `wiki_articles_slug_unique` (`article_url`),
+  KEY `encyclopedia_codex_created_by_user_id_foreign` (`created_by_user_id`),
+  CONSTRAINT `encyclopedia_codex_created_by_user_id_foreign` FOREIGN KEY (`created_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `failed_jobs`;
@@ -460,6 +489,7 @@ CREATE TABLE `folios` (
   `active_persona_id` bigint unsigned DEFAULT NULL,
   `turn_user_id` bigint unsigned DEFAULT NULL,
   `folio_mode` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `folio_title` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `ic_day` int NOT NULL,
   `ic_time` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `scene_location` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -531,7 +561,7 @@ CREATE TABLE `insignia` (
   `top_layer_asset` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `top_layer_modifier` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `top_layer_hue` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `insignia_description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `insignia_synopsis` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `insignia_sort_order` int NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
@@ -602,6 +632,25 @@ CREATE TABLE `lexicon_codex` (
   KEY `lexicon_codex_prefix_group_title_group_title_index` (`prefix_group_title`,`group_title`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `lineage_catalogues`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `lineage_catalogues` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `lineage_title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `lineage_synopsis` text COLLATE utf8mb4_unicode_ci,
+  `visual_trait_prompt` text COLLATE utf8mb4_unicode_ci,
+  `negative_visual_trait_prompt` text COLLATE utf8mb4_unicode_ci,
+  `default_skin_tint_hex` varchar(9) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '#FFFFFF00',
+  `overlay_assets_json` json DEFAULT NULL,
+  `is_playable` tinyint(1) NOT NULL DEFAULT '1',
+  `is_visible` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `lineage_catalogues_lineage_title_unique` (`lineage_title`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `metadata`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -628,6 +677,33 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `batch` int NOT NULL,
   PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mission_calendar`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mission_calendar` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `chronological_engine_id` bigint unsigned DEFAULT NULL,
+  `event_title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `event_synopsis` text COLLATE utf8mb4_unicode_ci,
+  `gregorian_start_date` datetime NOT NULL,
+  `gregorian_end_date` datetime DEFAULT NULL,
+  `in_universe_date_string` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `volume_id` bigint unsigned DEFAULT NULL,
+  `folio_id` bigint unsigned DEFAULT NULL,
+  `created_by_user_id` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `mission_calendar_chronological_engine_id_foreign` (`chronological_engine_id`),
+  KEY `mission_calendar_volume_id_foreign` (`volume_id`),
+  KEY `mission_calendar_folio_id_foreign` (`folio_id`),
+  KEY `mission_calendar_created_by_user_id_foreign` (`created_by_user_id`),
+  CONSTRAINT `mission_calendar_chronological_engine_id_foreign` FOREIGN KEY (`chronological_engine_id`) REFERENCES `chronological_engines` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mission_calendar_created_by_user_id_foreign` FOREIGN KEY (`created_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mission_calendar_folio_id_foreign` FOREIGN KEY (`folio_id`) REFERENCES `folios` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mission_calendar_volume_id_foreign` FOREIGN KEY (`volume_id`) REFERENCES `volumes` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `model_has_permissions`;
@@ -714,6 +790,7 @@ CREATE TABLE `personae` (
   `user_id` bigint unsigned DEFAULT NULL,
   `assignment_id` bigint unsigned DEFAULT NULL,
   `insignia_id` bigint unsigned DEFAULT NULL,
+  `lineage_catalogue_id` bigint unsigned DEFAULT NULL,
   `persona_mode` enum('PC','SC','NPC') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `persona_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `persona_status` enum('active','loa','eloa','honoured_dead','memorial') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'active',
@@ -725,8 +802,10 @@ CREATE TABLE `personae` (
   KEY `personae_user_id_foreign` (`user_id`),
   KEY `personae_assignment_id_foreign` (`assignment_id`),
   KEY `personae_insignia_id_foreign` (`insignia_id`),
+  KEY `personae_lineage_catalogue_id_foreign` (`lineage_catalogue_id`),
   CONSTRAINT `personae_assignment_id_foreign` FOREIGN KEY (`assignment_id`) REFERENCES `assignments` (`id`) ON DELETE SET NULL,
   CONSTRAINT `personae_insignia_id_foreign` FOREIGN KEY (`insignia_id`) REFERENCES `insignia` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `personae_lineage_catalogue_id_foreign` FOREIGN KEY (`lineage_catalogue_id`) REFERENCES `lineage_catalogues` (`id`) ON DELETE SET NULL,
   CONSTRAINT `personae_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -753,12 +832,12 @@ DROP TABLE IF EXISTS `publication_states`;
 CREATE TABLE `publication_states` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `state_title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `book_url` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `state_token` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `state_sort_order` int NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `slug` (`book_url`)
+  UNIQUE KEY `slug` (`state_token`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `role_has_permissions`;
@@ -810,6 +889,7 @@ CREATE TABLE `shelves` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `shelf_sort_order` int NOT NULL DEFAULT '0',
+  `is_confidential` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -912,6 +992,7 @@ CREATE TABLE `volumes` (
   `updated_at` timestamp NULL DEFAULT NULL,
   `shelf_id` bigint unsigned DEFAULT NULL,
   `publication_state_id` bigint unsigned DEFAULT NULL,
+  `is_confidential` tinyint(1) NOT NULL DEFAULT '0',
   `volume_sort_order` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `volumes_shelf_id_foreign` (`shelf_id`),
@@ -1011,3 +1092,16 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (82,'2026_10_22_000
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (83,'2026_10_24_000000_create_agent_prompt_cache_table',58);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (84,'2026_11_02_014541_rename_bookcases_to_shelves',59);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (85,'2026_11_02_160010_add_base_earth_modifier_to_chronological_engines',60);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (86,'2026_11_17_200848_add_phase_seven_schema_additions',61);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (87,'2026_11_21_000001_rename_mission_calendar_description_to_event_synopsis',62);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (88,'2026_11_21_000001_update_mission_calendar_and_folios_schema',63);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (89,'2026_11_21_000002_standardise_synopsis_columns_and_assignment_sort_order',64);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (90,'2026_11_24_155415_standardize_landing_module_tokens',65);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (91,'2026_12_06_000001_create_compendium_presets_table',66);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (92,'2026_12_07_000001_normalise_table_of_content_parameter_modes',67);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (93,'2026_12_07_000002_align_spatie_permissions_to_digital_library',68);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (94,'2026_12_09_000001_rename_publication_states_book_url_to_state_token',69);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (95,'2026_12_10_000001_align_layer_five_module_tokens',70);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (96,'2026_12_10_000002_register_user_account_summary_module',71);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (97,'2026_12_10_204148_align_layer_six_toc_and_book_titles',72);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (98,'2026_12_10_224529_align_layer_six_modular_toc_and_permissions',73);
