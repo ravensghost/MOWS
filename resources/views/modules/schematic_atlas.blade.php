@@ -22,8 +22,8 @@
 
     $canEditSchematic = auth()->check() && (
         auth()->user()->hasRole('webmaster') ||
-        auth()->user()->can('manage_pages') ||
-        auth()->user()->can('manage_wiki')
+        auth()->user()->can('manage_books') ||
+        auth()->user()->can('manage_encyclopedia_codex')
     );
 
     $atlasEntries = \App\Models\EncyclopediaCodex::where('is_visible', true)
