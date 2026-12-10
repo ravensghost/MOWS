@@ -1,5 +1,5 @@
-{{-- resources/views/modules/message.blade.php --}}
-{{-- @WidgetManifest({ "name": "Scrolling Marquee", "description": "A scrolling text ticker for announcements.", "icon": "bi-cursor-text", "fields": { "heading_text": { "type": "text", "label": "Heading Text", "default": "ALERT" }, "message_body": { "type": "text", "label": "Message Body", "default": "Important announcement here." } } }) --}}
+{{-- resources/views/modules/announcement_marquee.blade.php --}}
+{{-- @ModuleManifest({ "name": "Announcement Marquee", "description": "A scrolling text ticker for portal announcements.", "icon": "bi-cursor-text", "fields": { "heading_text": { "type": "text", "label": "Heading Text", "default": "ALERT" }, "message_body": { "type": "text", "label": "Message Body", "default": "Important announcement here." } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config
@@ -19,7 +19,7 @@
                 <x-badge type="pill"
                          variant="warning"
                          icon="bi-megaphone-fill"
-                         :tooltip="lexicon('tooltip_Marquee_AlertBadge', 'Station Announcement')">
+                         :tooltip="lexicon('tooltip_Marquee_AlertBadge', 'Portal Announcement')">
                     {{ $headingText }}
                 </x-badge>
             @endif

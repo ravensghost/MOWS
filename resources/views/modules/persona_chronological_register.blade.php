@@ -1,5 +1,5 @@
 {{-- resources/views/modules/persona_chronological_register.blade.php --}}
-{{-- @WidgetManifest({ "name": "Persona Chronological Register", "description": "Displays the chronological service register, career milestones, promotions, and honours for this persona.", "icon": "bi-clock-history", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Chronological Register" } } }) --}}
+{{-- @ModuleManifest({ "name": "Persona Chronological Register", "description": "Displays the chronological service register, career milestones, promotions, transfers, and honours for this persona.", "icon": "bi-clock-history", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Chronological Register" }, "scope_target": { "type": "dropdown", "label": "Scope Target Filter", "options": {"": "All Targets", "IC": "IC Only", "OOC": "OOC Only", "BOTH": "Both"}, "default": "" }, "event_types": { "type": "text", "label": "Event Modes (comma-separated, leave blank for all)", "default": "" }, "limit": { "type": "number", "label": "Number of Records to Show", "default": "15" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config
@@ -10,18 +10,43 @@
 
     $rawTitle = trim((string) ($options['title'] ?? ''));
     $title = $rawTitle !== '' ? $rawTitle : lexicon('label_PersonaRegister_DefaultTitle', 'Chronological Register');
+    $scopeTarget = trim((string) ($options['scope_target'] ?? $options['display_target'] ?? ''));
+    $eventTypesRaw = trim((string) ($options['event_types'] ?? ''));
+    $limit = max(1, (int) trim((string) ($options['limit'] ?? '15')));
+
+    $types = $eventTypesRaw !== ''
+        ? array_values(array_filter(array_map('trim', explode(',', $eventTypesRaw))))
+        : [];
 
     $targetPersona = $persona ?? $character ?? null;
     $registerEntries = collect();
 
     if ($targetPersona) {
         if ($targetPersona->relationLoaded('chronologicalRegisters')) {
-            $registerEntries = $targetPersona->chronologicalRegisters->sortByDesc('created_at')->values();
+            $collection = $targetPersona->chronologicalRegisters;
         } elseif ($targetPersona->relationLoaded('serviceRecords')) {
-            $registerEntries = $targetPersona->serviceRecords->sortByDesc('created_at')->values();
+            $collection = $targetPersona->serviceRecords;
         } elseif (method_exists($targetPersona, 'chronologicalRegisters')) {
-            $registerEntries = $targetPersona->chronologicalRegisters()->with('distinction')->latest()->get();
+            $collection = $targetPersona->chronologicalRegisters()
+                ->with(['distinction', 'authorisingUser'])
+                ->latest()
+                ->get();
+        } else {
+            $collection = collect();
         }
+
+        if ($scopeTarget !== '') {
+            $collection = $collection->where('scope_target', $scopeTarget);
+        }
+
+        if (! empty($types)) {
+            $collection = $collection->whereIn('register_event_mode', $types);
+        }
+
+        $registerEntries = $collection
+            ->sortByDesc('created_at')
+            ->take($limit)
+            ->values();
     }
 @endphp
 
@@ -34,7 +59,7 @@
             @foreach($registerEntries as $entry)
                 @php
                     $entryTitle = optional($entry->distinction)->distinction_title
-                        ?? (!empty($entry->register_event_mode)
+                        ?? (! empty($entry->register_event_mode)
                             ? \Illuminate\Support\Str::title(str_replace('_', ' ', (string) $entry->register_event_mode))
                             : lexicon('label_PersonaRegister_Entry', 'Register Entry'));
                     $entryDetails = (string) ($entry->chronicle_text ?? '');
@@ -45,11 +70,16 @@
                             ? world_date($entryDate)
                             : ($entryDate instanceof \Carbon\CarbonInterface ? $entryDate->format('d M Y') : (string) $entryDate))
                         : null;
+                    $authoriserName = $entry->authorisingUser->user_handle
+                        ?? $entry->authorisingUser->name
+                        ?? $entry->issuer->user_handle
+                        ?? $entry->issuer->name
+                        ?? null;
                 @endphp
 
                 <x-tab type="sub"
                        :title="$entryTitle"
-                       icon="bi-Journal-check">
+                       icon="bi-journal-check">
                     <x-slot:top>
                         @if($isRevoked)
                             <x-badge type="pill"
@@ -66,6 +96,12 @@
 
                     @if(filled($entryDetails))
                         <p class="text-xs text-p leading-relaxed whitespace-pre-line m-0">{{ $entryDetails }}</p>
+                    @endif
+
+                    @if($authoriserName)
+                        <span class="text-xs text-muted block">
+                            {{ lexicon('label_ServiceRecords_AuthorisedBy', 'Authorised by:') }} {{ $authoriserName }}
+                        </span>
                     @endif
                 </x-tab>
             @endforeach

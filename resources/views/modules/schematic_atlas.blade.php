@@ -1,5 +1,5 @@
 {{-- resources/views/modules/schematic_atlas.blade.php --}}
-{{-- @WidgetManifest({ "name": "Interactive MSD & Cutaway Schematic", "description": "Displays multi-layer cutaway schematics with clickable compartment pins, deck-level persona rollups, and alert telemetry.", "icon": "bi-Bounding-box-circles", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Master Systems Display" }, "default_schematic": { "type": "text", "label": "Default Schematic Key (Optional)", "default": "main" } } }) --}}
+{{-- @WidgetManifest({ "name": "Interactive MSD & Cutaway Schematic", "description": "Displays multi-layer cutaway schematics with clickable compartment pins, deck-level persona rollups, and alert telemetry.", "icon": "bi-bounding-box-circles", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Master Systems Display" }, "default_schematic": { "type": "text", "label": "Default Schematic Key (Optional)", "default": "main" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config

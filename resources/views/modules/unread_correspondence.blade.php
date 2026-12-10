@@ -1,33 +1,43 @@
-{{-- resources/views/modules/unread_messages.blade.php --}}
-{{-- @WidgetManifest({ "name": "Unread Messages", "description": "Displays the user's unread private messages.", "icon": "bi-envelope", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Unread Correspondence" } } }) --}}
+{{-- resources/views/modules/unread_correspondence.blade.php --}}
+{{-- @ModuleManifest({ "name": "Unread Correspondence", "description": "Displays the user's unread private correspondence threads.", "icon": "bi-envelope", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Unread Correspondence" } } }) --}}
 @php
-    $rawOptions =$moduleSettings
+    $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config
         ?? $module?->pivot?->instance_options
         ?? $widget?->pivot?->instance_options
         ?? [];
-    $options = is_string($rawOptions) ? (json_decode($rawOptions, true) ?: []) : (is_array($rawOptions) ?$rawOptions : []);
+    $options = is_string($rawOptions) ? (json_decode($rawOptions, true) ?: []) : (is_array($rawOptions) ? $rawOptions : []);
 
-    $rawTitle = trim((string) ($options['title'] ?? ''));$title = $rawTitle !== '' ?$rawTitle : lexicon('label_UnreadMessages_DefaultTitle', 'Unread Correspondence');
+    $rawTitle = trim((string) ($options['title'] ?? ''));
+    $title = $rawTitle !== '' ? $rawTitle : lexicon('label_UnreadMessages_DefaultTitle', 'Unread Correspondence');
 
-    $unreadThreads =$unreadMessages ?? collect();
+    $unreadThreads = $unreadCorrespondence ?? $unreadMessages ?? collect();
 
     if ($unreadThreads->isEmpty() && auth()->check()) {
-        $userId = auth()->id();$unreadThreads = \App\Models\CorrespondenceThread::whereHas('participants', function ($q) use ($userId) {
-                $q->where('user_id',$userId);
+        $userId = auth()->id();
+        $unreadThreads = \App\Models\CorrespondenceThread::whereHas('participants', function ($q) use ($userId) {
+                $q->where('user_id', $userId);
             })
-            ->with(['messages' => function ($q) {$q->latest();
-            }, 'participants'])
+            ->with([
+                'messages' => function ($q) {
+                    $q->latest();
+                },
+                'participants',
+            ])
             ->orderByDesc('updated_at')
             ->get()
-            ->filter(function ($thread) use ($userId) {$participant = $thread->participants->firstWhere('user_id',$userId);
-                $latestMessage =$thread->messages->first();
-                if (!$participant || !$latestMessage) {
+            ->filter(function ($thread) use ($userId) {
+                $participant = $thread->participants->firstWhere('user_id', $userId);
+                $latestMessage = $thread->messages->first();
+
+                if (! $participant || ! $latestMessage) {
                     return false;
                 }
-                if ((int) $latestMessage->user_id === (int)$userId) {
+
+                if ((int) $latestMessage->user_id === (int) $userId) {
                     return false;
                 }
+
                 return $participant->last_read_at === null || $latestMessage->created_at->gt($participant->last_read_at);
             })
             ->values();
@@ -41,7 +51,7 @@
     <x-slot:top>
         <x-badge type="pill"
                  :variant="$unreadThreads->isNotEmpty() ? 'warning' : 'muted'"
-                 :tooltip="lexicon('tooltip_UnreadMessages_Count', 'Unread conversation threads')">
+                 :tooltip="lexicon('tooltip_UnreadMessages_Count', 'Unread correspondence threads')">
             {{ $unreadThreads->count() }}
         </x-badge>
     </x-slot:top>
@@ -56,9 +66,9 @@
             @foreach($unreadThreads as $thread)
                 @php
                     $threadMode = strtoupper((string) ($thread->thread_mode ?? 'OOC'));
-                    $threadTitle =$thread->thread_title ?? lexicon('label_common_UntitledThread', 'Untitled Correspondence');
-                    $latestMsg =$thread->messages?->first();
-                    $timestamp =$latestMsg?->created_at
+                    $threadTitle = $thread->thread_title ?? lexicon('label_common_UntitledThread', 'Untitled Correspondence');
+                    $latestMsg = $thread->messages?->first();
+                    $timestamp = $latestMsg?->created_at
                         ? $latestMsg->created_at->diffForHumans()
                         : ($thread->updated_at ? $thread->updated_at->diffForHumans() : '');
                 @endphp
@@ -83,7 +93,7 @@
                               size="sm"
                               icon="bi-envelope-open"
                               :tooltip="lexicon('tooltip_UnreadMessages_OpenThread', 'Open this conversation in Correspondence')"
-                              @click="$dispatch('open-messenger', { threadId: {{$thread->id }} })">
+                              @click="$dispatch('open-messenger', { threadId: {{ $thread->id }} })">
                         {{ lexicon('btn_common_Read', 'Read') }}
                     </x-button>
                 </div>

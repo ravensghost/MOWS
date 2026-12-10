@@ -79,7 +79,7 @@
                             ?? $rel->portrait_image
                             ?? null;
                         $portraitSrc =$portrait
-                            ? (\Illuminate\Support\Str::startsWith($portrait, ['http://', 'https://', '/']) ? $portrait : asset('images/characters/' .$portrait))
+                            ? (\Illuminate\Support\Str::startsWith($portrait, ['http://', 'https://', '/']) ? $portrait : asset('images/personae/' . $portrait))
                             : null;
                     @endphp
 

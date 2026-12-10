@@ -44,7 +44,7 @@
                 <td class="p-4">
                     <div class="flex flex-row items-center gap-sm">
                         @if($showThumbnails)
-                            <img src="{{ \Illuminate\Support\Str::startsWith($uriKey, ['http://', 'https://', '/']) ? $uriKey : asset('images/characters/' . $uriKey) }}"
+                            <img src="{{ \Illuminate\Support\Str::startsWith($uriKey, ['http://', 'https://', '/']) ? $uriKey : asset('images/personae/' . $uriKey) }}"
                                  alt="{{ $subjectName }}"
                                  class="w-10 h-10 object-cover border-rounded border-panel block">
                         @endif

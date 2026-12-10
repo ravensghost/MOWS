@@ -1,5 +1,5 @@
-{{-- resources/views/modules/manifest_descriptions.blade.php --}}
-{{-- @WidgetManifest({ "name": "Manifest Descriptions", "description": "Used internally. Displays division and assignment synopses.", "hidden": true, "fields": { "division_catalogue_id": { "type": "number", "label": "Division Catalogue ID (Optional)", "default": "" } } }) --}}
+{{-- resources/views/modules/division_synopses.blade.php --}}
+{{-- @ModuleManifest({ "name": "Division Synopses", "description": "Used internally. Displays organisational division and duty assignment synopses.", "hidden": true, "fields": { "division_catalogue_id": { "type": "number", "label": "Division Catalogue ID (Optional)", "default": "" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config
@@ -50,7 +50,7 @@
                             <x-slot:top>
                                 <x-badge type="pill"
                                          variant="info"
-                                         :tooltip="lexicon('tooltip_SectionsPositions_SlotAvailability', 'Current position slot capacity')">
+                                         :tooltip="lexicon('tooltip_SectionsPositions_SlotAvailability', 'Current assignment slot capacity')">
                                     {{ lexicon('label_SectionsPositions_Capacity', 'Max Capacity') }}: {{ $assignment->maximum_occupants }}
                                 </x-badge>
                             </x-slot:top>
@@ -58,7 +58,7 @@
                             @if(! empty($assignmentSynopsis))
                                 <span class="text-sm text-p block leading-relaxed">{{ $assignmentSynopsis }}</span>
                             @else
-                                <span class="text-sm text-muted font-italic block">{{ lexicon('msg_common_NoPositionDescription', 'No synopsis available for this position.') }}</span>
+                                <span class="text-sm text-muted font-italic block">{{ lexicon('msg_common_NoPositionDescription', 'No synopsis available for this assignment.') }}</span>
                             @endif
                         </x-tab>
                     @endforeach
