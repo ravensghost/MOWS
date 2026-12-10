@@ -1,11 +1,17 @@
 // resources/js/managers/schematicAtlasManager.js
 
-export default function schematicAtlasManager(initialSchematics = {}, defaultKey = 'main') {
-    const defaultNodeState = {
+/**
+ * Create a fresh default state object for the Schematic Atlas compartment pin modal.
+ *
+ * @param {string} [schematicKey='main']
+ * @returns {Object}
+ */
+function createDefaultNodeState(schematicKey = 'main') {
+    return {
         isOpen: false,
         open: false,
         mode: 'create',
-        schematic_key: defaultKey || 'main',
+        schematic_key: schematicKey || 'main',
         x_percent: 50,
         y_percent: 50,
         codex_id: '',
@@ -16,74 +22,100 @@ export default function schematicAtlasManager(initialSchematics = {}, defaultKey
         action: '/admin/modules/schematic-pin',
         method: 'POST',
     };
+}
+
+/**
+ * Interactive Spatial Atlas & Cutaway Schematic Manager
+ * Manages multi-layer schematic tabs, click-to-pin compartment editing, and AI auto-plotting.
+ *
+ * @param {Object} [initialSchematics={}]
+ * @param {string} [defaultKey='main']
+ */
+export default function schematicAtlasManager(initialSchematics = {}, defaultKey = 'main') {
+    const safeSchematics = initialSchematics && typeof initialSchematics === 'object'
+        ? initialSchematics
+        : {};
+    const initialActiveKey = defaultKey || Object.keys(safeSchematics)[0] || 'main';
 
     return {
         // 1. State Properties Upfront (Unified Modals Contract)
         modals: {
-            node: { ...defaultNodeState },
+            node: createDefaultNodeState(initialActiveKey),
         },
-        schematics: initialSchematics && typeof initialSchematics === 'object' ? initialSchematics : {},
-        activeKey: defaultKey || Object.keys(initialSchematics || {})[0] || 'main',
+        schematics: safeSchematics,
+        activeKey: initialActiveKey,
         editMode: false,
         isAutoPlotting: false,
+        searchQuery: '',
+        searchHelperInstance: null,
+        filteredIds: null,
 
         // 2. Lifecycle Hook
         init() {
-            // Ensure activeKey points to a valid schematic tab if available
             const keys = Object.keys(this.schematics);
             if (keys.length > 0 && !this.schematics[this.activeKey]) {
                 this.activeKey = keys[0];
             }
         },
 
-        // 3. Search & Filtering (Not applicable to pin canvas; kept for 5-section contract parity)
-        performSearch() { },
+        // 3. Search & Filtering (Canvas pin view — kept for 5-section contract parity)
+        initSearch() {
+            // Reserved for future compartment pin filtering
+        },
+
+        isItemVisible() {
+            return true;
+        },
 
         // 4. Modal & Action Handlers (Using window.Modal & window.Fetch)
         openNodeModal(xPercent = 50, yPercent = 50, schematicKey = null) {
             const targetKey = schematicKey || this.activeKey || 'main';
             const payload = {
-                ...defaultNodeState,
-                schematic_key: targetKey,
+                ...createDefaultNodeState(targetKey),
                 x_percent: Number(xPercent),
                 y_percent: Number(yPercent),
             };
 
-            if (window.Modal && typeof window.Modal.create === 'function') {
-                window.Modal.create(this.modals.node, payload, '/admin/modules/schematic-pin');
-            } else {
-                Object.assign(this.modals.node, payload, { isOpen: true, open: true });
-            }
+            window.Modal.create(this.modals.node, payload, '/admin/modules/schematic-pin');
         },
 
         closeModal() {
-            if (window.Modal && typeof window.Modal.close === 'function') {
-                window.Modal.close(this.modals.node);
-            } else {
-                this.modals.node.isOpen = false;
-                this.modals.node.open = false;
-            }
+            window.Modal.close(this.modals.node);
         },
 
         async autoPlotNodes() {
-            if (this.isAutoPlotting) return;
+            if (this.isAutoPlotting || !window.Fetch) {
+                return;
+            }
+
             this.isAutoPlotting = true;
 
             try {
-                const response = window.Fetch
-                    ? await window.Fetch.post('/admin/modules/schematic-auto-plot', {
-                        schematic_key: this.activeKey,
-                    })
-                    : null;
+                const { ok, data } = await window.Fetch.post(
+                    '/admin/modules/schematic-auto-plot',
+                    { schematic_key: this.activeKey },
+                    {
+                        loading: true,
+                        loadingTitle: 'Auto-Plotting Compartments...',
+                        loadingHtml: 'Mapping Encyclopedia Codex Atlas entries onto schematic...',
+                        showError: true,
+                    }
+                );
 
-                if (response && response.status === 'success') {
-                    window.Swal?.toast?.('success', response.message || 'Compartment pins auto-plotted successfully.');
+                if (ok) {
+                    window.Swal?.toast?.(
+                        'success',
+                        data?.message || 'Compartment pins auto-plotted successfully.'
+                    );
                     await this.refreshDOM();
                 } else {
-                    window.Swal?.error?.('Error', response?.message || 'Unable to auto-plot compartment pins.');
+                    window.Swal?.error?.(
+                        'Error',
+                        data?.message || 'Unable to auto-plot compartment pins.'
+                    );
                 }
             } catch (error) {
-                window.Swal?.error?.('Error', error?.message || 'A network error occurred while auto-plotting pins.');
+                console.error('[SchematicAtlasManager] Auto-plot failed:', error);
             } finally {
                 this.isAutoPlotting = false;
             }
@@ -94,8 +126,6 @@ export default function schematicAtlasManager(initialSchematics = {}, defaultKey
             this.closeModal();
             if (typeof window.updateDOM === 'function' && this.$refs?.schematicAtlasWrapper) {
                 await window.updateDOM(this.$refs, ['schematicAtlasWrapper'], null, false);
-            } else {
-                window.location.reload();
             }
         },
     };
