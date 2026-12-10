@@ -39,7 +39,7 @@ class WidgetManagementTest extends TestCase
     public function test_module_sync_executes_declared_schema_changes_safely(): void
     {
         $admin = $this->createAdminUser();
-        $tempWidgetFile = resource_path('views/widgets/_test_schema_sync_widget.blade.php');
+        $tempWidgetFile = resource_path('views/modules/_test_schema_sync_widget.blade.php');
         $testTableName = 'widget_test_auto_sync_items';
 
         Schema::dropIfExists($testTableName);

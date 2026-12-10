@@ -22,11 +22,11 @@ class BookAndChapterHierarchyTest extends TestCase
         ]);
 
         $response->assertOk()
-            ->assertJsonPath('data.book_url', 'operations/vanguard');
+            ->assertJsonPath('data.book_url', '/operations/vanguard');
 
         $this->assertDatabaseHas('books', [
             'book_title' => 'Operation Vanguard',
-            'book_url' => 'operations/vanguard',
+            'book_url' => '/operations/vanguard',
         ]);
     }
 }

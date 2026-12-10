@@ -26,7 +26,7 @@ class StoryAndSanitisationTest extends TestCase
         $shelf = Shelf::create(['shelf_title' => 'Test Shelf', 'shelf_sort_order' => 1]);
         $publicationState = PublicationState::create([
             'state_title' => 'Active',
-            'book_url' => 'active',
+            'state_token' => 'active',
             'state_sort_order' => 1,
         ]);
         $volume = Volume::create([

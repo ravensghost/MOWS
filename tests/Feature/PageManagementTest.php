@@ -20,7 +20,7 @@ class PageManagementTest extends TestCase
             'guard_name' => 'web',
         ]));
 
-        $response = $this->actingAs($admin)->postJson('/admin', [
+        $response = $this->actingAs($admin)->postJson('/admin/encyclopedia-codex', [
             'article_title' => 'Fleet Operations Manual',
             'article_category' => 'Operations',
             'article_text' => '<p>Standard operating procedures for all personnel.</p>',

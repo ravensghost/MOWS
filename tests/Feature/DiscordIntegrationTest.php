@@ -39,7 +39,7 @@ class DiscordIntegrationTest extends TestCase
         $shelf = Shelf::create(['shelf_title' => 'Test Shelf', 'shelf_sort_order' => 1]);
         $publicationState = PublicationState::create([
             'state_title' => 'Active',
-            'book_url' => 'active',
+            'state_token' => 'active',
             'state_sort_order' => 1,
         ]);
         $volume = Volume::create([
@@ -98,6 +98,7 @@ class DiscordIntegrationTest extends TestCase
         ]);
 
         $response->assertOk();
+
         Http::assertSent(function ($request) {
             return str_contains($request->url(), 'discord.com/api/webhooks/test/alerts')
                 && str_contains($request['content'], '<@987654321012345678>');
