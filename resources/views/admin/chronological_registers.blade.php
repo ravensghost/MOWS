@@ -214,36 +214,31 @@
                     <div x-show="modals.register.mode === 'create'" class="flex flex-row flex-wrap gap-xs pb-2 border-b-panel">
                         <x-button type="button"
                                   size="sm"
-                                  variant="ghost"
-                                  ::class="actionTab === 'award' ? 'bg-primary text-h border-accent' : 'bg-transparent text-muted hover-bg-panel-hover hover-text-h'"
+                                  ::variant="actionTab === 'award' ? 'primary' : 'ghost'"
                                   @click="actionTab = 'award'; modals.register.register_event_mode = 'award'">
                             {{ lexicon('tab_ServiceRecords_Award', 'Distinction') }}
                         </x-button>
                         <x-button type="button"
                                   size="sm"
-                                  variant="ghost"
-                                  ::class="actionTab === 'promotion' ? 'bg-primary text-h border-accent' : 'bg-transparent text-muted hover-bg-panel-hover hover-text-h'"
+                                  ::variant="actionTab === 'promotion' ? 'primary' : 'ghost'"
                                   @click="actionTab = 'promotion'; modals.register.register_event_mode = 'promotion'">
                             {{ lexicon('tab_ServiceRecords_Promotion', 'Promotion') }}
                         </x-button>
                         <x-button type="button"
                                   size="sm"
-                                  variant="ghost"
-                                  ::class="actionTab === 'transfer' ? 'bg-primary text-h border-accent' : 'bg-transparent text-muted hover-bg-panel-hover hover-text-h'"
+                                  ::variant="actionTab === 'transfer' ? 'primary' : 'ghost'"
                                   @click="actionTab = 'transfer'; modals.register.register_event_mode = 'transfer'">
                             {{ lexicon('tab_ServiceRecords_Transfer', 'Transfer') }}
                         </x-button>
                         <x-button type="button"
                                   size="sm"
-                                  variant="ghost"
-                                  ::class="actionTab === 'status_change' ? 'bg-primary text-h border-accent' : 'bg-transparent text-muted hover-bg-panel-hover hover-text-h'"
+                                  ::variant="actionTab === 'status_change' ? 'primary' : 'ghost'"
                                   @click="actionTab = 'status_change'; modals.register.register_event_mode = 'status_change'">
                             {{ lexicon('tab_ServiceRecords_Status', 'Status') }}
                         </x-button>
                         <x-button type="button"
                                   size="sm"
-                                  variant="ghost"
-                                  ::class="actionTab === 'manual_entry' ? 'bg-primary text-h border-accent' : 'bg-transparent text-muted hover-bg-panel-hover hover-text-h'"
+                                  ::variant="actionTab === 'manual_entry' ? 'primary' : 'ghost'"
                                   @click="actionTab = 'manual_entry'; modals.register.register_event_mode = 'manual_entry'">
                             {{ lexicon('tab_ServiceRecords_Manual', 'Manual / Bio') }}
                         </x-button>

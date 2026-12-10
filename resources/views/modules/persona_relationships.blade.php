@@ -1,14 +1,15 @@
 {{-- resources/views/modules/persona_relationships.blade.php --}}
 {{-- @ModuleManifest({ "name": "Persona Relationships", "description": "Displays interpersonal connections, family ties, and known associates for this persona.", "icon": "bi-diagram-3", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Persona Relationships" } } }) --}}
 @php
-    $rawOptions =$moduleSettings
+    $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config
         ?? $module?->pivot?->instance_options
         ?? $widget?->pivot?->instance_options
         ?? [];
-    $options = is_string($rawOptions) ? (json_decode($rawOptions, true) ?: []) : (is_array($rawOptions) ?$rawOptions : []);
+    $options = is_string($rawOptions) ? (json_decode($rawOptions, true) ?: []) : (is_array($rawOptions) ? $rawOptions : []);
 
-    $rawTitle = trim((string) ($options['title'] ?? ''));$title = $rawTitle !== '' ?$rawTitle : lexicon('label_PersonaRelationships_DefaultTitle', 'Persona Relationships');
+    $rawTitle = trim((string) ($options['title'] ?? ''));
+    $title = $rawTitle !== '' ? $rawTitle : lexicon('label_PersonaRelationships_DefaultTitle', 'Persona Relationships');
 
     $targetPersona = $persona ?? $character ?? null;
     $divisionColour = trim((string) ($targetPersona?->assignment?->division?->division_base_colour ?? ''));
@@ -19,18 +20,18 @@
 
     if ($targetPersona) {
         if ($targetPersona->relationLoaded('relationships')) {
-            $relationships =$targetPersona->relationships;
+            $relationships = $targetPersona->relationships;
         } elseif ($targetPersona->relationLoaded('personaRelationships')) {
-            $relationships =$targetPersona->personaRelationships;
+            $relationships = $targetPersona->personaRelationships;
         } elseif (method_exists($targetPersona, 'relationships')) {
-            $relationships =$targetPersona->relationships()->get();
+            $relationships = $targetPersona->relationships()->get();
         } elseif (method_exists($targetPersona, 'personaRelationships')) {
-            $relationships =$targetPersona->personaRelationships()->get();
+            $relationships = $targetPersona->personaRelationships()->get();
         } else {
             // 1. Check chronological_registers for 'family' or 'relationship' entries
-            $regEntries =$targetPersona->relationLoaded('chronologicalRegisters')
+            $regEntries = $targetPersona->relationLoaded('chronologicalRegisters')
                 ? $targetPersona->chronologicalRegisters
-                : (method_exists($targetPersona, 'chronologicalRegisters') ?$targetPersona->chronologicalRegisters()->get() : collect());
+                : (method_exists($targetPersona, 'chronologicalRegisters') ? $targetPersona->chronologicalRegisters()->get() : collect());
 
             $fromRegisters = $regEntries->filter(function ($entry) {
                 return in_array($entry->register_event_mode ?? '', ['family', 'relationship'], true)
@@ -38,12 +39,12 @@
             });
 
             // 2. Check persona_metadata (attributes) for relationship entries
-            $attrEntries =$targetPersona->relationLoaded('attributes')
+            $attrEntries = $targetPersona->relationLoaded('attributes')
                 ? $targetPersona->attributes
-                : (method_exists($targetPersona, 'attributes') ?$targetPersona->attributes()->get() : collect());
+                : (method_exists($targetPersona, 'attributes') ? $targetPersona->attributes()->get() : collect());
 
             $fromAttributes = $attrEntries->filter(function ($item) {
-                $key =$item->attribute_key ?? $item->metadata_key ?? $item->key ?? '';
+                $key = $item->attribute_key ?? $item->metadata_key ?? $item->key ?? '';
                 return in_array($key, ['relationship', 'persona_relationship', 'family'], true);
             });
 
@@ -64,16 +65,16 @@
             <div class="grid grid-cols-1 md-grid-cols-2 gap-md w-full">
                 @foreach($relationships as $rel)
                     @php
-                        $relatedPersona =$rel->relatedPersona ?? null;
-                        $relatedName =$relatedPersona?->persona_name
+                        $relatedPersona = $rel->relatedPersona ?? null;
+                        $relatedName = $relatedPersona?->persona_name
                             ?? $rel->related_persona_name
                             ?? $rel->target_name
                             ?? $rel->name
                             ?? lexicon('label_PersonaRelationships_Connection', 'Recorded Connection');
-                        $relationType =$rel->relationship_type
+                        $relationType = $rel->relationship_type
                             ?? $rel->type
-                            ?? (!empty($rel->register_event_mode) ? \Illuminate\Support\Str::title((string)$rel->register_event_mode) : lexicon('label_PersonaRelationships_Associate', 'Associate'));
-                        $relationNotes =$rel->chronicle_text
+                            ?? (!empty($rel->register_event_mode) ? \Illuminate\Support\Str::title((string) $rel->register_event_mode) : lexicon('label_PersonaRelationships_Associate', 'Associate'));
+                        $relationNotes = $rel->chronicle_text
                             ?? $rel->relationship_notes
                             ?? $rel->description
                             ?? $rel->notes
@@ -81,11 +82,11 @@
                             ?? $rel->metadata_value
                             ?? '';
                         $relatedId = $relatedPersona?->id ?? $rel->related_persona_id ?? null;
-                        $portrait =$relatedPersona?->primary_portrait_url
+                        $portrait = $relatedPersona?->primary_portrait_url
                             ?? $relatedPersona?->primary_portrait_uri
                             ?? $rel->portrait_image
                             ?? null;
-                        $portraitSrc =$portrait
+                        $portraitSrc = $portrait
                             ? (\Illuminate\Support\Str::startsWith($portrait, ['http://', 'https://', '/']) ? $portrait : asset('images/personae/' . $portrait))
                             : null;
                     @endphp
@@ -106,7 +107,6 @@
                                 @if($relatedId)
                                     <a href="/bio/{{ $relatedId }}"
                                        class="text-sm font-bold text-h hover-text-accent transition-colors no-underline"
-                                       x-tooltip="'{{ addslashes(lexicon('tooltip_Roster_ViewPersonaBio', 'View persona biography')) }}'"
                                        title="{{ lexicon('tooltip_Roster_ViewPersonaBio', 'View persona biography') }}">
                                         {{ $relatedName }}
                                     </a>
@@ -122,7 +122,7 @@
                             </div>
 
                             @if(filled($relationNotes))
-                                <p class="text-xs text-p leading-relaxed m-0">{{ $relationNotes }}</p>
+                                <p class="text-xs text-p m-0">{{ $relationNotes }}</p>
                             @endif
                         </div>
                     </div>

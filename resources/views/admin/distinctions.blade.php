@@ -156,8 +156,8 @@
                 </x-slot:top>
 
                 <x-meta type="modal" xAction="modals.distinction.action" xMethod="modals.distinction.method">
-                    <div class="grid grid-cols-1 lg-grid-cols-12 gap-md items-start">
-                        <div class="lg-col-span-8 flex flex-col gap-md">
+                    <div class="grid grid-cols-1 lg-grid-sidebar-right gap-md items-start">
+                        <div class="flex flex-col gap-md">
                             <x-metadata type="text"
                                         name="distinction_title"
                                         xModel="modals.distinction.distinction_title"
@@ -194,7 +194,7 @@
                                 </div>
                             </div>
 
-                            <div class="border-t-panel pt-3">
+                            <div class="border-t-actions pt-2">
                                 <x-colour-picker name="distinction_base_colour"
                                                  xModel="modals.distinction.distinction_base_colour"
                                                  :label="lexicon('label_awards_BaseColor', 'Base Layer Colour (8-Digit Hex #RRGGBBAA)')"
@@ -202,7 +202,7 @@
                             </div>
 
                             {{-- Reusable Polymorphic 3-Layer Component bound to modals.distinction --}}
-                            <div class="border-t-panel pt-3">
+                            <div class="border-t-actions pt-2">
                                 <x-metadata type="layer"
                                             modalKey="distinction"
                                             :midShapes="$midShapes ?? []"
@@ -210,7 +210,7 @@
                             </div>
                         </div>
 
-                        <div class="lg-col-span-4 flex flex-col gap-md">
+                        <div class="flex flex-col gap-md">
                             <x-preview type="distinction" modalKey="distinction">
                                 <x-badge type="distinction"
                                          :skin="$activeSkin->directory_name ?? 'default'"

@@ -1,5 +1,5 @@
-{{-- resources/views/modules/chronological_registers.blade.php --}}
-{{-- @ModuleManifest({ "name": "Service Log & Timeline", "description": "Displays a filtered timeline of chronological registers, background history, or family bonds.", "icon": "bi-clock-history", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Service Log" }, "mode": { "type": "dropdown", "label": "Display Mode", "options": {"auto": "Auto-Detect Context", "user": "Force User OOC", "persona": "Force Persona IC"}, "default": "auto" }, "scope_target": { "type": "dropdown", "label": "Scope Target Filter", "options": {"": "All Targets", "IC": "IC Only", "OOC": "OOC Only", "BOTH": "Both"}, "default": "" }, "event_types": { "type": "text", "label": "Event Modes (comma-separated, leave blank for all)", "default": "" }, "limit": { "type": "text", "label": "Number of Records to Show", "default": "10" } } }) --}}
+{{-- resources/views/modules/persona_chronological_register.blade.php --}}
+{{-- @ModuleManifest({ "name": "Persona Chronological Register", "description": "Displays the chronological service register, career milestones, promotions, transfers, and honours for this persona.", "icon": "bi-clock-history", "fields": { "title": { "type": "text", "label": "Module Title", "default": "Chronological Register" }, "scope_target": { "type": "dropdown", "label": "Scope Target Filter", "options": {"": "All Targets", "IC": "IC Only", "OOC": "OOC Only", "BOTH": "Both"}, "default": "" }, "event_types": { "type": "text", "label": "Event Modes (comma-separated, leave blank for all)", "default": "" }, "limit": { "type": "number", "label": "Number of Records to Show", "default": "15" } } }) --}}
 @php
     $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config
@@ -9,29 +9,35 @@
     $options = is_string($rawOptions) ? (json_decode($rawOptions, true) ?: []) : (is_array($rawOptions) ? $rawOptions : []);
 
     $rawTitle = trim((string) ($options['title'] ?? ''));
-    $title = $rawTitle !== '' ? $rawTitle : lexicon('label_ServiceRecords_DefaultWidgetTitle', 'Service Log');
-    $mode = trim((string) ($options['mode'] ?? 'auto'));
+    $title = $rawTitle !== '' ? $rawTitle : lexicon('label_PersonaRegister_DefaultTitle', 'Chronological Register');
     $scopeTarget = trim((string) ($options['scope_target'] ?? $options['display_target'] ?? ''));
     $eventTypesRaw = trim((string) ($options['event_types'] ?? ''));
-    $limit = max(1, (int) trim((string) ($options['limit'] ?? '10')));
+    $limit = max(1, (int) trim((string) ($options['limit'] ?? '15')));
 
-    $activePersona = $persona ?? $character ?? null;
-    $targetColumn = 'user_id';
-    $targetId = $user->id ?? $activePersona?->user_id ?? auth()->id();
+    $types = $eventTypesRaw !== ''
+        ? array_values(array_filter(array_map('trim', explode(',', $eventTypesRaw))))
+        : [];
 
-    if (in_array($mode, ['persona', 'character'], true) || ($mode === 'auto' && isset($activePersona))) {
-        $targetColumn = 'persona_id';
-        $targetId = $activePersona->id ?? null;
-    } elseif ($mode === 'user') {
-        $targetColumn = 'user_id';
-        $targetId = $user->id ?? $activePersona?->user_id ?? auth()->id();
-    }
+    $targetPersona = $persona ?? $character ?? null;
+    $divisionColour = trim((string) ($targetPersona?->assignment?->division?->division_base_colour ?? ''));
+    $divisionStyle = $divisionColour !== ''
+        ? "--division-colour: {$divisionColour}; --section-color: {$divisionColour};"
+        : null;
+    $registerEntries = collect();
 
-    $types = $eventTypesRaw !== '' ? array_filter(array_map('trim', explode(',', $eventTypesRaw))) : [];
-
-    // Filter eager-loaded relationship in memory when on a persona page to prevent N+1 queries
-    if ($targetColumn === 'persona_id' && isset($activePersona) && $activePersona->relationLoaded('chronologicalRegisters')) {
-        $collection = $activePersona->chronologicalRegisters;
+    if ($targetPersona) {
+        if ($targetPersona->relationLoaded('chronologicalRegisters')) {
+            $collection = $targetPersona->chronologicalRegisters;
+        } elseif ($targetPersona->relationLoaded('serviceRecords')) {
+            $collection = $targetPersona->serviceRecords;
+        } elseif (method_exists($targetPersona, 'chronologicalRegisters')) {
+            $collection = $targetPersona->chronologicalRegisters()
+                ->with(['distinction', 'authorisingUser'])
+                ->latest()
+                ->get();
+        } else {
+            $collection = collect();
+        }
 
         if ($scopeTarget !== '') {
             $collection = $collection->where('scope_target', $scopeTarget);
@@ -41,111 +47,76 @@
             $collection = $collection->whereIn('register_event_mode', $types);
         }
 
-        $records = $collection->sortByDesc('created_at')->take($limit)->values();
-    } elseif ($targetId !== null) {
-        $query = \App\Models\ChronologicalRegister::with(['distinction', 'authorisingUser'])
-            ->where($targetColumn, $targetId);
-
-        if ($scopeTarget !== '') {
-            $query->where('scope_target', $scopeTarget);
-        }
-
-        if (! empty($types)) {
-            $query->whereIn('register_event_mode', $types);
-        }
-
-        $records = $query->orderByDesc('created_at')
+        $registerEntries = $collection
+            ->sortByDesc('created_at')
             ->take($limit)
-            ->get();
-    } else {
-        $records = collect();
+            ->values();
     }
-
-    $divisionColour = trim((string) ($activePersona?->assignment?->division?->division_base_colour ?? ''));
-    $divisionStyle = $divisionColour !== ''
-        ? "--division-colour: {$divisionColour}; --section-color: {$divisionColour};"
-        : null;
 @endphp
 
 <x-tab type="accordion"
        :title="$title"
        icon="bi-clock-history"
-       :open="true"
        :style="$divisionStyle"
        :class="$divisionColour !== '' ? 'border-divisions' : ''"
-       :headerClass="$divisionColour !== '' ? 'border-l-divisions' : ''">
-    @if($records->isEmpty())
-        <div class="bg-panel-sub border-dashed-panel border-rounded p-panel-body text-center">
-            <span class="text-sm text-muted font-italic">{{ lexicon('msg_common_NoServiceRecords', 'No service records found.') }}</span>
-        </div>
-    @else
-        <div class="flex flex-col">
-            @foreach($records as $record)
+       :headerClass="$divisionColour !== '' ? 'border-l-divisions' : ''"
+       :open="true">
+    @if($registerEntries->isNotEmpty())
+        <div class="flex flex-col gap-sm">
+            @foreach($registerEntries as $entry)
                 @php
-                    $badgeVariant = match($record->register_event_mode) {
-                        'promotion', 'family' => 'success',
-                        'transfer', 'background', 'academy' => 'primary',
-                        'award', 'commendation' => 'warning',
-                        'status_change', 'evaluation' => 'info',
-                        default => 'muted',
-                    };
-                    $isRevoked = \Illuminate\Support\Str::startsWith((string) $record->chronicle_text, 'REVOKED:');
-                    $formattedDate = function_exists('world_date')
-                        ? world_date($record->created_at)
-                        : ($record->created_at ? $record->created_at->format('Y-m-d') : '');
-                    $dateTooltip = lexicon('tooltip_ServiceRecords_RecordDate', 'Date recorded');
-                    $authoriserName = $record->authorisingUser->user_handle
-                        ?? $record->authorisingUser->name
+                    $entryTitle = optional($entry->distinction)->distinction_title
+                        ?? (! empty($entry->register_event_mode)
+                            ? \Illuminate\Support\Str::title(str_replace('_', ' ', (string) $entry->register_event_mode))
+                            : lexicon('label_PersonaRegister_Entry', 'Register Entry'));
+                    $entryDetails = (string) ($entry->chronicle_text ?? '');
+                    $isRevoked = \Illuminate\Support\Str::startsWith($entryDetails, 'REVOKED:');
+                    $entryDate = $entry->created_at ?? null;
+                    $formattedDate = $entryDate
+                        ? (function_exists('world_date')
+                            ? world_date($entryDate)
+                            : ($entryDate instanceof \Carbon\CarbonInterface ? $entryDate->format('d M Y') : (string) $entryDate))
+                        : null;
+                    $authoriserName = $entry->authorisingUser->user_handle
+                        ?? $entry->authorisingUser->name
+                        ?? $entry->issuer->user_handle
+                        ?? $entry->issuer->name
                         ?? null;
                 @endphp
 
-                <div class="p-4 flex flex-col gap-xs hover-bg-panel-hover transition-colors border-b-table-row">
-                    <div class="flex flex-row flex-wrap justify-between items-start gap-sm">
-                        <div class="flex flex-row flex-wrap gap-sm items-center">
-                            @if($isRevoked)
-                                <x-badge type="pill"
-                                         variant="danger"
-                                         :tooltip="lexicon('tooltip_ServiceRecords_Revoked', 'This record has been revoked')">
-                                    {{ lexicon('label_ServiceRecords_Revoked', 'Revoked') }}
-                                </x-badge>
-                            @endif
-
-                            @if($record->distinction)
-                                <x-badge type="pill"
-                                         :variant="$badgeVariant"
-                                         :tooltip="lexicon('tooltip_ServiceRecords_AwardBadge', 'Distinction record entry')">
-                                    {{ $record->distinction->distinction_title }}
-                                </x-badge>
-                            @else
-                                <x-badge type="pill"
-                                         :variant="$badgeVariant"
-                                         :tooltip="lexicon('tooltip_ServiceRecords_EventBadge', 'Career event record entry')">
-                                    {{ str_replace('_', ' ', (string) $record->register_event_mode) }}
-                                </x-badge>
-                            @endif
-                        </div>
+                <x-tab type="sub"
+                       :title="$entryTitle"
+                       icon="bi-journal-check">
+                    <x-slot:top>
+                        @if($isRevoked)
+                            <x-badge type="pill"
+                                     variant="danger"
+                                     :tooltip="lexicon('tooltip_ServiceRecords_Revoked', 'This record has been revoked')">
+                                {{ lexicon('label_ServiceRecords_Revoked', 'Revoked') }}
+                            </x-badge>
+                        @endif
 
                         @if($formattedDate)
-                            <span class="text-xs text-muted whitespace-nowrap"
-                                  x-tooltip="'{{ addslashes($dateTooltip) }}'"
-                                  title="{{ $dateTooltip }}"
-                                  aria-label="{{ $dateTooltip }}">
-                                {{ $formattedDate }}
-                            </span>
+                            <span class="text-xs text-muted whitespace-nowrap">{{ $formattedDate }}</span>
                         @endif
-                    </div>
+                    </x-slot:top>
 
-                    <span class="text-sm text-p block">
-                        {{ $record->chronicle_text }}
-                    </span>
+                    @if(filled($entryDetails))
+                        <p class="text-xs text-p whitespace-pre-wrap m-0">{{ $entryDetails }}</p>
+                    @endif
 
                     @if($authoriserName)
                         <span class="text-xs text-muted block">
                             {{ lexicon('label_ServiceRecords_AuthorisedBy', 'Authorised by:') }} {{ $authoriserName }}
                         </span>
                     @endif
-                </div>
+                </x-tab>
             @endforeach
+        </div>
+    @else
+        <div class="bg-panel-sub border-dashed-panel border-rounded p-panel-body text-center flex flex-col items-center justify-center gap-xs">
+            <i class="bi bi-clock-history text-2xl text-muted" aria-hidden="true"></i>
+            <span class="text-sm text-muted font-italic">{{ lexicon('msg_PersonaRegister_NoEntries', 'No chronological register entries recorded for this persona.') }}</span>
         </div>
     @endif
 </x-tab>
