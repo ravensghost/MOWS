@@ -54,7 +54,10 @@ class CandidatePetitionSubmissionController extends Controller
         if ($identifier === 'application' || (int) $identifier === 25) {
             if (! auth()->check()) {
                 $authMessage = lexicon('msg_auth_RequiredForApp', 'Please log in or register an account before submitting a petition.');
+                $minimumAge = max(13, (int) (Configuration::where('configuration_token', 'minimum_joining_age')
+            ->value('configuration_payload') ?? 13));
 
+            
                 if ($request->wantsJson()) {
                     return response()->json([
                         'status'   => 'error',
@@ -104,9 +107,26 @@ class CandidatePetitionSubmissionController extends Controller
                     return back()->with('error', $limitMsg);
                 }
             }
+            $minimumAge = max(13, (int) (Configuration::where('configuration_token', 'minimum_joining_age')
+                ->value('configuration_payload') ?? 13));
+
+            $request->validate([
+                'age_confirmed' => ['required', 'accepted'],
+                'terms_accepted' => ['required', 'accepted'],
+            ], [
+                'age_confirmed.accepted' => lexicon(
+                    'msg_Auth_AgeGateRequired',
+                    "You must confirm that you are at least {$minimumAge} years old to submit a petition."
+                ),
+                'terms_accepted.accepted' => lexicon(
+                    'msg_Auth_TermsRequired',
+                    'You must accept the Terms of Service and Privacy Policy to submit a petition.'
+                ),
+            ]);
 
             $formData = $request->except(['_token']);
             $proposedPersonaName = trim(strip_tags((string) ($request->input('field_1') ?? ''))) ?: 'Unknown Persona';
+            
 
             $petition = CandidatePetition::create([
                 'user_id'               => auth()->id(),
@@ -114,7 +134,18 @@ class CandidatePetitionSubmissionController extends Controller
                 'petition_status'       => 'Pending',
                 'lodged_at'             => now(),
             ]);
-
+            
+            $user = auth()->user();
+            if ($user && method_exists($user, 'setAttr')) {
+                $now = now()->toDateTimeString();
+                if (empty($user->getAttr('age_confirmed_at'))) {
+                    $user->setAttr('age_confirmed_at', $now);
+                    $user->setAttr('minimum_joining_age_at_signup', (string) $minimumAge);
+                }
+                if (empty($user->getAttr('terms_accepted_at'))) {
+                    $user->setAttr('terms_accepted_at', $now);
+                }
+            }
             $fieldsById = Metadata::where('linked_metadata', '25')
                 ->orWhere('meta_mode', 'application')
                 ->get()

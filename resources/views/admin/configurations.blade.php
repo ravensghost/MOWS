@@ -25,6 +25,7 @@
                 ['token' => 'rejection_protocol', 'label' => lexicon('label_settings_RejectionProtocol', 'Rejection Protocol'), 'hint' => lexicon('hint_settings_RejectionProtocol', 'Default handling when a candidate petition is rejected.')],
                 ['token' => 'global_lexicon_setting', 'label' => lexicon('label_settings_GlobalLanguage', 'Global Site Language'), 'hint' => lexicon('hint_settings_GlobalLanguage', 'Default semantic locale applied when browser auto-detect is overridden.')],
                 ['token' => 'theme_governance', 'label' => lexicon('label_setting_ThemeGovernance', 'Theme & Skin Governance'), 'hint' => lexicon('hint_setting_ThemeGovernance', 'Allow user skin selection or enforce the global default thematic binding.')],
+                ['token' => 'minimum_joining_age', 'label' => lexicon('label_setting_MinimumJoiningAge', 'Minimum Joining Age'), 'hint' => lexicon('hint_setting_MinimumJoiningAge', 'Statutory minimum age required for new registrations and candidate petitions (13+ hard floor, 16+, or 18+).')],
             ],
         ],
         'mechanics' => [
@@ -106,6 +107,12 @@
 
         <x-slot:middle>
             <div class="flex flex-col gap-lg">
+                @if((int) ($settings['minimum_joining_age'] ?? 13) < 18)
+                    <div class="bg-panel-sub border-panel border-rounded p-3 text-xs text-muted">
+                        <strong class="text-h">{{ lexicon('label_Config_StatutoryNotice', 'Statutory Compliance Note:') }}</strong>
+                        {{ lexicon('msg_Config_LsvLegalGuidance', 'If your community enables adult or dark thematic L-S-V content tiers, ensure Minimum Joining Age is set to 18+ to satisfy UK Online Safety Act and age-assurance requirements.') }}
+                    </div>
+                @endif
                 {{-- Configuration Groups --}}
                 @foreach($settingsCatalog as $groupKey => $group)
                     <x-tab type="accordion"
@@ -249,12 +256,25 @@
 
                     <p class="text-xs text-muted m-0" x-show="modals.config.hint" x-text="modals.config.hint"></p>
 
-                    <x-metadata type="text"
-                                name="configuration_payload"
-                                xModel="modals.config.configuration_payload"
-                                :label="lexicon('label_settings_ValuePayload', 'Configuration Value')"
-                                :tooltip="lexicon('tooltip_settings_ValuePayload', 'Enter the updated value for this configuration token')" />
-
+                    <template x-if="modals.config.configuration_token === 'minimum_joining_age'">
+                        <x-metadata type="select"
+                            name="configuration_payload"
+                            xModel="modals.config.configuration_payload"
+                            :label="lexicon('label_settings_ValuePayload', 'Configuration Value')"
+                            :tooltip="lexicon('tooltip_Config_MinimumJoiningAge', 'Select minimum joining age (13+, 16+, or 18+)')">
+                            <option value="13">{{ lexicon('option_Config_Age13', '13+ (COPPA / GDPR Hard Floor)') }}</option>
+                            <option value="16">{{ lexicon('option_Config_Age16', '16+ (UK / EU Digital Consent)') }}</option>
+                            <option value="18">{{ lexicon('option_Config_Age18', '18+ (Adults Only)') }}</option>
+                        </x-metadata>
+                    </template>
+                    
+                    <template x-if="modals.config.configuration_token !== 'minimum_joining_age'">
+                        <x-metadata type="text"
+                            name="configuration_payload"
+                            xModel="modals.config.configuration_payload"
+                            :label="lexicon('label_settings_ValuePayload', 'Configuration Value')"
+                            :tooltip="lexicon('tooltip_settings_ValuePayload', 'Enter the updated value for this configuration token')" />
+                    </template>
                     <x-slot:footer>
                         <x-button type="button"
                                   variant="secondary"

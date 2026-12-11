@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Configuration;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
@@ -16,26 +17,44 @@ use Illuminate\Validation\ValidationException;
 class RegisteredUserController extends Controller
 {
     /**
-     * Handle an incoming registration request.
+     * Handle an incoming registration request with zero-retention age-gate enforcement.
      *
      * @throws ValidationException
      */
     public function store(Request $request): RedirectResponse|JsonResponse
     {
+        $minimumAge = max(13, (int) (Configuration::where('configuration_token', 'minimum_joining_age')
+            ->value('configuration_payload') ?? 13));
+
         $request->validate([
-            'name'     => ['required', 'string', 'max:255'],
-            'email'    => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'age_confirmed' => ['required', 'accepted'],
+            'terms_accepted' => ['required', 'accepted'],
+        ], [
+            'age_confirmed.accepted' => lexicon(
+                'msg_Auth_AgeGateRequired',
+                "You must confirm that you are at least {$minimumAge} years old to register."
+            ),
+            'terms_accepted.accepted' => lexicon(
+                'msg_Auth_TermsRequired',
+                'You must accept the Terms of Service and Privacy Policy to register.'
+            ),
         ]);
 
         $user = User::create([
-            'name'     => $request->name,
-            'email'    => $request->email,
+            'name' => $request->name,
+            'email' => $request->email,
             'password' => Hash::make($request->password),
         ]);
 
         if (method_exists($user, 'setAttr')) {
-            $user->setAttr('last_login_at', now()->toDateTimeString());
+            $now = now()->toDateTimeString();
+            $user->setAttr('last_login_at', $now);
+            $user->setAttr('age_confirmed_at', $now);
+            $user->setAttr('terms_accepted_at', $now);
+            $user->setAttr('minimum_joining_age_at_signup', (string) $minimumAge);
         }
 
         event(new Registered($user));
@@ -46,9 +65,9 @@ class RegisteredUserController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json([
-                'status'   => 'success',
-                'message'  => lexicon('msg_auth_AccountCreated', 'Account created successfully.'),
-                'data'     => $user,
+                'status' => 'success',
+                'message' => lexicon('msg_auth_AccountCreated', 'Account created successfully.'),
+                'data' => $user,
                 'redirect' => $redirectUrl,
             ], 200);
         }

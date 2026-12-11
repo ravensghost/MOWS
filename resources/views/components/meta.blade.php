@@ -113,8 +113,24 @@
                                 :required="true"
                                 autocomplete="new-password" />
                 </div>
+                @php
+                    $minimumJoiningAge = max(13, (int) ($globalSettings['minimum_joining_age'] ?? 13));
+                @endphp
 
-                <div class="border-t-actions pt-4 mt-2 flex flex-row flex-wrap gap-md items-center justify-between">
+                <div class="flex flex-col gap-sm pt-2 border-t-panel">
+                    <x-metadata name="age_confirmed"
+                        type="checkbox"
+                        id="auth_register_age_confirmed"
+                        :label="lexicon('label_Auth_ConfirmAge', 'I confirm that I am at least ' . $minimumJoiningAge . ' years of age.')"
+                        :required="true" />
+
+                    <x-metadata name="terms_accepted"
+                        type="checkbox"
+                        id="auth_register_terms_accepted"
+                        :label="lexicon('label_Auth_AcceptTerms', 'I accept the Terms of Service and Privacy Policy.')"
+                        :required="true" />
+                </div>
+                    <div class="border-t-actions pt-4 mt-2 flex flex-row flex-wrap gap-md items-center justify-between">
                     <x-button type="button"
                               variant="ghost"
                               size="sm"
@@ -299,7 +315,25 @@
                     {{ lexicon('msg_common_FormEmpty', 'This form has no fields assigned to it yet.') }}
                 </span>
             @endforelse
+            @if($targetIdentifier === 'application' || (int) $targetIdentifier === 25)
+                @php
+                    $minimumJoiningAge = max(13, (int) ($globalSettings['minimum_joining_age'] ?? 13));
+                @endphp
 
+                <div class="flex flex-col gap-sm pt-2 border-t-panel">
+                    <x-metadata name="age_confirmed"
+                        type="checkbox"
+                        id="petition_age_confirmed"
+                        :label="lexicon('label_Auth_ConfirmAge', 'I confirm that I am at least ' . $minimumJoiningAge . ' years of age.')"
+                        :required="true" />
+
+                    <x-metadata name="terms_accepted"
+                        type="checkbox"
+                        id="petition_terms_accepted"
+                        :label="lexicon('label_Auth_AcceptTerms', 'I accept the Terms of Service and Privacy Policy.')"
+                        :required="true" />
+                </div>
+            @endif
             @if(count($resolvedFields) > 0)
                 <div class="border-t-actions pt-4 mt-2 flex flex-row flex-wrap items-center justify-end gap-sm">
                     @if(isset($bottom))

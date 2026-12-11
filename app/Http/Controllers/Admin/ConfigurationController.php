@@ -55,6 +55,21 @@ class ConfigurationController extends Controller
         );
 
         $settings = $request->input('settings', []);
+        
+        if ($request->filled('configuration_token') && $request->has('configuration_payload')) {
+            $settings = [
+                (string) $request->input('configuration_token') => $request->input('configuration_payload'),
+            ];
+        } elseif (empty($settings) && ! $request->has('settings')) {
+            $settings = $request->except(['_token', '_method']);
+        }
+
+        if (array_key_exists('minimum_joining_age', $settings)) {
+            $ageVal = (int) $settings['minimum_joining_age'];
+            $settings['minimum_joining_age'] = in_array($ageVal, [13, 16, 18], true)
+                ? (string) $ageVal
+                : '13';
+        }
 
         if (empty($settings) && ! $request->has('settings')) {
             $settings = $request->except(['_token', '_method']);
