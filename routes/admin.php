@@ -70,4 +70,5 @@ Route::middleware(['auth', 'admin.access'])->prefix('admin')->name('admin.')->gr
     require __DIR__ . '/admin/access_clearance_roles.php';
     require __DIR__ . '/admin/distinctions.php';
     require __DIR__ . '/admin/chronological_registers.php';
+    require __DIR__ . '/admin/audit_logs.php';
 });
