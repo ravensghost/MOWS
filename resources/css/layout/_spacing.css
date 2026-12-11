@@ -127,6 +127,10 @@
     padding-top: var(--theme-padding-2, 0.5rem);
 }
 
+.pt-4 {
+    padding-top: var(--theme-padding-4, 1rem); 
+}
+
 .pt-6 {
     padding-top: var(--theme-padding-6, 1.5rem);
 }
