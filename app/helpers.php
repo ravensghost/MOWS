@@ -223,45 +223,54 @@ if (! function_exists('resolve_lexicon_locale')) {
      */
     function resolve_lexicon_locale(): string
     {
-        if (auth()->check()) {
-            $user = auth()->user();
-            $userLocale = method_exists($user, 'getAttr')
-                ? $user->getAttr('lexicon_version')
-                : \App\Models\UserAttribute::where('user_id', $user->id)
-                    ->where('attribute_key', 'lexicon_version')
-                    ->value('attribute_value');
-
-            if (! empty($userLocale)) {
-                return (string) $userLocale;
-            }
+        // Bypass database lookups during the First-Run Setup Wizard before migrations exist
+        if (! app()->runningUnitTests() && ! is_file(storage_path('framework/installed.lock'))) {
+            return 'gb';
         }
 
-        $globalConfiguration = Cache::rememberForever('global_lexicon_setting', function () {
-            return Configuration::where('configuration_token', 'global_lexicon_setting')
-                ->pluck('configuration_payload')
-                ->first();
-        });
+        try {
+            if (auth()->check()) {
+                $user = auth()->user();
+                $userLocale = method_exists($user, 'getAttr')
+                    ? $user->getAttr('lexicon_version')
+                    : \App\Models\UserAttribute::where('user_id', $user->id)
+                        ->where('attribute_key', 'lexicon_version')
+                        ->value('attribute_value');
 
-        if (! $globalConfiguration || $globalConfiguration === 'auto') {
-            $lexicon = Cache::get('lexicon_codex', []);
-            $availableLocales = [];
-
-            foreach ($lexicon as $entry) {
-                $payloads = $entry['payloads'] ?? [];
-                if (is_array($payloads)) {
-                    foreach (array_keys($payloads) as $lang) {
-                        $availableLocales[strtolower((string) $lang)] = true;
-                    }
+                if (! empty($userLocale)) {
+                    return (string) $userLocale;
                 }
             }
 
-            $availableLocales = array_keys($availableLocales);
+            $globalConfiguration = Cache::rememberForever('global_lexicon_setting', function () {
+                return Configuration::where('configuration_token', 'global_lexicon_setting')
+                    ->pluck('configuration_payload')
+                    ->first();
+            });
 
-            return request()->getPreferredLanguage($availableLocales)
-                ?? config('app.fallback_locale', 'gb');
+            if (! $globalConfiguration || $globalConfiguration === 'auto') {
+                $lexicon = Cache::get('lexicon_codex', []);
+                $availableLocales = [];
+
+                foreach ($lexicon as $entry) {
+                    $payloads = $entry['payloads'] ?? [];
+                    if (is_array($payloads)) {
+                        foreach (array_keys($payloads) as $lang) {
+                            $availableLocales[strtolower((string) $lang)] = true;
+                        }
+                    }
+                }
+
+                $availableLocales = array_keys($availableLocales);
+
+                return request()->getPreferredLanguage($availableLocales)
+                    ?? config('app.fallback_locale', 'gb');
+            }
+
+            return (string) $globalConfiguration;
+        } catch (\Throwable) {
+            return 'gb';
         }
-
-        return (string) $globalConfiguration;
     }
 }
 
