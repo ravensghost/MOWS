@@ -165,7 +165,7 @@
                                             name="theme_var_search"
                                             id="theme-var-search"
                                             :bare="true"
-                                            xModel="varSearchQuery"
+                                            xModel="searchQuery"
                                             :placeholder="lexicon('label_ThematicBindings_SearchVarsPlaceholder', 'Search by token, label, or usage...')"
                                             :tooltip="lexicon('tooltip_ThematicBindings_SearchVars', 'Instantaneously filter theme variables using fuzzy search')" />
                             </div>
@@ -186,7 +186,7 @@
                                                  data-key="{{ $key }}"
                                                  data-label="{{ $varData['label'] ?? $key }}"
                                                  data-usage="{{ $varData['shortUsageText'] ?? '' }}"
-                                                 x-show="matchesVarSearch('{{ addslashes($varData['label'] ?? $key) }}', '{{ addslashes($key) }}', '{{ addslashes($varData['shortUsageText'] ?? '') }}')">
+                                                 x-show="isItemVisible('{{ addslashes($key) }}')">
                                                 <x-var :varKey="$key"
                                                        :varData="$varData"
                                                        :structuralOptions="$structuralOptions ?? []" />
@@ -232,7 +232,7 @@
 
                         <x-dropzone :url="route('admin.thematic_bindings.upload')"
                                     id="skin-package-dropzone"
-                                    paramName="skin_zip"
+                                    paramName="skin_package"
                                     :maxFiles="1"
                                     :maxFilesize="10"
                                     acceptedFiles=".zip,application/zip,application/x-zip-compressed"

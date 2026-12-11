@@ -7,6 +7,7 @@ export default function thematicBindingCard(initialValue = '', varKey = '') {
         isStructured: false,
         isFontStack: false,
         parts: [],
+        selectElements: [],
         units: ['px', 'rem', 'em', '%', 'vh', 'vw', 'ch', 's', 'ms', 'deg'],
         easings: ['linear', 'ease', 'ease-in', 'ease-out', 'ease-in-out'],
         transitionProps: ['all', 'none', 'color', 'background-color', 'border-color', 'opacity', 'transform', 'box-shadow', 'filter'],
@@ -65,6 +66,13 @@ export default function thematicBindingCard(initialValue = '', varKey = '') {
                     this.parts = parsed;
                 }
             }
+        },
+
+        destroy() {
+            if (window.Select && Array.isArray(this.selectElements)) {
+                this.selectElements.forEach((el) => window.Select.destroy(el));
+            }
+            this.selectElements = [];
         },
 
         isPureDimensions() {
@@ -129,7 +137,7 @@ export default function thematicBindingCard(initialValue = '', varKey = '') {
                 if (ts && ts.getValue() !== v) ts.setValue(v, true);
             });
 
-            this.$cleanup(() => window.Select.destroy(el));
+            this.selectElements.push(el);
         },
 
         initUnitTomSelect(el, index) {
@@ -154,7 +162,7 @@ export default function thematicBindingCard(initialValue = '', varKey = '') {
                 if (v && ts && ts.getValue() !== v) ts.setValue(v, true);
             });
 
-            this.$cleanup(() => window.Select.destroy(el));
+            this.selectElements.push(el);
         },
 
         initEasingTomSelect(el, index) {
@@ -179,7 +187,7 @@ export default function thematicBindingCard(initialValue = '', varKey = '') {
                 if (v && ts && ts.getValue() !== v) ts.setValue(v, true);
             });
 
-            this.$cleanup(() => window.Select.destroy(el));
+            this.selectElements.push(el);
         },
 
         initTransitionPropTomSelect(el, index) {
@@ -204,7 +212,7 @@ export default function thematicBindingCard(initialValue = '', varKey = '') {
                 if (v && ts && ts.getValue() !== v) ts.setValue(v, true);
             });
 
-            this.$cleanup(() => window.Select.destroy(el));
+            this.selectElements.push(el);
         },
 
         initFontStackTomSelect(el) {
@@ -228,7 +236,7 @@ export default function thematicBindingCard(initialValue = '', varKey = '') {
                 }
             });
 
-            this.$cleanup(() => window.Select.destroy(el));
+            this.selectElements.push(el);
         }
     };
 }

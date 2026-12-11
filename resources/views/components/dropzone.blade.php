@@ -17,7 +17,7 @@
 @endphp
 
 <div class="w-full"
-     x-data="dropzoneComponent('{{ $url }}', {{ $maxFiles }}, {{ $acceptedFiles ? "'{$acceptedFiles}'" : 'null' }})">
+     x-data="dropzoneHelper(@js($url), {{ (int) $maxFiles }}, @js($acceptedFiles), @js($paramName), {{ (int) $maxFilesize }}, @js($params))">
     <div id="{{ $id }}"
          @if($resolvedTooltip)
              x-tooltip="'{{ addslashes($resolvedTooltip) }}'"
