@@ -164,6 +164,7 @@ abstract class TestCase extends BaseTestCase
             '/admin/users' => 'Users',
             '/admin/volumes' => 'Volumes',
             '/admin/wiki' => 'Wiki',
+            '/admin/audit-logs' => 'Administrative Audit Trail',
         ];
 
         foreach ($books as $bookUrl => $bookTitle) {
