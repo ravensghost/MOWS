@@ -34,6 +34,9 @@ class PortalController extends Controller
     /**
      * Display a Persona biography within the '/bio' Book layout.
      */
+     /**
+     * Display a Persona biography within the '/bio' Book layout.
+     */
     public function showBio(Persona $persona): ViewContract
     {
         $payload = $this->resolvePublishedBook('/bio', 'public_label_Bio');
@@ -48,14 +51,6 @@ class PortalController extends Controller
                     },
                 ]);
             },
-            $isModerationLocked = $persona->attributes
-            ->firstWhere('attribute_key', 'moderation_locked')
-            ?->attribute_value === '1';
-
-            if ($isModerationLocked && ! (auth()->check() && auth()->user()->can('manage_content_reports'))) {
-                abort(403, lexicon('msg_Persona_ModerationLocked', 'This persona profile is currently locked pending moderation review.'));
-            }
-            
             'assignment' => function ($query) {
                 $query->where('is_visible', true)->with([
                     'division' => function ($q) {
@@ -68,6 +63,14 @@ class PortalController extends Controller
             'chronologicalRegisters.authorisingUser',
             'attributes',
         ]);
+
+        $isModerationLocked = $persona->attributes
+            ->firstWhere('attribute_key', 'moderation_locked')
+            ?->attribute_value === '1';
+
+        if ($isModerationLocked && ! (auth()->check() && auth()->user()->can('manage_content_reports'))) {
+            abort(403, lexicon('msg_Persona_ModerationLocked', 'This persona profile is currently locked pending moderation review.'));
+        }
 
         View::share('persona', $persona);
         $payload['persona'] = $persona;

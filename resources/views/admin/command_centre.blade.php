@@ -28,6 +28,15 @@
                              :tooltip="lexicon('tooltip_AdminDashboard_RoleContext', 'Your active system role and control panel scope')">
                         {{ ucfirst(auth()->user()->role ?? lexicon('label_common_AdminRole', 'Admin')) }} &mdash; {{ lexicon('label_AdminDashboard_MasterControlPanel', 'Master Control Panel') }}
                     </x-badge>
+                    @canany(['manage_content_reports', 'access_admin'])
+                        <x-button href="{{ route('admin.content_reports.index') }}"
+                            :variant="($openReportsCount ?? 0) > 0 ? 'warning' : 'secondary'"
+                            size="sm"
+                            icon="bi-flag"
+                            :tooltip="lexicon('tooltip_CommandCentre_ContentReports', 'Review flagged content and safety reports')">
+                            {{ lexicon('btn_CommandCentre_ContentReports', 'Reports') }} ({{ $openReportsCount ?? 0 }})
+                        </x-button>
+                    @endcanany
                 </x-slot:actions>
             </x-page-header>
         </x-slot:top>

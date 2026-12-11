@@ -7,6 +7,7 @@ use App\Http\Controllers\FolioAuthoringController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Middleware\CheckBannedIpOrEmail;
+use App\Http\Controllers\ContentReportSubmissionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -67,6 +68,11 @@ Route::post('/form/{type}', [CandidatePetitionSubmissionController::class, 'subm
     ->middleware([CheckBannedIpOrEmail::class, 'throttle:public-submissions'])
     ->name('petition.submit');
 
+// Player-Facing Content & Safety Reporting (Rate-Limited)
+Route::post('/reports', [ContentReportSubmissionController::class, 'store'])
+    ->middleware('throttle:public-submissions')
+    ->name('reports.store');
+    
 // Public Persona Biographies
 Route::get('/bio/{persona}', [PortalController::class, 'showBio'])->name('bio.show');
 
