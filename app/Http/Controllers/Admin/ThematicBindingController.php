@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ThematicBinding;
+use App\Services\SvgSanitisationService;
+use Illuminate\Support\Facades\File;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -147,7 +150,7 @@ class ThematicBindingController extends Controller
         return redirect('/admin/thematic-bindings')->with('status', $message);
     }
 
-    public function upload(Request $request): JsonResponse|RedirectResponse
+    public function upload(Request $request, SvgSanitisationService $svgSanitiser): JsonResponse|RedirectResponse
     {
         $this->authoriseAccess(
             ['manage_thematic_bindings', 'manage_themes'],
@@ -169,6 +172,21 @@ class ThematicBindingController extends Controller
 
             $zip->extractTo($extractPath);
             $zip->close();
+
+            try {
+                $svgSanitiser->sanitiseDirectory($extractPath, 'skin_package');
+            } catch (ValidationException $e) {
+                File::deleteDirectory($extractPath);
+
+                $errorMessage = $e->validator->errors()->first()
+                    ?: lexicon('msg_Security_InvalidSvg', 'The uploaded skin package contains a malformed or unsafe SVG file and was rejected.');
+
+                if ($request->ajax() || $request->wantsJson()) {
+                    return $this->jsonError($errorMessage, 422);
+                }
+
+                return back()->with('error', $errorMessage);
+            }
 
             $this->forgetCaches('mows_fonts_manifest');
 

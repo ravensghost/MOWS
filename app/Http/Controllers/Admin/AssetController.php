@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\SvgSanitisationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -26,9 +27,11 @@ class AssetController extends Controller
             File::makeDirectory($path, 0755, true);
         }
 
-        $files = File::files($path);$images = [];
+        $files = File::files($path);
+        $images = [];
 
-        foreach ($files as $file) {$images[] = [
+        foreach ($files as $file) {
+            $images[] = [
                 'filename' => $file->getFilename(),
                 'url' => asset('images/general/' . $file->getFilename()),
                 'size' => round($file->getSize() / 1024, 1) . ' KB',
@@ -44,7 +47,7 @@ class AssetController extends Controller
     /**
      * Upload a new general site asset into /public/images/general/
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, SvgSanitisationService $svgSanitiser): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_thematic_bindings', 'manage_books', 'manage_themes', 'manage_pages', 'access_admin', 'access-admin'],
@@ -53,7 +56,7 @@ class AssetController extends Controller
         );
 
         $request->validate([
-            'file' => ['required', 'image', 'mimes:jpeg,png,jpg,gif,webp,svg', 'max:10240'], // Capped at 10 MB per hosting limit
+            'file' => ['required', 'file', 'mimes:jpeg,png,jpg,gif,webp,svg', 'max:10240'], // Capped at 10 MB per hosting limit
         ]);
 
         $destinationPath = public_path('images/general');
@@ -61,11 +64,16 @@ class AssetController extends Controller
             File::makeDirectory($destinationPath, 0755, true);
         }
 
-        $file =$request->file('file');
+        $file = $request->file('file');
         $extension = strtolower($file->getClientOriginalExtension() ?: 'webp');
         $filename = 'gen_' . time() . '_' . Str::lower(Str::random(5)) . '.' . $extension;
 
-        $file->move($destinationPath,$filename);
+        if ($svgSanitiser->isSvg($file)) {
+            $cleanSvg = $svgSanitiser->sanitiseUploadedFile($file, 'file');
+            File::put($destinationPath . DIRECTORY_SEPARATOR . $filename, $cleanSvg);
+        } else {
+            $file->move($destinationPath, $filename);
+        }
 
         $model = [
             'filename' => $filename,
@@ -93,8 +101,8 @@ class AssetController extends Controller
             'filename' => ['required', 'string'],
         ]);
 
-        $filename = basename((string)$request->input('filename'));
-        $filePath = public_path('images/general/' .$filename);
+        $filename = basename((string) $request->input('filename'));
+        $filePath = public_path('images/general/' . $filename);
 
         if (File::exists($filePath)) {
             File::delete($filePath);
