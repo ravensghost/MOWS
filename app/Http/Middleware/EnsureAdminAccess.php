@@ -40,14 +40,45 @@ class EnsureAdminAccess
             return $this->deny($request, $message, 403, url('/'));
         }
 
-        // 3. Spatie Clearance Check (canonical `access_admin` permission or `webmaster` role)
-        if (! $user->hasRole('webmaster') && ! $user->can('access_admin')) {
+        // 3. Spatie Clearance Check (canonical `access_admin` permission, `webmaster` role, or staff permissions)
+        if (! $this->hasAdminPrivileges($user)) {
             $message = lexicon('msg_Admin_Unauthorised', 'Unauthorised administrative access.');
 
             return $this->deny($request, $message, 403, url('/'));
         }
 
         return $next($request);
+    }
+
+    /**
+     * Determine whether the user possesses webmaster role, access_admin permission, or any staff administrative permission.
+     */
+    private function hasAdminPrivileges(object $user): bool
+    {
+        if (method_exists($user, 'hasRole') && $user->hasRole('webmaster')) {
+            return true;
+        }
+
+        if (method_exists($user, 'can') && $user->can('access_admin')) {
+            return true;
+        }
+
+        if (method_exists($user, 'getAllPermissions')) {
+            $nonAdminPermissions = [
+                'edit_chapter',
+                'content_shield',
+                'publish_chapter',
+                'edit_folio',
+                'publish_folio',
+            ];
+
+            return $user->getAllPermissions()
+                ->pluck('name')
+                ->diff($nonAdminPermissions)
+                ->isNotEmpty();
+        }
+
+        return false;
     }
 
     /**
@@ -108,6 +139,10 @@ class EnsureAdminAccess
                 'data' => null,
                 'redirect' => $redirectUrl,
             ], $status);
+        }
+
+        if ($status === 403) {
+            abort(403, $message);
         }
 
         return redirect($redirectUrl)->with('error', $message);

@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\ApplySemanticLocale;
 use App\Http\Middleware\CheckBannedIpOrEmail;
+use App\Http\Middleware\EnsureAdminAccess;
 use App\Http\Middleware\EnsureSystemInstalled;
 use App\Http\Middleware\TrackBookHits;
 use Illuminate\Foundation\Application;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function (): void {
@@ -23,15 +25,13 @@ return Application::configure(basePath: dirname(__DIR__))
                 Route::middleware('web')
                     ->group(base_path('routes/setup.php'));
             }
-
-            if (is_file(base_path('routes/api.php'))) {
-                Route::prefix('api')
-                    ->middleware('api')
-                    ->group(base_path('routes/api.php'));
-            }
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        if (($_ENV['APP_ENV'] ?? $_SERVER['APP_ENV'] ?? '') === 'testing') {
+            $middleware->validateCsrfTokens(except: ['*']);
+        }
+
         // Register the canonical middleware pipeline globally for all web requests
         $middleware->web(append: [
             EnsureSystemInstalled::class,
@@ -41,10 +41,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Register route-level middleware aliases
         $middleware->alias([
-            'installed'  => EnsureSystemInstalled::class,
+            'installed' => EnsureSystemInstalled::class,
             'not.banned' => CheckBannedIpOrEmail::class,
-            'ensure.installed' => \App\Http\Middleware\EnsureSystemInstalled::class,
-            'admin.access' => \App\Http\Middleware\EnsureAdminAccess::class,
+            'ensure.installed' => EnsureSystemInstalled::class,
+            'admin.access' => EnsureAdminAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

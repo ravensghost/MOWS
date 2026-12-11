@@ -6,6 +6,7 @@ use App\Models\Book;
 use App\Models\Grid;
 use App\Models\GridModule;
 use App\Models\ThematicBinding;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Cache;
 use Spatie\Permission\Models\Permission;
@@ -19,6 +20,7 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         $this->withoutVite();
+        $this->withoutMiddleware(ValidateCsrfToken::class);
 
         $this->seedMowsTestEnvironment();
     }
