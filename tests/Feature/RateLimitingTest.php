@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class RateLimitingTest extends TestCase
@@ -13,11 +13,9 @@ class RateLimitingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        RateLimiter::clear('auth-login');
-        RateLimiter::clear('auth-register-reset');
-        RateLimiter::clear('public-submissions');
-        RateLimiter::clear('api-public');
-        RateLimiter::clear('api-inbound');
+
+        // Flush the cache store so MD5-hashed ThrottleRequests keys never leak across repeat test runs.
+        Cache::flush();
     }
 
     public function test_login_attempts_are_throttled_after_five_failed_requests(): void

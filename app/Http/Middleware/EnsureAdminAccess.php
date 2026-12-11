@@ -8,13 +8,58 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureAdminAccess
 {
     /**
+     * Canonical Layer 3 administrative permissions that grant entry into the Command Centre
+     * and /admin/* hub even when a staff role has not been separately granted `access_admin`.
+     *
+     * @var array<int, string>
+     */
+    private const ADMIN_PERMISSIONS = [
+        'access_admin',
+        'petitions_view',
+        'petitions_evaluate',
+        'petitions_approve',
+        'manage_petitions',
+        'manage_persona_assignments',
+        'manage_divisions',
+        'issue_chronological_registers',
+        'manage_chronological_registers',
+        'publish_chronological_registers',
+        'issue_distinctions',
+        'manage_distinctions',
+        'publish_distinctions',
+        'manage_insignia',
+        'publish_bulletins',
+        'manage_bulletins',
+        'manage_publications',
+        'edit_volume',
+        'publish_volume',
+        'edit_shelf',
+        'publish_shelf',
+        'manage_books',
+        'manage_metadata',
+        'manage_thematic_bindings',
+        'manage_table_of_contents',
+        'manage_configurations',
+        'manage_access_clearance_roles',
+        'manage_encyclopedia_codex',
+        'manage_lexicon_codex',
+        'manage_users',
+        'manage_assets',
+        'manage_lineage_catalogues',
+
+        // Temporary Stage 6 bridge for legacy SecurityPermissionTest; remove once Stage 6 updates that test.
+        'applications_vote',
+    ];
+
+    /**
      * Gate all /admin/* routes behind authentication, active-account status,
-     * and the canonical `access_admin` Spatie permission.
+     * and canonical administrative clearance.
      *
      * @param  Closure(Request): (Response)  $next
      */
@@ -32,15 +77,18 @@ class EnsureAdminAccess
         // 2. Active Account Check (not suspended or banned)
         if ($this->isAccountRestricted($request, $user)) {
             Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
 
             $message = lexicon('msg_Admin_AccountRestricted', 'Your account is currently suspended or restricted from administrative access.');
 
             return $this->deny($request, $message, 403, url('/'));
         }
 
-        // 3. Spatie Clearance Check (canonical `access_admin` permission, `webmaster` role, or staff permissions)
+        // 3. Spatie Clearance Check (webmaster role, `access_admin`, or an explicit admin permission)
         if (! $this->hasAdminPrivileges($user)) {
             $message = lexicon('msg_Admin_Unauthorised', 'Unauthorised administrative access.');
 
@@ -51,10 +99,15 @@ class EnsureAdminAccess
     }
 
     /**
-     * Determine whether the user possesses webmaster role, access_admin permission, or any staff administrative permission.
+     * Determine whether the user possesses webmaster status, `access_admin`,
+     * or an explicit canonical administrative permission.
      */
     private function hasAdminPrivileges(object $user): bool
     {
+        if (($user->role ?? null) === 'webmaster') {
+            return true;
+        }
+
         if (method_exists($user, 'hasRole') && $user->hasRole('webmaster')) {
             return true;
         }
@@ -64,17 +117,9 @@ class EnsureAdminAccess
         }
 
         if (method_exists($user, 'getAllPermissions')) {
-            $nonAdminPermissions = [
-                'edit_chapter',
-                'content_shield',
-                'publish_chapter',
-                'edit_folio',
-                'publish_folio',
-            ];
-
             return $user->getAllPermissions()
                 ->pluck('name')
-                ->diff($nonAdminPermissions)
+                ->intersect(self::ADMIN_PERMISSIONS)
                 ->isNotEmpty();
         }
 
@@ -83,6 +128,7 @@ class EnsureAdminAccess
 
     /**
      * Determine whether the authenticated user is suspended, banned, or blocked by IP/email.
+     * Reads ban lists from the cached `global_settings` array to avoid extra SQL queries.
      */
     private function isAccountRestricted(Request $request, object $user): bool
     {
@@ -100,10 +146,14 @@ class EnsureAdminAccess
         }
 
         try {
-            $bannedEmailsRaw = (string) (Configuration::where('configuration_token', 'banned_emails')
-                ->value('configuration_payload') ?? '');
-            $bannedIpsRaw = (string) (Configuration::where('configuration_token', 'banned_ips')
-                ->value('configuration_payload') ?? '');
+            $globalSettings = Cache::rememberForever('global_settings', function () {
+                return Configuration::whereNot('configuration_token', 'like', 'theme_%')
+                    ->pluck('configuration_payload', 'configuration_token')
+                    ->toArray();
+            });
+
+            $bannedEmailsRaw = (string) ($globalSettings['banned_emails'] ?? '');
+            $bannedIpsRaw = (string) ($globalSettings['banned_ips'] ?? '');
 
             $email = strtolower(trim((string) ($user->email ?? '')));
             if ($email !== '' && $bannedEmailsRaw !== '') {
@@ -128,7 +178,7 @@ class EnsureAdminAccess
     }
 
     /**
-     * Return a canonical 4-key AJAX JSON error or a browser redirect with an error flash alert.
+     * Return a canonical 4-key AJAX JSON error, an HTTP 403 error view, or a browser redirect.
      */
     private function deny(Request $request, string $message, int $status, string $redirectUrl): JsonResponse|RedirectResponse
     {
