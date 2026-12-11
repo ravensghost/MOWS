@@ -2,11 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Book;
+use App\Models\Configuration;
+use App\Models\Grid;
+use App\Models\GridModule;
+use App\Models\Module;
+use App\Models\TableOfContent;
+use App\Models\TableOfContentParameter;
 use App\Models\ThematicBinding;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -14,7 +22,9 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use PDO;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class SetupWizardController extends Controller
 {
@@ -153,12 +163,18 @@ class SetupWizardController extends Controller
 
             // Native PHP PDO schema import (zero proc_open / mysql CLI dependency for shared hosting)
             $schemaDumpPath = database_path('schema/mysql-schema.sql');
-            if (File::exists($schemaDumpPath) && ! Schema::connection('mysql')->hasTable('migrations')) {
+            if (! Schema::connection('mysql')->hasTable('users')) {
+                if (! File::exists($schemaDumpPath)) {
+                    throw new \RuntimeException('Baseline schema file missing: database/schema/mysql-schema.sql was not found.');
+                }
+
                 $this->importSchemaDumpViaPdo($schemaDumpPath);
             }
 
-            Artisan::call('migrate', ['--force' => true]);
-            Artisan::call('db:seed', ['--force' => true]);
+            // Run delta migrations only if migration files are bundled
+            if (File::isDirectory(database_path('migrations')) && ! empty(File::glob(database_path('migrations/*.php')))) {
+                Artisan::call('migrate', ['--force' => true]);
+            }
         } catch (\Throwable $e) {
             return response()->json([
                 'status' => 'error',
@@ -170,7 +186,7 @@ class SetupWizardController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => lexicon('msg_Setup_DatabaseReady', 'Database configured, migrated, and seeded successfully.'),
+            'message' => lexicon('msg_Setup_DatabaseReady', 'Database configured and schema imported successfully.'),
             'data' => ['app_name' => $validated['app_name']],
             'redirect' => null,
         ], 200);
@@ -188,7 +204,9 @@ class SetupWizardController extends Controller
         $manifest = $this->readStarterManifest();
         $skinDir = basename((string) ($validated['skin_directory'] ?? ($manifest['directory_name'] ?? 'default')));
 
-        DB::transaction(function () use ($validated, $skinDir): void {
+        $webmasterUser = null;
+
+        DB::transaction(function () use ($validated, $skinDir, &$webmasterUser): void {
             ThematicBinding::query()->update(['is_global_default' => 0]);
 
             ThematicBinding::updateOrCreate(
@@ -201,22 +219,22 @@ class SetupWizardController extends Controller
                 ]
             );
 
-            $webmasterRole = Role::firstOrCreate([
-                'name' => 'webmaster',
-                'guard_name' => 'web',
-            ]);
+            $webmasterRole = $this->seedRolesAndPermissions();
+            $this->seedBlankCoreBaseline();
 
             $user = User::updateOrCreate(
                 ['email' => strtolower(trim((string) $validated['admin_email']))],
                 [
                     'name' => trim((string) $validated['admin_name']),
                     'password' => Hash::make((string) $validated['password']),
-                    'role' => 'webmaster',
                 ]
             );
 
             $user->syncRoles([$webmasterRole]);
+            $webmasterUser = $user;
         });
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         File::ensureDirectoryExists(storage_path('framework'));
         File::put(storage_path('framework/installed.lock'), json_encode([
@@ -226,12 +244,336 @@ class SetupWizardController extends Controller
 
         Cache::flush();
 
+        if ($webmasterUser instanceof User) {
+            Auth::login($webmasterUser);
+            $request->session()->regenerate();
+        }
+
         return response()->json([
             'status' => 'success',
             'message' => lexicon('msg_Setup_Complete', 'MOWS Engine installation complete.'),
             'data' => ['skin' => $skinDir],
-            'redirect' => url('/dashboard'),
+            'redirect' => url('/'),
         ], 200);
+    }
+
+    /**
+     * Seed canonical Digital Library Spatie permissions and baseline roles,
+     * granting full clearance to the webmaster role.
+     */
+    private function seedRolesAndPermissions(): Role
+    {
+        $canonicalPermissions = [
+            'access_admin',
+            'petitions_view',
+            'petitions_evaluate',
+            'petitions_approve',
+            'manage_petitions',
+            'manage_persona_assignments',
+            'issue_chronological_registers',
+            'issue_distinctions',
+            'manage_division_catalogues',
+            'manage_divisions',
+            'manage_insignia',
+            'manage_distinctions',
+            'manage_chronological_registers',
+            'publish_distinctions',
+            'publish_chronological_registers',
+            'publish_bulletins',
+            'manage_bulletins',
+            'manage_publication_arcs',
+            'manage_publications',
+            'edit_folio',
+            'publish_folio',
+            'edit_volume',
+            'publish_volume',
+            'edit_shelf',
+            'publish_shelf',
+            'content_shield',
+            'manage_books',
+            'manage_metadata',
+            'manage_lexicon_codex',
+            'manage_thematic_bindings',
+            'manage_table_of_contents',
+            'manage_configurations',
+            'manage_access_clearance_roles',
+            'manage_users',
+            'manage_encyclopedia_codex',
+            'manage_assets',
+            'manage_lineage_catalogues',
+        ];
+
+        $permissionModels = [];
+        foreach ($canonicalPermissions as $permissionName) {
+            $permissionModels[] = Permission::firstOrCreate([
+                'name' => $permissionName,
+                'guard_name' => 'web',
+            ]);
+        }
+
+        $webmasterRole = Role::firstOrCreate([
+            'name' => 'webmaster',
+            'guard_name' => 'web',
+        ]);
+        $webmasterRole->syncPermissions($permissionModels);
+
+        Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'guest', 'guard_name' => 'web']);
+
+        return $webmasterRole;
+    }
+
+    /**
+     * Seed Blank Core configurations, core grids, dynamic '/' landing page,
+     * admin books, and modular Table of Contents navigation links.
+     */
+    private function seedBlankCoreBaseline(): void
+    {
+        $siteTitle = (string) config('app.name', 'MOWS Engine');
+
+        // 1. Baseline Global Configurations
+        $defaultConfigurations = [
+            'site_title' => $siteTitle,
+            'global_lexicon_setting' => 'gb',
+            'theme_governance' => 'user_choice',
+            'ai_mode' => 'off',
+            'character_limit_enforced' => 'true',
+            'rejection_protocol' => 'soft_lock',
+            'content_shield_bypass' => 'locked',
+            'inactivity_threshold_days' => '30',
+            'approval_review_mode' => 'single',
+            'notifications_discord_enabled' => '0',
+            'notifications_email_enabled' => '0',
+            'notifications_pm_enabled' => '0',
+        ];
+
+        foreach ($defaultConfigurations as $token => $payload) {
+            Configuration::firstOrCreate(
+                ['configuration_token' => $token],
+                ['configuration_payload' => $payload]
+            );
+        }
+
+        // 2. Core Grids & Grid Module Slots
+        $fullWidthGrid = Grid::firstOrCreate(
+            ['grid_title' => 'Full Width'],
+            ['grid_synopsis' => 'Single full-width 12-column layout.']
+        );
+
+        $fullWidthContentSlot = GridModule::firstOrCreate(
+            ['grid_id' => $fullWidthGrid->id, 'grid_module_title' => 'Content'],
+            ['column_span' => 12, 'row_span' => 12, 'grid_module_sort_order' => 0]
+        );
+
+        $twoBlockGrid = Grid::firstOrCreate(
+            ['grid_title' => '2 Block'],
+            ['grid_synopsis' => 'Stacked top and bottom administrative layout.']
+        );
+        GridModule::firstOrCreate(
+            ['grid_id' => $twoBlockGrid->id, 'grid_module_title' => 'Top'],
+            ['column_span' => 12, 'row_span' => 1, 'grid_module_sort_order' => 0]
+        );
+        GridModule::firstOrCreate(
+            ['grid_id' => $twoBlockGrid->id, 'grid_module_title' => 'Bottom'],
+            ['column_span' => 12, 'row_span' => 1, 'grid_module_sort_order' => 1]
+        );
+
+        $threeBlockGrid = Grid::firstOrCreate(
+            ['grid_title' => '3 Block'],
+            ['grid_synopsis' => 'Stacked top, middle, and bottom administrative layout.']
+        );
+        GridModule::firstOrCreate(
+            ['grid_id' => $threeBlockGrid->id, 'grid_module_title' => 'Top'],
+            ['column_span' => 12, 'row_span' => 4, 'grid_module_sort_order' => 0]
+        );
+        GridModule::firstOrCreate(
+            ['grid_id' => $threeBlockGrid->id, 'grid_module_title' => 'Middle'],
+            ['column_span' => 12, 'row_span' => 4, 'grid_module_sort_order' => 1]
+        );
+        GridModule::firstOrCreate(
+            ['grid_id' => $threeBlockGrid->id, 'grid_module_title' => 'Bottom'],
+            ['column_span' => 12, 'row_span' => 4, 'grid_module_sort_order' => 2]
+        );
+
+        $dashboardGrid = Grid::firstOrCreate(
+            ['grid_title' => 'Dashboard'],
+            ['grid_synopsis' => 'User Dashboard']
+        );
+        $dashboardSlots = [
+            ['WelcomePanel', 12, 2, 0],
+            ['ProfileInformation', 5, 6, 1],
+            ['Content', 7, 6, 2],
+            ['UpdatePassword', 5, 6, 3],
+            ['Bottom', 7, 6, 4],
+            ['DeleteAccount', 5, 6, 5],
+        ];
+        foreach ($dashboardSlots as [$slotTitle, $colSpan, $rowSpan, $sortOrder]) {
+            GridModule::firstOrCreate(
+                ['grid_id' => $dashboardGrid->id, 'grid_module_title' => $slotTitle],
+                ['column_span' => $colSpan, 'row_span' => $rowSpan, 'grid_module_sort_order' => $sortOrder]
+            );
+        }
+
+        // 3. Register Core Rich Text Document Module
+        $documentModule = Module::firstOrCreate(
+            ['module_token' => 'document'],
+            [
+                'module_title' => 'Rich Text Document',
+                'module_default_settings' => [
+                    'title' => '',
+                    'content' => '<p>Start typing here...</p>',
+                ],
+            ]
+        );
+
+        // 4. Create Dynamic Landing Page ('/') linked to Full Width Grid
+        $landingBook = Book::updateOrCreate(
+            ['book_url' => '/'],
+            [
+                'book_title' => 'Landing',
+                'is_published' => 1,
+                'grid_id' => $fullWidthGrid->id,
+            ]
+        );
+
+        $hasLandingModule = DB::table('book_modules')
+            ->where('book_id', $landingBook->id)
+            ->exists();
+
+        if (! $hasLandingModule) {
+            DB::table('book_modules')->insert([
+                'book_id' => $landingBook->id,
+                'module_id' => $documentModule->id,
+                'grid_module_id' => $fullWidthContentSlot->id,
+                'module_sort_order' => 0,
+                'book_config' => json_encode([
+                    'title' => $siteTitle,
+                    'content' => '<h2>Welcome to ' . e($siteTitle) . '</h2><p>Your MOWS Engine installation is online. Open the navigation menu to access the Command Centre and customise your Books, Grids, and Thematic Bindings.</p>',
+                ]),
+                'access_clearance' => null,
+                'is_visible' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        // 5. Seed Dashboard & Canonical Command Centre / Admin Books
+        $coreBooks = [
+            ['/dashboard', 'Dashboard', $dashboardGrid->id],
+            ['/admin/command-centre', 'Command Centre', $threeBlockGrid->id],
+            ['/admin/thematic-bindings', 'Thematic Bindings', $threeBlockGrid->id],
+            ['/admin/configurations', 'Global Configurations', $threeBlockGrid->id],
+            ['/admin/lexicon-codex', 'Lexicon Codex', $threeBlockGrid->id],
+            ['/admin/bulletins', 'Bulletins', $twoBlockGrid->id],
+            ['/admin/books', 'Books & Grids', $threeBlockGrid->id],
+            ['/admin/books-grid-builder', 'Page Builder Edit', $twoBlockGrid->id],
+            ['/admin/metadata', 'Metadata & Forms Hub', $twoBlockGrid->id],
+            ['/admin/table-of-contents', 'Table of Contents', $fullWidthGrid->id],
+            ['/admin/table-of-contents/options', 'Navigation Options', $fullWidthGrid->id],
+            ['/admin/divisions', 'Divisions & Assignments', $fullWidthGrid->id],
+            ['/admin/candidate-petitions', 'Candidate Petitions', $fullWidthGrid->id],
+            ['/admin/insignia', 'Insignia Manager', $fullWidthGrid->id],
+            ['/admin/distinctions', 'Distinctions Manager', $fullWidthGrid->id],
+            ['/admin/users', 'User & Clearance Management', $fullWidthGrid->id],
+            ['/admin/access-clearance-roles', 'Access Clearance Roles', $twoBlockGrid->id],
+            ['/admin/volumes', 'Publications Manager', $threeBlockGrid->id],
+            ['/admin/chronological-registers', 'Chronological Registers', $threeBlockGrid->id],
+            ['/admin/encyclopedia-codex', 'Encyclopedia Codex', $threeBlockGrid->id],
+            ['/admin/lineage-catalogues', 'Lineage Catalogues', $threeBlockGrid->id],
+            ['/admin/assets', 'Assets', $fullWidthGrid->id],
+        ];
+
+        foreach ($coreBooks as [$bookUrl, $bookTitle, $gridId]) {
+            Book::firstOrCreate(
+                ['book_url' => $bookUrl],
+                [
+                    'book_title' => $bookTitle,
+                    'is_published' => 1,
+                    'grid_id' => $gridId,
+                ]
+            );
+        }
+
+        // 6. Seed Table of Contents Parameters (Locations, Clearances, 8 Modular Groups)
+        $tocParameters = [
+            ['display_location', 'primary', 'label_TableOfContents_Primary', 1],
+            ['display_location', 'drawer', 'label_TableOfContents_Drawer', 2],
+            ['access_clearance', 'public', 'label_vis_public', 0],
+            ['access_clearance', 'guest', 'label_vis_guest', 1],
+            ['access_clearance', 'auth', 'label_vis_auth', 2],
+            ['access_clearance', 'admin', 'label_vis_admin', 3],
+            ['access_clearance', 'super_admin', 'label_Clearance_SuperAdmin', 4],
+            ['group', 'Public', 'label_TableOfContents_GroupPublic', 0],
+            ['group', 'Member Desk', 'label_TableOfContents_GroupMember', 10],
+            ['group', 'Command & Governance', 'label_TableOfContents_GroupCommand', 20],
+            ['group', 'Publications & Lore', 'label_TableOfContents_GroupPublicationsLore', 30],
+            ['group', 'Organisation & Roster', 'label_TableOfContents_GroupOrganisation', 40],
+            ['group', 'Site Builder', 'label_TableOfContents_GroupSiteBuilder', 50],
+            ['group', 'System & Bridges', 'label_TableOfContents_GroupSystemBridges', 60],
+            ['group', 'Help & Reference', 'label_TableOfContents_GroupHelp', 70],
+        ];
+
+        foreach ($tocParameters as [$mode, $value, $label, $sortOrder]) {
+            TableOfContentParameter::firstOrCreate(
+                ['parameter_mode' => $mode, 'parameter_value' => $value],
+                ['parameter_label' => $label, 'parameter_sort_order' => $sortOrder]
+            );
+        }
+
+        // 7. Seed Primary Landing Link & Admin Drawer Links
+        $tocEntries = [
+            // Primary Bar
+            ['public_label_Landing', '/', 'Public', 0, 'primary', 'public', null, 10],
+
+            // Drawer: Member Desk
+            ['public_label_Dashboard', '/dashboard', 'Member Desk', 10, 'drawer', 'auth', null, 10],
+
+            // Drawer: Command & Governance
+            ['admin_label_CommandCentre', '/admin/command-centre', 'Command & Governance', 20, 'drawer', 'admin', 'access_admin', 10],
+            ['admin_label_CandidatePetitions', '/admin/candidate-petitions', 'Command & Governance', 20, 'drawer', 'admin', 'petitions_view', 20],
+            ['admin_label_Users', '/admin/users', 'Command & Governance', 20, 'drawer', 'admin', 'manage_users', 30],
+            ['admin_label_AccessClearanceRoles', '/admin/access-clearance-roles', 'Command & Governance', 20, 'drawer', 'admin', 'manage_access_clearance_roles', 40],
+
+            // Drawer: Publications & Lore
+            ['admin_label_Publication', '/admin/volumes', 'Publications & Lore', 30, 'drawer', 'admin', 'manage_publications', 10],
+            ['admin_label_Bulletins', '/admin/bulletins', 'Publications & Lore', 30, 'drawer', 'admin', 'manage_bulletins', 30],
+            ['admin_label_EncyclopediaCodex', '/admin/encyclopedia-codex', 'Publications & Lore', 30, 'drawer', 'admin', 'manage_encyclopedia_codex', 40],
+            ['admin_label_LineageCatalogues', '/admin/lineage-catalogues', 'Publications & Lore', 30, 'drawer', 'admin', 'manage_lineage_catalogues', 50],
+            ['admin_label_Assets', '/admin/assets', 'Publications & Lore', 30, 'drawer', 'admin', 'manage_assets', 80],
+
+            // Drawer: Organisation & Roster
+            ['admin_label_Divisions', '/admin/divisions', 'Organisation & Roster', 40, 'drawer', 'admin', 'manage_divisions', 10],
+            ['admin_label_Insignia', '/admin/insignia', 'Organisation & Roster', 40, 'drawer', 'admin', 'manage_insignia', 20],
+            ['admin_label_Distinctions', '/admin/distinctions', 'Organisation & Roster', 40, 'drawer', 'admin', 'manage_distinctions', 30],
+            ['admin_label_ChronologicalRegisters', '/admin/chronological-registers', 'Organisation & Roster', 40, 'drawer', 'admin', 'manage_chronological_registers', 40],
+
+            // Drawer: Site Builder
+            ['admin_label_Books', '/admin/books', 'Site Builder', 50, 'drawer', 'admin', 'manage_books', 10],
+            ['admin_label_TableOfContents', '/admin/table-of-contents', 'Site Builder', 50, 'drawer', 'admin', 'manage_table_of_contents', 20],
+            ['admin_label_Metadata', '/admin/metadata', 'Site Builder', 50, 'drawer', 'admin', 'manage_metadata', 30],
+            ['admin_label_ThematicBindings', '/admin/thematic-bindings', 'Site Builder', 50, 'drawer', 'admin', 'manage_thematic_bindings', 40],
+            ['admin_label_LexiconCodex', '/admin/lexicon-codex', 'Site Builder', 50, 'drawer', 'admin', 'manage_lexicon_codex', 50],
+
+            // Drawer: System & Bridges
+            ['admin_label_Configurations', '/admin/configurations', 'System & Bridges', 60, 'drawer', 'admin', 'manage_configurations', 10],
+        ];
+
+        foreach ($tocEntries as [$key, $url, $group, $groupOrder, $location, $clearance, $permission, $entryOrder]) {
+            TableOfContent::firstOrCreate(
+                ['destination_url' => $url, 'display_location' => $location],
+                [
+                    'translation_code_key' => $key,
+                    'group_title' => $group,
+                    'group_sort_order' => $groupOrder,
+                    'access_clearance' => $clearance,
+                    'required_permission' => $permission,
+                    'window_target' => '_self',
+                    'entry_sort_order' => $entryOrder,
+                    'parent_entry_id' => null,
+                    'is_visible' => 1,
+                ]
+            );
+        }
     }
 
     /**
