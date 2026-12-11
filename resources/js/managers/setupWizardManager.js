@@ -1,10 +1,15 @@
-// resources/js/components/setupWizardManager.js
-export default function setupWizardManager(availableSkins = [], initialSkin = 'default') {
+// resources/js/managers/setupWizardManager.js
+
+export default function setupWizardManager(
+    availableSkins = [],
+    initialSkin = 'default',
+    requirementsPassed = true
+) {
     return {
         // 1. State Properties Upfront
         step: 1,
         isSubmitting: false,
-        allRequirementsPassed: true,
+        allRequirementsPassed: Boolean(requirementsPassed),
         availableSkins: Array.isArray(availableSkins) && availableSkins.length > 0 ? availableSkins : ['default'],
         form: {
             app_name: 'MOWS Engine',
@@ -23,13 +28,36 @@ export default function setupWizardManager(availableSkins = [], initialSkin = 'd
 
         // 2. Lifecycle & Data Initialisation
         initData() {
-            const disabledButtons = this.$el?.querySelectorAll('[disabled]') || [];
-            this.allRequirementsPassed = disabledButtons.length === 0;
+            this.allRequirementsPassed = Boolean(requirementsPassed);
         },
 
         // 3. Computed / Derived Helpers
         nextStep(targetStep) {
             this.step = targetStep;
+        },
+
+        async postJson(url, payload, loadingTitle, loadingHtml) {
+            if (window.Fetch && typeof window.Fetch.post === 'function') {
+                return window.Fetch.post(url, payload, {
+                    loading: true,
+                    loadingTitle,
+                    loadingHtml,
+                    showError: false,
+                });
+            }
+
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                },
+                body: JSON.stringify(payload),
+            });
+
+            const data = await res.json().catch(() => ({}));
+            return { ok: res.ok, data };
         },
 
         // 4. Async Actions & Server Mutations
@@ -51,26 +79,21 @@ export default function setupWizardManager(availableSkins = [], initialSkin = 'd
                     db_password: this.form.db_password,
                 };
 
-                const response = window.Fetch
-                    ? await window.Fetch.post('/setup/database', payload)
-                    : await fetch('/setup/database', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                        },
-                        body: JSON.stringify(payload),
-                    }).then((r) => r.json());
+                const { ok, data } = await this.postJson(
+                    '/setup/database',
+                    payload,
+                    'Configuring Database...',
+                    'Testing connection, running migrations, and seeding baseline data...'
+                );
 
-                if (response && response.status === 'success') {
-                    window.Swal?.toast?.('success', response.message || 'Database ready.');
+                if (ok && data?.status === 'success') {
+                    window.Swal?.toast?.('success', data.message || 'Database ready.');
                     this.step = 3;
                 } else {
-                    window.Swal?.error?.(response?.message || 'Database setup failed.');
+                    window.Swal?.error?.('Database Setup Failed', data?.message || 'Unable to configure database.');
                 }
             } catch (error) {
-                window.Swal?.error?.(error?.message || 'Database setup failed.');
+                window.Swal?.error?.('Database Setup Failed', error?.message || 'Unable to configure database.');
             } finally {
                 this.isSubmitting = false;
             }
@@ -92,26 +115,21 @@ export default function setupWizardManager(availableSkins = [], initialSkin = 'd
                     password_confirmation: this.form.password_confirmation,
                 };
 
-                const response = window.Fetch
-                    ? await window.Fetch.post('/setup/complete', payload)
-                    : await fetch('/setup/complete', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                        },
-                        body: JSON.stringify(payload),
-                    }).then((r) => r.json());
+                const { ok, data } = await this.postJson(
+                    '/setup/complete',
+                    payload,
+                    'Finalising Installation...',
+                    'Creating Webmaster account and activating default skin...'
+                );
 
-                if (response && response.status === 'success') {
-                    window.Swal?.toast?.('success', response.message || 'Installation complete.');
-                    window.location.href = response.redirect || '/dashboard';
+                if (ok && data?.status === 'success') {
+                    window.Swal?.toast?.('success', data.message || 'Installation complete.');
+                    window.location.href = data.redirect || '/dashboard';
                 } else {
-                    window.Swal?.error?.(response?.message || 'Failed to complete installation.');
+                    window.Swal?.error?.('Installation Failed', data?.message || 'Failed to complete installation.');
                 }
             } catch (error) {
-                window.Swal?.error?.(error?.message || 'Failed to complete installation.');
+                window.Swal?.error?.('Installation Failed', error?.message || 'Failed to complete installation.');
             } finally {
                 this.isSubmitting = false;
             }
