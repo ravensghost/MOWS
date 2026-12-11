@@ -52,6 +52,9 @@ class EnsureAdminAccess
         'manage_users',
         'manage_assets',
         'manage_lineage_catalogues',
+        'manage_users',
+        'manage_content_reports',
+        'manage_assets',
 
         // Temporary Stage 6 bridge for legacy SecurityPermissionTest; remove once Stage 6 updates that test.
         'applications_vote',

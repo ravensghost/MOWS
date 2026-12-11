@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use App\Services\AuditLogService;
+use App\Models\ContentReport;
 
 class CommandCentreController extends Controller
 {
@@ -150,6 +151,7 @@ class CommandCentreController extends Controller
             'flaggedInactiveCount' => $flaggedInactiveCount,
             'inactivityThresholdDays' => $inactivityThresholdDays,
             'currentMonthMetrics' => $currentMonthMetrics,
+            'openReportsCount' => ContentReport::pending()->count(),
         ];
 
         if ($request->wantsJson()) {

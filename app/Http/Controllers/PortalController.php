@@ -48,6 +48,14 @@ class PortalController extends Controller
                     },
                 ]);
             },
+            $isModerationLocked = $persona->attributes
+            ->firstWhere('attribute_key', 'moderation_locked')
+            ?->attribute_value === '1';
+
+            if ($isModerationLocked && ! (auth()->check() && auth()->user()->can('manage_content_reports'))) {
+                abort(403, lexicon('msg_Persona_ModerationLocked', 'This persona profile is currently locked pending moderation review.'));
+            }
+            
             'assignment' => function ($query) {
                 $query->where('is_visible', true)->with([
                     'division' => function ($q) {
