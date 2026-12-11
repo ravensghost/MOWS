@@ -131,9 +131,10 @@ class ThematicBindingController extends Controller
             $safeValue = trim(strip_tags((string) $value));
 
             if (str_contains(strtolower($safeKey), 'image') && $safeValue !== 'none') {
-                if (! preg_match('/^url\(/i', $safeValue)) {
-                    $safeValue = "url('{$safeValue}')";
-                }
+                // Strip any partial or existing url(...) wrapper and quotes, then re-wrap cleanly
+                $cleanUrl = preg_replace('/^url\(/i', '', $safeValue);
+                $cleanUrl = trim((string) $cleanUrl, " \t\n\r\0\x0B)\"'");
+                $safeValue = "url('{$cleanUrl}')";
             }
 
             $comment = $this->formatUsageComment($usageMap[$safeKey] ?? []);
@@ -450,12 +451,12 @@ class ThematicBindingController extends Controller
             $cleanContent = (string) preg_replace('/\/\*.*?\*\//s', '', $content);
 
             if (preg_match_all('/([^{}]+)\{([^{}]+)\}/s', $cleanContent, $blocks, PREG_SET_ORDER)) {
-                foreach ($blocks as $block) {
-                    $selector = trim((string) preg_replace('/\s+/', ' ', $block[1]));
-                    $body = $block[2];
+    foreach ($blocks as $block) {
+        $selector = trim((string) preg_replace('/\s+/', ' ', $block[1]));
+        $body = $block[2]; // <-- Defined right here (everything inside { ... } of a CSS rule)
 
-                    // Match var(--theme-name, fallback) or var(--theme-name)
-                    if (preg_match_all('/var\(\s*(--theme-[a-zA-Z0-9\-]+)\s*(?:,\s*([^)]+))?\)/', $body, $varMatches, PREG_SET_ORDER)) {
+        // Replace ONLY this line below:
+        if (preg_match_all('/var\(\s*(--theme-[a-zA-Z0-9\-]+)\s*(?:,\s*((?:[^()]+|\([^()]*\))*))?\)/', $body, $varMatches, PREG_SET_ORDER)) {
                         foreach ($varMatches as $match) {
                             $varName = trim($match[1]);
                             $fallback = isset($match[2]) ? trim($match[2]) : '';
