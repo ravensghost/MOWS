@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ChronologicalRegister;
 use App\Models\Persona;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,9 +13,9 @@ use Illuminate\Support\Facades\DB;
 class PersonaStatusController extends Controller
 {
     /**
-     * Update a persona's duty status and log the change in the Chronological Register.
+     * Update a persona's duty status and log the change in the Chronological Register and Audit Trail.
      */
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request, AuditLogService $auditLogService): JsonResponse
     {
         $this->authoriseAccess(
             [
@@ -34,6 +35,7 @@ class PersonaStatusController extends Controller
         ]);
 
         $persona = Persona::findOrFail($validated['persona_id']);
+        $previousStatus = (string) $persona->persona_status;
 
         $statusLabels = [
             'active' => 'Active Duty',
@@ -63,6 +65,13 @@ class PersonaStatusController extends Controller
             'module_personae_table_divisions',
             'module_division_synopses_divisions',
         ]);
+
+        $auditLogService->record(
+            $request->user(),
+            'persona.status_changed',
+            $persona,
+            "Changed persona '{$persona->persona_name}' status: {$previousStatus} -> {$validated['persona_status']}."
+        );
 
         return $this->jsonSuccess(
             lexicon('msg_PersonaStatus_Updated', 'Persona status updated and logged in chronological register!'),

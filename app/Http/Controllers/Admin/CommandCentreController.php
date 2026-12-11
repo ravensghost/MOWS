@@ -13,16 +13,20 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use App\Services\AuditLogService;
 
 class CommandCentreController extends Controller
 {
-    public function index(Request $request): View|JsonResponse
+    public function index(Request $request, AuditLogService $auditLogService): View|JsonResponse
     {
         $this->authoriseAccess(
             ['access_admin', 'access-admin'],
             'msg_CommandCentre_Unauthorised',
             'Unauthorised access to the Command Centre.'
         );
+
+        // Zero-cron 28-day rolling private archive check (cached 24 hours)
+        $auditLogService->maybeRotateAndPrune();
 
         $systemBook = $this->loadSystemBook('/admin/command-centre');
 

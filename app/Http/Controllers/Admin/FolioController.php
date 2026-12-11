@@ -4,13 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Folio;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class FolioController extends Controller
 {
-    public function move(Request $request, int|string$id): JsonResponse
+    public function move(Request $request, int|string $id): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
@@ -18,7 +19,7 @@ class FolioController extends Controller
             'Unauthorised access to Folio Management.'
         );
 
-        $validated =$request->validate([
+        $validated = $request->validate([
             'volume_id' => 'required|exists:volumes,id',
         ]);
 
@@ -31,7 +32,7 @@ class FolioController extends Controller
         );
     }
 
-    public function destroy(int|string $id): JsonResponse
+    public function destroy(AuditLogService $auditLogService, int|string $id): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_publications', 'manage_stories', 'manage_story', 'manage_story_arcs', 'access_admin'],
@@ -39,7 +40,18 @@ class FolioController extends Controller
             'Unauthorised access to Folio Management.'
         );
 
-        $folio = Folio::findOrFail($id);$folio->delete();
+        $folio = Folio::findOrFail($id);
+        $label = $folio->folio_title ?: ($folio->scene_location ?: "Folio #{$folio->id}");
+        $volumeId = $folio->volume_id;
+
+        $folio->delete();
+
+        $auditLogService->record(
+            auth()->user(),
+            'folio.deleted',
+            $folio,
+            "Deleted folio '{$label}' (Volume #{$volumeId})."
+        );
 
         return $this->jsonSuccess(
             lexicon('msg_Folio_Deleted', 'Folio deleted successfully.')
@@ -54,14 +66,14 @@ class FolioController extends Controller
             'Unauthorised access to Folio Management.'
         );
 
-        $validated =$request->validate([
+        $validated = $request->validate([
             'items' => 'nullable|array',
             'items.*.id' => 'required|exists:folios,id',
             'items.*.folio_sort_order' => 'required|integer',
         ]);
 
         DB::transaction(function () use ($validated): void {
-            foreach ($validated['items'] ?? [] as$item) {
+            foreach ($validated['items'] ?? [] as $item) {
                 Folio::where('id', $item['id'])->update([
                     'folio_sort_order' => (int) $item['folio_sort_order'],
                 ]);
@@ -81,7 +93,7 @@ class FolioController extends Controller
             'Unauthorised access to Folio Management.'
         );
 
-        $validated =$request->validate([
+        $validated = $request->validate([
             'prompt' => 'required|string',
             'folio_id' => 'nullable|exists:folios,id',
             'volume_id' => 'nullable|exists:volumes,id',

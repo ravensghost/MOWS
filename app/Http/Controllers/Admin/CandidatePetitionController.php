@@ -17,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use App\Services\AuditLogService;
 
 class CandidatePetitionController extends Controller
 {
@@ -313,6 +314,13 @@ class CandidatePetitionController extends Controller
 
         $this->clearRosterCaches();
 
+        $auditLogService->record(
+            $request->user(),
+            'petition.approved',
+            $model,
+            "Approved candidate petition for '{$model->proposed_persona_name}' (Persona #{$model->persona_id})."
+        );
+
         if ($model->user && class_exists(CorrespondenceThread::class)) {
             CorrespondenceThread::createSystemMessage(
                 auth()->user(),
@@ -378,6 +386,13 @@ class CandidatePetitionController extends Controller
                 }
             }
         });
+
+        $auditLogService->record(
+            $request->user(),
+            'petition.rejected',
+            $model,
+            "Rejected candidate petition for '{$model->proposed_persona_name}' (protocol: {$rejectionProtocol})."
+        );
 
         $model->load(['persona', 'user', 'entries', 'evaluations']);
 

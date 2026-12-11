@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ChronologicalEngine;
 use App\Models\Configuration;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +46,7 @@ class ConfigurationController extends Controller
         ]);
     }
 
-    public function update(Request $request): JsonResponse
+    public function update(Request $request, AuditLogService $auditLogService): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_configurations', 'manage_settings', 'access_admin', 'access-admin'],
@@ -81,6 +82,16 @@ class ConfigurationController extends Controller
             'mows_lexicon',
             'lexicon_codex',
         ]);
+
+        $updatedKeys = array_keys($updatedConfigurations);
+        if (! empty($updatedKeys)) {
+            $auditLogService->record(
+                $request->user(),
+                'configuration.updated',
+                null,
+                'Updated global configuration keys: ' . implode(', ', $updatedKeys) . '.'
+            );
+        }
 
         return $this->jsonSuccess(
             lexicon('msg_Configurations_Updated', 'Global configurations updated successfully.'),

@@ -154,4 +154,32 @@ class AuditLogTest extends TestCase
             ->get('/admin/audit-logs/archives/..%2F.env')
             ->assertNotFound();
     }
+    public function test_privileged_controller_actions_automatically_record_audit_logs(): void
+    {
+        $webmaster = User::factory()->create(['role' => 'webmaster']);
+
+        $this->actingAs($webmaster)
+            ->postJson('/admin/configurations/update', [
+                'settings' => [
+                    'site_name' => 'MOWS Audit Verification',
+                ],
+            ])
+            ->assertOk();
+
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $webmaster->id,
+            'action' => 'configuration.updated',
+        ]);
+
+        $this->actingAs($webmaster)
+            ->postJson(route('admin.access_clearance_roles.store'), [
+                'name' => 'audit_verified_role',
+            ])
+            ->assertOk();
+
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $webmaster->id,
+            'action' => 'role.created',
+        ]);
+    }
 }
