@@ -15,6 +15,11 @@
         $currentSkin = $activeSkin?->directory_name ?? ($skinSettings['active_skin'] ?? 'default');
         $themeCssPath = public_path('skins/' . $currentSkin . '/css/theme.css');
         $themeVersion = file_exists($themeCssPath) ? filemtime($themeCssPath) : time();
+
+        $baseInsigniaCssPath = public_path('css/insignia.css');
+        $baseDistinctionsCssPath = public_path('css/distinctions.css');
+        $skinInsigniaCssPath = public_path('skins/' . $currentSkin . '/css/insignia.css');
+        $skinDistinctionsCssPath = public_path('skins/' . $currentSkin . '/css/distinctions.css');
     @endphp
 
     <!-- Dynamic Skin Favicon -->
@@ -29,6 +34,21 @@
         'resources/js/app.js',
     ])
 
+    <!-- Global Badge & Insignia Base Stylesheets -->
+    @if(file_exists($baseInsigniaCssPath))
+        <link rel="stylesheet" href="{{ asset('css/insignia.css') }}?v={{ filemtime($baseInsigniaCssPath) }}">
+    @endif
+    @if(file_exists($baseDistinctionsCssPath))
+        <link rel="stylesheet" href="{{ asset('css/distinctions.css') }}?v={{ filemtime($baseDistinctionsCssPath) }}">
+    @endif
+
+    <!-- Optional Active Skin Badge & Insignia Overrides -->
+    @if(file_exists($skinInsigniaCssPath))
+        <link rel="stylesheet" href="{{ asset('skins/' . $currentSkin . '/css/insignia.css') }}?v={{ filemtime($skinInsigniaCssPath) }}">
+    @endif
+    @if(file_exists($skinDistinctionsCssPath))
+        <link rel="stylesheet" href="{{ asset('skins/' . $currentSkin . '/css/distinctions.css') }}?v={{ filemtime($skinDistinctionsCssPath) }}">
+    @endif
     <!-- Dynamic Skin Dependencies (Fonts, Icons, etc.) -->
     @if(!empty($activeSkin?->custom_head_injection))
         {!! $activeSkin->custom_head_injection !!}
