@@ -43,17 +43,18 @@ class InsigniaController extends Controller
 
         $divisions = Division::orderBy('division_sort_order')->get();
 
-        $skinSettings = Configuration::where('configuration_token', 'like', 'theme_%')
-            ->pluck('configuration_payload', 'configuration_token')
-            ->toArray();
-        $baseLayer = $skinSettings['theme_base'] ?? '#1a1a1aFF';
-        $divisionColour = '#991b1bFF';
+        $activeSkinArray = Cache::get('active_skin_default_array');
+        $activeSkin = $activeSkinArray['directory_name'] ?? $activeSkinArray['folder_name'] ?? 'default';
+
+        $cssPaths = array_filter([
+            public_path('css/insignia.css'),
+            public_path("skins/{$activeSkin}/css/insignia.css"),
+        ], fn (string $path): bool => File::exists($path));
 
         $midShapes = [];
         $topShapes = [];
-        $cssPath = resource_path('css/insignia.css');
 
-        if (File::exists($cssPath)) {
+        foreach ($cssPaths as $cssPath) {
             $cssContent = File::get($cssPath);
 
             preg_match_all('/\.insignia-mid-([a-zA-Z0-9\-]+)/', $cssContent, $midMatches);

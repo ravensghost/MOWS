@@ -25,22 +25,31 @@ class DistinctionController extends Controller
 
         $distinctions = Distinction::with('catalogue')->orderBy('distinction_title')->get();$catalogues = DistinctionCatalogue::orderBy('catalogue_title')->get();
 
-        $cssPath = resource_path('css/distinctions.css');
+        $activeSkinArray = Cache::get('active_skin_default_array');
+        $activeSkin = $activeSkinArray['directory_name'] ?? $activeSkinArray['folder_name'] ?? 'default';
 
-        $midShapes = [];$topShapes = [];
+        $cssPaths = array_filter([
+            public_path('css/distinctions.css'),
+            public_path("skins/{$activeSkin}/css/distinctions.css"),
+        ], fn (string $path): bool => File::exists($path));
 
-        if (File::exists($cssPath)) {
+        $midShapes = [];
+        $topShapes = [];
+
+        foreach ($cssPaths as $cssPath) {
             $cssContent = File::get($cssPath);
 
-            preg_match_all('/\.distinction-ml-([a-zA-Z0-9_-]+)/', $cssContent,$mlMatches);
+            preg_match_all('/\.distinction-ml-([a-zA-Z0-9_-]+)/', $cssContent, $mlMatches);
             if (! empty($mlMatches[1])) {
-                foreach (array_unique($mlMatches[1]) as $shape) {$midShapes[$shape] = str_replace('-', ' ', ucwords($shape));
+                foreach (array_unique($mlMatches[1]) as $shape) {
+                    $midShapes[$shape] = str_replace('-', ' ', ucwords($shape));
                 }
             }
 
-            preg_match_all('/\.distinction-tl-([a-zA-Z0-9_-]+)/', $cssContent,$tlMatches);
+            preg_match_all('/\.distinction-tl-([a-zA-Z0-9_-]+)/', $cssContent, $tlMatches);
             if (! empty($tlMatches[1])) {
-                foreach (array_unique($tlMatches[1]) as $shape) {$topShapes[$shape] = str_replace('-', ' ', ucwords($shape));
+                foreach (array_unique($tlMatches[1]) as $shape) {
+                    $topShapes[$shape] = str_replace('-', ' ', ucwords($shape));
                 }
             }
         }
