@@ -48,7 +48,7 @@ export default function thematicBindingManager() {
                     this.searchHelperInstance = window.Search.create(
                         selector,
                         ['label', 'key', 'usage'],
-                        { threshold: 0.35 }
+                        { threshold: 0.35, ignoreLocation: true }
                     );
                 } catch (error) {
                     console.error('[ThematicBindingManager] Search initialisation failed:', error);
@@ -76,11 +76,21 @@ export default function thematicBindingManager() {
                 return true;
             }
 
-            if (Array.isArray(this.filteredIds) && this.filteredIds.length > 0) {
+            // Changed: check !== null so an empty Fuse.js result [] returns false instead of falling back
+            if (this.filteredIds !== null) {
                 return this.filteredIds.includes(String(idOrKey));
             }
 
+            // Fallback only runs if Fuse.js did not initialise (filteredIds === null)
             return String(idOrKey || '').toLowerCase().includes(query);
+        },
+
+        hasVisibleVarsInGroup(varKeys = []) {
+            if (!this.searchQuery.trim() || this.filteredIds === null) {
+                return true;
+            }
+
+            return Array.isArray(varKeys) && varKeys.some((key) => this.isItemVisible(key));
         },
 
         // 4. Modal Handlers (Using window.Modal utility)

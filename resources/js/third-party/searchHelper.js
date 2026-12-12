@@ -28,8 +28,9 @@ window.Search = {
                 });
 
                 // Store original ID if available on dataset
-                if (el.dataset.id) {
-                    item.id = Number(el.dataset.id);
+                if (el.dataset.id !== undefined && el.dataset.id !== '') {
+                    const numericId = Number(el.dataset.id);
+                    item.id = Number.isNaN(numericId) ? el.dataset.id : numericId;
                 }
                 return item;
             });
@@ -41,6 +42,7 @@ window.Search = {
             keys: keys,
             threshold: 0.3,
             includeScore: false,
+            ignoreLocation: true,
             ...options
         };
 

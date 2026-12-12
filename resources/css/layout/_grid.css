@@ -42,43 +42,6 @@
     grid-template-columns: repeat(12, minmax(0, 1fr));
 }
 
-/* Responsive Grid Modifiers */
-@media (min-width: 768px) {
-    .md-grid-cols-2 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .md-grid-cols-3 {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .md-col-span-2 {
-        grid-column: span 2 / span 2;
-    }
-}
-
-@media (min-width: 1024px) {
-    .lg-grid-cols-3 {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .lg-grid-cols-4 {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-
-    .lg-grid-cols-6 {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-
-    .lg-grid-sidebar-left {
-        grid-template-columns: var(--theme-width-sidebar, 250px) 1fr;
-    }
-
-    .lg-grid-sidebar-right {
-        grid-template-columns: 1fr var(--theme-width-sidebar, 250px);
-    }
-}
-
 /* Column Spans */
 .col-span-full {
     grid-column: 1 / -1;
@@ -179,4 +142,170 @@
 
 .row-span-12 {
     grid-row: span 12 / span 12;
+}
+
+/* Responsive Grid Modifiers (Tablet: >= 768px) */
+@media (min-width: 768px) {
+    .md-grid-cols-1 {
+        grid-template-columns: repeat(1, minmax(0, 1fr));
+    }
+
+    .md-grid-cols-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .md-grid-cols-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .md-grid-cols-4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .md-grid-cols-6 {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .md-grid-cols-12 {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    .md-col-span-full {
+        grid-column: 1 / -1;
+    }
+
+    .md-col-span-1 {
+        grid-column: span 1 / span 1;
+    }
+
+    .md-col-span-2 {
+        grid-column: span 2 / span 2;
+    }
+
+    .md-col-span-3 {
+        grid-column: span 3 / span 3;
+    }
+
+    .md-col-span-4 {
+        grid-column: span 4 / span 4;
+    }
+
+    .md-col-span-5 {
+        grid-column: span 5 / span 5;
+    }
+
+    .md-col-span-6 {
+        grid-column: span 6 / span 6;
+    }
+
+    .md-col-span-7 {
+        grid-column: span 7 / span 7;
+    }
+
+    .md-col-span-8 {
+        grid-column: span 8 / span 8;
+    }
+
+    .md-col-span-9 {
+        grid-column: span 9 / span 9;
+    }
+
+    .md-col-span-10 {
+        grid-column: span 10 / span 10;
+    }
+
+    .md-col-span-11 {
+        grid-column: span 11 / span 11;
+    }
+
+    .md-col-span-12 {
+        grid-column: span 12 / span 12;
+    }
+}
+
+/* Responsive Grid Modifiers (Desktop: >= 1024px) */
+@media (min-width: 1024px) {
+    .lg-grid-cols-1 {
+        grid-template-columns: repeat(1, minmax(0, 1fr));
+    }
+
+    .lg-grid-cols-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .lg-grid-cols-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .lg-grid-cols-4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .lg-grid-cols-6 {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .lg-grid-cols-12 {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    .lg-grid-sidebar-left {
+        grid-template-columns: var(--theme-width-sidebar, 250px) 1fr;
+    }
+
+    .lg-grid-sidebar-right {
+        grid-template-columns: 1fr var(--theme-width-sidebar, 250px);
+    }
+
+    .lg-col-span-full {
+        grid-column: 1 / -1;
+    }
+
+    .lg-col-span-1 {
+        grid-column: span 1 / span 1;
+    }
+
+    .lg-col-span-2 {
+        grid-column: span 2 / span 2;
+    }
+
+    .lg-col-span-3 {
+        grid-column: span 3 / span 3;
+    }
+
+    .lg-col-span-4 {
+        grid-column: span 4 / span 4;
+    }
+
+    .lg-col-span-5 {
+        grid-column: span 5 / span 5;
+    }
+
+    .lg-col-span-6 {
+        grid-column: span 6 / span 6;
+    }
+
+    .lg-col-span-7 {
+        grid-column: span 7 / span 7;
+    }
+
+    .lg-col-span-8 {
+        grid-column: span 8 / span 8;
+    }
+
+    .lg-col-span-9 {
+        grid-column: span 9 / span 9;
+    }
+
+    .lg-col-span-10 {
+        grid-column: span 10 / span 10;
+    }
+
+    .lg-col-span-11 {
+        grid-column: span 11 / span 11;
+    }
+
+    .lg-col-span-12 {
+        grid-column: span 12 / span 12;
+    }
 }
