@@ -21,10 +21,10 @@ Route::middleware('guest')->group(function () {
         ->middleware([CheckBannedIpOrEmail::class, 'throttle:auth-register-reset']);
 
     Route::post('login', [AuthController::class, 'authenticate'])
-        ->middleware('throttle:auth-login');
+        ->middleware([CheckBannedIpOrEmail::class, 'throttle:auth-login']);
 
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
-        ->middleware('throttle:auth-register-reset')
+        ->middleware([CheckBannedIpOrEmail::class, 'throttle:auth-register-reset'])
         ->name('password.email');
 
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])

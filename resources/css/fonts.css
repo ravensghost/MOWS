@@ -505,6 +505,14 @@
 }
 
 @font-face {
+    font-family: "Saiyan Sans";
+    src: url('/fonts/saiyan-sans.woff2') format('woff2');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
     font-family: "Seaquest";
     src: url('/fonts/seaquest.woff2') format('woff2');
     font-weight: normal;
@@ -699,6 +707,14 @@
 @font-face {
     font-family: "Xcryptv2L";
     src: url('/fonts/xcryptv2l.woff2') format('woff2');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Yujiboku";
+    src: url('/fonts/yujiboku-regular.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
     font-display: swap;
