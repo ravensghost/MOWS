@@ -2,33 +2,22 @@
 
 namespace Tests\Unit;
 
+use App\Services\FolioSceneSplitter;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Unit tests for Folio scene-splitting (<hr> breaks into sequential scenes),
+ * Unit tests for App\Services\FolioSceneSplitter covering <hr> scene breaks,
  * empty-fragment pruning, fallback behaviour, and per-scene word counting.
  */
 class FolioSceneSplitterTest extends TestCase
 {
-    /**
-     * Mirror the canonical scene-splitting pipeline used by FolioAuthoringController::storeFolio().
-     *
-     * @return array<int, string>
-     */
-    private function splitScenes(string $cleanHtml): array
+    private FolioSceneSplitter $splitter;
+
+    protected function setUp(): void
     {
-        $scenes = preg_split('/<hr\s*\/?>/i', $cleanHtml) ?: [];
-        $scenes = array_values(array_filter(
-            array_map('trim', $scenes),
-            static fn (string $scene): bool => trim(strip_tags($scene)) !== ''
-        ));
-
-        if (empty($scenes)) {
-            $scenes = [$cleanHtml];
-        }
-
-        return $scenes;
+        parent::setUp();
+        $this->splitter = new FolioSceneSplitter();
     }
 
     #[Test]
@@ -42,7 +31,7 @@ class FolioSceneSplitterTest extends TestCase
             . '<HR />'
             . '<p>Scene Four: Shuttle launch.</p>';
 
-        $scenes = $this->splitScenes($html);
+        $scenes = $this->splitter->split($html);
 
         $this->assertCount(4, $scenes);
         $this->assertSame('<p>Scene One: Bridge briefing.</p>', $scenes[0]);
@@ -56,7 +45,7 @@ class FolioSceneSplitterTest extends TestCase
     {
         $html = '<hr><p>   </p><hr><p>Only substantive scene.</p><hr>   <p></p>';
 
-        $scenes = $this->splitScenes($html);
+        $scenes = $this->splitter->split($html);
 
         $this->assertCount(1, $scenes);
         $this->assertSame('<p>Only substantive scene.</p>', $scenes[0]);
@@ -67,7 +56,7 @@ class FolioSceneSplitterTest extends TestCase
     {
         $html = '<p><strong>Captain\'s Log</strong></p><blockquote><p>All systems nominal.</p></blockquote>';
 
-        $scenes = $this->splitScenes($html);
+        $scenes = $this->splitter->split($html);
 
         $this->assertCount(1, $scenes);
         $this->assertSame($html, $scenes[0]);
@@ -78,7 +67,7 @@ class FolioSceneSplitterTest extends TestCase
     {
         $html = '<hr><p>   </p><hr>';
 
-        $scenes = $this->splitScenes($html);
+        $scenes = $this->splitter->split($html);
 
         $this->assertCount(1, $scenes);
         $this->assertSame($html, $scenes[0]);
@@ -91,10 +80,10 @@ class FolioSceneSplitterTest extends TestCase
             . '<hr>'
             . '<p>Shields up.</p>';
 
-        $scenes = $this->splitScenes($html);
+        $scenes = $this->splitter->split($html);
 
         $this->assertCount(2, $scenes);
-        $this->assertSame(6, str_word_count(strip_tags($scenes[0])));
-        $this->assertSame(2, str_word_count(strip_tags($scenes[1])));
+        $this->assertSame(6, $this->splitter->countWords($scenes[0]));
+        $this->assertSame(2, $this->splitter->countWords($scenes[1]));
     }
 }
