@@ -32,7 +32,7 @@ class VolumeReviewController extends Controller
             'Unauthorised access to Volume Review.'
         );
 
-        $folios = $volume->folios()->with(['personae.user', 'authorUser'])->get();
+        $folios = $volume->folios()->with(['personae.user', 'author'])->get();
 
         $recipients = collect();
 
@@ -50,11 +50,11 @@ class VolumeReviewController extends Controller
                 }
             }
 
-            if ($folio->authorUser) {
+            if ($folio->author) {
                 $recipients->push([
                     'type' => 'user',
-                    'id' => $folio->authorUser->id,
-                    'name' => $folio->authorUser->name . ' (Co-Writer)',
+                    'id' => $folio->author->id,
+                    'name' => $folio->author->name . ' (Co-Writer)',
                 ]);
             }
         }
