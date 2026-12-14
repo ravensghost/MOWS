@@ -1,0 +1,190 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\LexiconCodex;
+use App\Models\TableOfContentParameter;
+use App\Models\ThematicBinding;
+use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+
+/**
+ * Consolidated feature tests for global Configurations, LexiconCodex translations,
+ * ThematicBinding activation, and TableOfContent navigation entries.
+ */
+class SiteConfigurationAndAppearanceTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    #[Test]
+    public function admin_can_update_global_configurations(): void
+    {
+        $admin = User::factory()->webmaster()->create();
+
+        $response = $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'settings' => [
+                'site_name' => 'Starbase Alpha - MOWS Engine',
+            ],
+        ]);
+
+        $response->assertOk();
+
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'site_name',
+            'configuration_payload' => 'Starbase Alpha - MOWS Engine',
+        ]);
+    }
+
+    #[Test]
+    public function admin_can_create_or_update_a_lexicon_codex_term(): void
+    {
+        $admin = User::factory()->webmaster()->create();
+
+        $response = $this->actingAs($admin)->postJson('/admin/lexicon-codex', [
+            'semantic_token' => 'msg_CustomSystemNotice',
+            'translation_payloads' => [
+                'gb' => 'All systems operating at nominal efficiency.',
+            ],
+        ]);
+
+        $response->assertOk();
+
+        $this->assertDatabaseHas('lexicon_codex', [
+            'semantic_token' => 'msg_CustomSystemNotice',
+            'default_lexicon_string' => 'All systems operating at nominal efficiency.',
+        ]);
+
+        $entry = LexiconCodex::where('semantic_token', 'msg_CustomSystemNotice')->firstOrFail();
+
+        $this->assertSame(
+            'All systems operating at nominal efficiency.',
+            $entry->translation_payloads['gb']
+        );
+    }
+
+    #[Test]
+    public function admin_can_activate_a_thematic_binding_as_global_default(): void
+    {
+        $admin = User::factory()->webmaster()->create();
+
+        $binding = ThematicBinding::create([
+            'binding_title' => 'LCARS Blue',
+            'directory_name' => 'lcars_blue',
+            'package_version' => '1.0',
+            'is_active' => true,
+            'is_global_default' => false,
+        ]);
+
+        $response = $this->actingAs($admin)->postJson(
+            route('admin.thematic_bindings.activate', $binding)
+        );
+
+        $response->assertOk();
+
+        $this->assertDatabaseHas('thematic_bindings', [
+            'id' => $binding->id,
+            'directory_name' => 'lcars_blue',
+            'is_global_default' => 1,
+        ]);
+    }
+
+    #[Test]
+    public function admin_can_create_a_table_of_contents_entry(): void
+    {
+        $admin = User::factory()->webmaster()->create();
+
+        TableOfContentParameter::firstOrCreate(
+            ['parameter_mode' => 'display_location', 'parameter_value' => 'primary'],
+            ['parameter_label' => 'Primary']
+        );
+        TableOfContentParameter::firstOrCreate(
+            ['parameter_mode' => 'access_clearance', 'parameter_value' => 'public'],
+            ['parameter_label' => 'Public']
+        );
+
+        $response = $this->actingAs($admin)->postJson('/admin/table-of-contents', [
+            'translation_code_key' => 'nav_fleet_roster',
+            'destination_url' => '/roster',
+            'display_location' => 'primary',
+            'access_clearance' => 'public',
+            'window_target' => '_self',
+            'entry_sort_order' => 10,
+            'is_visible' => true,
+        ]);
+
+        $response->assertOk();
+
+        $this->assertDatabaseHas('table_of_contents', [
+            'translation_code_key' => 'nav_fleet_roster',
+            'destination_url' => '/roster',
+            'display_location' => 'primary',
+            'access_clearance' => 'public',
+        ]);
+    }
+
+    #[Test]
+    public function standard_user_cannot_modify_site_configuration_or_appearance(): void
+    {
+        $member = User::factory()->member()->create();
+
+        $binding = ThematicBinding::create([
+            'binding_title' => 'Restricted Theme',
+            'directory_name' => 'restricted_theme',
+            'package_version' => '1.0',
+            'is_active' => true,
+            'is_global_default' => false,
+        ]);
+
+        $this->actingAs($member)->postJson('/admin/configurations/update', [
+            'settings' => ['site_name' => 'Unauthorised'],
+        ])->assertForbidden();
+
+        $this->actingAs($member)->postJson('/admin/lexicon-codex', [
+            'semantic_token' => 'msg_Blocked',
+            'translation_payloads' => ['gb' => 'Blocked'],
+        ])->assertForbidden();
+
+        $this->actingAs($member)->postJson(
+            route('admin.thematic_bindings.activate', $binding)
+        )->assertForbidden();
+
+        $this->actingAs($member)->postJson('/admin/table-of-contents', [
+            'translation_code_key' => 'nav_blocked',
+            'destination_url' => '/blocked',
+            'display_location' => 'primary',
+            'access_clearance' => 'public',
+        ])->assertForbidden();
+    }
+
+    #[Test]
+    public function guest_cannot_modify_site_configuration_or_appearance(): void
+    {
+        $binding = ThematicBinding::create([
+            'binding_title' => 'Guest Blocked Theme',
+            'directory_name' => 'guest_blocked_theme',
+            'package_version' => '1.0',
+            'is_active' => true,
+            'is_global_default' => false,
+        ]);
+
+        $this->postJson('/admin/configurations/update', [
+            'settings' => ['site_name' => 'Guest'],
+        ])->assertUnauthorized();
+
+        $this->postJson('/admin/lexicon-codex', [
+            'semantic_token' => 'msg_Guest',
+            'translation_payloads' => ['gb' => 'Guest'],
+        ])->assertUnauthorized();
+
+        $this->postJson(
+            route('admin.thematic_bindings.activate', $binding)
+        )->assertUnauthorized();
+
+        $this->postJson('/admin/table-of-contents', [
+            'translation_code_key' => 'nav_guest',
+            'destination_url' => '/guest',
+        ])->assertUnauthorized();
+    }
+}

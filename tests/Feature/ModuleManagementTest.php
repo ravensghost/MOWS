@@ -7,38 +7,50 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
-use Spatie\Permission\Models\Role;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-class WidgetManagementTest extends TestCase
+/**
+ * Feature tests for Module discovery, @WidgetManifest schema synchronisation,
+ * and access clearance guards on /admin/modules/sync.
+ */
+class ModuleManagementTest extends TestCase
 {
     use DatabaseTransactions;
 
-    protected function createAdminUser(): User
+    #[Test]
+    public function admin_can_sync_modules(): void
     {
-        $admin = User::factory()->create();
-        $role = Role::firstOrCreate(['name' => 'webmaster', 'guard_name' => 'web']);
-        $admin->assignRole($role);
-
-        return $admin;
-    }
-
-    public function test_admin_can_sync_modules(): void
-    {
-        $admin = $this->createAdminUser();
+        $admin = User::factory()->webmaster()->create();
 
         $response = $this->actingAs($admin)->postJson('/admin/modules/sync');
 
-        $response->assertOk();
-
-        $response->assertJson([
-            'status' => 'success',
-        ]);
+        $response->assertOk()
+            ->assertJson([
+                'status' => 'success',
+            ]);
     }
 
-    public function test_module_sync_executes_declared_schema_changes_safely(): void
+    #[Test]
+    public function standard_user_cannot_sync_modules(): void
     {
-        $admin = $this->createAdminUser();
+        $member = User::factory()->member()->create();
+
+        $this->actingAs($member)->postJson('/admin/modules/sync')
+            ->assertForbidden();
+    }
+
+    #[Test]
+    public function guest_cannot_sync_modules(): void
+    {
+        $this->postJson('/admin/modules/sync')
+            ->assertUnauthorized();
+    }
+
+    #[Test]
+    public function module_sync_executes_declared_schema_changes_safely(): void
+    {
+        $admin = User::factory()->webmaster()->create();
         $tempWidgetFile = resource_path('views/modules/_test_schema_sync_widget.blade.php');
         $testTableName = 'widget_test_auto_sync_items';
 
@@ -75,7 +87,7 @@ BLADE;
         try {
             File::put($tempWidgetFile, $manifestContent);
 
-            // First sync: should create the table and columns
+            // First sync: creates the declared table and columns.
             $response = $this->actingAs($admin)->postJson('/admin/modules/sync');
 
             $response->assertOk()
@@ -89,7 +101,7 @@ BLADE;
             $this->assertTrue(Schema::hasColumn($testTableName, 'is_visible'));
             $this->assertContains($testTableName, $response->json('data.schema_changes.tables_created'));
 
-            // Second sync with an additional column via 'alter' to verify idempotency and column addition
+            // Second sync: applies an 'alter' column addition idempotently.
             $updatedManifestContent = <<<'BLADE'
 {{--
 @WidgetManifest({

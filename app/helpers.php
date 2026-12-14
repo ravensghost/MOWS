@@ -26,6 +26,13 @@ if (! function_exists('lexicon')) {
         $locale = strtolower(App::getLocale() ?: 'gb');
         $default = $default ?? '';
 
+        // In automated tests, bypass process-wide static memoisation so Cache::forever() fixtures never leak across tests.
+        if (app()->runningUnitTests()) {
+            $memoryCache = null;
+            $lowerTokenMap = null;
+            $cacheDirty = false;
+        }
+
         // If the external Laravel cache was flushed mid-request (e.g. Clear Language), reset static memory
         if ($memoryCache !== null && ! Cache::has('lexicon_codex')) {
             $memoryCache = null;

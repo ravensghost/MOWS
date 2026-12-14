@@ -8,9 +8,14 @@ use App\Services\AuditLogService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
+/**
+ * Feature tests for immutable AuditLog recording, admin filtering,
+ * 28-day archive rotation/pruning, and webmaster-only archive downloads.
+ */
 class AuditLogTest extends TestCase
 {
     use DatabaseTransactions;
@@ -36,9 +41,10 @@ class AuditLogTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_audit_log_service_records_immutable_entries(): void
+    #[Test]
+    public function audit_log_service_records_immutable_entries(): void
     {
-        $admin = User::factory()->create(['role' => 'webmaster']);
+        $admin = User::factory()->webmaster()->create();
         $service = app(AuditLogService::class);
 
         $entry = $service->record(
@@ -59,10 +65,11 @@ class AuditLogTest extends TestCase
         ]);
     }
 
-    public function test_admins_can_view_and_filter_audit_logs_while_standard_users_are_blocked(): void
+    #[Test]
+    public function admins_can_view_and_filter_audit_logs_while_standard_users_are_blocked(): void
     {
-        $webmaster = User::factory()->create(['role' => 'webmaster']);
-        $standardUser = User::factory()->create(['role' => 'user']);
+        $webmaster = User::factory()->webmaster()->create();
+        $standardUser = User::factory()->member()->create();
         $service = app(AuditLogService::class);
 
         $service->record($webmaster, 'role.updated', null, 'Updated reviewer permissions', '10.0.0.1');
@@ -80,9 +87,10 @@ class AuditLogTest extends TestCase
             ->assertDontSee('Updated reviewer permissions');
     }
 
-    public function test_records_older_than_28_days_are_archived_to_private_storage_and_pruned(): void
+    #[Test]
+    public function records_older_than_28_days_are_archived_to_private_storage_and_pruned(): void
     {
-        $webmaster = User::factory()->create(['role' => 'webmaster']);
+        $webmaster = User::factory()->webmaster()->create();
         $service = app(AuditLogService::class);
 
         $oldEntry = AuditLog::create([
@@ -122,9 +130,10 @@ class AuditLogTest extends TestCase
         $this->assertTrue(Cache::has(AuditLogService::PRUNE_CACHE_KEY));
     }
 
-    public function test_only_webmasters_can_download_private_archives_and_path_traversal_is_blocked(): void
+    #[Test]
+    public function only_webmasters_can_download_private_archives_and_path_traversal_is_blocked(): void
     {
-        $webmaster = User::factory()->create(['role' => 'webmaster']);
+        $webmaster = User::factory()->webmaster()->create();
 
         $staff = User::factory()->create(['role' => 'admin']);
         $staff->givePermissionTo(Permission::firstOrCreate([
@@ -138,25 +147,27 @@ class AuditLogTest extends TestCase
 
         Storage::disk('local')->put($relativePath, "Sample private archive content\n");
 
-        // Non-webmaster admin is forbidden from downloading private archives
+        // Non-webmaster admin is forbidden from downloading private archives.
         $this->actingAs($staff)
             ->get("/admin/audit-logs/archives/{$filename}")
             ->assertForbidden();
 
-        // Webmaster downloads cleanly
+        // Webmaster downloads cleanly.
         $this->actingAs($webmaster)
             ->get("/admin/audit-logs/archives/{$filename}")
             ->assertOk()
             ->assertHeader('content-type', 'text/plain; charset=UTF-8');
 
-        // Path traversal attempt is rejected with 404
+        // Path traversal attempt is rejected with 404.
         $this->actingAs($webmaster)
             ->get('/admin/audit-logs/archives/..%2F.env')
             ->assertNotFound();
     }
-    public function test_privileged_controller_actions_automatically_record_audit_logs(): void
+
+    #[Test]
+    public function privileged_controller_actions_automatically_record_audit_logs(): void
     {
-        $webmaster = User::factory()->create(['role' => 'webmaster']);
+        $webmaster = User::factory()->webmaster()->create();
 
         $this->actingAs($webmaster)
             ->postJson('/admin/configurations/update', [

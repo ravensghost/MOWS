@@ -3,11 +3,17 @@
 namespace Tests\Feature;
 
 use Illuminate\Support\Facades\Blade;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
+/**
+ * Feature tests for the <x-grid-wrapper> Blade component's named-slot routing
+ * and 12x12 grid span rendering without database dependencies.
+ */
 class GridWrapperRenderingTest extends TestCase
 {
-    public function test_named_slot_renders_in_its_assigned_grid_area(): void
+    #[Test]
+    public function named_slot_renders_in_its_assigned_grid_area(): void
     {
         $gridModule = (object) [
             'id' => 27,
@@ -30,6 +36,7 @@ class GridWrapperRenderingTest extends TestCase
             'grid' => (object) ['gridModules' => collect([$gridModule])],
             'modules' => collect([$module]),
         ];
+
         $html = Blade::render(
             '<x-grid-wrapper :book="$book"><x-slot:profileinformation><strong>Profile block</strong></x-slot:profileinformation></x-grid-wrapper>',
             ['book' => $book],
@@ -39,7 +46,8 @@ class GridWrapperRenderingTest extends TestCase
         $this->assertStringContainsString('<strong>Profile block</strong>', $html);
     }
 
-    public function test_named_slot_is_not_rendered_without_a_matching_grid_module_title(): void
+    #[Test]
+    public function named_slot_is_not_rendered_without_a_matching_grid_module_title(): void
     {
         $gridModule = (object) [
             'id' => 27,
@@ -51,6 +59,7 @@ class GridWrapperRenderingTest extends TestCase
             'grid' => (object) ['gridModules' => collect([$gridModule])],
             'modules' => collect(),
         ];
+
         $html = Blade::render(
             '<x-grid-wrapper :book="$book"><x-slot:profile><strong>Unassigned block</strong></x-slot:profile></x-grid-wrapper>',
             ['book' => $book],
@@ -59,7 +68,8 @@ class GridWrapperRenderingTest extends TestCase
         $this->assertStringNotContainsString('Unassigned block', $html);
     }
 
-    public function test_named_slot_renders_without_a_book_module_assignment(): void
+    #[Test]
+    public function named_slot_renders_without_a_book_module_assignment(): void
     {
         $gridModule = (object) [
             'id' => 27,
@@ -71,6 +81,7 @@ class GridWrapperRenderingTest extends TestCase
             'grid' => (object) ['gridModules' => collect([$gridModule])],
             'modules' => collect(),
         ];
+
         $html = Blade::render(
             '<x-grid-wrapper :book="$book"><x-slot:content><strong>Hard-coded page content</strong></x-slot:content></x-grid-wrapper>',
             ['book' => $book],

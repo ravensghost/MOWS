@@ -17,8 +17,13 @@ use App\Models\Volume;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
+/**
+ * Feature tests for user content reporting, folio quarantine, persona locking,
+ * private correspondence report guards, and moderator closure notifications.
+ */
 class ContentReportModerationTest extends TestCase
 {
     use DatabaseTransactions;
@@ -27,7 +32,7 @@ class ContentReportModerationTest extends TestCase
     {
         parent::setUp();
 
-        // Ensure public-submissions rate limiter starts clean on each test run
+        // Ensure public-submissions rate limiter starts clean on each test run.
         Cache::flush();
     }
 
@@ -76,11 +81,12 @@ class ContentReportModerationTest extends TestCase
         ]);
     }
 
-    public function test_authenticated_user_can_submit_report_and_quarantine_folio_logs_audit_entry(): void
+    #[Test]
+    public function authenticated_user_can_submit_report_and_quarantine_folio_logs_audit_entry(): void
     {
-        $reporter = User::factory()->create(['role' => 'user']);
-        $author = User::factory()->create(['role' => 'user']);
-        $moderator = User::factory()->create(['role' => 'webmaster']);
+        $reporter = User::factory()->member()->create();
+        $author = User::factory()->member()->create();
+        $moderator = User::factory()->webmaster()->create();
 
         $folio = $this->createPublishedFolio($author);
 
@@ -134,11 +140,12 @@ class ContentReportModerationTest extends TestCase
         ]);
     }
 
-    public function test_non_participant_cannot_report_private_correspondence(): void
+    #[Test]
+    public function non_participant_cannot_report_private_correspondence(): void
     {
-        $participantA = User::factory()->create(['role' => 'user']);
-        $participantB = User::factory()->create(['role' => 'user']);
-        $outsider = User::factory()->create(['role' => 'user']);
+        $participantA = User::factory()->member()->create();
+        $participantB = User::factory()->member()->create();
+        $outsider = User::factory()->member()->create();
 
         $thread = CorrespondenceThread::create([
             'thread_mode' => 'OOC',
@@ -169,7 +176,7 @@ class ContentReportModerationTest extends TestCase
             'reporter_notes' => 'Attempting unauthorised access via report.',
         ]);
 
-        $response->assertStatus(403)
+        $response->assertForbidden()
             ->assertJsonPath('status', 'error');
 
         $this->assertDatabaseMissing('content_reports', [
@@ -179,11 +186,12 @@ class ContentReportModerationTest extends TestCase
         ]);
     }
 
-    public function test_locking_persona_blocks_public_bio_for_standard_users_and_allows_moderators(): void
+    #[Test]
+    public function locking_persona_blocks_public_bio_for_standard_users_and_allows_moderators(): void
     {
-        $owner = User::factory()->create(['role' => 'user']);
-        $visitor = User::factory()->create(['role' => 'user']);
-        $moderator = User::factory()->create(['role' => 'webmaster']);
+        $owner = User::factory()->member()->create();
+        $visitor = User::factory()->member()->create();
+        $moderator = User::factory()->webmaster()->create();
 
         $persona = Persona::create([
             'user_id' => $owner->id,
@@ -223,7 +231,8 @@ class ContentReportModerationTest extends TestCase
             ->assertOk();
     }
 
-    public function test_reporter_closure_notification_omits_internal_resolution_notes(): void
+    #[Test]
+    public function reporter_closure_notification_omits_internal_resolution_notes(): void
     {
         Mail::fake();
 
@@ -232,9 +241,9 @@ class ContentReportModerationTest extends TestCase
             ['configuration_payload' => '1']
         );
 
-        $reporter = User::factory()->create(['role' => 'user']);
-        $author = User::factory()->create(['role' => 'user']);
-        $moderator = User::factory()->create(['role' => 'webmaster']);
+        $reporter = User::factory()->member()->create();
+        $author = User::factory()->member()->create();
+        $moderator = User::factory()->webmaster()->create();
 
         $folio = $this->createPublishedFolio($author);
 
@@ -269,5 +278,27 @@ class ContentReportModerationTest extends TestCase
                 && str_contains($renderedContent, 'reviewed and resolved')
                 && ! str_contains($renderedContent, $secretInternalNote);
         });
+    }
+
+    #[Test]
+    public function standard_user_cannot_moderate_a_content_report(): void
+    {
+        $member = User::factory()->member()->create();
+        $author = User::factory()->member()->create();
+        $folio = $this->createPublishedFolio($author);
+
+        $report = ContentReport::create([
+            'reporter_user_id' => $member->id,
+            'reportable_type' => Folio::class,
+            'reportable_id' => $folio->id,
+            'reason_category' => 'spam',
+            'reporter_notes' => 'Spam test.',
+            'report_status' => 'open',
+        ]);
+
+        $this->actingAs($member)->postJson("/admin/content-reports/{$report->id}/moderate", [
+            'action' => 'quarantine',
+            'resolution_notes' => 'Unauthorised moderation attempt.',
+        ])->assertForbidden();
     }
 }
