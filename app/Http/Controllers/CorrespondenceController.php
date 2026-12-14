@@ -24,11 +24,24 @@ class CorrespondenceController extends Controller
             ->orderByDesc('updated_at')
             ->get();
 
-        $activeThread = $threadId
-            ? CorrespondenceThread::with(['participants.user', 'participants.persona', 'entries.user', 'entries.persona'])->findOrFail($threadId)
-            : null;
+        $activeThread = null;
+        if ($threadId) {
+            $activeThread = CorrespondenceThread::with(['participants.user', 'participants.persona', 'entries.user', 'entries.persona'])
+                ->findOrFail($threadId);
 
-        if ($activeThread) {
+            $isParticipant = $activeThread->participants->contains(
+                static fn ($participant): bool => (int) $participant->user_id === (int) $userId
+            );
+
+            if (! $isParticipant) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => lexicon('msg_Correspondence_Unauthorised', 'Unauthorised access to this correspondence thread.'),
+                    'data' => null,
+                    'redirect' => null,
+                ], 403);
+            }
+
             CorrespondenceParticipant::where('correspondence_thread_id', $activeThread->id)
                 ->where('user_id', $userId)
                 ->update(['last_read_at' => now()]);
@@ -43,6 +56,7 @@ class CorrespondenceController extends Controller
             ->get(['id', 'persona_name', 'user_id'])
             ->map(function (Persona $p) {
                 $p->setAttribute('name', $p->persona_name);
+
                 return $p;
             });
 
@@ -53,13 +67,13 @@ class CorrespondenceController extends Controller
 
         if ($request->wantsJson()) {
             return response()->json([
-                'status'   => 'success',
-                'message'  => lexicon('msg_Correspondence_Loaded', 'Correspondence threads retrieved.'),
-                'data'     => [
-                    'threads'      => $threads,
+                'status' => 'success',
+                'message' => lexicon('msg_Correspondence_Loaded', 'Correspondence threads retrieved.'),
+                'data' => [
+                    'threads' => $threads,
                     'activeThread' => $activeThread,
-                    'users'        => $users,
-                    'characters'   => $characters,
+                    'users' => $users,
+                    'characters' => $characters,
                     'myCharacters' => $myCharacters,
                 ],
                 'redirect' => null,
@@ -76,11 +90,11 @@ class CorrespondenceController extends Controller
         }
 
         $validated = $request->validate([
-            'thread_mode'         => 'required|in:IC,OOC',
-            'recipients'          => 'required|array|min:1',
-            'thread_title'        => 'nullable|string|max:255',
+            'thread_mode' => 'required|in:IC,OOC',
+            'recipients' => 'required|array|min:1',
+            'thread_title' => 'nullable|string|max:255',
             'correspondence_text' => 'required|string',
-            'persona_id'          => 'nullable|required_if:thread_mode,IC|exists:personae,id',
+            'persona_id' => 'nullable|required_if:thread_mode,IC|exists:personae,id',
         ]);
 
         $senderPersonaId = $validated['thread_mode'] === 'IC' ? ($validated['persona_id'] ?? null) : null;
@@ -89,15 +103,15 @@ class CorrespondenceController extends Controller
             : trim(strip_tags($validated['correspondence_text']));
 
         $thread = CorrespondenceThread::create([
-            'thread_mode'  => $validated['thread_mode'],
+            'thread_mode' => $validated['thread_mode'],
             'thread_title' => $validated['thread_title'] ?? null,
         ]);
 
         CorrespondenceParticipant::create([
             'correspondence_thread_id' => $thread->id,
-            'user_id'                  => auth()->id(),
-            'persona_id'               => $senderPersonaId,
-            'last_read_at'             => now(),
+            'user_id' => auth()->id(),
+            'persona_id' => $senderPersonaId,
+            'last_read_at' => now(),
         ]);
 
         $characterUserMap = $validated['thread_mode'] === 'IC'
@@ -114,8 +128,8 @@ class CorrespondenceController extends Controller
             if ($targetUserId > 0) {
                 CorrespondenceParticipant::firstOrCreate([
                     'correspondence_thread_id' => $thread->id,
-                    'user_id'                  => $targetUserId,
-                    'persona_id'               => $validated['thread_mode'] === 'IC' ? (int) $recipientId : null,
+                    'user_id' => $targetUserId,
+                    'persona_id' => $validated['thread_mode'] === 'IC' ? (int) $recipientId : null,
                 ]);
                 if ($targetUserId !== (int) auth()->id()) {
                     $notifiedUserIds[] = $targetUserId;
@@ -125,30 +139,43 @@ class CorrespondenceController extends Controller
 
         CorrespondenceEntry::create([
             'correspondence_thread_id' => $thread->id,
-            'user_id'                  => auth()->id(),
-            'persona_id'               => $senderPersonaId,
-            'correspondence_text'      => $cleanText,
+            'user_id' => auth()->id(),
+            'persona_id' => $senderPersonaId,
+            'correspondence_text' => $cleanText,
         ]);
 
         $this->dispatchExternalAlerts($thread, array_unique($notifiedUserIds), $cleanText);
 
         return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Correspondence_MessageSent', 'Message sent successfully.'),
-            'data'     => $thread->load(['participants.user', 'participants.persona', 'entries']),
+            'status' => 'success',
+            'message' => lexicon('msg_Correspondence_MessageSent', 'Message sent successfully.'),
+            'data' => $thread->load(['participants.user', 'participants.persona', 'entries']),
             'redirect' => null,
         ], 200);
     }
 
     public function reply(Request $request, CorrespondenceThread $thread)
     {
+        $isParticipant = $thread->participants()
+            ->where('user_id', auth()->id())
+            ->exists();
+
+        if (! $isParticipant) {
+            return response()->json([
+                'status' => 'error',
+                'message' => lexicon('msg_Correspondence_Unauthorised', 'Unauthorised access to this correspondence thread.'),
+                'data' => null,
+                'redirect' => null,
+            ], 403);
+        }
+
         if (! $request->filled('persona_id') && $request->filled('sender_persona_id')) {
             $request->merge(['persona_id' => $request->input('sender_persona_id')]);
         }
 
         $validated = $request->validate([
             'correspondence_text' => 'required|string',
-            'persona_id'          => 'nullable|exists:personae,id',
+            'persona_id' => 'nullable|exists:personae,id',
         ]);
 
         $senderPersonaId = $thread->thread_mode === 'IC' ? ($validated['persona_id'] ?? null) : null;
@@ -158,9 +185,9 @@ class CorrespondenceController extends Controller
 
         $entry = CorrespondenceEntry::create([
             'correspondence_thread_id' => $thread->id,
-            'user_id'                  => auth()->id(),
-            'persona_id'               => $senderPersonaId,
-            'correspondence_text'      => $cleanText,
+            'user_id' => auth()->id(),
+            'persona_id' => $senderPersonaId,
+            'correspondence_text' => $cleanText,
         ]);
 
         $thread->touch();
@@ -178,9 +205,9 @@ class CorrespondenceController extends Controller
         $this->dispatchExternalAlerts($thread, $recipientUserIds, $cleanText);
 
         return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Correspondence_ReplySent', 'Reply sent.'),
-            'data'     => $entry,
+            'status' => 'success',
+            'message' => lexicon('msg_Correspondence_ReplySent', 'Reply sent.'),
+            'data' => $entry,
             'redirect' => null,
         ], 200);
     }
@@ -203,7 +230,7 @@ class CorrespondenceController extends Controller
                     'emails.notification',
                     [
                         'title' => "New {$thread->thread_mode} Transmission",
-                        'body'  => "{$senderName} sent you a message in '{$subjectLine}':\n\n" . strip_tags($correspondenceText),
+                        'body' => "{$senderName} sent you a message in '{$subjectLine}':\n\n" . strip_tags($correspondenceText),
                     ]
                 );
             }
