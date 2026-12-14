@@ -1,13 +1,13 @@
 <?php
 
 use App\Http\Controllers\CandidatePetitionSubmissionController;
+use App\Http\Controllers\ContentReportSubmissionController;
 use App\Http\Controllers\CorrespondenceController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FolioAuthoringController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Middleware\CheckBannedIpOrEmail;
-use App\Http\Controllers\ContentReportSubmissionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -54,6 +54,7 @@ Route::middleware('auth')->group(function () {
 | Core Framework & Modular Includes
 |--------------------------------------------------------------------------
 */
+require __DIR__ . '/setup.php';
 require __DIR__ . '/auth.php';
 require __DIR__ . '/admin.php';
 
@@ -72,11 +73,11 @@ Route::post('/form/{type}', [CandidatePetitionSubmissionController::class, 'subm
 Route::post('/reports', [ContentReportSubmissionController::class, 'store'])
     ->middleware('throttle:public-submissions')
     ->name('reports.store');
-    
+
 // Public Persona Biographies
 Route::get('/bio/{persona}', [PortalController::class, 'showBio'])->name('bio.show');
 
-// The Book Builder Catch-All (Must remain absolute last)
+// The Book Builder Catch-All (Must remain absolute last; explicitly excludes /setup)
 Route::get('/{bookUrl?}', [PortalController::class, 'showBook'])
-    ->where('bookUrl', '.*')
+    ->where('bookUrl', '^(?!setup(?:/|$)).*')
     ->name('book.show');

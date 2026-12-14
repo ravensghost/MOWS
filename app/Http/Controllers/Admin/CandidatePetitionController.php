@@ -13,11 +13,11 @@ use App\Models\Insignia;
 use App\Models\InsigniaCatalogue;
 use App\Models\Metadata;
 use App\Models\Persona;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
-use App\Services\AuditLogService;
 
 class CandidatePetitionController extends Controller
 {
@@ -51,7 +51,7 @@ class CandidatePetitionController extends Controller
             'Unauthorised access to Petition Management.'
         );
 
-        $systemBook =$this->loadSystemBook('/admin/candidate-petitions');
+        $systemBook = $this->loadSystemBook('/admin/candidate-petitions');
 
         $reviewMode = Configuration::where('configuration_token', 'approval_review_mode')
             ->value('configuration_payload') ?? 'single';
@@ -63,10 +63,12 @@ class CandidatePetitionController extends Controller
             ->orderBy('lodged_at', 'desc')
             ->get();
 
-        foreach ($petitions as$petition) {
-            foreach ($petition->entries as $entry) {$meta = $metadataById->get($entry->metadata_id);
+        foreach ($petitions as $petition) {
+            foreach ($petition->entries as $entry) {
+                $meta = $metadataById->get($entry->metadata_id);
 
-                $entry->setRelation('metadata', $meta);$entry->setRelation('formField', (object) [
+                $entry->setRelation('metadata', $meta);
+                $entry->setRelation('formField', (object) [
                     'id' => $meta?->id ?? $entry->metadata_id,
                     'metadata_title' => $meta?->metadata_title ?? ('Field #' . $entry->metadata_id),
                     'metadata_mode' => $meta?->metadata_mode ?? 'text',
@@ -74,7 +76,7 @@ class CandidatePetitionController extends Controller
                 ]);
             }
 
-            $petition->setRelation('answers',$petition->entries);
+            $petition->setRelation('answers', $petition->entries);
         }
 
         if ($request->wantsJson()) {
@@ -89,13 +91,16 @@ class CandidatePetitionController extends Controller
             ->orderBy('persona_name')
             ->get();
 
-        $divisions = Division::with(['assignments' => function ($query) {$query->orderBy('assignment_sort_order')->orderBy('assignment_title');
+        $divisions = Division::with(['assignments' => function ($query) {
+            $query->orderBy('assignment_sort_order')->orderBy('assignment_title');
         }])->orderBy('division_sort_order')->get();
 
-        $insigniaCatalogues = InsigniaCatalogue::with(['insignia' => function ($query) {$query->orderBy('insignia_sort_order', 'desc');
+        $insigniaCatalogues = InsigniaCatalogue::with(['insignia' => function ($query) {
+            $query->orderBy('insignia_sort_order', 'desc');
         }])->get();
 
-        $assignments = Assignment::orderBy('assignment_sort_order')->orderBy('assignment_title')->get();$insignias = Insignia::orderBy('insignia_sort_order', 'desc')->get();
+        $assignments = Assignment::orderBy('assignment_sort_order')->orderBy('assignment_title')->get();
+        $insignias = Insignia::orderBy('insignia_sort_order', 'desc')->get();
 
         return view('admin.candidate_petitions', [
             'systemBook' => $systemBook,
@@ -121,7 +126,7 @@ class CandidatePetitionController extends Controller
             'Unauthorised access to Petition Management.'
         );
 
-        $validated =$request->validate([
+        $validated = $request->validate([
             'proposed_persona_name' => 'required|string|max:255',
             'user_id' => 'nullable|integer|exists:users,id',
             'persona_id' => 'nullable|integer|exists:personae,id',
@@ -145,7 +150,7 @@ class CandidatePetitionController extends Controller
     /**
      * Update an existing candidate petition record.
      */
-    public function update(Request $request, int|string$id): JsonResponse
+    public function update(Request $request, int|string $id): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_petitions', 'manage_applications', 'access_admin'],
@@ -153,7 +158,7 @@ class CandidatePetitionController extends Controller
             'Unauthorised access to Petition Management.'
         );
 
-        $validated =$request->validate([
+        $validated = $request->validate([
             'proposed_persona_name' => 'sometimes|required|string|max:255',
             'persona_id' => 'nullable|integer|exists:personae,id',
             'petition_status' => 'sometimes|required|string|max:50',
@@ -165,13 +170,14 @@ class CandidatePetitionController extends Controller
 
         $model->update([
             'proposed_persona_name' => $validated['proposed_persona_name'] ?? $model->proposed_persona_name,
-            'persona_id' => array_key_exists('persona_id', $validated) ? $validated['persona_id'] :$model->persona_id,
+            'persona_id' => array_key_exists('persona_id', $validated) ? $validated['persona_id'] : $model->persona_id,
             'petition_status' => $validated['petition_status'] ?? $model->petition_status,
         ]);
 
         if ($model->persona_id && (! empty($validated['assignment_id']) || ! empty($validated['insignia_id']))) {
             $persona = Persona::find($model->persona_id);
-            if ($persona) {$persona->update([
+            if ($persona) {
+                $persona->update([
                     'persona_name' => $validated['proposed_persona_name'] ?? $persona->persona_name,
                     'assignment_id' => $validated['assignment_id'] ?? $persona->assignment_id,
                     'insignia_id' => $validated['insignia_id'] ?? $persona->insignia_id,
@@ -179,7 +185,8 @@ class CandidatePetitionController extends Controller
             }
         }
 
-        $this->clearRosterCaches();$model->load(['user', 'persona', 'entries', 'evaluations']);
+        $this->clearRosterCaches();
+        $model->load(['user', 'persona', 'entries', 'evaluations']);
 
         return $this->jsonSuccess(
             lexicon('msg_CandidatePetitions_UpdatedSuccess', 'Candidate petition updated successfully.'),
@@ -198,7 +205,8 @@ class CandidatePetitionController extends Controller
             'Unauthorised access to Petition Management.'
         );
 
-        $model = CandidatePetition::findOrFail($id);$model->delete();
+        $model = CandidatePetition::findOrFail($id);
+        $model->delete();
 
         return $this->jsonSuccess(
             lexicon('msg_CandidatePetitions_DeletedSuccess', 'Candidate petition deleted successfully.'),
@@ -210,7 +218,7 @@ class CandidatePetitionController extends Controller
      * Approve a pending candidate petition, create the Persona, migrate chronological register records
      * and custom metadata attributes, and notify the petitioner.
      */
-    public function approve(Request $request, int|string$id): JsonResponse
+    public function approve(Request $request, AuditLogService $auditLogService, int|string $id): JsonResponse
     {
         $this->authoriseAccess(
             ['petitions_approve', 'manage_petitions', 'applications_approve', 'manage_applications', 'access_admin'],
@@ -218,7 +226,7 @@ class CandidatePetitionController extends Controller
             'Unauthorised access to Petition Management.'
         );
 
-        $validated =$request->validate([
+        $validated = $request->validate([
             'assignment_id' => 'nullable|integer|exists:assignments,id',
             'insignia_id' => 'nullable|integer|exists:insignia,id',
         ]);
@@ -233,17 +241,18 @@ class CandidatePetitionController extends Controller
             );
         }
 
-        $assignmentId =$validated['assignment_id']
+        $assignmentId = $validated['assignment_id']
             ?? $model->persona?->assignment_id
             ?? Assignment::orderBy('assignment_sort_order')->orderBy('id')->value('id');
 
-        $insigniaId =$validated['insignia_id']
+        $insigniaId = $validated['insignia_id']
             ?? $model->persona?->insignia_id
             ?? Insignia::orderBy('insignia_sort_order')->value('id');
 
         $metadataById = Metadata::all()->keyBy('id');
 
-        DB::transaction(function () use ($model, $assignmentId,$insigniaId, $metadataById): void {$persona = Persona::create([
+        DB::transaction(function () use ($model, $assignmentId, $insigniaId, $metadataById): void {
+            $persona = Persona::create([
                 'user_id' => $model->user_id,
                 'persona_name' => $model->proposed_persona_name,
                 'persona_status' => 'active',
@@ -251,20 +260,22 @@ class CandidatePetitionController extends Controller
                 'insignia_id' => $insigniaId,
             ]);
 
-            foreach ($model->entries as $entry) {$meta = $metadataById->get($entry->metadata_id);
-                $mode =$meta?->metadata_mode ?? 'text';
+            foreach ($model->entries as $entry) {
+                $meta = $metadataById->get($entry->metadata_id);
+                $mode = $meta?->metadata_mode ?? 'text';
                 $keyName = $meta?->metadata_title ?? ('field_' . $entry->metadata_id);
 
                 if (in_array($mode, ['service_record', 'servicerecord'], true) && ! empty($entry->petition_answer)) {
-                    $records = json_decode((string)$entry->petition_answer, true);
+                    $records = json_decode((string) $entry->petition_answer, true);
                     if (is_array($records)) {
-                        foreach ($records as$record) {
+                        foreach ($records as $record) {
                             $desc = trim((string) ($record['chronicle_text'] ?? ''));
                             if ($desc === '') {
                                 continue;
                             }
 
-                            $era = trim((string) ($record['era'] ?? $record['in_universe_date'] ?? ''));$chronicleText = $era !== '' ? "[{$era}] {$desc}" : $desc;
+                            $era = trim((string) ($record['era'] ?? $record['in_universe_date'] ?? ''));
+                            $chronicleText = $era !== '' ? "[{$era}] {$desc}" : $desc;
                             $eventMode = in_array($record['register_event_mode'] ?? '', ChronologicalRegister::allEventTypes(), true)
                                 ? $record['register_event_mode']
                                 : 'background';
@@ -287,10 +298,10 @@ class CandidatePetitionController extends Controller
                 }
             }
 
-            $assignmentTitle =$assignmentId
+            $assignmentTitle = $assignmentId
                 ? (Assignment::where('id', $assignmentId)->value('assignment_title') ?? 'Assigned Position')
                 : 'Unassigned';
-            $insigniaTitle =$insigniaId
+            $insigniaTitle = $insigniaId
                 ? (Insignia::where('id', $insigniaId)->value('insignia_title') ?? 'Assigned Insignia')
                 : 'Unranked';
 
@@ -308,7 +319,8 @@ class CandidatePetitionController extends Controller
                 'petition_status' => 'Approved',
             ]);
 
-            if ($model->user) {$model->user->setAttr('app_status', 'approved');
+            if ($model->user) {
+                $model->user->setAttr('app_status', 'approved');
             }
         });
 
@@ -341,7 +353,7 @@ class CandidatePetitionController extends Controller
     /**
      * Reject a pending candidate petition and execute the configured rejection protocol.
      */
-    public function reject(Request $request, int|string$id): JsonResponse
+    public function reject(Request $request, AuditLogService $auditLogService, int|string $id): JsonResponse
     {
         $this->authoriseAccess(
             ['petitions_approve', 'manage_petitions', 'applications_approve', 'manage_applications', 'access_admin'],
@@ -362,16 +374,18 @@ class CandidatePetitionController extends Controller
         $rejectionProtocol = Configuration::where('configuration_token', 'rejection_protocol')
             ->value('configuration_payload') ?? 'soft_lock';
 
-        DB::transaction(function () use ($model, $rejectionProtocol): void {$model->update([
+        DB::transaction(function () use ($model, $rejectionProtocol): void {
+            $model->update([
                 'petition_status' => 'Rejected',
             ]);
 
-            $applicant =$model->user;
+            $applicant = $model->user;
 
             if ($applicant) {
-                $hasActivePersonae =$applicant->personae()->exists();
+                $hasActivePersonae = $applicant->personae()->exists();
 
-                if ($rejectionProtocol === 'hard_purge' && !$hasActivePersonae && $applicant->role !== 'webmaster') {$applicant->delete();
+                if ($rejectionProtocol === 'hard_purge' && ! $hasActivePersonae && $applicant->role !== 'webmaster') {
+                    $applicant->delete();
                 } else {
                     $applicant->setAttr('app_status', 'rejected');
 
@@ -405,7 +419,7 @@ class CandidatePetitionController extends Controller
     /**
      * Reassign an active persona's assignment and insignia, logging changes to the ChronologicalRegister.
      */
-    public function reassign(Request $request, int|string$id): JsonResponse
+    public function reassign(Request $request, int|string $id): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_petitions', 'manage_persona_assignments', 'manage_applications', 'access_admin'],
@@ -413,23 +427,23 @@ class CandidatePetitionController extends Controller
             'Unauthorised access to Petition Management.'
         );
 
-        $validated =$request->validate([
+        $validated = $request->validate([
             'assignment_id' => 'required|integer|exists:assignments,id',
             'insignia_id' => 'required|integer|exists:insignia,id',
         ]);
 
         $model = Persona::findOrFail($id);
 
-        $oldAssignmentId =$model->assignment_id;
-        $oldInsigniaId =$model->insignia_id;
+        $oldAssignmentId = $model->assignment_id;
+        $oldInsigniaId = $model->insignia_id;
 
         $model->update([
             'assignment_id' => $validated['assignment_id'],
             'insignia_id' => $validated['insignia_id'],
         ]);
 
-        if ((int) $oldInsigniaId !== (int)$validated['insignia_id']) {
-            $newInsigniaTitle = Insignia::where('id',$validated['insignia_id'])->value('insignia_title') ?? 'New Insignia';
+        if ((int) $oldInsigniaId !== (int) $validated['insignia_id']) {
+            $newInsigniaTitle = Insignia::where('id', $validated['insignia_id'])->value('insignia_title') ?? 'New Insignia';
             ChronologicalRegister::create([
                 'user_id' => $model->user_id,
                 'persona_id' => $model->id,
@@ -440,8 +454,8 @@ class CandidatePetitionController extends Controller
             ]);
         }
 
-        if ((int) $oldAssignmentId !== (int)$validated['assignment_id']) {
-            $newAssignmentTitle = Assignment::where('id',$validated['assignment_id'])->value('assignment_title') ?? 'New Assignment';
+        if ((int) $oldAssignmentId !== (int) $validated['assignment_id']) {
+            $newAssignmentTitle = Assignment::where('id', $validated['assignment_id'])->value('assignment_title') ?? 'New Assignment';
             ChronologicalRegister::create([
                 'user_id' => $model->user_id,
                 'persona_id' => $model->id,
