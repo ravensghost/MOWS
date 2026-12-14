@@ -13,8 +13,19 @@ use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
+/**
+ * Base test case for the MOWS Engine PHPUnit test suite.
+ *
+ * Pure Blade or zero-database tests may opt out of automatic environment seeding
+ * by overriding `protected bool $seedMowsEnvironment = false;`.
+ */
 abstract class TestCase extends BaseTestCase
 {
+    /**
+     * Whether to seed the shared MOWS roles, permissions, default skin, and system Books.
+     */
+    protected bool $seedMowsEnvironment = true;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -22,9 +33,15 @@ abstract class TestCase extends BaseTestCase
         $this->withoutVite();
         $this->withoutMiddleware(ValidateCsrfToken::class);
 
-        $this->seedMowsTestEnvironment();
+        if ($this->seedMowsEnvironment) {
+            $this->seedMowsTestEnvironment();
+        }
     }
 
+    /**
+     * Seed the baseline MOWS test environment (default skin, Spatie roles/permissions,
+     * shared Test Grid, and canonical system Books).
+     */
     protected function seedMowsTestEnvironment(): void
     {
         $this->app->make(PermissionRegistrar::class)->forgetCachedPermissions();
@@ -40,41 +57,75 @@ abstract class TestCase extends BaseTestCase
         );
 
         $permissions = [
+            // Core admin & governance
             'access-admin',
             'access_admin',
+            'view_audit_logs',
+            'manage_content_reports',
+            'manage_users',
+            'manage_roles',
+            'manage_access_clearance_roles',
+            'manage_settings',
+            'manage_configurations',
+
+            // Petitions & roster
+            'petitions_view',
+            'petitions_evaluate',
+            'petitions_approve',
+            'manage_petitions',
             'applications_view',
             'applications_vote',
             'applications_approve',
-            'manage_roster_assignments',
-            'issue_service_records',
-            'issue_awards',
-            'manage_manifest_structure',
-            'publish_news',
-            'manage_story_arcs',
-            'edit_chapter',
-            'content_shield',
-            'manage_pages',
-            'manage_forms',
-            'manage_lexicon',
-            'manage_themes',
-            'manage_navigation',
-            'manage_settings',
-            'manage_ranks',
-            'manage_sections',
-            'manage_roles',
-            'manage_awards',
-            'manage_service_records',
-            'manage_users',
             'manage_applications',
-            'manage_news',
-            'manage_story',
-            'edit_book',
-            'edit_bookcase',
-            'publish_chapter',
-            'publish_book',
-            'publish_bookcase',
+            'manage_roster_assignments',
+            'manage_persona_assignments',
+            'manage_manifest_structure',
+            'manage_sections',
+            'manage_divisions',
+            'manage_ranks',
+            'manage_insignia',
+            'manage_awards',
+            'manage_distinctions',
+            'issue_awards',
             'publish_award',
+            'manage_service_records',
+            'manage_chronological_registers',
+            'issue_service_records',
             'publish_service_records',
+
+            // Publications, stories & lore
+            'manage_publications',
+            'manage_stories',
+            'manage_story',
+            'manage_story_arcs',
+            'edit_folio',
+            'publish_folio',
+            'edit_chapter',
+            'publish_chapter',
+            'edit_book',
+            'publish_book',
+            'edit_bookcase',
+            'publish_bookcase',
+            'content_shield',
+            'manage_bulletins',
+            'manage_news',
+            'publish_news',
+            'manage_encyclopedia_codex',
+            'manage_wiki',
+            'manage_lineage_catalogues',
+            'manage_assets',
+
+            // Site builder & localisation
+            'manage_books',
+            'manage_pages',
+            'manage_table_of_contents',
+            'manage_navigation',
+            'manage_metadata',
+            'manage_forms',
+            'manage_thematic_bindings',
+            'manage_themes',
+            'manage_lexicon_codex',
+            'manage_lexicon',
         ];
 
         foreach ($permissions as $permissionName) {
@@ -103,7 +154,13 @@ abstract class TestCase extends BaseTestCase
 
         $webmasterRole->syncPermissions($permissions);
         $seniorUserRole->syncPermissions($permissions);
-        $userRole->syncPermissions(['edit_chapter', 'content_shield', 'publish_chapter']);
+        $userRole->syncPermissions([
+            'edit_folio',
+            'publish_folio',
+            'edit_chapter',
+            'publish_chapter',
+            'content_shield',
+        ]);
 
         $grid = Grid::firstOrCreate(
             ['grid_title' => 'Test Grid'],
@@ -139,32 +196,52 @@ abstract class TestCase extends BaseTestCase
         }
 
         $books = [
+            // Public & member Books
             '/' => 'Landing',
             '/dashboard' => 'Dashboard',
+            '/folios/create' => 'Write Folio',
             '/chapters/create' => 'Write Chapter',
+            '/correspondence' => 'Correspondence',
             '/messenger' => 'Messages',
+
+            // Canonical & legacy Admin Books
             '/admin' => 'Command Centre',
             '/admin/command-centre' => 'Command Centre',
-            '/admin/applications' => 'Candidate Petitions',
             '/admin/candidate-petitions' => 'Candidate Petitions',
-            '/admin/awards' => 'Awards',
-            '/admin/forms' => 'Forms',
+            '/admin/applications' => 'Candidate Petitions',
+            '/admin/content-reports' => 'Content Reports',
+            '/admin/audit-logs' => 'Administrative Audit Trail',
+            '/admin/users' => 'Users',
+            '/admin/access-clearance-roles' => 'Access Clearance Roles',
+            '/admin/roles' => 'Access Clearance Roles',
+            '/admin/volumes' => 'Volumes',
+            '/admin/story' => 'Story',
+            '/admin/bulletins' => 'Bulletins',
+            '/admin/news' => 'News',
+            '/admin/encyclopedia-codex' => 'Encyclopedia Codex',
+            '/admin/wiki' => 'Wiki',
+            '/admin/lineage-catalogues' => 'Lineage Catalogues',
+            '/admin/assets' => 'Media & Asset Library',
+            '/admin/divisions' => 'Divisions & Assignments',
+            '/admin/sections' => 'Sections',
             '/admin/insignia' => 'Insignia',
-            '/admin/lexicon' => 'Lexicon',
+            '/admin/ranks' => 'Ranks',
+            '/admin/distinctions' => 'Distinctions',
+            '/admin/awards' => 'Awards',
+            '/admin/chronological-registers' => 'Chronological Registers',
+            '/admin/service-records' => 'Service Records',
+            '/admin/books' => 'Books & Grids',
+            '/admin/table-of-contents' => 'Table of Contents',
             '/admin/navigation' => 'Navigation',
             '/admin/navigation/options' => 'Navigation Options',
-            '/admin/news' => 'News',
-            '/admin/ranks' => 'Ranks',
-            '/admin/roles' => 'Access Clearance Roles',
-            '/admin/sections' => 'Sections',
-            '/admin/service-records' => 'Service Records',
-            '/admin/settings' => 'Settings',
-            '/admin/story' => 'Story',
+            '/admin/metadata' => 'Metadata & Forms Hub',
+            '/admin/forms' => 'Forms',
+            '/admin/thematic-bindings' => 'Thematic Bindings',
             '/admin/themes' => 'Themes',
-            '/admin/users' => 'Users',
-            '/admin/volumes' => 'Volumes',
-            '/admin/wiki' => 'Wiki',
-            '/admin/audit-logs' => 'Administrative Audit Trail',
+            '/admin/lexicon-codex' => 'Lexicon Codex',
+            '/admin/lexicon' => 'Lexicon',
+            '/admin/configurations' => 'Global Configurations',
+            '/admin/settings' => 'Settings',
         ];
 
         foreach ($books as $bookUrl => $bookTitle) {

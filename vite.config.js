@@ -1,14 +1,17 @@
-import { defineConfig } from 'vite';
-import laravel from 'laravel-vite-plugin';
+import { defineConfig } from 'vitest/config';
+import path from 'path';
 
 export default defineConfig({
-    plugins: [
-        laravel({
-            input: [
-                'resources/css/app.css',
-                'resources/js/app.js',
-            ],
-            refresh: true,
-        }),
-    ],
+    test: {
+        environment: 'jsdom',
+        globals: true,
+        include: ['tests/js/**/*.test.js'],
+        clearMocks: true,
+        restoreMocks: true,
+    },
+    resolve: {
+        alias: {
+            '@js': path.resolve(__dirname, 'resources/js'),
+        },
+    },
 });
