@@ -85,6 +85,17 @@ class ConfigurationController extends Controller
             $settings['antibot_min_seconds'] = (string) max(1, min(30, (int) $settings['antibot_min_seconds']));
         }
 
+        if (array_key_exists('discord_password_recovery_enabled', $settings)) {
+            $rawToggle = strtolower(trim((string) $settings['discord_password_recovery_enabled']));
+            $settings['discord_password_recovery_enabled'] = in_array($rawToggle, ['1', 'true', 'yes', 'enabled', 'on'], true)
+                ? '1'
+                : '0';
+        }
+
+        if (array_key_exists('discord_recovery_staff_mention', $settings)) {
+            $settings['discord_recovery_staff_mention'] = trim((string) $settings['discord_recovery_staff_mention']);
+        }
+
         if (isset($settings['mail_mailer']) && ! in_array($settings['mail_mailer'], ['smtp', 'phpmail', 'log'], true)) {
             $settings['mail_mailer'] = 'smtp';
         }

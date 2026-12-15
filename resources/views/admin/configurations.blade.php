@@ -17,7 +17,7 @@
     $settingsCatalog = [
         'general' => [
             'title' => lexicon('heading_settings_General', 'General & Lore Governance'),
-            'icon'  => 'bi-sliders',
+            'icon' => 'bi-sliders',
             'items' => [
                 ['token' => 'game_setting', 'label' => lexicon('label_setting_GameSetting', 'Game Setting / Franchise'), 'hint' => lexicon('hint_setting_GameSetting', 'Primary universe or franchise name used across the portal and AI prompts.')],
                 ['token' => 'lore_context', 'label' => lexicon('label_setting_LoreContext', 'Lore & Era Context'), 'hint' => lexicon('hint_setting_LoreContext', 'Canonical era, year, or campaign summary injected into lore-aware tools.')],
@@ -30,7 +30,7 @@
         ],
         'mechanics' => [
             'title' => lexicon('heading_settings_Mechanics', 'RPG Mechanics & Thresholds'),
-            'icon'  => 'bi-cpu',
+            'icon' => 'bi-cpu',
             'items' => [
                 ['token' => 'universe_time_system', 'label' => lexicon('label_setting_UniverseTimeSystem', 'Universe Time System'), 'hint' => lexicon('hint_setting_UniverseTimeSystem', 'Active chronological engine used to calculate in-universe dates.')],
                 ['token' => 'character_limit_enforced', 'label' => lexicon('label_setting_CharacterLimitEnforced', 'Enforce Character Limit'), 'hint' => lexicon('hint_setting_CharacterLimitEnforced', 'Enable or disable maximum PC/SC persona limits per player.')],
@@ -43,7 +43,7 @@
         ],
         'ai' => [
             'title' => lexicon('heading_settings_AI', 'AI Assistant & Generation Engine'),
-            'icon'  => 'bi-stars',
+            'icon' => 'bi-stars',
             'items' => [
                 ['token' => 'ai_mode', 'label' => lexicon('label_setting_AIHosting', 'AI Hosting Environment'), 'hint' => lexicon('hint_setting_AIHosting', 'Choose between Cloud API provider or self-hosted Local LLM endpoint.')],
                 ['token' => 'ai_provider', 'label' => lexicon('label_setting_AIProvider', 'Cloud AI Provider'), 'hint' => lexicon('hint_setting_AIProvider', 'Target provider (e.g., gemini, openai, anthropic, ollama).')],
@@ -53,12 +53,14 @@
         ],
         'notifications' => [
             'title' => lexicon('heading_settings_Notifications', 'Multi-Channel Notifications & Webhooks'),
-            'icon'  => 'bi-bell',
+            'icon' => 'bi-bell',
             'items' => [
                 ['token' => 'notifications_discord_enabled', 'label' => lexicon('label_setting_EnableDiscord', 'Enable Discord Notifications'), 'hint' => lexicon('hint_setting_EnableDiscord', 'Master toggle for outbound Discord webhook dispatches.')],
                 ['token' => 'discord_webhook_chapters', 'label' => lexicon('label_setting_DiscordChapters', 'Discord Webhook: Chapters'), 'hint' => lexicon('hint_setting_DiscordChapters', 'Webhook URL for published folio/chapter announcements.')],
                 ['token' => 'discord_webhook_news', 'label' => lexicon('label_setting_DiscordNews', 'Discord Webhook: News Stories'), 'hint' => lexicon('hint_setting_DiscordNews', 'Webhook URL for published bulletin announcements.')],
                 ['token' => 'discord_webhook_alerts', 'label' => lexicon('label_setting_DiscordAlerts', 'Discord Webhook: Writer Alerts & Tags'), 'hint' => lexicon('hint_setting_DiscordAlerts', 'Webhook URL for turn tags and lock ping alerts.')],
+                ['token' => 'discord_password_recovery_enabled', 'label' => lexicon('label_setting_DiscordRecoveryEnabled', 'Enable Discord-Assisted Password Recovery'), 'hint' => lexicon('hint_setting_DiscordRecoveryEnabled', 'Allow members to request manual staff password recovery via Discord alerts when email delivery is unavailable.')],
+                ['token' => 'discord_recovery_staff_mention', 'label' => lexicon('label_setting_DiscordRecoveryStaffMention', 'Discord Recovery Staff Mention'), 'hint' => lexicon('hint_setting_DiscordRecoveryStaffMention', 'Fallback staff ping used in password recovery alerts (e.g. @Staff, @{Platform Given Name}, or a Discord role tag like <@&123456789012345678>).')],
                 ['token' => 'notifications_email_enabled', 'label' => lexicon('label_setting_EnableEmail', 'Enable Email Notifications'), 'hint' => lexicon('hint_setting_EnableEmail', 'Master toggle for outbound email notifications.')],
                 ['token' => 'mail_mailer', 'label' => lexicon('label_setting_MailMailer', 'Email Transport Driver'), 'hint' => lexicon('hint_setting_MailMailer', 'Transport driver (smtp, mail, sendmail, log).')],
                 ['token' => 'mail_from_name', 'label' => lexicon('label_setting_MailFromName', 'Email Sender Name'), 'hint' => lexicon('hint_setting_MailFromName', 'Display name on outbound system emails.')],
@@ -258,23 +260,35 @@
 
                     <template x-if="modals.config.configuration_token === 'minimum_joining_age'">
                         <x-metadata type="select"
-                            name="configuration_payload"
-                            xModel="modals.config.configuration_payload"
-                            :label="lexicon('label_settings_ValuePayload', 'Configuration Value')"
-                            :tooltip="lexicon('tooltip_Config_MinimumJoiningAge', 'Select minimum joining age (13+, 16+, or 18+)')">
+                                    name="configuration_payload"
+                                    xModel="modals.config.configuration_payload"
+                                    :label="lexicon('label_settings_ValuePayload', 'Configuration Value')"
+                                    :tooltip="lexicon('tooltip_Config_MinimumJoiningAge', 'Select minimum joining age (13+, 16+, or 18+)')">
                             <option value="13">{{ lexicon('option_Config_Age13', '13+ (COPPA / GDPR Hard Floor)') }}</option>
                             <option value="16">{{ lexicon('option_Config_Age16', '16+ (UK / EU Digital Consent)') }}</option>
                             <option value="18">{{ lexicon('option_Config_Age18', '18+ (Adults Only)') }}</option>
                         </x-metadata>
                     </template>
-                    
-                    <template x-if="modals.config.configuration_token !== 'minimum_joining_age'">
-                        <x-metadata type="text"
-                            name="configuration_payload"
-                            xModel="modals.config.configuration_payload"
-                            :label="lexicon('label_settings_ValuePayload', 'Configuration Value')"
-                            :tooltip="lexicon('tooltip_settings_ValuePayload', 'Enter the updated value for this configuration token')" />
+
+                    <template x-if="modals.config.configuration_token === 'discord_password_recovery_enabled'">
+                        <x-metadata type="select"
+                                    name="configuration_payload"
+                                    xModel="modals.config.configuration_payload"
+                                    :label="lexicon('label_settings_ValuePayload', 'Configuration Value')"
+                                    :tooltip="lexicon('tooltip_Config_DiscordRecoveryEnabled', 'Enable or disable Discord-assisted password recovery requests')">
+                            <option value="0">{{ lexicon('option_common_Disabled', 'Disabled (0)') }}</option>
+                            <option value="1">{{ lexicon('option_common_Enabled', 'Enabled (1)') }}</option>
+                        </x-metadata>
                     </template>
+
+                    <template x-if="!['minimum_joining_age', 'discord_password_recovery_enabled'].includes(modals.config.configuration_token)">
+                        <x-metadata type="text"
+                                    name="configuration_payload"
+                                    xModel="modals.config.configuration_payload"
+                                    :label="lexicon('label_settings_ValuePayload', 'Configuration Value')"
+                                    :tooltip="lexicon('tooltip_settings_ValuePayload', 'Enter the updated value for this configuration token')" />
+                    </template>
+
                     <x-slot:footer>
                         <x-button type="button"
                                   variant="secondary"

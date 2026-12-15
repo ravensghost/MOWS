@@ -117,6 +117,8 @@ class DatabaseSeeder extends Seeder
             'rejection_protocol' => 'soft_lock',
             'content_shield_bypass' => 'locked',
             'theme_governance' => 'user_choice',
+            'discord_password_recovery_enabled' => '0',
+            'discord_recovery_staff_mention' => '@Staff',
         ];
 
         foreach ($configurations as $token => $payload) {
