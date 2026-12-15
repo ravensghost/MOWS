@@ -8,11 +8,11 @@
     'tooltip' => '',
 ])
 
-@if($languageRatings !== null || $sexRatings !== null ||$violenceRatings !== null)
+@if($languageRatings !== null || $sexRatings !== null || $violenceRatings !== null)
     @php
-        $resolvedLanguageRatings =$languageRatings ?? [];
-        $resolvedSexRatings =$sexRatings ?? [];
-        $resolvedViolenceRatings =$violenceRatings ?? [];
+        $resolvedLanguageRatings = $languageRatings ?? [];
+        $resolvedSexRatings = $sexRatings ?? [];
+        $resolvedViolenceRatings = $violenceRatings ?? [];
     @endphp
     <x-tab type="accordion" :title="lexicon('label_Folio_ToggleRatings', 'Toggle Content Ratings (L-S-V)')" :open="false" {{ $attributes }}>
         <div class="grid grid-cols-1 lg-grid-cols-3 gap-lg">
@@ -23,7 +23,7 @@
                         :tooltip="lexicon('tooltip_Folio_LanguageRating', 'Select the language maturity rating for this folio')"
                         required>
                 <option value="">{{ lexicon('label_Folio_OptSelectRating', '-- Select Rating --') }}</option>
-                @foreach($resolvedLanguageRatings as$tier)
+                @foreach($resolvedLanguageRatings as $tier)
                     <option value="{{ $tier->tier_level }}">{{ $tier->tier_label }}</option>
                 @endforeach
             </x-metadata>
@@ -35,7 +35,7 @@
                         :tooltip="lexicon('tooltip_Folio_SexRating', 'Select the sexual content maturity rating for this folio')"
                         required>
                 <option value="">{{ lexicon('label_Folio_OptSelectRating', '-- Select Rating --') }}</option>
-                @foreach($resolvedSexRatings as$tier)
+                @foreach($resolvedSexRatings as $tier)
                     <option value="{{ $tier->tier_level }}">{{ $tier->tier_label }}</option>
                 @endforeach
             </x-metadata>
@@ -47,7 +47,7 @@
                         :tooltip="lexicon('tooltip_Folio_ViolenceRating', 'Select the violence maturity rating for this folio')"
                         required>
                 <option value="">{{ lexicon('label_Folio_OptSelectRating', '-- Select Rating --') }}</option>
-                @foreach($resolvedViolenceRatings as$tier)
+                @foreach($resolvedViolenceRatings as $tier)
                     <option value="{{ $tier->tier_level }}">{{ $tier->tier_label }}</option>
                 @endforeach
             </x-metadata>
@@ -55,7 +55,7 @@
     </x-tab>
 @else
     @php
-        $activeRating =$rating ?? (function_exists('ai_rating') ? ai_rating() : 'R0-S0-V0');
+        $activeRating = $rating ?? (function_exists('ai_rating') ? ai_rating() : 'R0-S0-V0');
     @endphp
     <span @if($tooltip)
               x-tooltip="'{{ addslashes($tooltip) }}'"
@@ -66,6 +66,6 @@
         @if($icon)
             <i class="bi {{ $icon }}" aria-hidden="true"></i>
         @endif
-        <span>{{ $slot->isNotEmpty() ? $slot :$activeRating }}</span>
+        <span>{{ $slot->isNotEmpty() ? $slot : $activeRating }}</span>
     </span>
 @endif
