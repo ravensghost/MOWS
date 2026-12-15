@@ -1,8 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use App\Models\Configuration;
+use App\Models\User;
+use App\Services\EmergencyAccessService;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -11,6 +15,10 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Gates all /admin/* routes behind authentication, active-account status,
+ * canonical administrative clearance, or an active break-glass emergency session.
+ */
 class EnsureAdminAccess
 {
     /**
@@ -52,13 +60,16 @@ class EnsureAdminAccess
         'manage_users',
         'manage_assets',
         'manage_lineage_catalogues',
-        'manage_users',
         'manage_content_reports',
-        'manage_assets',
+        'view_audit_logs',
 
         // Temporary Stage 6 bridge for legacy SecurityPermissionTest; remove once Stage 6 updates that test.
         'applications_vote',
     ];
+
+    public function __construct(
+        protected EmergencyAccessService $emergencyAccessService
+    ) {}
 
     /**
      * Gate all /admin/* routes behind authentication, active-account status,
@@ -79,6 +90,7 @@ class EnsureAdminAccess
 
         // 2. Active Account Check (not suspended or banned)
         if ($this->isAccountRestricted($request, $user)) {
+            $this->emergencyAccessService->clearSession($request);
             Auth::logout();
 
             if ($request->hasSession()) {
@@ -91,8 +103,8 @@ class EnsureAdminAccess
             return $this->deny($request, $message, 403, url('/'));
         }
 
-        // 3. Spatie Clearance Check (webmaster role, `access_admin`, or an explicit admin permission)
-        if (! $this->hasAdminPrivileges($user)) {
+        // 3. Spatie Clearance or Active Break-Glass Emergency Session Check
+        if (! $this->hasAdminPrivileges($request, $user)) {
             $message = lexicon('msg_Admin_Unauthorised', 'Unauthorised administrative access.');
 
             return $this->deny($request, $message, 403, url('/'));
@@ -102,11 +114,15 @@ class EnsureAdminAccess
     }
 
     /**
-     * Determine whether the user possesses webmaster status, `access_admin`,
-     * or an explicit canonical administrative permission.
+     * Determine whether the user possesses webmaster status, an active emergency bypass,
+     * `access_admin`, or an explicit canonical administrative permission.
      */
-    private function hasAdminPrivileges(object $user): bool
+    private function hasAdminPrivileges(Request $request, object $user): bool
     {
+        if ($user instanceof User && $this->emergencyAccessService->hasActiveSession($request, $user)) {
+            return true;
+        }
+
         if (($user->role ?? null) === 'webmaster') {
             return true;
         }

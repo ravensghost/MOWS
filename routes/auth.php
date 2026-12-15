@@ -74,6 +74,9 @@ Route::middleware('auth')->group(function (): void {
     Route::put('password', [PasswordController::class, 'update'])
         ->name('password.update');
 
+    Route::post('emergency-session/end', [AuthController::class, 'endEmergencySession'])
+        ->name('auth.emergency.end');
+
     Route::post('logout', [AuthController::class, 'logout'])
         ->name('logout');
 });

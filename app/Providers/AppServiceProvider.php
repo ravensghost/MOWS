@@ -1,11 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers;
 
-use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use App\Mail\Transport\PhpMailTransport;
 use App\Models\Bulletin;
 use App\Models\Configuration;
@@ -16,14 +14,19 @@ use App\Models\Persona;
 use App\Models\TableOfContent;
 use App\Models\User;
 use App\Models\Volume;
+use App\Services\EmergencyAccessService;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -57,9 +60,17 @@ class AppServiceProvider extends ServiceProvider
             return function_exists('real_date') ? real_date($value, $format) : (string) $value;
         });
 
-        // 3. Super Admin bypass for all Gates and Spatie permissions
+        // 3. Super Admin & Active Break-Glass Emergency Session bypass for all Gates and Spatie permissions
         Gate::before(function (User $user, string $ability) {
-            return ($user->role === 'webmaster' || $user->hasRole('webmaster')) ? true : null;
+            if ($user->role === 'webmaster' || $user->hasRole('webmaster')) {
+                return true;
+            }
+
+            if (app(EmergencyAccessService::class)->hasActiveSession(null, $user)) {
+                return true;
+            }
+
+            return null;
         });
 
         Gate::define('access_admin', function (User $user) {
@@ -112,11 +123,22 @@ class AppServiceProvider extends ServiceProvider
 
                 $allLinks = collect(array_map(fn ($item) => (object) $item, $linksArray));
 
-                // In-memory session-aware filtering (Spatie permission + access_clearance)
+                // In-memory session-aware filtering (Spatie permission + access_clearance + emergency bypass)
                 $user = auth()->user();
                 $isAuthed = auth()->check();
-                $isAdmin = $isAuthed && $user && $user->can('access_admin');
-                $isSuperAdmin = $isAuthed && $user && ($user->role === 'webmaster' || $user->hasRole('webmaster'));
+                $emergencyService = app(EmergencyAccessService::class);
+                $emergencySessionActive = $isAuthed && $user instanceof User
+                    && $emergencyService->hasActiveSession(null, $user);
+                $emergencySessionRemainingMinutes = $emergencySessionActive
+                    ? $emergencyService->remainingMinutes()
+                    : 0;
+
+                $isAdmin = $isAuthed && $user && ($emergencySessionActive || $user->can('access_admin'));
+                $isSuperAdmin = $isAuthed && $user && (
+                    $emergencySessionActive
+                    || $user->role === 'webmaster'
+                    || $user->hasRole('webmaster')
+                );
 
                 $visibleLinks = $allLinks->filter(function ($link) use ($user, $isAuthed, $isAdmin, $isSuperAdmin) {
                     if (! empty($link->required_permission)) {
@@ -181,7 +203,7 @@ class AppServiceProvider extends ServiceProvider
                     $sexRatings = ContentTier::where('tier_category', 'Sex')->orderBy('tier_sort_order')->get();
                     $violenceRatings = ContentTier::where('tier_category', 'Violence')->orderBy('tier_sort_order')->get();
                 } catch (\Throwable $modalErr) {
-                    logger()->warning('AppServiceProvider Modal Globals Warning: '.$modalErr->getMessage());
+                    logger()->warning('AppServiceProvider Modal Globals Warning: ' . $modalErr->getMessage());
                 }
 
                 $view->with([
@@ -199,9 +221,11 @@ class AppServiceProvider extends ServiceProvider
                     'languageRatings' => $languageRatings,
                     'sexRatings' => $sexRatings,
                     'violenceRatings' => $violenceRatings,
+                    'emergencySessionActive' => $emergencySessionActive,
+                    'emergencySessionRemainingMinutes' => $emergencySessionRemainingMinutes,
                 ]);
             } catch (\Throwable $e) {
-                logger()->error('AppServiceProvider ViewComposer Error: '.$e->getMessage());
+                logger()->error('AppServiceProvider ViewComposer Error: ' . $e->getMessage());
                 $view->with([
                     'globalSettings' => [],
                     'skinSettings' => [],
@@ -217,6 +241,8 @@ class AppServiceProvider extends ServiceProvider
                     'languageRatings' => collect(),
                     'sexRatings' => collect(),
                     'violenceRatings' => collect(),
+                    'emergencySessionActive' => false,
+                    'emergencySessionRemainingMinutes' => 0,
                 ]);
             }
         });
@@ -262,6 +288,7 @@ class AppServiceProvider extends ServiceProvider
             }
         });
     }
+
     /**
      * Register named shared-hosting RateLimiter profiles for auth, public forms, and API endpoints.
      */

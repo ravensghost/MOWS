@@ -58,7 +58,40 @@
 <body class="bg-body text-p font-base min-h-screen flex flex-col"
       data-swal-success="{{ lexicon('label_common_Success', 'Success!') }}">
 
-    {{-- [FUTURE: 5.3A.2 | EmergencyAccessService] Render active emergency webmaster session <x-alert> banner here in Sub-Batch 2B --}}
+    @auth
+        @if(!empty($emergencySessionActive))
+            <div class="w-full max-w-container mx-auto px-container pt-4">
+                <x-alert type="warning"
+                         icon="bi-shield-exclamation"
+                         :title="lexicon('label_Security_EmergencySessionActive', 'Break-Glass Emergency Webmaster Session Active')">
+                    {{ lexicon('msg_Security_EmergencySessionBanner', 'Temporary Webmaster privileges are active for this session only.') }}
+                    ({{ $emergencySessionRemainingMinutes ?? 30 }} {{ lexicon('label_common_MinutesRemaining', 'min remaining') }})
+
+                    <x-slot:actions>
+                        <x-button href="{{ route('admin.users.index') }}"
+                                  variant="secondary"
+                                  size="sm"
+                                  icon="bi-people"
+                                  :tooltip="lexicon('tooltip_Security_OpenUserManagement', 'Open User Management to restore Webmaster roles')">
+                            {{ lexicon('admin_label_Users', 'User Management') }}
+                        </x-button>
+
+                        <x-meta :action="route('auth.emergency.end')"
+                                method="POST"
+                                class="w-auto">
+                            <x-button type="submit"
+                                      variant="danger"
+                                      size="sm"
+                                      icon="bi-shield-x"
+                                      :tooltip="lexicon('tooltip_Security_EndEmergencySession', 'Immediately revoke temporary emergency Webmaster privileges')">
+                                {{ lexicon('btn_Security_EndEmergencySession', 'End Emergency Session') }}
+                            </x-button>
+                        </x-meta>
+                    </x-slot:actions>
+                </x-alert>
+            </div>
+        @endif
+    @endauth
 
     <div class="min-h-screen flex flex-col">
         @includeIf('layouts.partials.header')

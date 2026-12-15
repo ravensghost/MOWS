@@ -4,19 +4,27 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
+use App\Services\EmergencyAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Handles member authentication (login and logout) using the standardised
- * 4-key AJAX JSON contract with graceful non-AJAX fallback.
+ * Handles member authentication (login, logout, and break-glass emergency session
+ * termination) using the standardised 4-key AJAX JSON contract with graceful
+ * non-AJAX fallback.
  */
 class AuthController extends Controller
 {
+    public function __construct(
+        protected EmergencyAccessService $emergencyAccessService
+    ) {}
+
     /**
-     * Authenticate an incoming user session and record login activity.
+     * Authenticate an incoming user session, record login activity, and claim any
+     * pending break-glass Webmaster recovery flag.
      */
     public function authenticate(Request $request): JsonResponse|RedirectResponse
     {
@@ -34,19 +42,25 @@ class AuthController extends Controller
                 $user->setAttr('last_login_at', now()->toDateTimeString());
             }
 
-            // [FUTURE: 5.3A.2 | EmergencyAccessService] Claim break-glass webmaster bypass here in Sub-Batch 2B.
+            $claimedEmergency = $user instanceof User
+                && $this->emergencyAccessService->attemptClaimOnLogin($request, $user);
 
-            $intendedUrl = redirect()->intended('/dashboard')->getTargetUrl();
+            $intendedUrl = $claimedEmergency
+                ? route('admin.users.index', absolute: false)
+                : redirect()->intended('/dashboard')->getTargetUrl();
+
+            $successMessage = $claimedEmergency
+                ? lexicon(
+                    'msg_auth_EmergencyBypassClaimed',
+                    'Emergency Webmaster recovery session activated for 30 minutes. Redirecting to User Management.'
+                )
+                : lexicon('msg_auth_LoginSuccess', 'Authenticated successfully.');
 
             if ($request->expectsJson() || $request->ajax()) {
-                return $this->jsonSuccess(
-                    lexicon('msg_auth_LoginSuccess', 'Authenticated successfully.'),
-                    $user,
-                    $intendedUrl
-                );
+                return $this->jsonSuccess($successMessage, $user, $intendedUrl);
             }
 
-            return redirect()->to($intendedUrl);
+            return redirect()->to($intendedUrl)->with('status', $successMessage);
         }
 
         $errorMessage = lexicon(
@@ -64,11 +78,11 @@ class AuthController extends Controller
     }
 
     /**
-     * Terminate the current authenticated session and regenerate the CSRF token.
+     * Terminate the current authenticated session and clear any active emergency bypass.
      */
     public function logout(Request $request): JsonResponse|RedirectResponse
     {
-        // [FUTURE: 5.3A.2 | EmergencyAccessService] Clear any active emergency session state here in Sub-Batch 2B.
+        $this->emergencyAccessService->clearSession($request);
 
         Auth::logout();
         $request->session()->invalidate();
@@ -83,5 +97,26 @@ class AuthController extends Controller
         }
 
         return redirect('/');
+    }
+
+    /**
+     * Manually end an active break-glass Webmaster session without logging the user out.
+     */
+    public function endEmergencySession(Request $request): JsonResponse|RedirectResponse
+    {
+        $this->emergencyAccessService->clearSession($request);
+
+        $message = lexicon(
+            'msg_auth_EmergencySessionEnded',
+            'Emergency Webmaster session ended. Standard role clearances are now in effect.'
+        );
+
+        $redirectUrl = route('dashboard', absolute: false);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return $this->jsonSuccess($message, null, $redirectUrl);
+        }
+
+        return redirect()->to($redirectUrl)->with('status', $message);
     }
 }
