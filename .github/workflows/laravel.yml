@@ -52,8 +52,8 @@ jobs:
           chmod -R 777 storage bootstrap/cache
           touch storage/framework/installed.lock
 
-      - name: Run Migrations
-        run: php artisan migrate --force
+      - name: Run Migrations and Seed
+        run: php artisan migrate --seed --force
 
       - name: Execute tests (Unit and Feature tests) via PHPUnit/Pest
         run: php artisan test
