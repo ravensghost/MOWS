@@ -56,7 +56,8 @@
     @endif
 </head>
 <body class="bg-body text-p font-base min-h-screen flex flex-col"
-      data-swal-success="{{ lexicon('label_common_Success', 'Success!') }}">
+      data-swal-success="{{ lexicon('label_common_Success', 'Success!') }}"
+      data-client-error-reporting="{{ in_array(strtolower(trim((string) ($globalSettings['client_error_reporting_enabled'] ?? '0'))), ['1', 'true', 'yes', 'enabled', 'on'], true) ? '1' : '0' }}">
 
     @auth
         @if(!empty($emergencySessionActive))

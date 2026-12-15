@@ -79,6 +79,44 @@ Route::post('/reports', [ContentReportSubmissionController::class, 'store'])
 // Public Persona Biographies
 Route::get('/bio/{persona}', [PortalController::class, 'showBio'])->name('bio.show');
 
+Route::post('/diagnostics/client-error', function (\Illuminate\Http\Request $request, \App\Services\ErrorDiagnosticsService $diagnostics) {
+    $enabledRaw = \App\Models\Configuration::where('configuration_token', 'client_error_reporting_enabled')
+        ->value('configuration_payload');
+
+    if (! in_array(strtolower(trim((string) $enabledRaw)), ['1', 'true', 'yes', 'enabled', 'on'], true)) {
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Client error reporting is disabled.',
+            'data' => null,
+            'redirect' => null,
+        ], 200);
+    }
+
+    $validated = $request->validate([
+        'message' => 'required|string|max:500',
+        'source' => 'nullable|string|max:255',
+        'line' => 'nullable|integer|min:0',
+        'column' => 'nullable|integer|min:0',
+    ]);
+
+    $errorId = $diagnostics->generateErrorId();
+
+    \Illuminate\Support\Facades\Log::warning("[{$errorId}] Client JS Error: " . $diagnostics->redactSecrets($validated['message']), [
+        'error_id' => $errorId,
+        'source' => $validated['source'] ?? null,
+        'line' => $validated['line'] ?? 0,
+        'column' => $validated['column'] ?? 0,
+        'ip' => $request->ip(),
+    ]);
+
+    return response()->json([
+        'status' => 'success',
+        'message' => 'Client error logged.',
+        'data' => ['error_id' => $errorId],
+        'redirect' => null,
+    ], 200);
+})->middleware('throttle:public-submissions')->name('diagnostics.client_error');
+
 // The Book Builder Catch-All (Must remain absolute last; explicitly excludes /setup)
 Route::get('/{bookUrl?}', [PortalController::class, 'showBook'])
     ->where('bookUrl', '^(?!setup(?:/|$)).*')

@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Cookie as SymfonyCookie;
 use Throwable;
+use Illuminate\Support\Facades\File;
 
 /**
  * Manages unique Error Reference IDs (ERR-YYYYMMDD-XXXX), zero-DB HMAC-SHA256
@@ -27,6 +28,13 @@ class ErrorDiagnosticsService
 
     public const ALERT_DEDUPE_SECONDS = 900; // 15 minutes
 
+    public const PRUNE_CACHE_KEY = 'diagnostics_error_log_pruned';
+
+    public const MAX_LOG_BYTES = 5242880; // 5 MB shared-hosting safety cap
+
+    public const MAX_TAIL_READ_BYTES = 524288; // 512 KB in-memory parse cap
+
+    public const LOG_RETENTION_DAYS = 14;
     /**
      * Generate a unique, human-readable Error Reference ID (ERR-YYYYMMDD-XXXX).
      */
@@ -337,5 +345,150 @@ class ErrorDiagnosticsService
         }
 
         return $normalisedPath;
+    }
+    /**
+     * Read and parse recent entries from `storage/logs/laravel.log` safely within shared-hosting
+     * memory limits, applying secret redaction and optional Error ID / severity filters.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function readRecentEntries(
+        ?string $errorIdFilter = null,
+        ?string $levelFilter = null,
+        int $limit = 100,
+        ?string $logPath = null
+    ): array {
+        $path = $logPath ?? storage_path('logs/laravel.log');
+
+        if (! is_file($path) || ! is_readable($path)) {
+            return [];
+        }
+
+        $fileSize = (int) filesize($path);
+        if ($fileSize <= 0) {
+            return [];
+        }
+
+        $handle = @fopen($path, 'rb');
+        if ($handle === false) {
+            return [];
+        }
+
+        try {
+            $offset = max(0, $fileSize - self::MAX_TAIL_READ_BYTES);
+            if ($offset > 0) {
+                fseek($handle, $offset);
+                // Discard partial first line when seeking mid-file
+                fgets($handle);
+            }
+
+            $rawTail = (string) stream_get_contents($handle);
+        } finally {
+            fclose($handle);
+        }
+
+        $pattern = '/^\[(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})\]\s+([a-zA-Z0-9_-]+)\.([A-Z]+):\s+(.*)$/m';
+        $matches = [];
+        preg_match_all($pattern, $rawTail, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+
+        if (empty($matches)) {
+            return [];
+        }
+
+        $normalisedErrorId = strtoupper(trim((string) $errorIdFilter));
+        $normalisedLevel = strtoupper(trim((string) $levelFilter));
+        $entries = [];
+        $totalMatches = count($matches);
+
+        for ($i = $totalMatches - 1; $i >= 0; $i--) {
+            $match = $matches[$i];
+            $timestamp = (string) $match[1][0];
+            $environment = (string) $match[2][0];
+            $level = strtoupper((string) $match[3][0]);
+            $headline = trim((string) $match[4][0]);
+
+            $startPos = (int) $match[0][1];
+            $nextPos = ($i + 1 < $totalMatches) ? (int) $matches[$i + 1][0][1] : strlen($rawTail);
+            $rawBlock = trim(substr($rawTail, $startPos, $nextPos - $startPos));
+
+            $errorId = null;
+            if (preg_match('/\b(ERR-\d{8}-[A-Z0-9]{4})\b/i', $rawBlock, $idMatch)) {
+                $errorId = strtoupper($idMatch[1]);
+            }
+
+            if ($normalisedLevel !== '' && $normalisedLevel !== 'ALL' && $level !== $normalisedLevel) {
+                continue;
+            }
+
+            if ($normalisedErrorId !== '') {
+                $haystack = strtoupper(($errorId ?? '') . ' ' . $headline);
+                if (! str_contains($haystack, $normalisedErrorId)) {
+                    continue;
+                }
+            }
+
+            $redactedHeadline = $this->redactSecrets(mb_substr($headline, 0, 400));
+            $redactedSnippet = $this->redactSecrets(mb_substr($rawBlock, 0, 1500));
+
+            $entries[] = [
+                'timestamp' => $timestamp,
+                'environment' => $environment,
+                'level' => $level,
+                'error_id' => $errorId,
+                'message' => $redactedHeadline,
+                'copy_payload' => sprintf(
+                    "[%s] %s%s — %s",
+                    $timestamp,
+                    $errorId ? "{$errorId} " : '',
+                    $level,
+                    $redactedSnippet
+                ),
+            ];
+
+            if (count($entries) >= $limit) {
+                break;
+            }
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Rotate oversized `laravel.log` files and prune rotated logs older than 14 days.
+     * Cache-gated to run at most once every 24 hours when invoked lazily on shared hosting.
+     */
+    public function maybeRotateAndPruneLogs(?string $logDir = null, bool $force = false): bool
+    {
+        if (! $force && Cache::has(self::PRUNE_CACHE_KEY)) {
+            return false;
+        }
+
+        $directory = $logDir ?? storage_path('logs');
+        if (! is_dir($directory)) {
+            return false;
+        }
+
+        $rotatedOrPruned = false;
+        $activeLog = $directory . DIRECTORY_SEPARATOR . 'laravel.log';
+
+        if (is_file($activeLog) && filesize($activeLog) > self::MAX_LOG_BYTES) {
+            $archivePath = $directory . DIRECTORY_SEPARATOR . 'laravel-' . now()->format('Y-m-d-His') . '.log';
+            if (@rename($activeLog, $archivePath)) {
+                @file_put_contents($activeLog, '');
+                $rotatedOrPruned = true;
+            }
+        }
+
+        $cutoffTimestamp = now()->subDays(self::LOG_RETENTION_DAYS)->timestamp;
+        foreach (File::glob($directory . DIRECTORY_SEPARATOR . 'laravel-*.log') ?: [] as $rotatedFile) {
+            if (is_file($rotatedFile) && (int) filemtime($rotatedFile) < $cutoffTimestamp) {
+                @unlink($rotatedFile);
+                $rotatedOrPruned = true;
+            }
+        }
+
+        Cache::put(self::PRUNE_CACHE_KEY, now()->toIso8601String(), 86400);
+
+        return $rotatedOrPruned;
     }
 }
