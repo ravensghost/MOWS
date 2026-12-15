@@ -188,7 +188,14 @@ class ContentReportModerationTest extends TestCase
 
     #[Test]
     public function locking_persona_blocks_public_bio_for_standard_users_and_allows_moderators(): void
-    {
+    {   
+        Book::firstOrCreate(
+            ['book_url' => '/bio'],
+            [
+                'book_title' => 'Persona Bio',
+                'is_published' => true,
+            ]
+        );
         $owner = User::factory()->member()->create();
         $visitor = User::factory()->member()->create();
         $moderator = User::factory()->webmaster()->create();
