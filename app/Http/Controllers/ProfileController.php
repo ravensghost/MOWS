@@ -1,23 +1,34 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
+/**
+ * Manages authenticated member profile updates and self-service account deletion
+ * using the standardised 4-key AJAX JSON contract.
+ */
 class ProfileController extends Controller
 {
-    public function update(Request $request)
+    /**
+     * Update the authenticated user's profile details, social links, and preferences.
+     */
+    public function update(Request $request): JsonResponse|RedirectResponse
     {
         $user = $request->user();
 
         $validated = $request->validate([
-            'name'                  => ['required', 'string', 'max:255'],
-            'email'                 => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
-            'twitter_handle'        => ['nullable', 'string', 'max:255'],
-            'facebook_handle'       => ['nullable', 'string', 'max:255'],
-            'discord_id'            => ['nullable', 'string', 'max:64'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
+            'twitter_handle' => ['nullable', 'string', 'max:255'],
+            'facebook_handle' => ['nullable', 'string', 'max:255'],
+            'discord_id' => ['nullable', 'string', 'max:64'],
             'content_shield_bypass' => ['nullable', 'boolean'],
         ]);
 
@@ -42,19 +53,17 @@ class ProfileController extends Controller
 
         $message = lexicon('msg_Dashboard_ProfileUpdated', 'Profile information updated successfully.');
 
-        if ($request->wantsJson()) {
-            return response()->json([
-                'status'   => 'success',
-                'message'  => $message,
-                'data'     => $user,
-                'redirect' => null,
-            ], 200);
+        if ($request->expectsJson() || $request->ajax()) {
+            return $this->jsonSuccess($message, $user);
         }
 
         return back()->with('status', $message);
     }
 
-    public function destroy(Request $request)
+    /**
+     * Permanently delete the authenticated user's account after password confirmation.
+     */
+    public function destroy(Request $request): JsonResponse|RedirectResponse
     {
         $request->validate([
             'password' => ['required', 'current_password'],
@@ -69,13 +78,10 @@ class ProfileController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        if ($request->wantsJson()) {
-            return response()->json([
-                'status'   => 'success',
-                'message'  => lexicon('msg_Dashboard_AccountDeleted', 'Your account has been permanently deleted.'),
-                'data'     => null,
-                'redirect' => url('/'),
-            ], 200);
+        $message = lexicon('msg_Dashboard_AccountDeleted', 'Your account has been permanently deleted.');
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return $this->jsonSuccess($message, null, url('/'));
         }
 
         return redirect('/');

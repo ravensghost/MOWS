@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
@@ -13,7 +15,12 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
+use Spatie\Permission\Models\Role;
 
+/**
+ * Handles new member registration with zero-retention age-gate enforcement
+ * and automatic Spatie 'user' role assignment.
+ */
 class RegisteredUserController extends Controller
 {
     /**
@@ -49,6 +56,13 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
+        // Automatically assign the baseline Spatie 'user' role on registration
+        $userRole = Role::firstOrCreate([
+            'name' => 'user',
+            'guard_name' => 'web',
+        ]);
+        $user->assignRole($userRole);
+
         if (method_exists($user, 'setAttr')) {
             $now = now()->toDateTimeString();
             $user->setAttr('last_login_at', $now);
@@ -63,13 +77,12 @@ class RegisteredUserController extends Controller
 
         $redirectUrl = route('dashboard', absolute: false);
 
-        if ($request->expectsJson()) {
-            return response()->json([
-                'status' => 'success',
-                'message' => lexicon('msg_auth_AccountCreated', 'Account created successfully.'),
-                'data' => $user,
-                'redirect' => $redirectUrl,
-            ], 200);
+        if ($request->expectsJson() || $request->ajax()) {
+            return $this->jsonSuccess(
+                lexicon('msg_auth_AccountCreated', 'Account created successfully.'),
+                $user,
+                $redirectUrl
+            );
         }
 
         return redirect($redirectUrl);

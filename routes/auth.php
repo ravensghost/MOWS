@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
@@ -12,11 +14,28 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Middleware\CheckBannedIpOrEmail;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('guest')->group(function () {
-    Route::get('login', fn () => redirect('/'))->name('login');
-    Route::get('register', fn () => redirect('/'))->name('register');
-    Route::get('forgot-password', fn () => redirect('/'))->name('password.request');
+/*
+|--------------------------------------------------------------------------
+| Authentication & Account Security Routes
+|--------------------------------------------------------------------------
+|
+| Guest GET routes redirect back to the landing page with a flashed session
+| token so the unified authentication modal opens automatically on the
+| requested tab.
+|
+*/
 
+Route::middleware('guest')->group(function (): void {
+    Route::get('login', fn () => redirect('/')->with('open_auth_modal', 'login'))
+        ->name('login');
+
+    Route::get('register', fn () => redirect('/')->with('open_auth_modal', 'register'))
+        ->name('register');
+
+    Route::get('forgot-password', fn () => redirect('/')->with('open_auth_modal', 'forgot'))
+        ->name('password.request');
+
+    // [FUTURE: 5.3A.2 | Anti-Bot Guard] Attach 'antibot' middleware to registration and recovery routes in Sub-Batch 2C.
     Route::post('register', [RegisteredUserController::class, 'store'])
         ->middleware([CheckBannedIpOrEmail::class, 'throttle:auth-register-reset']);
 
@@ -35,8 +54,9 @@ Route::middleware('guest')->group(function () {
         ->name('password.store');
 });
 
-Route::middleware('auth')->group(function () {
-    Route::get('verify-email', [EmailVerificationPromptController::class, '__invoke'])->name('verification.notice');
+Route::middleware('auth')->group(function (): void {
+    Route::get('verify-email', [EmailVerificationPromptController::class, '__invoke'])
+        ->name('verification.notice');
 
     Route::get('verify-email/{id}/{hash}', VerifyEmailController::class)
         ->middleware(['signed', 'throttle:6,1'])
@@ -46,10 +66,14 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:auth-register-reset')
         ->name('verification.send');
 
-    Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])->name('password.confirm');
+    Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])
+        ->name('password.confirm');
+
     Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
 
-    Route::put('password', [PasswordController::class, 'update'])->name('password.update');
+    Route::put('password', [PasswordController::class, 'update'])
+        ->name('password.update');
 
-    Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+    Route::post('logout', [AuthController::class, 'logout'])
+        ->name('logout');
 });

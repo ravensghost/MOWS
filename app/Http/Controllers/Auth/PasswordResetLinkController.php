@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
@@ -9,6 +11,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Handles password reset link requests with generic responses to prevent
+ * account enumeration.
+ */
 class PasswordResetLinkController extends Controller
 {
     /**
@@ -22,34 +28,19 @@ class PasswordResetLinkController extends Controller
             'email' => ['required', 'email'],
         ]);
 
-        $status = Password::sendResetLink(
-            $request->only('email')
+        // Dispatch the reset email when a matching account exists without
+        // revealing account existence in the HTTP response.
+        Password::sendResetLink($request->only('email'));
+
+        $genericMessage = lexicon(
+            'msg_auth_ResetLinkGenericSuccess',
+            'If an account exists for that email address, a password reset link has been sent.'
         );
 
-        if ($status == Password::RESET_LINK_SENT) {
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'status'   => 'success',
-                    'message'  => __($status),
-                    'data'     => null,
-                    'redirect' => null,
-                ], 200);
-            }
-
-            return back()->with('status', __($status));
+        if ($request->expectsJson() || $request->ajax()) {
+            return $this->jsonSuccess($genericMessage);
         }
 
-        if ($request->expectsJson()) {
-            return response()->json([
-                'status'   => 'error',
-                'message'  => __($status),
-                'data'     => null,
-                'redirect' => null,
-                'errors'   => ['email' => [__($status)]],
-            ], 422);
-        }
-
-        return back()->withInput($request->only('email'))
-            ->withErrors(['email' => __($status)]);
+        return back()->with('status', $genericMessage);
     }
 }

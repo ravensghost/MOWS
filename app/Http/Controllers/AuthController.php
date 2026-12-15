@@ -1,52 +1,61 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
+/**
+ * Handles member authentication (login and logout) using the standardised
+ * 4-key AJAX JSON contract with graceful non-AJAX fallback.
+ */
 class AuthController extends Controller
 {
-    public function authenticate(Request $request)
+    /**
+     * Authenticate an incoming user session and record login activity.
+     */
+    public function authenticate(Request $request): JsonResponse|RedirectResponse
     {
         $credentials = $request->validate([
-            'email'    => ['required', 'email'],
+            'email' => ['required', 'email'],
             'password' => ['required'],
         ]);
 
-        if (auth()->attempt($credentials, $request->boolean('remember'))) {
+        if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
             // Record login timestamp in user_attributes for Player Activity Auditing
-            $user = auth()->user();
+            $user = Auth::user();
             if ($user && method_exists($user, 'setAttr')) {
                 $user->setAttr('last_login_at', now()->toDateTimeString());
             }
 
-            if ($request->wantsJson() || $request->ajax()) {
-                return response()->json([
-                    'status'   => 'success',
-                    'success'  => true,
-                    'message'  => lexicon('msg_auth_LoginSuccess', 'Authenticated successfully.'),
-                    'data'     => $user,
-                    'redirect' => '/dashboard',
-                ], 200);
+            // [FUTURE: 5.3A.2 | EmergencyAccessService] Claim break-glass webmaster bypass here in Sub-Batch 2B.
+
+            $intendedUrl = redirect()->intended('/dashboard')->getTargetUrl();
+
+            if ($request->expectsJson() || $request->ajax()) {
+                return $this->jsonSuccess(
+                    lexicon('msg_auth_LoginSuccess', 'Authenticated successfully.'),
+                    $user,
+                    $intendedUrl
+                );
             }
 
-            return redirect()->intended('/dashboard');
+            return redirect()->to($intendedUrl);
         }
 
-        $errorMessage = lexicon('msg_auth_InvalidCredentials', 'The provided credentials do not match our records.');
+        $errorMessage = lexicon(
+            'msg_auth_InvalidCredentials',
+            'The provided credentials do not match our records.'
+        );
 
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
-                'status'   => 'error',
-                'success'  => false,
-                'message'  => $errorMessage,
-                'data'     => null,
-                'redirect' => null,
-                'errors'   => ['email' => [$errorMessage]],
-            ], 422);
+        if ($request->expectsJson() || $request->ajax()) {
+            return $this->jsonError($errorMessage, 422);
         }
 
         return back()->withErrors([
@@ -54,20 +63,23 @@ class AuthController extends Controller
         ])->onlyInput('email');
     }
 
-    public function logout(Request $request)
+    /**
+     * Terminate the current authenticated session and regenerate the CSRF token.
+     */
+    public function logout(Request $request): JsonResponse|RedirectResponse
     {
+        // [FUTURE: 5.3A.2 | EmergencyAccessService] Clear any active emergency session state here in Sub-Batch 2B.
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
-                'status'   => 'success',
-                'success'  => true,
-                'message'  => lexicon('msg_auth_LogoutSuccess', 'You have been logged out.'),
-                'data'     => null,
-                'redirect' => '/',
-            ], 200);
+        if ($request->expectsJson() || $request->ajax()) {
+            return $this->jsonSuccess(
+                lexicon('msg_auth_LogoutSuccess', 'You have been logged out.'),
+                null,
+                '/'
+            );
         }
 
         return redirect('/');

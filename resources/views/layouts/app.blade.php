@@ -49,6 +49,7 @@
     @if(file_exists($skinDistinctionsCssPath))
         <link rel="stylesheet" href="{{ asset('skins/' . $currentSkin . '/css/distinctions.css') }}?v={{ filemtime($skinDistinctionsCssPath) }}">
     @endif
+
     <!-- Dynamic Skin Dependencies (Fonts, Icons, etc.) -->
     @if(!empty($activeSkin?->custom_head_injection))
         {!! $activeSkin->custom_head_injection !!}
@@ -56,6 +57,8 @@
 </head>
 <body class="bg-body text-p font-base min-h-screen flex flex-col"
       data-swal-success="{{ lexicon('label_common_Success', 'Success!') }}">
+
+    {{-- [FUTURE: 5.3A.2 | EmergencyAccessService] Render active emergency webmaster session <x-alert> banner here in Sub-Batch 2B --}}
 
     <div class="min-h-screen flex flex-col">
         @includeIf('layouts.partials.header')
@@ -70,22 +73,32 @@
     @includeIf('layouts.partials.alerts')
 
     @auth
-        <x-modal type="messenger"
-                 :myCharacters="$myCharacters ?? collect()"
-                 :users="$users ?? collect()"
-                 :characters="$characters ?? collect()"
-                 :threads="$threads ?? collect()" />
+        <x-modal type="correspondence"
+            :myCharacters="$myCharacters ?? collect()"
+            :users="$users ?? collect()"
+            :characters="$characters ?? collect()"
+            :threads="$threads ?? collect()" />
 
         <x-modal type="folio"
-                 :activeBooks="$activeBooks ?? collect()"
-                 :allCharacters="$allCharacters ?? collect()"
-                 :languageRatings="$languageRatings ?? collect()"
-                 :sexRatings="$sexRatings ?? collect()"
-                 :violenceRatings="$violenceRatings ?? collect()" />
+            :activeBooks="$activeBooks ?? collect()"
+            :allCharacters="$allCharacters ?? collect()"
+            :languageRatings="$languageRatings ?? collect()"
+            :sexRatings="$sexRatings ?? collect()"
+            :violenceRatings="$violenceRatings ?? collect()" />
     @endauth
 
     @guest
         <x-modal type="auth" />
+
+        @if(session('open_auth_modal'))
+            @php
+                $requestedAuthView = in_array(session('open_auth_modal'), ['login', 'register', 'forgot'], true)
+                    ? session('open_auth_modal')
+                    : 'login';
+            @endphp
+            <div x-data
+                 x-init="$nextTick(() => $dispatch('open-auth', { view: '{{ $requestedAuthView }}' }))"></div>
+        @endif
     @endguest
 
     @stack('scripts')
