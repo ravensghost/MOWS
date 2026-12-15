@@ -164,7 +164,11 @@ class CandidatePetitionSubmissionController extends Controller
                 }
 
                 $fieldMeta = $fieldsById->get($fieldId);
-                $fieldMode = $fieldMeta?->metadata_mode ?? 'text';
+                if (! $fieldMeta) {
+                    continue;
+                }
+
+                $fieldMode = $fieldMeta->metadata_mode ?? 'text';
 
                 if ($fieldMode === 'service_record' && is_array($value)) {
                     $cleanRecords = [];
