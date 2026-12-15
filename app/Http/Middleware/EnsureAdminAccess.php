@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use App\Models\Configuration;
 use App\Models\User;
 use App\Services\EmergencyAccessService;
+use App\Services\ErrorDiagnosticsService;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -68,14 +69,15 @@ class EnsureAdminAccess
     ];
 
     public function __construct(
-        protected EmergencyAccessService $emergencyAccessService
+        protected EmergencyAccessService $emergencyAccessService,
+        protected ErrorDiagnosticsService $errorDiagnosticsService
     ) {}
 
     /**
      * Gate all /admin/* routes behind authentication, active-account status,
      * and canonical administrative clearance.
      *
-     * @param  Closure(Request): (Response)  $next
+     * @param Closure(Request): (Response) $next
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -83,6 +85,7 @@ class EnsureAdminAccess
 
         // 1. Authentication Check
         if (! $user) {
+            $this->errorDiagnosticsService->clearCookie();
             $message = lexicon('msg_Admin_LoginRequired', 'Please log in to access the Command Centre.');
 
             return $this->deny($request, $message, 401, route('login'));
@@ -91,6 +94,7 @@ class EnsureAdminAccess
         // 2. Active Account Check (not suspended or banned)
         if ($this->isAccountRestricted($request, $user)) {
             $this->emergencyAccessService->clearSession($request);
+            $this->errorDiagnosticsService->clearCookie();
             Auth::logout();
 
             if ($request->hasSession()) {
@@ -105,6 +109,7 @@ class EnsureAdminAccess
 
         // 3. Spatie Clearance or Active Break-Glass Emergency Session Check
         if (! $this->hasAdminPrivileges($request, $user)) {
+            $this->errorDiagnosticsService->clearCookie();
             $message = lexicon('msg_Admin_Unauthorised', 'Unauthorised administrative access.');
 
             return $this->deny($request, $message, 403, url('/'));

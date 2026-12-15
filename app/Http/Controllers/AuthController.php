@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Services\ErrorDiagnosticsService;
 
 /**
  * Handles member authentication (login, logout, and break-glass emergency session
@@ -19,7 +20,8 @@ use Illuminate\Support\Facades\Auth;
 class AuthController extends Controller
 {
     public function __construct(
-        protected EmergencyAccessService $emergencyAccessService
+        protected EmergencyAccessService $emergencyAccessService,
+        protected ErrorDiagnosticsService $errorDiagnosticsService
     ) {}
 
     /**
@@ -44,6 +46,9 @@ class AuthController extends Controller
 
             $claimedEmergency = $user instanceof User
                 && $this->emergencyAccessService->attemptClaimOnLogin($request, $user);
+            if ($user instanceof User) {
+                $this->errorDiagnosticsService->syncCookieForUser($user, $request);
+            }
 
             $requiresPasswordChange = ! $claimedEmergency
                 && $user instanceof User
@@ -94,6 +99,7 @@ class AuthController extends Controller
     public function logout(Request $request): JsonResponse|RedirectResponse
     {
         $this->emergencyAccessService->clearSession($request);
+        $this->errorDiagnosticsService->clearCookie();
 
         Auth::logout();
         $request->session()->invalidate();
@@ -116,7 +122,8 @@ class AuthController extends Controller
     public function endEmergencySession(Request $request): JsonResponse|RedirectResponse
     {
         $this->emergencyAccessService->clearSession($request);
-
+        $this->errorDiagnosticsService->syncCookieForUser($request->user(), $request);
+        
         $message = lexicon(
             'msg_auth_EmergencySessionEnded',
             'Emergency Webmaster session ended. Standard role clearances are now in effect.'

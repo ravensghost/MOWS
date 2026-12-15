@@ -15,6 +15,7 @@ use App\Services\EmergencyAccessService;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
+use App\Services\ErrorDiagnosticsService;
 
 class UserController extends Controller
 {
@@ -48,8 +49,11 @@ class UserController extends Controller
         ));
     }
 
-    public function updateRole(Request $request, User $user): JsonResponse
-    {
+    public function updateRole(
+        Request $request,
+        User $user,
+        ErrorDiagnosticsService $errorDiagnosticsService
+    ): JsonResponse {
         $this->authoriseAccess(
             'manage_users',
             'msg_Users_Unauthorised',
@@ -74,6 +78,11 @@ class UserController extends Controller
 
         $user->syncRoles([$validated['role']]);
         $user->load('roles');
+
+        // Defensive sync in case the affected user matches the active session
+        if ((int) $user->id === (int) $request->user()?->id) {
+            $errorDiagnosticsService->syncCookieForUser($user, $request);
+        }
 
         return $this->jsonSuccess(
             lexicon('msg_Users_RoleUpdated', 'Role updated successfully.') . " ({$user->name})",
