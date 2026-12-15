@@ -11,19 +11,23 @@
 
     <x-grid-wrapper :book="$systemBook">
         <x-slot:top>
-                            <div @click.stop class="w-64">
-                                <label for="theme-var-search" class="sr-only">
-                                    {{ lexicon('label_ThematicBindings_SearchVars', 'Search Theme Variables') }}
-                                </label>
-                                <x-metadata type="search"
-                                            name="theme_var_search"
-                                            id="theme-var-search"
-                                            :bare="true"
-                                            xModel="searchQuery"
-                                            :placeholder="lexicon('label_ThematicBindings_SearchVarsPlaceholder', 'Search by token, label, or usage...')"
-                                            :tooltip="lexicon('tooltip_ThematicBindings_SearchVars', 'Instantaneously filter theme variables using fuzzy search')" />
-                            </div>
-                        </x-slot:top>
+            <x-page-header :title="lexicon('admin_label_ThematicBindings', 'Thematic Bindings & Skin Engine')"
+                           :subtitle="lexicon('desc_admin_thematic_bindings', 'Manage installed site skins, custom head injections, and visual theme CSS tokens.')"
+                           icon="bi-palette">
+                <x-slot:actions>
+                    @can('manage_thematic_bindings')
+                        <x-button type="button"
+                                  variant="success"
+                                  size="sm"
+                                  icon="bi-cloud-arrow-up"
+                                  :tooltip="lexicon('tooltip_ThematicBindings_UploadSkin', 'Upload a new thematic binding (.zip) skin package')"
+                                  @click="openUploadModal('{{ route('admin.thematic_bindings.upload') }}')">
+                            {{ lexicon('btn_ThematicBindings_UploadSkin', 'Upload Skin Package') }}
+                        </x-button>
+                    @endcan
+                </x-slot:actions>
+            </x-page-header>
+        </x-slot:top>
 
         <x-slot:middle>
             <div class="flex flex-col gap-lg">
@@ -153,6 +157,9 @@
                            :open="true">
                         <x-slot:top>
                             <div @click.stop class="w-64">
+                                <label for="theme-var-search" class="sr-only">
+                                    {{ lexicon('label_ThematicBindings_SearchVars', 'Search Theme Variables') }}
+                                </label>
                                 <x-metadata type="search"
                                             name="theme_var_search"
                                             id="theme-var-search"
@@ -165,41 +172,37 @@
 
                         <div class="flex flex-col gap-lg">
                             @foreach($groupedVars ?? [] as $groupName => $vars)
-                            <div class="flex flex-col gap-lg">
-                                @foreach($groupedVars ?? [] as $groupName => $vars)
-                                    <div class="flex flex-col gap-md"
-                                         x-show="hasVisibleVarsInGroup({{ Js::from(array_keys($vars)) }})">
-                                        <span class="block font-bold text-accent pb-2 border-b-panel uppercase text-wider text-sm">
-                                            {{ $groupName }}
-                                        </span>
-    
-                                        <div class="grid grid-cols-1 lg-grid-cols-3 gap-md w-full">
-                                            @foreach($vars as $key => $varData)
-                                                <div data-search-item
-                                                     data-theme-var-item
-                                                     data-id="{{ $key }}"
-                                                     data-key="{{ $key }}"
-                                                     data-label="{{ $varData['label'] ?? $key }}"
-                                                     data-usage="{{ $varData['shortUsageText'] ?? '' }}"
-                                                     x-show="isItemVisible('{{ addslashes($key) }}')">
-                                                    <x-var :varKey="$key"
-                                                           :varData="$varData"
-                                                           :structuralOptions="$structuralOptions ?? []" />
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                    </div>
-                                @endforeach
-    
-                                <div x-show="searchQuery.trim() !== '' && filteredIds !== null && filteredIds.length === 0"
-                                     x-cloak
-                                     class="bg-panel-sub border-dashed-panel border-rounded p-panel-body text-center">
-                                    <span class="text-sm text-muted font-italic">
-                                        {{ lexicon('msg_ThematicBindings_NoMatchingVars', 'No theme variables match your search.') }}
+                                <div class="flex flex-col gap-md"
+                                     x-show="hasVisibleVarsInGroup({{ Js::from(array_keys($vars)) }})">
+                                    <span class="block font-bold text-accent pb-2 border-b-panel uppercase text-wider text-sm">
+                                        {{ $groupName }}
                                     </span>
+
+                                    <div class="grid grid-cols-1 lg-grid-cols-3 gap-md w-full">
+                                        @foreach($vars as $key => $varData)
+                                            <div data-search-item
+                                                 data-theme-var-item
+                                                 data-id="{{ $key }}"
+                                                 data-key="{{ $key }}"
+                                                 data-label="{{ $varData['label'] ?? $key }}"
+                                                 data-usage="{{ $varData['shortUsageText'] ?? '' }}"
+                                                 x-show="isItemVisible('{{ addslashes($key) }}')">
+                                                <x-var :varKey="$key"
+                                                       :varData="$varData"
+                                                       :structuralOptions="$structuralOptions ?? []" />
+                                            </div>
+                                        @endforeach
+                                    </div>
                                 </div>
-                            </div>
                             @endforeach
+
+                            <div x-show="searchQuery.trim() !== '' && filteredIds !== null && filteredIds.length === 0"
+                                 x-cloak
+                                 class="bg-panel-sub border-dashed-panel border-rounded p-panel-body text-center">
+                                <span class="text-sm text-muted font-italic">
+                                    {{ lexicon('msg_ThematicBindings_NoMatchingVars', 'No theme variables match your search.') }}
+                                </span>
+                            </div>
                         </div>
 
                         @can('manage_thematic_bindings')
