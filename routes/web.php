@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\CandidatePetitionSubmissionController;
+use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Controllers\ContentReportSubmissionController;
 use App\Http\Controllers\CorrespondenceController;
 use App\Http\Controllers\DashboardController;
@@ -10,7 +11,9 @@ use App\Http\Controllers\FolioAuthoringController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Middleware\CheckBannedIpOrEmail;
+use App\Http\Middleware\EnsureInstalled;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Log;
 
 /*
 |--------------------------------------------------------------------------
@@ -101,7 +104,7 @@ Route::post('/diagnostics/client-error', function (\Illuminate\Http\Request $req
 
     $errorId = $diagnostics->generateErrorId();
 
-    \Illuminate\Support\Facades\Log::warning("[{$errorId}] Client JS Error: " . $diagnostics->redactSecrets($validated['message']), [
+    Log::warning("[{$errorId}] Client JS Error: " . $diagnostics->redactSecrets($validated['message']), [
         'error_id' => $errorId,
         'source' => $validated['source'] ?? null,
         'line' => $validated['line'] ?? 0,

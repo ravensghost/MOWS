@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\SetupWizardController;
+use App\Http\Middleware\EnsureInstalled;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('ensure.installed')

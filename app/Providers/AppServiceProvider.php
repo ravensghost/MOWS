@@ -16,6 +16,7 @@ use App\Models\TableOfContent;
 use App\Models\User;
 use App\Models\Volume;
 use App\Services\EmergencyAccessService;
+use App\Http\Middleware\EnsurePasswordChanged;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
