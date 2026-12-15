@@ -60,7 +60,11 @@
                 ['token' => 'discord_webhook_news', 'label' => lexicon('label_setting_DiscordNews', 'Discord Webhook: News Stories'), 'hint' => lexicon('hint_setting_DiscordNews', 'Webhook URL for published bulletin announcements.')],
                 ['token' => 'discord_webhook_alerts', 'label' => lexicon('label_setting_DiscordAlerts', 'Discord Webhook: Writer Alerts & Tags'), 'hint' => lexicon('hint_setting_DiscordAlerts', 'Webhook URL for turn tags and lock ping alerts.')],
                 ['token' => 'discord_password_recovery_enabled', 'label' => lexicon('label_setting_DiscordRecoveryEnabled', 'Enable Discord-Assisted Password Recovery'), 'hint' => lexicon('hint_setting_DiscordRecoveryEnabled', 'Allow members to request manual staff password recovery via Discord alerts when email delivery is unavailable.')],
-                ['token' => 'discord_recovery_staff_mention', 'label' => lexicon('label_setting_DiscordRecoveryStaffMention', 'Discord Recovery Staff Mention'), 'hint' => lexicon('hint_setting_DiscordRecoveryStaffMention', 'Fallback staff ping used in password recovery alerts (e.g. @Staff, @{Platform Given Name}, or a Discord role tag like <@&123456789012345678>).')],
+                [
+                    'token' => 'discord_recovery_staff_mention',
+                    'label' => lexicon('label_setting_DiscordRecoveryStaffMention', 'Discord Recovery Staff Role Mention'),
+                    'hint' => lexicon('hint_setting_DiscordRecoveryStaffMention', 'Fallback Discord Role ping used only when no manage_users staff have a Discord ID saved. Paste a numeric Role ID (auto-formatted) or <@&ROLE_ID>.'),
+                ],
                 ['token' => 'notifications_email_enabled', 'label' => lexicon('label_setting_EnableEmail', 'Enable Email Notifications'), 'hint' => lexicon('hint_setting_EnableEmail', 'Master toggle for outbound email notifications.')],
                 ['token' => 'mail_mailer', 'label' => lexicon('label_setting_MailMailer', 'Email Transport Driver'), 'hint' => lexicon('hint_setting_MailMailer', 'Transport driver (smtp, mail, sendmail, log).')],
                 ['token' => 'mail_from_name', 'label' => lexicon('label_setting_MailFromName', 'Email Sender Name'), 'hint' => lexicon('hint_setting_MailFromName', 'Display name on outbound system emails.')],

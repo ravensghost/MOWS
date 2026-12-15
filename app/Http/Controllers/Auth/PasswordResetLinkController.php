@@ -183,6 +183,10 @@ class PasswordResetLinkController extends Controller
         $fallbackMention = trim((string) (Configuration::where('configuration_token', 'discord_recovery_staff_mention')
             ->value('configuration_payload') ?? ''));
 
+        if ($fallbackMention !== '' && ctype_digit($fallbackMention)) {
+            $fallbackMention = "<@&{$fallbackMention}>";
+        }
+
         return $fallbackMention !== '' ? $fallbackMention : '@Staff';
     }
 }

@@ -93,7 +93,11 @@ class ConfigurationController extends Controller
         }
 
         if (array_key_exists('discord_recovery_staff_mention', $settings)) {
-            $settings['discord_recovery_staff_mention'] = trim((string) $settings['discord_recovery_staff_mention']);
+            $rawMention = trim((string) $settings['discord_recovery_staff_mention']);
+            if ($rawMention !== '' && ctype_digit($rawMention)) {
+                $rawMention = "<@&{$rawMention}>";
+            }
+            $settings['discord_recovery_staff_mention'] = $rawMention;
         }
 
         if (isset($settings['mail_mailer']) && ! in_array($settings['mail_mailer'], ['smtp', 'phpmail', 'log'], true)) {
