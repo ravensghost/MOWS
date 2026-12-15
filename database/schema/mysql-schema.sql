@@ -72,6 +72,26 @@ CREATE TABLE `assignments` (
   CONSTRAINT `assignments_division_id_foreign` FOREIGN KEY (`division_id`) REFERENCES `divisions` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `audit_logs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `audit_logs` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint unsigned DEFAULT NULL,
+  `action` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target_type` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `target_id` bigint unsigned DEFAULT NULL,
+  `summary` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ip_address` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `audit_logs_user_id_foreign` (`user_id`),
+  KEY `audit_logs_target_type_target_id_index` (`target_type`,`target_id`),
+  KEY `audit_logs_action_index` (`action`),
+  KEY `audit_logs_created_at_index` (`created_at`),
+  CONSTRAINT `audit_logs_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `author_ledgers`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -262,6 +282,35 @@ CREATE TABLE `configurations` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `settings_key_unique` (`configuration_token`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `content_reports`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `content_reports` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `reporter_user_id` bigint unsigned DEFAULT NULL,
+  `reportable_type` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `reportable_id` bigint unsigned NOT NULL,
+  `reason_category` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `reporter_notes` text COLLATE utf8mb4_unicode_ci,
+  `report_status` enum('open','reviewing','resolved','dismissed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'open',
+  `resolved_by_user_id` bigint unsigned DEFAULT NULL,
+  `resolution_action` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `resolution_notes` text COLLATE utf8mb4_unicode_ci,
+  `reporter_notified` tinyint(1) NOT NULL DEFAULT '0',
+  `resolved_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `content_reports_reporter_user_id_foreign` (`reporter_user_id`),
+  KEY `content_reports_resolved_by_user_id_foreign` (`resolved_by_user_id`),
+  KEY `content_reports_reportable_index` (`reportable_type`,`reportable_id`),
+  KEY `content_reports_status_created_index` (`report_status`,`created_at`),
+  KEY `content_reports_reason_category_index` (`reason_category`),
+  KEY `content_reports_report_status_index` (`report_status`),
+  CONSTRAINT `content_reports_reporter_user_id_foreign` FOREIGN KEY (`reporter_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `content_reports_resolved_by_user_id_foreign` FOREIGN KEY (`resolved_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `content_tiers`;
@@ -1105,3 +1154,5 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (95,'2026_12_10_000
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (96,'2026_12_10_000002_register_user_account_summary_module',71);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (97,'2026_12_10_204148_align_layer_six_toc_and_book_titles',72);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (98,'2026_12_10_224529_align_layer_six_modular_toc_and_permissions',73);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (99,'2026_12_11_000001_create_audit_logs_table',74);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (100,'2026_12_11_000002_create_content_reports_table',75);

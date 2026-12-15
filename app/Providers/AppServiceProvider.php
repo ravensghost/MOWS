@@ -16,7 +16,6 @@ use App\Models\TableOfContent;
 use App\Models\User;
 use App\Models\Volume;
 use App\Services\EmergencyAccessService;
-use App\Http\Middleware\EnsurePasswordChanged;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -43,7 +42,6 @@ class AppServiceProvider extends ServiceProvider
         // 1. Register native PHP mail() custom transport driver & reusable Anti-Bot middleware alias
         Mail::extend('phpmail', fn () => new PhpMailTransport);
         Route::aliasMiddleware('antibot', VerifyAntiBotGuard::class);
-        Route::pushMiddlewareToGroup('web', EnsurePasswordChanged::class);
 
         // Register named shared-hosting RateLimiter profiles (Priority 4 — Section 5.2B)
         $this->configureRateLimiters();
