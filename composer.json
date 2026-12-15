@@ -6,7 +6,7 @@
     "keywords": ["laravel", "framework"],
     "license": "MIT",
     "require": {
-        "php": "^8.3",
+        "php": "^8.5",
         "enshrined/svg-sanitize": "^1.1",
         "laravel/ai": "^1.4",
         "laravel/framework": "^13.17",

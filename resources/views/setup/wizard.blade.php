@@ -180,9 +180,9 @@
             {{-- Optional Mail Transport & Diagnostic Test Email --}}
             <div class="border-t-actions pt-4 mt-4">
                 <x-tab type="accordion"
-                       :title="lexicon('label_Setup_MailSection', 'Optional Outbound Mail Configuration & Test')"
-                       icon="bi-envelope"
-                       :open="false">
+                :title="lexicon('label_Setup_MailSection', 'Optional Outbound Mail Configuration & Test')"
+                icon="bi-envelope"
+                :isOpen="false">
                     <div class="flex flex-col gap-md">
                         <div class="grid grid-cols-1 md-grid-cols-3 gap-md">
                             <x-metadata type="select"
@@ -367,7 +367,9 @@
                         <option value="2">2 — Moderate Combat</option>
                         <option value="3">3 — Graphic / Mature</option>
                     </x-metadata>
-                </div>
+                </div> 
+
+                {{-- [FUTURE: 5.3B.6/7.11 | Feature Pack Presets] Render starting Feature Pack preset selector and pack_manifest.json hydration options here. --}}
 
                 <div class="border-t-actions pt-4 grid grid-cols-1 md-grid-cols-2 gap-md">
                     <x-metadata type="text"
