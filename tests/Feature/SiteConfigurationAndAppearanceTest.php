@@ -187,4 +187,68 @@ class SiteConfigurationAndAppearanceTest extends TestCase
             'destination_url' => '/guest',
         ])->assertUnauthorized();
     }
+    #[Test]
+    public function admin_can_update_and_clamp_site_lsv_and_rsv_rating_configurations(): void
+    {
+        $admin = User::factory()->webmaster()->create();
+
+        $response = $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'settings' => [
+                'rating_language_max' => '9',
+                'rating_sex_max' => '-2',
+                'rating_violence_max' => '2',
+                'ai_policy_rating' => '1-5-0',
+            ],
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('status', 'success');
+
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'rating_language_max',
+            'configuration_payload' => '3',
+        ]);
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'rating_sex_max',
+            'configuration_payload' => '0',
+        ]);
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'rating_violence_max',
+            'configuration_payload' => '2',
+        ]);
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'ai_policy_rating',
+            'configuration_payload' => '1-3-0',
+        ]);
+
+        // Invalid R-S-V format normalises safely to 0-0-0
+        $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'settings' => [
+                'ai_policy_rating' => 'invalid-value',
+            ],
+        ])->assertOk();
+
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'ai_policy_rating',
+            'configuration_payload' => '0-0-0',
+        ]);
+    }
+
+    #[Test]
+    public function configurations_page_displays_lsv_rsv_controls_and_international_statutory_notice(): void
+    {
+        $admin = User::factory()->webmaster()->create();
+
+        $response = $this->actingAs($admin)->get('/admin/configurations');
+
+        $response->assertOk()
+            ->assertSee('rating_language_max')
+            ->assertSee('rating_sex_max')
+            ->assertSee('rating_violence_max')
+            ->assertSee('ai_policy_rating')
+            ->assertSee('UK Online Safety Act')
+            ->assertSee('COPPA')
+            ->assertSee('Digital Services Act (DSA)')
+            ->assertSee("Australia's Online Safety Act");
+    }
 }

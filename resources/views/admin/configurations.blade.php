@@ -26,6 +26,10 @@
                 ['token' => 'global_lexicon_setting', 'label' => lexicon('label_settings_GlobalLanguage', 'Global Site Language'), 'hint' => lexicon('hint_settings_GlobalLanguage', 'Default semantic locale applied when browser auto-detect is overridden.')],
                 ['token' => 'theme_governance', 'label' => lexicon('label_setting_ThemeGovernance', 'Theme & Skin Governance'), 'hint' => lexicon('hint_setting_ThemeGovernance', 'Allow user skin selection or enforce the global default thematic binding.')],
                 ['token' => 'minimum_joining_age', 'label' => lexicon('label_setting_MinimumJoiningAge', 'Minimum Joining Age'), 'hint' => lexicon('hint_setting_MinimumJoiningAge', 'Statutory minimum age required for new registrations and candidate petitions (13+ hard floor, 16+, or 18+).')],
+                ['token' => 'rating_language_max', 'label' => lexicon('label_setting_RatingLanguageMax', 'Site L-S-V: Language Ceiling'), 'hint' => lexicon('hint_setting_RatingLanguageMax', 'Maximum permitted Language maturity tier across the community (0 = Clean to 3 = Mature / Explicit).')],
+                ['token' => 'rating_sex_max', 'label' => lexicon('label_setting_RatingSexMax', 'Site L-S-V: Romance / Sexual Ceiling'), 'hint' => lexicon('hint_setting_RatingSexMax', 'Maximum permitted Romance / Sexual content tier across the community (0 = None to 3 = Mature / Explicit).')],
+                ['token' => 'rating_violence_max', 'label' => lexicon('label_setting_RatingViolenceMax', 'Site L-S-V: Violence Ceiling'), 'hint' => lexicon('hint_setting_RatingViolenceMax', 'Maximum permitted Violence maturity tier across the community (0 = Minimal to 3 = Graphic / Mature).')],
+                ['token' => 'ai_policy_rating', 'label' => lexicon('label_setting_AiPolicyRating', 'Site R-S-V AI Policy Rating'), 'hint' => lexicon('hint_setting_AiPolicyRating', 'Community RPG AI Policy rating code in #-#-# format (0-0-0 = No AI through 3-3-3).')],
             ],
         ],
         'mechanics' => [
@@ -95,31 +99,31 @@
 
 @section('content')
 <div class="flex flex-col gap-lg"
-     x-data="configurationManager('{{ addslashes($settings['ai_mode'] ?? 'cloud') }}', '{{ addslashes($settings['mail_mailer'] ?? 'smtp') }}')"
-     @ajax-success.window="refreshDOM()"
-     x-ref="configurationsWrapper">
+    x-data="configurationManager('{{ addslashes($settings['ai_mode'] ?? 'cloud') }}', '{{ addslashes($settings['mail_mailer'] ?? 'smtp') }}')"
+    @ajax-success.window="refreshDOM()"
+    x-ref="configurationsWrapper">
 
     <x-grid-wrapper :book="$systemBook">
         <x-slot:top>
             {{-- Page Header --}}
             <x-page-header :title="lexicon('admin_label_Configurations', 'Global Settings & Chronological Engines')"
-                           :subtitle="lexicon('desc_admin_settings', 'Configure system-wide governance, AI integration, multi-channel webhooks, and in-universe time engines.')"
-                           icon="bi-gear-wide-connected">
+                :subtitle="lexicon('desc_admin_settings', 'Configure system-wide governance, AI integration, multi-channel webhooks, and in-universe time engines.')"
+                icon="bi-gear-wide-connected">
                 <x-slot:actions>
                     <x-metadata type="search"
-                                name="config_search"
-                                :bare="true"
-                                xModel="searchQuery"
-                                :placeholder="lexicon('placeholder_settings_Search', 'Search settings by token or label...')"
-                                :tooltip="lexicon('tooltip_settings_Search', 'Filter configuration tokens and labels')" />
+                        name="config_search"
+                        :bare="true"
+                        xModel="searchQuery"
+                        :placeholder="lexicon('placeholder_settings_Search', 'Search settings by token or label...')"
+                        :tooltip="lexicon('tooltip_settings_Search', 'Filter configuration tokens and labels')" />
 
                     @can('manage_configurations')
                         <x-button type="button"
-                                  variant="primary"
-                                  size="sm"
-                                  icon="bi-clock-history"
-                                  :tooltip="lexicon('tooltip_ts_CreateEngine', 'Create a new in-universe chronological engine')"
-                                  @click="openModal('create', {}, 'engine')">
+                            variant="primary"
+                            size="sm"
+                            icon="bi-clock-history"
+                            :tooltip="lexicon('tooltip_ts_CreateEngine', 'Create a new in-universe chronological engine')"
+                            @click="openModal('create', {}, 'engine')">
                             + {{ lexicon('btn_ts_NewEngine', 'New Time Engine') }}
                         </x-button>
                     @endcan
@@ -129,24 +133,66 @@
 
         <x-slot:middle>
             <div class="flex flex-col gap-lg">
-                @if((int) ($settings['minimum_joining_age'] ?? 13) < 18)
-                    <div class="bg-panel-sub border-panel border-rounded p-3 text-xs text-muted">
-                        <strong class="text-h">{{ lexicon('label_Config_StatutoryNotice', 'Statutory Compliance Note:') }}</strong>
-                        {{ lexicon('msg_Config_LsvLegalGuidance', 'If your community enables adult or dark thematic L-S-V content tiers, ensure Minimum Joining Age is set to 18+ to satisfy UK Online Safety Act and age-assurance requirements.') }}
+                @php
+                    $siteLsv = sprintf(
+                        '%d-%d-%d',
+                        max(0, min(3, (int) ($settings['rating_language_max'] ?? 2))),
+                        max(0, min(3, (int) ($settings['rating_sex_max'] ?? 1))),
+                        max(0, min(3, (int) ($settings['rating_violence_max'] ?? 2)))
+                    );
+                    $siteRsv = trim((string) ($settings['ai_policy_rating'] ?? '0-0-0')) ?: '0-0-0';
+                    $minAge = (int) ($settings['minimum_joining_age'] ?? 13);
+                    $hasHighMaturityLsv = max(
+                        (int) ($settings['rating_language_max'] ?? 2),
+                        (int) ($settings['rating_sex_max'] ?? 1),
+                        (int) ($settings['rating_violence_max'] ?? 2)
+                    ) >= 3;
+                @endphp
+
+                {{-- Active Site Governance Rating Badges --}}
+                <div class="bg-panel-sub border-panel border-rounded p-3 flex flex-row flex-wrap items-center justify-between gap-sm">
+                    <span class="text-xs font-bold text-muted uppercase text-wider">
+                        {{ lexicon('label_Config_ActiveSiteRatings', 'Active Site Governance Ratings') }}
+                    </span>
+                    <div class="flex flex-row flex-wrap items-center gap-xs">
+                        <a href="https://rpgrating.com/" target="_blank" rel="noopener noreferrer" class="no-underline">
+                            <x-badge type="pill" variant="info" icon="bi-shield-check"
+                                :tooltip="lexicon('tooltip_Config_SiteLsvBadge', 'Site-wide L-S-V content rating ceiling (opens official rating definitions)')">
+                                L-S-V {{ $siteLsv }}
+                            </x-badge>
+                        </a>
+                        <a href="https://rpgairating.com/" target="_blank" rel="noopener noreferrer" class="no-underline">
+                            <x-badge type="ai-rating" :rating="'R-S-V ' . $siteRsv" icon="bi-cpu"
+                                :tooltip="lexicon('tooltip_Config_SiteRsvBadge', 'Site-wide R-S-V AI policy rating (opens official rating definitions)')">
+                                R-S-V {{ $siteRsv }}
+                            </x-badge>
+                        </a>
                     </div>
+                </div>
+
+                @if($minAge < 18 || $hasHighMaturityLsv)
+                    <x-alert :type="$minAge < 18 && $hasHighMaturityLsv ? 'danger' : 'warning'"
+                        icon="bi-shield-exclamation"
+                        :title="lexicon('label_Config_StatutoryNotice', 'Statutory Compliance Note')">
+                        {{ lexicon(
+                            'msg_Config_LsvLegalGuidance',
+                            'If your community enables adult or high-maturity L-S-V content tiers (level 3), ensure Minimum Joining Age is set to 18+ to align with international online safety, child privacy, and age-assurance regulations — including the UK Online Safety Act, US federal (COPPA) and state-level age-verification laws, the EU Digital Services Act (DSA) & GDPR, Australia\'s Online Safety Act, and other applicable regional requirements.'
+                        ) }}
+                    </x-alert>
                 @endif
+
                 {{-- Configuration Groups --}}
                 @foreach($settingsCatalog as $groupKey => $group)
                     <x-tab type="accordion"
-                           :title="$group['title']"
-                           :icon="$group['icon']"
-                           :open="true">
+                        :title="$group['title']"
+                        :icon="$group['icon']"
+                        :isOpen="true">
                         <x-table type="admin"
-                                 :headers="[
-                                     lexicon('col_settings_Parameter', 'Configuration Parameter'),
-                                     lexicon('col_settings_CurrentValue', 'Current Payload'),
-                                     lexicon('col_common_Actions', 'Actions')
-                                 ]">
+                            :headers="[
+                                lexicon('col_settings_Parameter', 'Configuration Parameter'),
+                                lexicon('col_settings_CurrentValue', 'Current Payload'),
+                                lexicon('col_common_Actions', 'Actions')
+                            ]">
                             @foreach($group['items'] as $item)
                                 @php
                                     $token = $item['token'];
@@ -161,21 +207,21 @@
                                     }
                                 @endphp
                                 <x-table type="config"
-                                         :label="$item['label']"
-                                         :hint="$item['hint']"
-                                         :tooltip="$token"
-                                         data-search-item
-                                         data-config-item
-                                         data-id="{{ $token }}"
-                                         data-configuration_token="{{ $token }}"
-                                         data-label="{{ $item['label'] }}"
-                                         x-show="isItemVisible('{{ $token }}')"
-                                         :editClick="'openModal(\'edit\', ' . Js::from([
-                                             'configuration_token' => $token,
-                                             'configuration_payload' => $token === 'ai_api_key' ? '' : (string) $rawVal,
-                                             'label' => $item['label'],
-                                             'hint' => $item['hint'],
-                                         ]) . ', \'config\')'">
+                                    :label="$item['label']"
+                                    :hint="$item['hint']"
+                                    :tooltip="$token"
+                                    data-search-item
+                                    data-config-item
+                                    data-id="{{ $token }}"
+                                    data-configuration_token="{{ $token }}"
+                                    data-label="{{ $item['label'] }}"
+                                    x-show="isItemVisible('{{ $token }}')"
+                                    :editClick="'openModal(\'edit\', ' . Js::from([
+                                        'configuration_token' => $token,
+                                        'configuration_payload' => $token === 'ai_api_key' ? '' : (string) $rawVal,
+                                        'label' => $item['label'],
+                                        'hint' => $item['hint'],
+                                    ]) . ', \'config\')'">
                                     @if($rawVal === '' || $rawVal === null)
                                         <span class="text-xs text-muted font-italic">{{ $notConfiguredText }}</span>
                                     @elseif(in_array((string) $rawVal, ['1', 'true', 'enabled'], true))
@@ -193,21 +239,21 @@
 
                 {{-- Chronological Engines Section --}}
                 <x-tab type="accordion"
-                       :title="lexicon('heading_ts_ChronologicalEngines', 'Chronological Time Engines')"
-                       icon="bi-hourglass-split"
-                       :open="true">
+                    :title="lexicon('heading_ts_ChronologicalEngines', 'Chronological Time Engines')"
+                    icon="bi-hourglass-split"
+                    :isOpen="true">
                     <div x-ref="enginesTableContent">
                         <x-table type="admin"
-                                 :headers="[
-                                     lexicon('col_ts_Title', 'Engine Title'),
-                                     lexicon('col_ts_Algorithm', 'Algorithm'),
-                                     lexicon('col_ts_Format', 'Prefix / Suffix'),
-                                     lexicon('col_ts_BaseYear', 'Base Earth Year'),
-                                     lexicon('col_ts_Multiplier', 'Multiplier'),
-                                     lexicon('col_common_Status', 'Status'),
-                                     lexicon('col_common_Actions', 'Actions')
-                                 ]"
-                                 :emptyText="lexicon('msg_ts_NoEngines', 'No custom chronological engines configured.')">
+                            :headers="[
+                                lexicon('col_ts_Title', 'Engine Title'),
+                                lexicon('col_ts_Algorithm', 'Algorithm'),
+                                lexicon('col_ts_Format', 'Prefix / Suffix'),
+                                lexicon('col_ts_BaseYear', 'Base Earth Year'),
+                                lexicon('col_ts_Multiplier', 'Multiplier'),
+                                lexicon('col_common_Status', 'Status'),
+                                lexicon('col_common_Actions', 'Actions')
+                            ]"
+                            :emptyText="lexicon('msg_ts_NoEngines', 'No custom chronological engines configured.')">
                             @foreach($timeSystems ?? [] as $engine)
                                 <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
                                     <td class="p-4 font-bold text-h">{{ $engine->engine_title }}</td>
@@ -225,32 +271,32 @@
                                     <td class="p-4 text-right">
                                         <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
                                             <x-button type="button"
-                                                      variant="ghost"
-                                                      size="sm"
-                                                      icon="bi-pencil"
-                                                      :tooltip="lexicon('tooltip_ts_EditEngine', 'Edit this chronological engine')"
-                                                      @click="openModal('edit', {{ Js::from([
-                                                          'id' => $engine->id,
-                                                          'engine_title' => $engine->engine_title,
-                                                          'calculation_algorithm' => $engine->calculation_algorithm,
-                                                          'date_prefix' => $engine->date_prefix ?? '',
-                                                          'date_suffix' => $engine->date_suffix ?? '',
-                                                          'base_earth_year' => $engine->base_earth_year,
-                                                          'base_earth_modifier' => $engine->base_earth_modifier,
-                                                          'base_system_value' => $engine->base_system_value,
-                                                          'temporal_multiplier' => $engine->temporal_multiplier,
-                                                          'is_active' => (bool) $engine->is_active,
-                                                      ]) }}, 'engine')">
+                                                variant="ghost"
+                                                size="sm"
+                                                icon="bi-pencil"
+                                                :tooltip="lexicon('tooltip_ts_EditEngine', 'Edit this chronological engine')"
+                                                @click="openModal('edit', {{ Js::from([
+                                                    'id' => $engine->id,
+                                                    'engine_title' => $engine->engine_title,
+                                                    'calculation_algorithm' => $engine->calculation_algorithm,
+                                                    'date_prefix' => $engine->date_prefix ?? '',
+                                                    'date_suffix' => $engine->date_suffix ?? '',
+                                                    'base_earth_year' => $engine->base_earth_year,
+                                                    'base_earth_modifier' => $engine->base_earth_modifier,
+                                                    'base_system_value' => $engine->base_system_value,
+                                                    'temporal_multiplier' => $engine->temporal_multiplier,
+                                                    'is_active' => (bool) $engine->is_active,
+                                                ]) }}, 'engine')">
                                                 {{ lexicon('btn_common_Edit', 'Edit') }}
                                             </x-button>
 
                                             <x-button type="button"
-                                                      variant="danger"
-                                                      size="sm"
-                                                      icon="bi-trash"
-                                                      :tooltip="lexicon('tooltip_ts_DeleteEngine', 'Delete this chronological engine')"
-                                                      x-data="deleteAction('{{ route('admin.chronological_engines.destroy', $engine) }}', 'DELETE', '{{ addslashes($engine->engine_title) }}')"
-                                                      @click="confirmDelete()">
+                                                variant="danger"
+                                                size="sm"
+                                                icon="bi-trash"
+                                                :tooltip="lexicon('tooltip_ts_DeleteEngine', 'Delete this chronological engine')"
+                                                x-data="deleteAction('{{ route('admin.chronological_engines.destroy', $engine) }}', 'DELETE', '{{ addslashes($engine->engine_title) }}')"
+                                                @click="confirmDelete()">
                                                 {{ lexicon('btn_common_Delete', 'Delete') }}
                                             </x-button>
                                         </div>
@@ -280,58 +326,60 @@
 
                     <template x-if="modals.config.configuration_token === 'minimum_joining_age'">
                         <x-metadata type="select"
-                                    name="configuration_payload"
-                                    xModel="modals.config.configuration_payload"
-                                    :label="lexicon('label_settings_ValuePayload', 'Configuration Value')"
-                                    :tooltip="lexicon('tooltip_Config_MinimumJoiningAge', 'Select minimum joining age (13+, 16+, or 18+)')">
+                            name="configuration_payload"
+                            xModel="modals.config.configuration_payload"
+                            :label="lexicon('label_settings_ValuePayload', 'Configuration Value')"
+                            :tooltip="lexicon('tooltip_Config_MinimumJoiningAge', 'Select minimum joining age (13+, 16+, or 18+)')">
                             <option value="13">{{ lexicon('option_Config_Age13', '13+ (COPPA / GDPR Hard Floor)') }}</option>
                             <option value="16">{{ lexicon('option_Config_Age16', '16+ (UK / EU Digital Consent)') }}</option>
                             <option value="18">{{ lexicon('option_Config_Age18', '18+ (Adults Only)') }}</option>
                         </x-metadata>
                     </template>
 
-                    <template x-if="modals.config.configuration_token === 'discord_password_recovery_enabled'">
+                    <template x-if="['rating_language_max', 'rating_sex_max', 'rating_violence_max'].includes(modals.config.configuration_token)">
                         <x-metadata type="select"
-                                    name="configuration_payload"
-                                    xModel="modals.config.configuration_payload"
-                                    :label="lexicon('label_settings_ValuePayload', 'Configuration Value')"
-                                    :tooltip="lexicon('tooltip_Config_DiscordRecoveryEnabled', 'Enable or disable Discord-assisted password recovery requests')">
-                            <option value="0">{{ lexicon('option_common_Disabled', 'Disabled (0)') }}</option>
-                            <option value="1">{{ lexicon('option_common_Enabled', 'Enabled (1)') }}</option>
+                            name="configuration_payload"
+                            xModel="modals.config.configuration_payload"
+                            :label="lexicon('label_settings_ValuePayload', 'Configuration Value')"
+                            :tooltip="lexicon('tooltip_Config_LsvCeiling', 'Select the maximum permitted site-wide L-S-V content tier (0 to 3)')">
+                            <option value="0">{{ lexicon('option_Config_Lsv0', '0 — Clean / All Ages') }}</option>
+                            <option value="1">{{ lexicon('option_Config_Lsv1', '1 — Mild') }}</option>
+                            <option value="2">{{ lexicon('option_Config_Lsv2', '2 — Moderate') }}</option>
+                            <option value="3">{{ lexicon('option_Config_Lsv3', '3 — Mature / Explicit (18+ Recommended)') }}</option>
                         </x-metadata>
                     </template>
 
                     <template x-if="['discord_password_recovery_enabled', 'critical_error_alerts_enabled', 'client_error_reporting_enabled'].includes(modals.config.configuration_token)">
                         <x-metadata type="select"
-                                    name="configuration_payload"
-                                    xModel="modals.config.configuration_payload"
-                                    :label="lexicon('label_settings_ValuePayload', 'Configuration Value')"
-                                    :tooltip="lexicon('tooltip_Config_BooleanToggle', 'Enable or disable this system feature')">
+                            name="configuration_payload"
+                            xModel="modals.config.configuration_payload"
+                            :label="lexicon('label_settings_ValuePayload', 'Configuration Value')"
+                            :tooltip="lexicon('tooltip_Config_BooleanToggle', 'Enable or disable this system feature')">
                             <option value="0">{{ lexicon('option_common_Disabled', 'Disabled (0)') }}</option>
                             <option value="1">{{ lexicon('option_common_Enabled', 'Enabled (1)') }}</option>
                         </x-metadata>
                     </template>
 
-                    <template x-if="!['minimum_joining_age', 'discord_password_recovery_enabled', 'critical_error_alerts_enabled', 'client_error_reporting_enabled'].includes(modals.config.configuration_token)">
+                    <template x-if="!['minimum_joining_age', 'rating_language_max', 'rating_sex_max', 'rating_violence_max', 'discord_password_recovery_enabled', 'critical_error_alerts_enabled', 'client_error_reporting_enabled'].includes(modals.config.configuration_token)">
                         <x-metadata type="text"
-                                    name="configuration_payload"
-                                    xModel="modals.config.configuration_payload"
-                                    :label="lexicon('label_settings_ValuePayload', 'Configuration Value')"
-                                    :tooltip="lexicon('tooltip_settings_ValuePayload', 'Enter the updated value for this configuration token')" />
+                            name="configuration_payload"
+                            xModel="modals.config.configuration_payload"
+                            :label="lexicon('label_settings_ValuePayload', 'Configuration Value')"
+                            :tooltip="lexicon('tooltip_settings_ValuePayload', 'Enter the updated value for this configuration token')" />
                     </template>
 
                     <x-slot:footer>
                         <x-button type="button"
-                                  variant="secondary"
-                                  :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
-                                  @click="closeModal('config')">
+                            variant="secondary"
+                            :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
+                            @click="closeModal('config')">
                             {{ lexicon('btn_common_Cancel', 'Cancel') }}
                         </x-button>
 
                         <x-button type="submit"
-                                  variant="primary"
-                                  icon="bi-save"
-                                  :tooltip="lexicon('tooltip_common_Save', 'Save configuration setting')">
+                            variant="primary"
+                            icon="bi-save"
+                            :tooltip="lexicon('tooltip_common_Save', 'Save configuration setting')">
                             {{ lexicon('btn_common_Save', 'Save Setting') }}
                         </x-button>
                     </x-slot:footer>
@@ -348,18 +396,18 @@
 
                 <x-meta type="modal" xAction="modals.engine.action" xMethod="modals.engine.method">
                     <x-metadata type="text"
-                                name="engine_title"
-                                xModel="modals.engine.engine_title"
-                                :label="lexicon('label_ts_EngineTitle', 'Engine Title')"
-                                :placeholder="lexicon('placeholder_ts_EngineTitle', 'e.g. TNG Stardate or 3025 Inner Sphere')"
-                                :tooltip="lexicon('tooltip_ts_EngineTitle', 'Display name of this time system')"
-                                :required="true" />
+                        name="engine_title"
+                        xModel="modals.engine.engine_title"
+                        :label="lexicon('label_ts_EngineTitle', 'Engine Title')"
+                        :placeholder="lexicon('placeholder_ts_EngineTitle', 'e.g. TNG Stardate or 3025 Inner Sphere')"
+                        :tooltip="lexicon('tooltip_ts_EngineTitle', 'Display name of this time system')"
+                        :required="true" />
 
                     <x-metadata type="select"
-                                name="calculation_algorithm"
-                                xModel="modals.engine.calculation_algorithm"
-                                :label="lexicon('label_ts_Algorithm', 'Calculation Algorithm')"
-                                :tooltip="lexicon('tooltip_ts_Algorithm', 'Mathematical formula used to convert real dates')">
+                        name="calculation_algorithm"
+                        xModel="modals.engine.calculation_algorithm"
+                        :label="lexicon('label_ts_Algorithm', 'Calculation Algorithm')"
+                        :tooltip="lexicon('tooltip_ts_Algorithm', 'Mathematical formula used to convert real dates')">
                         <option value="stardate">{{ lexicon('option_ts_Stardate', 'Linear Stardate / Multiplier') }}</option>
                         <option value="year_offset">{{ lexicon('option_ts_YearOffset', 'Year Offset Calendar (e.g. +360 Years)') }}</option>
                         <option value="custom_epoch">{{ lexicon('option_ts_CustomEpoch', 'Custom Epoch Counter') }}</option>
@@ -367,68 +415,68 @@
 
                     <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
                         <x-metadata type="text"
-                                    name="date_prefix"
-                                    xModel="modals.engine.date_prefix"
-                                    :label="lexicon('label_ts_DatePrefix', 'Date Prefix')"
-                                    :placeholder="lexicon('placeholder_ts_DatePrefix', 'e.g. SD ')"
-                                    :tooltip="lexicon('tooltip_ts_DatePrefix', 'Text prepended before the calculated date')" />
+                            name="date_prefix"
+                            xModel="modals.engine.date_prefix"
+                            :label="lexicon('label_ts_DatePrefix', 'Date Prefix')"
+                            :placeholder="lexicon('placeholder_ts_DatePrefix', 'e.g. SD ')"
+                            :tooltip="lexicon('tooltip_ts_DatePrefix', 'Text prepended before the calculated date')" />
 
                         <x-metadata type="text"
-                                    name="date_suffix"
-                                    xModel="modals.engine.date_suffix"
-                                    :label="lexicon('label_ts_DateSuffix', 'Date Suffix')"
-                                    :placeholder="lexicon('placeholder_ts_DateSuffix', 'e.g. ABY / BBY')"
-                                    :tooltip="lexicon('tooltip_ts_DateSuffix', 'Text appended after the calculated date')" />
+                            name="date_suffix"
+                            xModel="modals.engine.date_suffix"
+                            :label="lexicon('label_ts_DateSuffix', 'Date Suffix')"
+                            :placeholder="lexicon('placeholder_ts_DateSuffix', 'e.g. ABY / BBY')"
+                            :tooltip="lexicon('tooltip_ts_DateSuffix', 'Text appended after the calculated date')" />
                     </div>
 
                     <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
                         <x-metadata type="number"
-                                    name="base_earth_year"
-                                    xModel="modals.engine.base_earth_year"
-                                    :label="lexicon('label_ts_BaseEarthYear', 'Base Earth Year')"
-                                    :tooltip="lexicon('tooltip_ts_BaseEarthYear', 'Reference real-world year (e.g. 2026)')"
-                                    :required="true" />
+                            name="base_earth_year"
+                            xModel="modals.engine.base_earth_year"
+                            :label="lexicon('label_ts_BaseEarthYear', 'Base Earth Year')"
+                            :tooltip="lexicon('tooltip_ts_BaseEarthYear', 'Reference real-world year (e.g. 2026)')"
+                            :required="true" />
 
                         <x-metadata type="number"
-                                    name="base_earth_modifier"
-                                    xModel="modals.engine.base_earth_modifier"
-                                    :label="lexicon('label_ts_BaseModifier', 'Base Earth Modifier')"
-                                    :tooltip="lexicon('tooltip_ts_BaseModifier', 'Offset modifier applied to the base Earth year')" />
+                            name="base_earth_modifier"
+                            xModel="modals.engine.base_earth_modifier"
+                            :label="lexicon('label_ts_BaseModifier', 'Base Earth Modifier')"
+                            :tooltip="lexicon('tooltip_ts_BaseModifier', 'Offset modifier applied to the base Earth year')" />
                     </div>
 
                     <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
                         <x-metadata type="number"
-                                    name="base_system_value"
-                                    xModel="modals.engine.base_system_value"
-                                    :label="lexicon('label_ts_BaseSystemValue', 'Base In-Universe Value')"
-                                    :tooltip="lexicon('tooltip_ts_BaseSystemValue', 'Starting stardate or in-universe year at the base Earth year')" />
+                            name="base_system_value"
+                            xModel="modals.engine.base_system_value"
+                            :label="lexicon('label_ts_BaseSystemValue', 'Base In-Universe Value')"
+                            :tooltip="lexicon('tooltip_ts_BaseSystemValue', 'Starting stardate or in-universe year at the base Earth year')" />
 
                         <x-metadata type="number"
-                                    name="temporal_multiplier"
-                                    xModel="modals.engine.temporal_multiplier"
-                                    :label="lexicon('label_ts_TemporalMultiplier', 'Temporal Multiplier')"
-                                    :tooltip="lexicon('tooltip_ts_TemporalMultiplier', 'Rate of in-universe time progression relative to real time')" />
+                            name="temporal_multiplier"
+                            xModel="modals.engine.temporal_multiplier"
+                            :label="lexicon('label_ts_TemporalMultiplier', 'Temporal Multiplier')"
+                            :tooltip="lexicon('tooltip_ts_TemporalMultiplier', 'Rate of in-universe time progression relative to real time')" />
                     </div>
 
                     <x-metadata type="checkbox"
-                                name="is_active"
-                                value="1"
-                                xModel="modals.engine.is_active"
-                                :label="lexicon('label_ts_IsActive', 'Set as Active Chronological Engine')"
-                                :tooltip="lexicon('tooltip_ts_IsActive', 'Enable this engine for portal-wide date conversions')" />
+                        name="is_active"
+                        value="1"
+                        xModel="modals.engine.is_active"
+                        :label="lexicon('label_ts_IsActive', 'Set as Active Chronological Engine')"
+                        :tooltip="lexicon('tooltip_ts_IsActive', 'Enable this engine for portal-wide date conversions')" />
 
                     <x-slot:footer>
                         <x-button type="button"
-                                  variant="secondary"
-                                  :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
-                                  @click="closeModal('engine')">
+                            variant="secondary"
+                            :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
+                            @click="closeModal('engine')">
                             {{ lexicon('btn_common_Cancel', 'Cancel') }}
                         </x-button>
 
                         <x-button type="submit"
-                                  variant="primary"
-                                  icon="bi-save"
-                                  :tooltip="lexicon('tooltip_common_Save', 'Save chronological engine')">
+                            variant="primary"
+                            icon="bi-save"
+                            :tooltip="lexicon('tooltip_common_Save', 'Save chronological engine')">
                             {{ lexicon('btn_common_Save', 'Save Engine') }}
                         </x-button>
                     </x-slot:footer>

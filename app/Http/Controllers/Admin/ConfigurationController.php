@@ -80,6 +80,33 @@ class ConfigurationController extends Controller
                 ? (string) $ageVal
                 : '13';
         }
+        
+        if (array_key_exists('minimum_joining_age', $settings)) {
+            $ageVal = (int) $settings['minimum_joining_age'];
+            $settings['minimum_joining_age'] = in_array($ageVal, [13, 16, 18], true)
+                ? (string) $ageVal
+                : '13';
+        }
+
+        foreach (['rating_language_max', 'rating_sex_max', 'rating_violence_max'] as $lsvToken) {
+            if (array_key_exists($lsvToken, $settings)) {
+                $settings[$lsvToken] = (string) max(0, min(3, (int) $settings[$lsvToken]));
+            }
+        }
+
+        if (array_key_exists('ai_policy_rating', $settings)) {
+            $rawRsv = trim((string) $settings['ai_policy_rating']);
+            if (preg_match('/^(\d+)-(\d+)-(\d+)$/', $rawRsv, $matches)) {
+                $settings['ai_policy_rating'] = sprintf(
+                    '%d-%d-%d',
+                    max(0, min(3, (int) $matches[1])),
+                    max(0, min(3, (int) $matches[2])),
+                    max(0, min(3, (int) $matches[3]))
+                );
+            } else {
+                $settings['ai_policy_rating'] = '0-0-0';
+            }
+        }
 
         if (array_key_exists('antibot_min_seconds', $settings)) {
             $settings['antibot_min_seconds'] = (string) max(1, min(30, (int) $settings['antibot_min_seconds']));
