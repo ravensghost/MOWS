@@ -16,7 +16,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-body text-p min-h-screen">
-    <main class="w-full max-w-container mx-auto px-container py-6">
+    <main class="w-full max-w-container mx-auto px-container pt-6 pb-4">
         @yield('content')
     </main>
 </body>

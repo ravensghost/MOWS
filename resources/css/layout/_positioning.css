@@ -75,6 +75,10 @@
     overflow-y: auto;
 }
 
+.overflow-x-auto {
+    overflow-x: auto;
+}
+
 .box-border {
     box-sizing: border-box;
 }
