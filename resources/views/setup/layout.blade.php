@@ -12,7 +12,7 @@
         $themeDir = basename((string) ($selectedTheme ?? 'default'));
     @endphp
 
-    <link rel="stylesheet" href="{{ asset('skins/' . $themeDir . '/css/theme.css') }}">
+<link id="setup-skin-stylesheet" rel="stylesheet" href="{{ asset('skins/' . $themeDir . '/css/theme.css') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-body text-p min-h-screen">
