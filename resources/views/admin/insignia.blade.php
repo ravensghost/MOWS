@@ -358,7 +358,7 @@
                             </div>
 
                             <div class="flex flex-col gap-md">
-                                <x-preview type="insignia"
+                                <x-display :sandbox="false">type="insignia"
                                            modalKey="insignia"
                                            :baseLayer="$defaultBaseLayer"
                                            :divisionColour="$defaultDeptColour" />

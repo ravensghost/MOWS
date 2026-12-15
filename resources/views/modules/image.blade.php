@@ -18,7 +18,7 @@
        :icon="$title !== '' ? 'bi-image' : null"
        :open="true">
     <div class="flex flex-col items-center justify-center gap-sm w-full">
-        <x-display type="image" :lightbox="true"
+        <x-display :sandbox="false">type="image" :lightbox="true"
                    :url="$url !== '' ? $url : null"
                    :alt="$alt" />
 

@@ -92,7 +92,7 @@
 
                     <div x-show="activeTab === @js($sKey)"
                          class="flex flex-col gap-md w-full">
-                        <x-preview type="schematic-msd" :label="$schematic['title'] ?? $title">
+                        <x-display :sandbox="false">type="schematic-msd" :label="$schematic['title'] ?? $title">
                             <div class="relative w-full overflow-hidden border-rounded border-panel">
                                 @if($imageUrl !== '')
                                     <img src="{{ $imageUrl }}"
