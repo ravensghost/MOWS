@@ -10,10 +10,15 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Role;
+use App\Services\AuditLogService;
+use App\Services\EmergencyAccessService;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 
 class UserController extends Controller
 {
-    public function index(): View
+    public function index(Request $request, EmergencyAccessService $emergencyAccessService): View
     {
         $this->authoriseAccess(
             'manage_users',
@@ -26,7 +31,21 @@ class UserController extends Controller
         $users = User::with(['roles', 'attributes'])->orderBy('name')->get();
         $roles = Role::orderBy('name')->get();
 
-        return view('admin.users', compact('users', 'roles', 'systemBook'));
+        $actor = $request->user();
+        $isDemoMode = $emergencyAccessService->isDemoMode();
+        $actorIsWebmaster = $actor instanceof User && (
+            $actor->role === 'webmaster'
+            || $actor->hasRole('webmaster')
+            || $emergencyAccessService->hasActiveSession($request, $actor)
+        );
+
+        return view('admin.users', compact(
+            'users',
+            'roles',
+            'systemBook',
+            'isDemoMode',
+            'actorIsWebmaster'
+        ));
     }
 
     public function updateRole(Request $request, User $user): JsonResponse
@@ -156,5 +175,153 @@ class UserController extends Controller
             lexicon('msg_Users_PingProcessed', 'Check-in ping processed for') . " {$user->name}{$channelSummary}.",
             $user
         );
+    }
+    /**
+     * Issue a one-time staff-generated temporary password and flag `force_password_change`
+     * in `user_attributes` so the member must rotate it upon signing in.
+     */
+    public function issueTemporaryPassword(
+        Request $request,
+        User $user,
+        AuditLogService $auditLogService,
+        EmergencyAccessService $emergencyAccessService
+    ): JsonResponse {
+        $this->authoriseAccess(
+            'manage_users',
+            'msg_Users_Unauthorised',
+            'Unauthorised access to User Management.'
+        );
+
+        if ($guardError = $this->guardRecoveryAction($request, $user, $emergencyAccessService)) {
+            return $guardError;
+        }
+
+        $temporaryPassword = Str::password(14, letters: true, numbers: true, symbols: true, spaces: false);
+
+        $user->forceFill([
+            'password' => Hash::make($temporaryPassword),
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        $user->markForcePasswordChange();
+
+        $auditLogService->record(
+            $request->user(),
+            'user.temporary_password_issued',
+            $user,
+            [
+                'target_email' => $user->email,
+                'force_password_change' => true,
+            ],
+            $request->ip()
+        );
+
+        return $this->jsonSuccess(
+            lexicon('msg_Users_TemporaryPasswordIssued', 'Temporary password generated. Share it privately with the member; they will be required to change it on login.'),
+            [
+                'mode' => 'temporary_password',
+                'user_id' => $user->id,
+                'user_name' => $user->name,
+                'temporary_password' => $temporaryPassword,
+                'force_password_change' => true,
+            ]
+        );
+    }
+
+    /**
+     * Generate a single-use password reset link for a verified member using
+     * Laravel's native password broker (no plaintext password stored or emailed).
+     */
+    public function generateResetLink(
+        Request $request,
+        User $user,
+        AuditLogService $auditLogService,
+        EmergencyAccessService $emergencyAccessService
+    ): JsonResponse {
+        $this->authoriseAccess(
+            'manage_users',
+            'msg_Users_Unauthorised',
+            'Unauthorised access to User Management.'
+        );
+
+        if ($guardError = $this->guardRecoveryAction($request, $user, $emergencyAccessService)) {
+            return $guardError;
+        }
+
+        $brokerName = (string) config('auth.defaults.passwords', 'users');
+        $expiresMinutes = (int) config("auth.passwords.{$brokerName}.expire", 60);
+
+        $token = Password::broker($brokerName)->createToken($user);
+        $resetUrl = url(route('password.reset', [
+            'token' => $token,
+            'email' => $user->email,
+        ], false));
+
+        $auditLogService->record(
+            $request->user(),
+            'user.reset_link_generated',
+            $user,
+            [
+                'target_email' => $user->email,
+                'expires_minutes' => $expiresMinutes,
+            ],
+            $request->ip()
+        );
+
+        return $this->jsonSuccess(
+            lexicon('msg_Users_ResetLinkGenerated', 'One-time password reset link generated. Share it privately with the verified member.'),
+            [
+                'mode' => 'reset_link',
+                'user_id' => $user->id,
+                'user_name' => $user->name,
+                'reset_url' => $resetUrl,
+                'expires_minutes' => $expiresMinutes,
+            ]
+        );
+    }
+
+    /**
+     * Enforce Demo Mode, self-action, and Webmaster-protection guardrails for staff recovery actions.
+     */
+    protected function guardRecoveryAction(
+        Request $request,
+        User $targetUser,
+        EmergencyAccessService $emergencyAccessService
+    ): ?JsonResponse {
+        if ($emergencyAccessService->isDemoMode()) {
+            return $this->jsonError(
+                lexicon('msg_Users_RecoveryDisabledDemo', 'Staff password recovery actions are disabled in Demo Mode.'),
+                403
+            );
+        }
+
+        $actor = $request->user();
+        if (! $actor instanceof User) {
+            return $this->jsonError(
+                lexicon('msg_Users_Unauthorised', 'Unauthorised access to User Management.'),
+                403
+            );
+        }
+
+        if ((int) $targetUser->id === (int) $actor->id) {
+            return $this->jsonError(
+                lexicon('msg_Users_CannotRecoverSelf', 'You cannot issue a recovery password or reset link for your own account. Please update your password from your Dashboard.'),
+                422
+            );
+        }
+
+        $targetIsWebmaster = $targetUser->role === 'webmaster' || $targetUser->hasRole('webmaster');
+        $actorIsWebmaster = $actor->role === 'webmaster'
+            || $actor->hasRole('webmaster')
+            || $emergencyAccessService->hasActiveSession($request, $actor);
+
+        if ($targetIsWebmaster && ! $actorIsWebmaster) {
+            return $this->jsonError(
+                lexicon('msg_Users_CannotRecoverWebmaster', 'Only a Webmaster may perform password recovery actions on a Webmaster account.'),
+                403
+            );
+        }
+
+        return null;
     }
 }

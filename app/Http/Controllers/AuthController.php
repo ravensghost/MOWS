@@ -45,16 +45,27 @@ class AuthController extends Controller
             $claimedEmergency = $user instanceof User
                 && $this->emergencyAccessService->attemptClaimOnLogin($request, $user);
 
+            $requiresPasswordChange = ! $claimedEmergency
+                && $user instanceof User
+                && $user->requiresPasswordChange();
+
             $intendedUrl = $claimedEmergency
                 ? route('admin.users.index', absolute: false)
-                : redirect()->intended('/dashboard')->getTargetUrl();
+                : ($requiresPasswordChange
+                    ? route('dashboard', absolute: false)
+                    : redirect()->intended('/dashboard')->getTargetUrl());
 
             $successMessage = $claimedEmergency
                 ? lexicon(
                     'msg_auth_EmergencyBypassClaimed',
                     'Emergency Webmaster recovery session activated for 30 minutes. Redirecting to User Management.'
                 )
-                : lexicon('msg_auth_LoginSuccess', 'Authenticated successfully.');
+                : ($requiresPasswordChange
+                    ? lexicon(
+                        'msg_auth_TemporaryPasswordLogin',
+                        'Signed in with a temporary password. Please update your password on your Dashboard now.'
+                    )
+                    : lexicon('msg_auth_LoginSuccess', 'Authenticated successfully.'));
 
             if ($request->expectsJson() || $request->ajax()) {
                 return $this->jsonSuccess($successMessage, $user, $intendedUrl);

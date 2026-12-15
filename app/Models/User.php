@@ -72,6 +72,7 @@ class User extends Authenticatable
      */
     public const PROTECTED_ATTRIBUTE_KEYS = [
         'emergency_webmaster_bypass',
+        'force_password_change',
     ];
 
     /**
@@ -92,6 +93,50 @@ class User extends Authenticatable
     public static function isProtectedAttributeKey(string $key): bool
     {
         return in_array(strtolower(trim($key)), self::PROTECTED_ATTRIBUTE_KEYS, true);
+    }
+    
+    /**
+     * Determine whether the member must change a staff-issued temporary password.
+     */
+    public function requiresPasswordChange(): bool
+    {
+        return filter_var($this->getAttr('force_password_change', false), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * Flag this account as requiring a password update on next login.
+     */
+    public function markForcePasswordChange(): void
+    {
+        $record = $this->attributes()->updateOrCreate(
+            ['attribute_key' => 'force_password_change'],
+            ['attribute_value' => '1']
+        );
+
+        if ($this->relationLoaded('attributes')) {
+            $collection = $this->getRelation('attributes')
+                ->reject(fn ($item): bool => $item->attribute_key === 'force_password_change');
+            $collection->push($record);
+            $this->setRelation('attributes', $collection);
+        }
+    }
+
+    /**
+     * Clear the forced password change requirement once the member updates their password.
+     */
+    public function clearForcePasswordChange(): void
+    {
+        $record = $this->attributes()->updateOrCreate(
+            ['attribute_key' => 'force_password_change'],
+            ['attribute_value' => '0']
+        );
+
+        if ($this->relationLoaded('attributes')) {
+            $collection = $this->getRelation('attributes')
+                ->reject(fn ($item): bool => $item->attribute_key === 'force_password_change');
+            $collection->push($record);
+            $this->setRelation('attributes', $collection);
+        }
     }
 
     /**

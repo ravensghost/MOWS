@@ -91,6 +91,27 @@
                 </x-alert>
             </div>
         @endif
+        @if(auth()->user()?->requiresPasswordChange())
+            <div class="w-full max-w-container mx-auto px-container pt-4">
+                <x-alert type="warning"
+                         icon="bi-key-fill"
+                         :title="lexicon('label_Security_PasswordChangeRequired', 'Temporary Password Active — Update Required')">
+                    {{ lexicon('msg_Security_ForcePasswordChangeBanner', 'An administrator issued a temporary password for your account. Please set a new private password on your Dashboard before navigating elsewhere.') }}
+
+                    @unless(request()->routeIs('dashboard'))
+                        <x-slot:actions>
+                            <x-button href="{{ route('dashboard') }}"
+                                      variant="primary"
+                                      size="sm"
+                                      icon="bi-person-lock"
+                                      :tooltip="lexicon('tooltip_Security_GoToDashboardPassword', 'Open your Dashboard to update your password')">
+                                {{ lexicon('btn_Security_UpdatePasswordNow', 'Update Password') }}
+                            </x-button>
+                        </x-slot:actions>
+                    @endunless
+                </x-alert>
+            </div>
+        @endif
     @endauth
 
     <div class="min-h-screen flex flex-col">

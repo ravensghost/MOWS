@@ -8,6 +8,8 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
+use App\Models\AuditLog;
+use Illuminate\Support\Facades\Hash;
 
 /**
  * Consolidated feature tests for admin user role assignment, Leave of Absence (LOA)
@@ -98,5 +100,133 @@ class UserAndLeaveOfAbsenceTest extends TestCase
             'is_on_loa' => true,
             'loa_return_date' => now()->addDays(7)->toDateString(),
         ])->assertUnauthorized();
+    }
+    #[Test]
+    public function staff_with_manage_users_can_issue_temporary_password_and_enforce_rotation(): void
+    {
+        $webmaster = User::factory()->webmaster()->create();
+        $member = User::factory()->member()->create([
+            'password' => Hash::make('OldPassword123!'),
+        ]);
+
+        $response = $this->actingAs($webmaster)->postJson("/admin/users/{$member->id}/temporary-password");
+
+        $response->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.force_password_change', true);
+
+        $tempPassword = (string) $response->json('data.temporary_password');
+        $this->assertNotEmpty($tempPassword);
+        $this->assertTrue(Hash::check($tempPassword, $member->fresh()->password));
+        $this->assertTrue($member->fresh()->requiresPasswordChange());
+
+        // Audit log recorded without leaking plaintext password
+        $audit = AuditLog::where('action', 'user.temporary_password_issued')
+            ->where('target_id', $member->id)
+            ->latest('id')
+            ->first();
+        $this->assertNotNull($audit);
+        $this->assertStringNotContainsString($tempPassword, (string) $audit->summary);
+
+        // Flagged user is redirected to /dashboard when visiting another page
+        $this->actingAs($member->fresh())
+            ->get('/')
+            ->assertRedirect('/dashboard');
+
+        // Updating password clears force_password_change
+        $this->actingAs($member->fresh())
+            ->putJson('/password', [
+                'current_password' => $tempPassword,
+                'password' => 'NewSecurePassword456!',
+                'password_confirmation' => 'NewSecurePassword456!',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'success');
+
+        $this->assertFalse($member->fresh()->requiresPasswordChange());
+    }
+
+    #[Test]
+    public function staff_with_manage_users_can_generate_one_time_password_reset_link(): void
+    {
+        $webmaster = User::factory()->webmaster()->create();
+        $member = User::factory()->member()->create();
+
+        $response = $this->actingAs($webmaster)->postJson("/admin/users/{$member->id}/reset-link");
+
+        $response->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.user_id', $member->id);
+
+        $resetUrl = (string) $response->json('data.reset_url');
+        $this->assertStringContainsString('/reset-password/', $resetUrl);
+        $this->assertStringContainsString(urlencode($member->email), $resetUrl);
+
+        $this->assertDatabaseHas('password_reset_tokens', [
+            'email' => $member->email,
+        ]);
+
+        $audit = AuditLog::where('action', 'user.reset_link_generated')
+            ->where('target_id', $member->id)
+            ->latest('id')
+            ->first();
+        $this->assertNotNull($audit);
+        $this->assertStringNotContainsString($resetUrl, (string) $audit->summary);
+    }
+
+    #[Test]
+    public function non_webmaster_staff_cannot_recover_webmaster_accounts_and_self_recovery_is_blocked(): void
+    {
+        $staff = User::factory()->create();
+        $staff->givePermissionTo(['access_admin', 'manage_users']);
+        $webmaster = User::factory()->webmaster()->create();
+
+        $this->actingAs($staff)
+            ->postJson("/admin/users/{$webmaster->id}/temporary-password")
+            ->assertForbidden();
+
+        $this->actingAs($staff)
+            ->postJson("/admin/users/{$webmaster->id}/reset-link")
+            ->assertForbidden();
+
+        $this->actingAs($webmaster)
+            ->postJson("/admin/users/{$webmaster->id}/temporary-password")
+            ->assertStatus(422);
+
+        $this->actingAs($webmaster)
+            ->postJson("/admin/users/{$webmaster->id}/reset-link")
+            ->assertStatus(422);
+    }
+
+    #[Test]
+    public function recovery_actions_are_blocked_in_demo_mode_and_for_unauthorised_callers(): void
+    {
+        $webmaster = User::factory()->webmaster()->create();
+        $member = User::factory()->member()->create();
+
+        config(['app.demo_mode' => true]);
+
+        $this->actingAs($webmaster)
+            ->postJson("/admin/users/{$member->id}/temporary-password")
+            ->assertForbidden();
+
+        $this->actingAs($webmaster)
+            ->postJson("/admin/users/{$member->id}/reset-link")
+            ->assertForbidden();
+
+        config(['app.demo_mode' => false]);
+        $this->actingAs($member)
+            ->postJson("/admin/users/{$webmaster->id}/temporary-password")
+            ->assertForbidden();
+
+        // Clear the authenticated test guard so the next requests run as an unauthenticated guest
+        auth()->logout();
+        $this->app['auth']->forgetGuards();
+
+        $this->postJson("/admin/users/{$member->id}/temporary-password")
+            ->assertUnauthorized();
+
+        $this->postJson("/admin/users/{$member->id}/reset-link")
+            ->assertUnauthorized();
     }
 }

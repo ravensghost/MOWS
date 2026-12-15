@@ -21,9 +21,15 @@ class PasswordController extends Controller
             'password'         => ['required', Password::defaults(), 'confirmed'],
         ]);
 
-        $request->user()->update([
+        $user = $request->user();
+
+        $user->update([
             'password' => Hash::make($validated['password']),
         ]);
+
+        if (method_exists($user, 'clearForcePasswordChange') && $user->requiresPasswordChange()) {
+            $user->clearForcePasswordChange();
+        }
 
         if ($request->expectsJson()) {
             return response()->json([

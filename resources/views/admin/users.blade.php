@@ -41,11 +41,12 @@
                              id="users-table-content"
                              x-ref="usersTableContent"
                              :headers="[
-                                 lexicon('label_Users_UsernameEmail', 'Username / Email'),
-                                 lexicon('label_Users_CurrentRole', 'Current Role'),
-                                 lexicon('label_Dashboard_LeaveOfAbsence', 'Leave of Absence (LOA / ELOA)'),
-                                 lexicon('label_Users_AssignRole', 'Assign Clearance Role')
-                             ]"
+                                    lexicon('label_Users_UsernameEmail', 'Username / Email'),
+                                    lexicon('label_Users_CurrentRole', 'Current Role'),
+                                    lexicon('label_Dashboard_LeaveOfAbsence', 'Leave of Absence (LOA / ELOA)'),
+                                    lexicon('label_Users_AssignRole', 'Assign Clearance Role'),
+                                    lexicon('label_Users_AccountRecovery', 'Account Recovery')
+                                ]"
                              :emptyText="lexicon('msg_Users_NoUsers', 'No registered users found.')">
                         @foreach($users ?? [] as $user)
                             @php
@@ -58,6 +59,11 @@
                                     : lexicon('label_Users_StatusLoa', 'LOA');
                                 $activeRoleName = $user->roles->first()?->name ?? $user->role ?? 'user';
                                 $roleVariant = in_array($activeRoleName, ['admin', 'webmaster'], true) ? 'danger' : 'success';
+                                $targetIsWebmaster = $activeRoleName === 'webmaster' || $user->hasRole('webmaster');
+                                $canRecoverTarget = ! ($isDemoMode ?? false)
+                                    && (int) $user->id !== (int) auth()->id()
+                                    && (! $targetIsWebmaster || ($actorIsWebmaster ?? false));
+                                $requiresPasswordChange = $user->requiresPasswordChange();
                             @endphp
                             <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
                                 data-search-item
@@ -175,11 +181,110 @@
                                         </x-meta>
                                     @endcan
                                 </td>
+                                <td class="p-4 text-right">
+                                    @can('manage_users')
+                                        <div class="flex flex-col items-end gap-xs">
+                                            @if($requiresPasswordChange)
+                                                <x-badge type="pill"
+                                                         variant="warning"
+                                                         icon="bi-key-fill"
+                                                         :tooltip="lexicon('tooltip_Users_ForcePasswordChangeActive', 'Member must update their temporary password on next login')">
+                                                    {{ lexicon('label_Users_PasswordResetRequired', 'Password Change Required') }}
+                                                </x-badge>
+                                            @endif
+    
+                                            @if($canRecoverTarget)
+                                                <div class="flex flex-row flex-wrap items-center justify-end gap-xs">
+                                                    <x-button type="button"
+                                                              variant="warning"
+                                                              size="sm"
+                                                              icon="bi-key"
+                                                              :tooltip="lexicon('tooltip_Users_IssueTempPassword', 'Generate a one-time temporary password and force password change on next login')"
+                                                              @click="issueTemporaryPassword({{ $user->id }}, '{{ addslashes($user->name) }}')">
+                                                        {{ lexicon('btn_Users_TempPassword', 'Temp Password') }}
+                                                    </x-button>
+    
+                                                    <x-button type="button"
+                                                              variant="secondary"
+                                                              size="sm"
+                                                              icon="bi-link-45deg"
+                                                              :tooltip="lexicon('tooltip_Users_GenerateResetLink', 'Generate a single-use password reset link to send privately to this member')"
+                                                              @click="generateResetLink({{ $user->id }}, '{{ addslashes($user->name) }}')">
+                                                        {{ lexicon('btn_Users_ResetLink', 'Reset Link') }}
+                                                    </x-button>
+                                                </div>
+                                            @else
+                                                <span class="text-xs text-muted font-italic">
+                                                    @if($isDemoMode ?? false)
+                                                        {{ lexicon('label_Users_RecoveryDisabledDemo', 'Disabled in Demo Mode') }}
+                                                    @elseif((int) $user->id === (int) auth()->id())
+                                                        {{ lexicon('label_Users_RecoveryUseDashboard', 'Use Dashboard') }}
+                                                    @else
+                                                        {{ lexicon('label_Users_RecoveryWebmasterProtected', 'Webmaster Protected') }}
+                                                    @endif
+                                                </span>
+                                            @endif
+                                        </div>
+                                    @endcan
+                                </td>
                             </tr>
                         @endforeach
                     </x-table>
                 </x-tab>
             </div>
+            {{-- MODAL: ONE-TIME STAFF PASSWORD RECOVERY SECRET --}}
+            @can('manage_users')
+                <x-modal show="modals.recovery.isOpen" onClose="closeRecoveryModal()" maxWidth="max-w-lg">
+                    <x-slot:top>
+                        <span x-text="modals.recovery.mode === 'temporary_password'
+                            ? '{{ addslashes(lexicon('label_Users_TempPasswordModalTitle', 'Temporary Password Issued')) }}'
+                            : '{{ addslashes(lexicon('label_Users_ResetLinkModalTitle', 'One-Time Password Reset Link')) }}'"></span>
+                    </x-slot:top>
+
+                    <div class="flex flex-col gap-md">
+                        <x-alert type="warning"
+                                 icon="bi-exclamation-triangle-fill"
+                                 :title="lexicon('label_Users_OneTimeDisplayTitle', 'Shown Once Only — Share Privately')">
+                            <span x-text="modals.recovery.mode === 'temporary_password'
+                                ? '{{ addslashes(lexicon('msg_Users_TempPasswordOnceNotice', 'Copy this temporary password now and send it privately to the verified member. It cannot be retrieved again, and they will be forced to change it immediately upon login.')) }}'
+                                : '{{ addslashes(lexicon('msg_Users_ResetLinkOnceNotice', 'Copy this single-use reset link now and send it privately to the verified member. It expires automatically after use or timeout.')) }}'"></span>
+                        </x-alert>
+
+                        <x-metadata type="readonly"
+                                    :label="lexicon('label_Users_TargetMember', 'Member Account')">
+                            <span class="font-bold text-h" x-text="modals.recovery.user_name"></span>
+                        </x-metadata>
+
+                        <x-metadata type="readonly"
+                                    :label="lexicon('label_Users_GeneratedSecret', 'One-Time Recovery Credential')">
+                            <div class="bg-panel-sub border-panel border-rounded p-3 font-mono text-xs text-accent overflow-x-auto"
+                                 x-text="modals.recovery.secret"></div>
+                        </x-metadata>
+
+                        <template x-if="modals.recovery.mode === 'reset_link' && modals.recovery.expires_minutes">
+                            <span class="text-xs text-muted"
+                                  x-text="'{{ addslashes(lexicon('label_Users_LinkExpiresIn', 'Expires in')) }} ' + modals.recovery.expires_minutes + ' {{ addslashes(lexicon('label_common_Minutes', 'minutes')) }}.'"></span>
+                        </template>
+                    </div>
+
+                    <x-slot:bottom>
+                        <x-button type="button"
+                                  variant="primary"
+                                  icon="bi-clipboard"
+                                  :tooltip="lexicon('tooltip_Users_CopyRecoverySecret', 'Copy generated credential to clipboard')"
+                                  @click="copyRecoverySecret()">
+                            {{ lexicon('btn_Users_CopyCredential', 'Copy to Clipboard') }}
+                        </x-button>
+
+                        <x-button type="button"
+                                  variant="secondary"
+                                  :tooltip="lexicon('tooltip_common_Close', 'Close modal')"
+                                  @click="closeRecoveryModal()">
+                            {{ lexicon('btn_common_Close', 'Close') }}
+                        </x-button>
+                    </x-slot:bottom>
+                </x-modal>
+            @endcan
         </x-slot:content>
     </x-grid-wrapper>
 </div>
