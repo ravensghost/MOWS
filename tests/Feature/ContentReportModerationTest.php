@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\MowsNotificationMail;
+use App\Models\Book;
 use App\Models\Configuration;
 use App\Models\ContentReport;
 use App\Models\CorrespondenceEntry;
