@@ -1,16 +1,26 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\MowsNotificationMail;
 use App\Models\ChronologicalEngine;
 use App\Models\Configuration;
 use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
+use Throwable;
 
+/**
+ * Manages Global Configurations, system governance settings, and mail transport
+ * diagnostics in the Command Centre.
+ */
 class ConfigurationController extends Controller
 {
     public function index(): View
@@ -55,7 +65,7 @@ class ConfigurationController extends Controller
         );
 
         $settings = $request->input('settings', []);
-        
+
         if ($request->filled('configuration_token') && $request->has('configuration_payload')) {
             $settings = [
                 (string) $request->input('configuration_token') => $request->input('configuration_payload'),
@@ -71,8 +81,8 @@ class ConfigurationController extends Controller
                 : '13';
         }
 
-        if (empty($settings) && ! $request->has('settings')) {
-            $settings = $request->except(['_token', '_method']);
+        if (array_key_exists('antibot_min_seconds', $settings)) {
+            $settings['antibot_min_seconds'] = (string) max(1, min(30, (int) $settings['antibot_min_seconds']));
         }
 
         if (isset($settings['mail_mailer']) && ! in_array($settings['mail_mailer'], ['smtp', 'phpmail', 'log'], true)) {
@@ -111,6 +121,97 @@ class ConfigurationController extends Controller
         return $this->jsonSuccess(
             lexicon('msg_Configurations_Updated', 'Global configurations updated successfully.'),
             $updatedConfigurations
+        );
+    }
+
+    /**
+     * Dispatch a diagnostic test email using the configured mail driver to verify
+     * SMTP, PHP mail(), or log transport settings from Global Configurations.
+     */
+    public function sendTestEmail(Request $request, AuditLogService $auditLogService): JsonResponse
+    {
+        $this->authoriseAccess(
+            ['manage_configurations', 'manage_settings', 'access_admin', 'access-admin'],
+            'msg_Configurations_Unauthorised',
+            'Unauthorised access to Global Configurations.'
+        );
+
+        $validated = $request->validate([
+            'test_email' => ['nullable', 'email', 'max:255'],
+        ]);
+
+        $recipient = trim((string) ($validated['test_email'] ?? $request->user()?->email ?? ''));
+        if ($recipient === '') {
+            return $this->jsonError(
+                lexicon('msg_Configurations_TestEmailMissingRecipient', 'Please provide a valid recipient email address.'),
+                422
+            );
+        }
+
+        $mailSettings = Configuration::whereIn('configuration_token', [
+            'mail_mailer',
+            'mail_host',
+            'mail_port',
+            'mail_encryption',
+            'mail_username',
+            'mail_password',
+            'mail_from_address',
+            'mail_from_name',
+            'email_subject_prefix',
+        ])->pluck('configuration_payload', 'configuration_token');
+
+        $mailer = strtolower(trim((string) ($mailSettings['mail_mailer'] ?? 'smtp')));
+        if (! in_array($mailer, ['smtp', 'phpmail', 'log'], true)) {
+            $mailer = 'smtp';
+        }
+
+        Config::set('mail.default', $mailer);
+        Config::set('mail.from.address', $mailSettings['mail_from_address'] ?? config('mail.from.address', 'no-reply@mowsengine.local'));
+        Config::set('mail.from.name', $mailSettings['mail_from_name'] ?? config('app.name', 'MOWS Engine'));
+
+        if ($mailer === 'smtp') {
+            $encryption = strtolower(trim((string) ($mailSettings['mail_encryption'] ?? 'tls')));
+            Config::set('mail.mailers.smtp.host', $mailSettings['mail_host'] ?? '');
+            Config::set('mail.mailers.smtp.port', (int) ($mailSettings['mail_port'] ?? 587));
+            Config::set('mail.mailers.smtp.encryption', $encryption === 'none' ? null : $encryption);
+            Config::set('mail.mailers.smtp.username', $mailSettings['mail_username'] ?? '');
+            Config::set('mail.mailers.smtp.password', $mailSettings['mail_password'] ?? '');
+        }
+
+        $prefix = trim((string) ($mailSettings['email_subject_prefix'] ?? '[MOWS Engine]'));
+        $subject = trim($prefix . ' ' . lexicon('email_Configurations_TestSubject', 'Diagnostic Test Email'));
+
+        try {
+            Mail::mailer($mailer)->to($recipient)->send(new MowsNotificationMail(
+                $subject,
+                'emails.notification',
+                [
+                    'title' => lexicon('email_Configurations_TestHeading', 'Mail Transport Diagnostic Successful'),
+                    'body' => sprintf(
+                        'This diagnostic message confirms that outbound email delivery via the "%s" driver is working as expected (sent %s).',
+                        strtoupper($mailer),
+                        now()->toDateTimeString()
+                    ),
+                ]
+            ));
+        } catch (Throwable $e) {
+            return $this->jsonError(
+                lexicon('msg_Configurations_TestEmailFailed', 'Test email failed: ') . $e->getMessage(),
+                422
+            );
+        }
+
+        $auditLogService->record(
+            $request->user(),
+            'configuration.test_email_sent',
+            null,
+            ['recipient' => $recipient, 'mailer' => $mailer],
+            $request->ip()
+        );
+
+        return $this->jsonSuccess(
+            lexicon('msg_Configurations_TestEmailSent', "Diagnostic test email dispatched to {$recipient} via {$mailer}."),
+            ['recipient' => $recipient, 'mailer' => $mailer]
         );
     }
 }

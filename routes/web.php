@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Http\Controllers\CandidatePetitionSubmissionController;
 use App\Http\Controllers\ContentReportSubmissionController;
 use App\Http\Controllers\CorrespondenceController;
@@ -15,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 | Authenticated Member Routes
 |--------------------------------------------------------------------------
 */
-Route::middleware('auth')->group(function () {
+Route::middleware('auth')->group(function (): void {
     // Dashboard & Leave of Absence (LOA) Management
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::post('/dashboard/loa', [DashboardController::class, 'updateLoa'])->name('dashboard.loa');
@@ -45,7 +47,7 @@ Route::middleware('auth')->group(function () {
 
     // Explicit Candidate Petition Submission (inside auth group)
     Route::post('/form/submit/{identifier}', [CandidatePetitionSubmissionController::class, 'submit'])
-        ->middleware([CheckBannedIpOrEmail::class, 'throttle:public-submissions'])
+        ->middleware([CheckBannedIpOrEmail::class, 'throttle:public-submissions', 'antibot'])
         ->name('petition.submit.id');
 });
 
@@ -66,12 +68,12 @@ require __DIR__ . '/admin.php';
 
 // Dynamic Candidate Petition Forms (public section)
 Route::post('/form/{type}', [CandidatePetitionSubmissionController::class, 'submit'])
-    ->middleware([CheckBannedIpOrEmail::class, 'throttle:public-submissions'])
+    ->middleware([CheckBannedIpOrEmail::class, 'throttle:public-submissions', 'antibot'])
     ->name('petition.submit');
 
-// Player-Facing Content & Safety Reporting (Rate-Limited)
+// Player-Facing Content & Safety Reporting (Rate-Limited + Anti-Bot)
 Route::post('/reports', [ContentReportSubmissionController::class, 'store'])
-    ->middleware('throttle:public-submissions')
+    ->middleware(['throttle:public-submissions', 'antibot'])
     ->name('reports.store');
 
 // Public Persona Biographies

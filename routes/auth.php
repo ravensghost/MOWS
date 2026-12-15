@@ -35,16 +35,19 @@ Route::middleware('guest')->group(function (): void {
     Route::get('forgot-password', fn () => redirect('/')->with('open_auth_modal', 'forgot'))
         ->name('password.request');
 
-    // [FUTURE: 5.3A.2 | Anti-Bot Guard] Attach 'antibot' middleware to registration and recovery routes in Sub-Batch 2C.
     Route::post('register', [RegisteredUserController::class, 'store'])
-        ->middleware([CheckBannedIpOrEmail::class, 'throttle:auth-register-reset']);
+        ->middleware([CheckBannedIpOrEmail::class, 'throttle:auth-register-reset', 'antibot']);
 
     Route::post('login', [AuthController::class, 'authenticate'])
         ->middleware([CheckBannedIpOrEmail::class, 'throttle:auth-login']);
 
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
-        ->middleware([CheckBannedIpOrEmail::class, 'throttle:auth-register-reset'])
+        ->middleware([CheckBannedIpOrEmail::class, 'throttle:auth-register-reset', 'antibot'])
         ->name('password.email');
+
+    Route::post('forgot-password/discord', [PasswordResetLinkController::class, 'requestDiscordRecovery'])
+        ->middleware([CheckBannedIpOrEmail::class, 'throttle:auth-register-reset', 'antibot'])
+        ->name('password.discord_request');
 
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
         ->name('password.reset');
