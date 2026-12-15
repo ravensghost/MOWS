@@ -143,7 +143,7 @@
                                     @endforeach
                                 @endif
                             </div>
-                        </x-preview>
+                        </x-display>
                     </div>
                 @endforeach
             </x-tab>

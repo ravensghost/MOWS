@@ -73,7 +73,7 @@
                     <div x-show="currentIndex === {{ $index }}"
                          @if($index > 0) x-cloak @endif
                          class="w-full flex flex-col items-center gap-sm">
-                        <x-preview type="image"
+                        <x-display type="image" :lightbox="true"
                                    :url="$slide['url']"
                                    :alt="$slide['caption'] ?: $title"
                                    :gallery="$galleryId" />

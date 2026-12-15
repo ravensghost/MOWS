@@ -215,7 +215,7 @@
                                 <x-badge type="distinction"
                                          :skin="$activeSkin->directory_name ?? 'default'"
                                          :reactive="true" />
-                            </x-preview>
+                            </x-display>
                         </div>
                     </div>
 
