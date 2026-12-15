@@ -81,6 +81,18 @@ export default function setupWizardManager(
             this.step = targetStep;
         },
 
+        get hasMatureLsv() {
+            return Number(this.form.rating_language_max) >= 3
+                || Number(this.form.rating_sex_max) >= 3
+                || Number(this.form.rating_violence_max) >= 3;
+        },
+
+        syncMinimumAgeWithLsv() {
+            if (this.hasMatureLsv && Number(this.form.minimum_joining_age) < 18) {
+                this.form.minimum_joining_age = '18';
+            }
+        },
+        
         previewSkin(skinDirectory) {
             const safeSkin = String(skinDirectory || 'default').replace(/[^A-Za-z0-9_-]/g, '');
             if (!safeSkin) {

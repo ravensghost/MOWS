@@ -325,15 +325,25 @@
                     <p class="text-xs text-muted m-0" x-show="modals.config.hint" x-text="modals.config.hint"></p>
 
                     <template x-if="modals.config.configuration_token === 'minimum_joining_age'">
-                        <x-metadata type="select"
-                            name="configuration_payload"
-                            xModel="modals.config.configuration_payload"
-                            :label="lexicon('label_settings_ValuePayload', 'Configuration Value')"
-                            :tooltip="lexicon('tooltip_Config_MinimumJoiningAge', 'Select minimum joining age (13+, 16+, or 18+)')">
-                            <option value="13">{{ lexicon('option_Config_Age13', '13+ (COPPA / GDPR Hard Floor)') }}</option>
-                            <option value="16">{{ lexicon('option_Config_Age16', '16+ (UK / EU Digital Consent)') }}</option>
-                            <option value="18">{{ lexicon('option_Config_Age18', '18+ (Adults Only)') }}</option>
-                        </x-metadata>
+                        <div class="flex flex-col gap-sm">
+                            <x-metadata type="select"
+                                name="configuration_payload"
+                                xModel="modals.config.configuration_payload"
+                                :label="lexicon('label_settings_ValuePayload', 'Configuration Value')"
+                                :tooltip="lexicon('tooltip_Config_MinimumJoiningAge', 'Select minimum joining age (13+, 16+, or 18+)')">
+                                <option value="13" @disabled($hasHighMaturityLsv)>{{ lexicon('option_Config_Age13', '13+ (COPPA / GDPR Hard Floor)') }}</option>
+                                <option value="16" @disabled($hasHighMaturityLsv)>{{ lexicon('option_Config_Age16', '16+ (UK / EU Digital Consent)') }}</option>
+                                <option value="18">{{ lexicon('option_Config_Age18', '18+ (Adults Only)') }}</option>
+                            </x-metadata>
+
+                            @if($hasHighMaturityLsv)
+                                <x-alert type="warning"
+                                    icon="bi-lock"
+                                    :title="lexicon('label_Config_AgeLockedTitle', 'Locked at 18+')">
+                                    {{ lexicon('msg_Config_AgeLockedByLsv', 'Minimum Joining Age is locked at 18+ while any site L-S-V ceiling is set to 3 (Mature / Explicit). Lower all L-S-V ceilings to 2 or below first.') }}
+                                </x-alert>
+                            @endif
+                        </div>
                     </template>
 
                     <template x-if="['rating_language_max', 'rating_sex_max', 'rating_violence_max'].includes(modals.config.configuration_token)">
@@ -368,7 +378,7 @@
                             :tooltip="lexicon('tooltip_settings_ValuePayload', 'Enter the updated value for this configuration token')" />
                     </template>
 
-                    <x-slot:footer>
+                    <x-slot:bottom>
                         <x-button type="button"
                             variant="secondary"
                             :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
@@ -382,7 +392,7 @@
                             :tooltip="lexicon('tooltip_common_Save', 'Save configuration setting')">
                             {{ lexicon('btn_common_Save', 'Save Setting') }}
                         </x-button>
-                    </x-slot:footer>
+                    </x-slot:bottom>
                 </x-meta>
             </x-modal>
 
@@ -465,7 +475,7 @@
                         :label="lexicon('label_ts_IsActive', 'Set as Active Chronological Engine')"
                         :tooltip="lexicon('tooltip_ts_IsActive', 'Enable this engine for portal-wide date conversions')" />
 
-                    <x-slot:footer>
+                    <x-slot:bottom>
                         <x-button type="button"
                             variant="secondary"
                             :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
@@ -479,7 +489,7 @@
                             :tooltip="lexicon('tooltip_common_Save', 'Save chronological engine')">
                             {{ lexicon('btn_common_Save', 'Save Engine') }}
                         </x-button>
-                    </x-slot:footer>
+                    </x-slot:bottom>
                 </x-meta>
             </x-modal>
         </x-slot:bottom>

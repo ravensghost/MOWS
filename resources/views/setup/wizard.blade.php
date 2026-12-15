@@ -311,22 +311,25 @@
                             <option value="{{ $skinFolder }}">{{ $skinFolder }}</option>
                         @endforeach
                     </x-metadata>
-
-                    <x-metadata type="select"
-                                name="default_locale"
-                                xModel="form.default_locale"
-                                :label="lexicon('label_Setup_DefaultLocale', 'Default Site Locale')">
-                        <option value="gb">{{ lexicon('opt_Setup_LocaleGb', 'British English (gb)') }}</option>
-                        <option value="us">{{ lexicon('opt_Setup_LocaleUs', 'American English (us)') }}</option>
-                        <option value="auto">{{ lexicon('opt_Setup_LocaleAuto', 'Auto-Detect (Browser Default)') }}</option>
-                    </x-metadata>
-
+                    <div class="flex flex-col gap-xs">
+                        <x-metadata type="select"
+                                    name="default_locale"
+                                    xModel="form.default_locale"
+                                    :label="lexicon('label_Setup_DefaultLocale', 'Default Site Locale')">
+                            <option value="gb">{{ lexicon('opt_Setup_LocaleGb', 'British English (gb)') }}</option>
+                            <option value="us">{{ lexicon('opt_Setup_LocaleUs', 'American English (us)') }}</option>
+                            <option value="auto">{{ lexicon('opt_Setup_LocaleAuto', 'Auto-Detect (Browser Default)') }}</option>
+                        </x-metadata>
+                        <span x-show="hasMatureLsv" x-cloak class="text-xs text-warning">
+                            {{ lexicon('hint_Setup_AgeLocked18', 'Locked at 18+ while any L-S-V ceiling is set to 3.') }}
+                        </span>
+                    </div>
                     <x-metadata type="select"
                                 name="minimum_joining_age"
                                 xModel="form.minimum_joining_age"
                                 :label="lexicon('label_Setup_MinimumJoiningAge', 'Minimum Joining Age')">
-                        <option value="13">{{ lexicon('option_Config_Age13', '13+ (COPPA / GDPR Hard Floor)') }}</option>
-                        <option value="16">{{ lexicon('option_Config_Age16', '16+ (UK / EU Digital Consent)') }}</option>
+                        <option value="13" :disabled="hasMatureLsv">{{ lexicon('option_Config_Age13', '13+ (COPPA / GDPR Hard Floor)') }}</option>
+                        <option value="16" :disabled="hasMatureLsv">{{ lexicon('option_Config_Age16', '16+ (UK / EU Digital Consent)') }}</option>
                         <option value="18">{{ lexicon('option_Config_Age18', '18+ (Adults Only)') }}</option>
                     </x-metadata>
 
@@ -340,6 +343,7 @@
                 <div class="grid grid-cols-1 md-grid-cols-3 gap-md">
                     <x-metadata type="select"
                                 name="rating_language_max"
+                                @change="syncMinimumAgeWithLsv()"
                                 xModel="form.rating_language_max"
                                 :label="lexicon('label_Setup_RatingL', 'Site L-S-V: Language Ceiling')">
                         <option value="0">0 — Clean / All Ages</option>
@@ -350,6 +354,7 @@
 
                     <x-metadata type="select"
                                 name="rating_sex_max"
+                                @change="syncMinimumAgeWithLsv()"
                                 xModel="form.rating_sex_max"
                                 :label="lexicon('label_Setup_RatingS', 'Site L-S-V: Romance / Sexual Ceiling')">
                         <option value="0">0 — None / All Ages</option>
@@ -360,6 +365,7 @@
 
                     <x-metadata type="select"
                                 name="rating_violence_max"
+                                @change="syncMinimumAgeWithLsv()"
                                 xModel="form.rating_violence_max"
                                 :label="lexicon('label_Setup_RatingV', 'Site L-S-V: Violence Ceiling')">
                         <option value="0">0 — Minimal / Cartoon</option>

@@ -251,4 +251,58 @@ class SiteConfigurationAndAppearanceTest extends TestCase
             ->assertSee('Digital Services Act (DSA)')
             ->assertSee("Australia's Online Safety Act");
     }
+    #[Test]
+    public function setting_lsv_to_three_auto_promotes_and_locks_minimum_joining_age_at_18(): void
+    {
+        $admin = User::factory()->webmaster()->create();
+
+        // Start at 13+ with moderate L-S-V
+        $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'settings' => [
+                'minimum_joining_age' => '13',
+                'rating_language_max' => '2',
+                'rating_sex_max' => '1',
+                'rating_violence_max' => '2',
+            ],
+        ])->assertOk();
+
+        // Raising any L-S-V ceiling to 3 automatically promotes minimum_joining_age to 18
+        $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'configuration_token' => 'rating_violence_max',
+            'configuration_payload' => '3',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'minimum_joining_age',
+            'configuration_payload' => '18',
+        ]);
+
+        // Attempting to lower minimum_joining_age below 18 while any L-S-V is 3 is blocked (422)
+        $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'configuration_token' => 'minimum_joining_age',
+            'configuration_payload' => '16',
+        ])->assertStatus(422)
+            ->assertJsonPath('status', 'error');
+
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'minimum_joining_age',
+            'configuration_payload' => '18',
+        ]);
+
+        // Lowering all L-S-V ceilings back to <= 2 unlocks minimum_joining_age
+        $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'configuration_token' => 'rating_violence_max',
+            'configuration_payload' => '2',
+        ])->assertOk();
+
+        $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'configuration_token' => 'minimum_joining_age',
+            'configuration_payload' => '16',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'minimum_joining_age',
+            'configuration_payload' => '16',
+        ]);
+    }
 }

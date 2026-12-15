@@ -395,6 +395,9 @@ class SetupWizardController extends Controller
         $ratingL = max(0, min(3, (int) ($validated['rating_language_max'] ?? 2)));
         $ratingS = max(0, min(3, (int) ($validated['rating_sex_max'] ?? 1)));
         $ratingV = max(0, min(3, (int) ($validated['rating_violence_max'] ?? 2)));
+        if (max($ratingL, $ratingS, $ratingV) >= 3) {
+            $minimumJoiningAge = 18;
+        }
         $aiPolicyRating = trim((string) ($validated['ai_policy_rating'] ?? '0-0-0')) ?: '0-0-0';
 
         $mailConfig = $request->hasSession()

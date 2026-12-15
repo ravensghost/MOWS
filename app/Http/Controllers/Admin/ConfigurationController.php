@@ -80,13 +80,6 @@ class ConfigurationController extends Controller
                 ? (string) $ageVal
                 : '13';
         }
-        
-        if (array_key_exists('minimum_joining_age', $settings)) {
-            $ageVal = (int) $settings['minimum_joining_age'];
-            $settings['minimum_joining_age'] = in_array($ageVal, [13, 16, 18], true)
-                ? (string) $ageVal
-                : '13';
-        }
 
         foreach (['rating_language_max', 'rating_sex_max', 'rating_violence_max'] as $lsvToken) {
             if (array_key_exists($lsvToken, $settings)) {
@@ -105,6 +98,37 @@ class ConfigurationController extends Controller
                 );
             } else {
                 $settings['ai_policy_rating'] = '0-0-0';
+            }
+        }
+
+        // Two-way L-S-V level 3 <-> 18+ Minimum Joining Age safety interlock
+        $autoPromotedAge = false;
+        $governanceTokens = ['minimum_joining_age', 'rating_language_max', 'rating_sex_max', 'rating_violence_max'];
+        if (! empty(array_intersect(array_keys($settings), $governanceTokens))) {
+            $storedGovernance = Configuration::whereIn('configuration_token', $governanceTokens)
+                ->pluck('configuration_payload', 'configuration_token');
+
+            $effectiveL = (int) ($settings['rating_language_max'] ?? $storedGovernance['rating_language_max'] ?? 2);
+            $effectiveS = (int) ($settings['rating_sex_max'] ?? $storedGovernance['rating_sex_max'] ?? 1);
+            $effectiveV = (int) ($settings['rating_violence_max'] ?? $storedGovernance['rating_violence_max'] ?? 2);
+            $hasMatureLsv = max($effectiveL, $effectiveS, $effectiveV) >= 3;
+
+            if ($hasMatureLsv) {
+                if (array_key_exists('minimum_joining_age', $settings) && (int) $settings['minimum_joining_age'] < 18) {
+                    return $this->jsonError(
+                        lexicon(
+                            'msg_Config_AgeLockedByLsv',
+                            'Minimum Joining Age is locked at 18+ while any site L-S-V ceiling is set to 3 (Mature / Explicit). Lower all L-S-V ceilings to 2 or below first.'
+                        ),
+                        422
+                    );
+                }
+
+                $currentAge = (int) ($storedGovernance['minimum_joining_age'] ?? 13);
+                if (! array_key_exists('minimum_joining_age', $settings) && $currentAge < 18) {
+                    $settings['minimum_joining_age'] = '18';
+                    $autoPromotedAge = true;
+                }
             }
         }
 
@@ -127,7 +151,7 @@ class ConfigurationController extends Controller
                     : '0';
             }
         }
-        
+
         if (array_key_exists('discord_recovery_staff_mention', $settings)) {
             $rawMention = trim((string) $settings['discord_recovery_staff_mention']);
             if ($rawMention !== '' && ctype_digit($rawMention)) {
@@ -169,10 +193,14 @@ class ConfigurationController extends Controller
             );
         }
 
-        return $this->jsonSuccess(
-            lexicon('msg_Configurations_Updated', 'Global configurations updated successfully.'),
-            $updatedConfigurations
-        );
+        $message = $autoPromotedAge
+            ? lexicon(
+                'msg_Configurations_UpdatedAgeAuto18',
+                'Global configurations updated. Minimum Joining Age was automatically set to 18+ and locked while an L-S-V ceiling is at level 3.'
+            )
+            : lexicon('msg_Configurations_Updated', 'Global configurations updated successfully.');
+
+        return $this->jsonSuccess($message, $updatedConfigurations);
     }
 
     /**
