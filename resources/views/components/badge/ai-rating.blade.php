@@ -8,7 +8,7 @@
     'tooltip' => '',
 ])
 
-@if($languageRatings !== null || $sexRatings !== null \vert{}\vert{}$violenceRatings !== null)
+@if($languageRatings !== null || $sexRatings !== null ||$violenceRatings !== null)
     @php
         $resolvedLanguageRatings =$languageRatings ?? [];
         $resolvedSexRatings =$sexRatings ?? [];

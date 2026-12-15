@@ -36,9 +36,9 @@
     $resolvedInsignia = $insignia ?? $rank;
 
     if ($type === null) {
-        if ($languageRatings !== null || $sexRatings !== null \vert{}\vert{}$violenceRatings !== null || $rating !== null) {$type = 'ai-rating';
-        } elseif ($resolvedDistinction !== null \vert{}\vert{}$attributes->has('distinctionTitle') || $attributes->has('distinctionBaseColour')) {$type = 'distinction';
-        } elseif ($resolvedInsignia !== null \vert{}\vert{}$reactive || $insigniaCatalogue !== '') {$type = 'insignia';
+        if ($languageRatings !== null || $sexRatings !== null ||$violenceRatings !== null || $rating !== null) {$type = 'ai-rating';
+        } elseif ($resolvedDistinction !== null ||$attributes->has('distinctionTitle') || $attributes->has('distinctionBaseColour')) {$type = 'distinction';
+        } elseif ($resolvedInsignia !== null ||$reactive || $insigniaCatalogue !== '') {$type = 'insignia';
         } else {
             $type = 'pill';
         }

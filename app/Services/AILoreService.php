@@ -104,7 +104,7 @@ class AiLoreService
                 $title = isset($titleMatch[1]) ? trim( html_entity_decode(strip_tags($titleMatch[1])) ) :$cleanUrl;
 
                 // Strip scripts, styles, nav, footer, and boilerplate tags
-                $sanitised = preg_replace('/<(script\vert{}style\vert{}nav\vert{}footer\vert{}header\vert{}aside\vert{}noscript)\b[^>]*>.*?<\/\1>/is', ' ',$html);
+                $sanitised = preg_replace('/<(script|style|nav|footer|header|aside|noscript)\b[^>]*>.*?<\/\1>/is', ' ',$html);
                 $plainText = preg_replace('/\s+/', ' ', trim(html_entity_decode(strip_tags((string)$sanitised))));
 
                 $extracts[] = [

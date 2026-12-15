@@ -142,7 +142,7 @@ class AiPortraitService
             ];
         }
 
-        if (! $this->aiCore->isEnabled() \vert{}\vert{} empty($castSlice)) {
+        if (! $this->aiCore->isEnabled() || empty($castSlice)) {
             return [
                 'tier'             => 4,
                 'ambient_tint_hex' => '#1e293b33',
@@ -319,7 +319,7 @@ class AiPortraitService
 
     protected function extractExifOrIptcCredit(?string $filePath): string
     {
-        if (empty($filePath) \vert{}\vert{} ! is_file($filePath)) {
+        if (empty($filePath) || ! is_file($filePath)) {
             return '';
         }
 

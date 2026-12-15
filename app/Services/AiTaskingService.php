@@ -38,7 +38,7 @@ class AiTaskingService
             . "<strong>DATE:</strong> {$worldDate}</p>"
             . "</{$wrapperTag}>";
 
-        if (! $this->aiCore->isEnabled() \vert{}\vert{} empty($params['enhance_with_ai'])) {
+        if (! $this->aiCore->isEnabled() || empty($params['enhance_with_ai'])) {
             return $skeleton;
         }
 

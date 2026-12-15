@@ -50,7 +50,7 @@ class AiContentService
      */
     public function proofreadContent(string $htmlContent, array$context = []): string
     {
-        if (trim($htmlContent) === '' \vert{}\vert{} !$this->aiCore->isEnabled()) {
+        if (trim($htmlContent) === '' || !$this->aiCore->isEnabled()) {
             return $htmlContent;
         }
 

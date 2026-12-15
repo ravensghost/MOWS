@@ -78,7 +78,7 @@
                              data-article-title="{{ $article->article_title }}"
                              data-article-category="{{ $article->article_category }}"
                              data-article-text="{{ strip_tags((string) $article->article_text) }}"
-                             x-show="isItemVisible('{{ $article->id }}') && (activeCategory === '' \vert{}\vert{} activeCategory === @js($article->article_category))"
+                             x-show="isItemVisible('{{ $article->id }}') && (activeCategory === '' || activeCategory === @js($article->article_category))"
                              x-cloak>
                             <x-tab type="accordion"
                                    :title="$article->article_title"
