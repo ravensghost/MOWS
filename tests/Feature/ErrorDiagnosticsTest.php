@@ -189,4 +189,81 @@ class ErrorDiagnosticsTest extends TestCase
             (string) $response->json('data.error_id')
         );
     }
+    #[Test]
+    public function sync_middleware_clears_admin_diag_cookie_when_user_is_demoted_and_issues_on_promotion(): void
+    {
+        $service = app(ErrorDiagnosticsService::class);
+
+        // 1. Demoted member carrying a stale signed admin_diag cookie must have it expired
+        $member = User::factory()->member()->create();
+        $staleCookie = $service->makeSignedCookie((int) $member->id);
+
+        $this->actingAs($member)
+            ->withCookie(ErrorDiagnosticsService::COOKIE_NAME, (string) $staleCookie->getValue())
+            ->get('/dashboard')
+            ->assertCookieExpired(ErrorDiagnosticsService::COOKIE_NAME);
+
+        // 2. Promoted webmaster with no admin_diag cookie receives a fresh signed cookie
+        $webmaster = User::factory()->webmaster()->create();
+
+        $this->actingAs($webmaster)
+            ->get('/dashboard')
+            ->assertCookie(ErrorDiagnosticsService::COOKIE_NAME);
+    }
+
+    #[Test]
+    public function maybe_rotate_and_prune_logs_rotates_oversized_log_and_prunes_old_archives(): void
+    {
+        $tempDir = storage_path('logs/test_rotation_' . uniqid());
+        File::makeDirectory($tempDir, 0755, true);
+
+        try {
+            $activeLog = $tempDir . DIRECTORY_SEPARATOR . 'laravel.log';
+            $oldArchive = $tempDir . DIRECTORY_SEPARATOR . 'laravel-2020-01-01-000000.log';
+            $recentArchive = $tempDir . DIRECTORY_SEPARATOR . 'laravel-' . now()->subDays(2)->format('Y-m-d-His') . '.log';
+
+            // Create a >5 MB active log plus one expired archive and one recent archive
+            File::put($activeLog, str_repeat('A', ErrorDiagnosticsService::MAX_LOG_BYTES + 1024));
+            File::put($oldArchive, 'expired archive');
+            File::put($recentArchive, 'recent archive');
+            touch($oldArchive, now()->subDays(ErrorDiagnosticsService::LOG_RETENTION_DAYS + 2)->timestamp);
+            touch($recentArchive, now()->subDays(2)->timestamp);
+
+            $service = app(ErrorDiagnosticsService::class);
+            $changed = $service->maybeRotateAndPruneLogs($tempDir, force: true);
+
+            $this->assertTrue($changed);
+            $this->assertFileExists($activeLog);
+            $this->assertSame(0, filesize($activeLog));
+            $this->assertFileDoesNotExist($oldArchive);
+            $this->assertFileExists($recentArchive);
+        } finally {
+            File::deleteDirectory($tempDir);
+        }
+    }
+
+    #[Test]
+    public function global_configurations_normalises_diagnostics_boolean_toggles(): void
+    {
+        $webmaster = User::factory()->webmaster()->create();
+
+        $this->actingAs($webmaster)
+            ->postJson('/admin/configurations/update', [
+                'settings' => [
+                    'critical_error_alerts_enabled' => 'true',
+                    'client_error_reporting_enabled' => 'off',
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'success');
+
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'critical_error_alerts_enabled',
+            'configuration_payload' => '1',
+        ]);
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'client_error_reporting_enabled',
+            'configuration_payload' => '0',
+        ]);
+    }
 }

@@ -92,6 +92,15 @@ class ConfigurationController extends Controller
                 : '0';
         }
 
+        foreach (['critical_error_alerts_enabled', 'client_error_reporting_enabled'] as $diagToggle) {
+            if (array_key_exists($diagToggle, $settings)) {
+                $rawToggle = strtolower(trim((string) $settings[$diagToggle]));
+                $settings[$diagToggle] = in_array($rawToggle, ['1', 'true', 'yes', 'enabled', 'on'], true)
+                    ? '1'
+                    : '0';
+            }
+        }
+        
         if (array_key_exists('discord_recovery_staff_mention', $settings)) {
             $rawMention = trim((string) $settings['discord_recovery_staff_mention']);
             if ($rawMention !== '' && ctype_digit($rawMention)) {

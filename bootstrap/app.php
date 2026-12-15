@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use App\Http\Middleware\SyncAdminDiagnosticsCookie;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -34,8 +35,9 @@ return Application::configure(basePath: dirname(__DIR__))
             ApplySemanticLocale::class,
             TrackBookHits::class,
             EnsurePasswordChanged::class,
+            SyncAdminDiagnosticsCookie::class,
         ]);
-
+        
         $middleware->alias([
             'admin.access' => EnsureAdminAccess::class,
         ]);

@@ -49,11 +49,8 @@ class UserController extends Controller
         ));
     }
 
-    public function updateRole(
-        Request $request,
-        User $user,
-        ErrorDiagnosticsService $errorDiagnosticsService
-    ): JsonResponse {
+    public function updateRole(Request $request, User $user): JsonResponse
+    {
         $this->authoriseAccess(
             'manage_users',
             'msg_Users_Unauthorised',
@@ -78,11 +75,6 @@ class UserController extends Controller
 
         $user->syncRoles([$validated['role']]);
         $user->load('roles');
-
-        // Defensive sync in case the affected user matches the active session
-        if ((int) $user->id === (int) $request->user()?->id) {
-            $errorDiagnosticsService->syncCookieForUser($user, $request);
-        }
 
         return $this->jsonSuccess(
             lexicon('msg_Users_RoleUpdated', 'Role updated successfully.') . " ({$user->name})",

@@ -72,6 +72,22 @@
                 ['token' => 'notifications_pm_enabled', 'label' => lexicon('label_setting_EnablePm', 'Enable Automated On-Site PM Alerts'), 'hint' => lexicon('hint_setting_EnablePm', 'Dispatch automated correspondence threads on system events.')],
             ],
         ],
+        'diagnostics' => [
+            'title' => lexicon('heading_settings_Diagnostics', 'Error Diagnostics & Telemetry'),
+            'icon' => 'bi-bug',
+            'items' => [
+                [
+                    'token' => 'critical_error_alerts_enabled',
+                    'label' => lexicon('label_setting_CriticalErrorAlerts', 'Enable Critical Error Alerts (Discord & Email)'),
+                    'hint' => lexicon('hint_setting_CriticalErrorAlerts', 'Send cache-deduplicated Discord and Webmaster email alerts when HTTP 500+ server errors occur (disabled in Demo Mode).'),
+                ],
+                [
+                    'token' => 'client_error_reporting_enabled',
+                    'label' => lexicon('label_setting_ClientErrorReporting', 'Enable Browser Client Error Reporting'),
+                    'hint' => lexicon('hint_setting_ClientErrorReporting', 'Allow browsers to send rate-limited uncaught JavaScript errors to the Error Log Viewer (max 3 per page load).'),
+                ],
+            ],
+        ],
     ];
 @endphp
 
@@ -285,7 +301,18 @@
                         </x-metadata>
                     </template>
 
-                    <template x-if="!['minimum_joining_age', 'discord_password_recovery_enabled'].includes(modals.config.configuration_token)">
+                    <template x-if="['discord_password_recovery_enabled', 'critical_error_alerts_enabled', 'client_error_reporting_enabled'].includes(modals.config.configuration_token)">
+                        <x-metadata type="select"
+                                    name="configuration_payload"
+                                    xModel="modals.config.configuration_payload"
+                                    :label="lexicon('label_settings_ValuePayload', 'Configuration Value')"
+                                    :tooltip="lexicon('tooltip_Config_BooleanToggle', 'Enable or disable this system feature')">
+                            <option value="0">{{ lexicon('option_common_Disabled', 'Disabled (0)') }}</option>
+                            <option value="1">{{ lexicon('option_common_Enabled', 'Enabled (1)') }}</option>
+                        </x-metadata>
+                    </template>
+
+                    <template x-if="!['minimum_joining_age', 'discord_password_recovery_enabled', 'critical_error_alerts_enabled', 'client_error_reporting_enabled'].includes(modals.config.configuration_token)">
                         <x-metadata type="text"
                                     name="configuration_payload"
                                     xModel="modals.config.configuration_payload"
