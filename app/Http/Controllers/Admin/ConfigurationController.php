@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\MowsNotificationMail;
 use App\Models\ChronologicalEngine;
 use App\Models\Configuration;
+use App\Services\AiCore;
 use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,12 +19,34 @@ use Illuminate\View\View;
 use Throwable;
 
 /**
- * Manages Global Configurations, system governance settings, and mail transport
- * diagnostics in the Command Centre.
+ * Manages Global Configurations, declarative pack-ready configuration sections,
+ * 3-mode AI hosting & R-S-V tool gating, and mail transport diagnostics.
  */
 class ConfigurationController extends Controller
 {
-    public function index(): View
+    /**
+     * Local AI runtime preset default OpenAI-compatible endpoints.
+     *
+     * @var array<string, string>
+     */
+    private const LOCAL_DRIVER_ENDPOINTS = [
+        'lm_studio' => 'http://127.0.0.1:1234/v1',
+        'ollama' => 'http://127.0.0.1:11434/v1',
+        'custom' => '',
+    ];
+
+    /**
+     * Secret configuration tokens that must never be echoed back to the browser
+     * or overwritten by masked bullet placeholders.
+     *
+     * @var array<int, string>
+     */
+    private const SECRET_TOKENS = [
+        'ai_api_key',
+        'ai_local_api_key',
+    ];
+
+    public function index(AiCore $aiCore): View
     {
         $this->authoriseAccess(
             ['manage_configurations', 'manage_settings', 'access_admin', 'access-admin'],
@@ -33,9 +56,18 @@ class ConfigurationController extends Controller
 
         $systemBook = $this->loadSystemBook('/admin/configurations');
 
-        $globalSettings = Configuration::all()->pluck('configuration_payload', 'configuration_token')->toArray();
+        $globalSettings = Configuration::all()
+            ->pluck('configuration_payload', 'configuration_token')
+            ->toArray();
+
         if (! isset($globalSettings['mail_mailer'])) {
             $globalSettings['mail_mailer'] = 'smtp';
+        }
+        if (! isset($globalSettings['ai_mode'])) {
+            $globalSettings['ai_mode'] = 'off';
+        }
+        if (! isset($globalSettings['ai_local_driver'])) {
+            $globalSettings['ai_local_driver'] = 'lm_studio';
         }
 
         $timeSystems = ChronologicalEngine::all();
@@ -48,15 +80,29 @@ class ConfigurationController extends Controller
             })
             ->toArray();
 
+        $rsvLevels = $this->parseRsvLevels((string) ($globalSettings['ai_policy_rating'] ?? '0-0-0'));
+        $activeAiMode = $this->normaliseAiMode((string) ($globalSettings['ai_mode'] ?? 'off'));
+
+        $configSections = $this->buildConfigurationSections(
+            $globalSettings,
+            $timeSystems,
+            $customLanguages,
+            $aiCore,
+            $rsvLevels
+        );
+
         return view('admin.configurations', [
             'settings' => $globalSettings,
+            'configSections' => $configSections,
             'systemBook' => $systemBook,
             'timeSystems' => $timeSystems,
             'customLanguages' => $customLanguages,
+            'rsvLevels' => $rsvLevels,
+            'activeAiMode' => $activeAiMode,
         ]);
     }
 
-    public function update(Request $request, AuditLogService $auditLogService): JsonResponse
+    public function update(Request $request, AuditLogService $auditLogService, AiCore $aiCore): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_configurations', 'manage_settings', 'access_admin', 'access-admin'],
@@ -66,14 +112,27 @@ class ConfigurationController extends Controller
 
         $settings = $request->input('settings', []);
 
-        if ($request->filled('configuration_token') && $request->has('configuration_payload')) {
-            $settings = [
-                (string) $request->input('configuration_token') => $request->input('configuration_payload'),
-            ];
+        if ($request->filled('configuration_token') && ($request->has('configuration_payload') || $request->boolean('clear_secret'))) {
+            $token = (string) $request->input('configuration_token');
+            $payload = $request->boolean('clear_secret')
+                ? ''
+                : $request->input('configuration_payload', '');
+
+            if ($token === 'ai_policy_rating' && $request->hasAny(['rsv_r', 'rsv_s', 'rsv_v'])) {
+                $payload = sprintf(
+                    '%d-%d-%d',
+                    max(0, min(3, (int) $request->input('rsv_r', 0))),
+                    max(0, min(3, (int) $request->input('rsv_s', 0))),
+                    max(0, min(3, (int) $request->input('rsv_v', 0)))
+                );
+            }
+
+            $settings = [$token => $payload];
         } elseif (empty($settings) && ! $request->has('settings')) {
-            $settings = $request->except(['_token', '_method']);
+            $settings = $request->except(['_token', '_method', 'clear_secret', 'rsv_r', 'rsv_s', 'rsv_v']);
         }
 
+        // 1. Governance & Statutory Clamping
         if (array_key_exists('minimum_joining_age', $settings)) {
             $ageVal = (int) $settings['minimum_joining_age'];
             $settings['minimum_joining_age'] = in_array($ageVal, [13, 16, 18], true)
@@ -132,21 +191,102 @@ class ConfigurationController extends Controller
             }
         }
 
+        // 2. AI Mode, Local Runtime Preset & Secret Hygiene
+        if (array_key_exists('ai_mode', $settings)) {
+            $settings['ai_mode'] = $this->normaliseAiMode((string) $settings['ai_mode']);
+        }
+
+        if (array_key_exists('ai_local_driver', $settings)) {
+            $driver = strtolower(trim((string) $settings['ai_local_driver']));
+            $settings['ai_local_driver'] = array_key_exists($driver, self::LOCAL_DRIVER_ENDPOINTS)
+                ? $driver
+                : 'lm_studio';
+
+            // Auto-fill matching preset endpoint when current endpoint is empty or another preset's default
+            $presetEndpoint = self::LOCAL_DRIVER_ENDPOINTS[$settings['ai_local_driver']];
+            if ($presetEndpoint !== '' && ! array_key_exists('ai_local_endpoint', $settings)) {
+                $existingEndpoint = trim((string) (
+                    Configuration::where('configuration_token', 'ai_local_endpoint')->value('configuration_payload') ?? ''
+                ));
+                if ($existingEndpoint === '' || in_array($existingEndpoint, array_values(self::LOCAL_DRIVER_ENDPOINTS), true)) {
+                    $settings['ai_local_endpoint'] = $presetEndpoint;
+                }
+            }
+        }
+
+        if (array_key_exists('ai_provider', $settings)) {
+            $provider = strtolower(trim((string) $settings['ai_provider']));
+            $settings['ai_provider'] = in_array($provider, ['gemini', 'openai', 'anthropic', 'openai-compatible'], true)
+                ? $provider
+                : 'gemini';
+        }
+
+        foreach (self::SECRET_TOKENS as $secretToken) {
+            if (! array_key_exists($secretToken, $settings)) {
+                continue;
+            }
+
+            $rawSecret = trim((string) $settings[$secretToken]);
+            $isClearRequested = $request->boolean('clear_secret')
+                && (string) $request->input('configuration_token') === $secretToken;
+
+            if ($isClearRequested) {
+                $settings[$secretToken] = '';
+            } elseif ($rawSecret === '' || preg_match('/^[•\*]+$/u', $rawSecret)) {
+                // Preserve existing stored secret on blank or masked placeholder submissions
+                unset($settings[$secretToken]);
+            }
+        }
+
+        // 3. AI Tool Toggles + R-S-V Pillar Enforcement
+        $registeredAiTools = $aiCore->getRegisteredAiTools();
+        $touchedToolTokens = array_intersect(array_keys($settings), array_keys($registeredAiTools));
+        if (! empty($touchedToolTokens)) {
+            $effectiveRsvRaw = (string) ($settings['ai_policy_rating']
+                ?? Configuration::where('configuration_token', 'ai_policy_rating')->value('configuration_payload')
+                ?? '0-0-0');
+            $effectiveRsv = $this->parseRsvLevels($effectiveRsvRaw);
+
+            foreach ($touchedToolTokens as $toolToken) {
+                $rawToggle = strtolower(trim((string) $settings[$toolToken]));
+                $normalisedToggle = in_array($rawToggle, ['1', 'true', 'yes', 'enabled', 'on'], true) ? '1' : '0';
+
+                $tool = $registeredAiTools[$toolToken];
+                $pillar = $tool['rsv_pillar'];
+                $minTier = (int) $tool['min_rsv_tier'];
+
+                if ($normalisedToggle === '1' && ($effectiveRsv[$pillar] ?? 0) < $minTier) {
+                    return $this->jsonError(
+                        lexicon(
+                            'msg_Config_AiToolLockedByRsv',
+                            "Cannot enable '{$tool['label']}': requires R-S-V pillar {$pillar}{$minTier}+. Raise your Site R-S-V AI Policy Rating first."
+                        ),
+                        422
+                    );
+                }
+
+                $settings[$toolToken] = $normalisedToggle;
+            }
+        }
+
+        // 4. Security, Notifications & Mail Normalisation
         if (array_key_exists('antibot_min_seconds', $settings)) {
             $settings['antibot_min_seconds'] = (string) max(1, min(30, (int) $settings['antibot_min_seconds']));
         }
 
-        if (array_key_exists('discord_password_recovery_enabled', $settings)) {
-            $rawToggle = strtolower(trim((string) $settings['discord_password_recovery_enabled']));
-            $settings['discord_password_recovery_enabled'] = in_array($rawToggle, ['1', 'true', 'yes', 'enabled', 'on'], true)
-                ? '1'
-                : '0';
-        }
-
-        foreach (['critical_error_alerts_enabled', 'client_error_reporting_enabled'] as $diagToggle) {
-            if (array_key_exists($diagToggle, $settings)) {
-                $rawToggle = strtolower(trim((string) $settings[$diagToggle]));
-                $settings[$diagToggle] = in_array($rawToggle, ['1', 'true', 'yes', 'enabled', 'on'], true)
+        $booleanToggleTokens = [
+            'discord_password_recovery_enabled',
+            'critical_error_alerts_enabled',
+            'client_error_reporting_enabled',
+            'notifications_discord_enabled',
+            'notifications_email_enabled',
+            'notifications_pm_enabled',
+            'character_limit_enforced',
+        ];
+        foreach ($booleanToggleTokens as $toggleToken) {
+            if (array_key_exists($toggleToken, $settings)) {
+                $rawToggle = strtolower(trim((string) $settings[$toggleToken]));
+                $settings[$toggleToken] = in_array($rawToggle, ['1', 'true', 'yes', 'enabled', 'on'], true)
                     ? '1'
                     : '0';
             }
@@ -170,7 +310,7 @@ class ConfigurationController extends Controller
             foreach ($settings as $token => $value) {
                 $updatedConfigurations[$token] = Configuration::updateOrCreate(
                     ['configuration_token' => $token],
-                    ['configuration_payload' => is_array($value) ? json_encode($value) : $value]
+                    ['configuration_payload' => is_array($value) ? json_encode($value) : (string) $value]
                 );
             }
         });
@@ -178,7 +318,9 @@ class ConfigurationController extends Controller
         $this->forgetCaches([
             'global_lexicon_setting',
             'global_settings',
+            'configurations_global',
             'active_time_system',
+            'chronology_active',
             'mows_lexicon',
             'lexicon_codex',
         ]);
@@ -193,6 +335,16 @@ class ConfigurationController extends Controller
             );
         }
 
+        // Scrub raw secret values from the AJAX JSON response payload
+        $safeResponseData = collect($updatedConfigurations)->map(function (Configuration $cfg, string $token): array {
+            $row = $cfg->toArray();
+            if (in_array($token, self::SECRET_TOKENS, true) && ! empty($row['configuration_payload'])) {
+                $row['configuration_payload'] = '••••••••';
+            }
+
+            return $row;
+        })->all();
+
         $message = $autoPromotedAge
             ? lexicon(
                 'msg_Configurations_UpdatedAgeAuto18',
@@ -200,7 +352,7 @@ class ConfigurationController extends Controller
             )
             : lexicon('msg_Configurations_Updated', 'Global configurations updated successfully.');
 
-        return $this->jsonSuccess($message, $updatedConfigurations);
+        return $this->jsonSuccess($message, $safeResponseData);
     }
 
     /**
@@ -292,5 +444,624 @@ class ConfigurationController extends Controller
             lexicon('msg_Configurations_TestEmailSent', "Diagnostic test email dispatched to {$recipient} via {$mailer}."),
             ['recipient' => $recipient, 'mailer' => $mailer]
         );
+    }
+
+    /**
+     * Build the declarative Global Configurations sections rendered as accordions/tables.
+     *
+     * @param  array<string, mixed>  $settings
+     * @param  iterable<int, ChronologicalEngine>  $timeSystems
+     * @param  array<string, string>  $customLanguages
+     * @param  array{R: int, S: int, V: int}  $rsvLevels
+     * @return array<int, array<string, mixed>>
+     */
+    protected function buildConfigurationSections(
+        array $settings,
+        iterable $timeSystems,
+        array $customLanguages,
+        AiCore $aiCore,
+        array $rsvLevels
+    ): array {
+        $notConfiguredText = lexicon('msg_setting_NotConfigured', 'Not Configured');
+
+        $langOptions = [
+            ['value' => 'auto', 'label' => lexicon('label_setting_OptLangAuto', 'Auto-Detect (Browser Default)')],
+        ];
+        foreach ($customLanguages as $code => $displayName) {
+            $langOptions[] = [
+                'value' => (string) $code,
+                'label' => $displayName . ' (' . lexicon('label_setting_CustomLexicon', 'Custom Lexicon') . ')',
+            ];
+        }
+
+        $tsOptions = [
+            ['value' => '', 'label' => lexicon('label_setting_OptRealWorldDefault', 'Real World (Default)')],
+        ];
+        foreach ($timeSystems as $system) {
+            $tsOptions[] = [
+                'value' => (string) $system->id,
+                'label' => (string) $system->engine_title,
+            ];
+        }
+
+        $hasHighMaturityLsv = max(
+            (int) ($settings['rating_language_max'] ?? 2),
+            (int) ($settings['rating_sex_max'] ?? 1),
+            (int) ($settings['rating_violence_max'] ?? 2)
+        ) >= 3;
+
+        $lsvOptions = [
+            ['value' => '0', 'label' => lexicon('option_Config_Lsv0', '0 — Clean / All Ages')],
+            ['value' => '1', 'label' => lexicon('option_Config_Lsv1', '1 — Mild')],
+            ['value' => '2', 'label' => lexicon('option_Config_Lsv2', '2 — Moderate')],
+            ['value' => '3', 'label' => lexicon('option_Config_Lsv3', '3 — Mature / Explicit (18+ Recommended)')],
+        ];
+
+        $toggleOptions = [
+            ['value' => '0', 'label' => lexicon('option_common_Disabled', 'Disabled (0)')],
+            ['value' => '1', 'label' => lexicon('option_common_Enabled', 'Enabled (1)')],
+        ];
+
+        $activeAiMode = $this->normaliseAiMode((string) ($settings['ai_mode'] ?? 'off'));
+        $activeLocalDriver = strtolower(trim((string) ($settings['ai_local_driver'] ?? 'lm_studio')));
+        $localEndpointPlaceholder = self::LOCAL_DRIVER_ENDPOINTS[$activeLocalDriver] ?: 'https://your-local-endpoint/v1';
+
+        $sections = [
+            [
+                'key' => 'general',
+                'title' => lexicon('heading_settings_General', 'General & Lore Governance'),
+                'icon' => 'bi-sliders',
+                'sort_order' => 10,
+                'is_open' => true,
+                'items' => [
+                    [
+                        'token' => 'game_setting',
+                        'label' => lexicon('label_setting_GameSetting', 'Game Setting / Franchise'),
+                        'hint' => lexicon('hint_setting_GameSetting', 'Primary universe or franchise name used across the portal and AI prompts.'),
+                        'input_type' => 'text',
+                    ],
+                    [
+                        'token' => 'lore_context',
+                        'label' => lexicon('label_setting_LoreContext', 'Lore & Era Context'),
+                        'hint' => lexicon('hint_setting_LoreContext', 'Canonical era, year, or campaign summary injected into lore-aware tools.'),
+                        'input_type' => 'text',
+                    ],
+                    [
+                        'token' => 'approval_review_mode',
+                        'label' => lexicon('label_settings_ApprovalReviewMode', 'Application Review Mode'),
+                        'hint' => lexicon('hint_settings_ApprovalReviewMode', 'Direct admin approval or council voting evaluation mode.'),
+                        'input_type' => 'select',
+                        'default' => 'single',
+                        'options' => [
+                            ['value' => 'single', 'label' => lexicon('opt_Config_ApprovalSingle', 'Single Executive Admin Approval')],
+                            ['value' => 'council', 'label' => lexicon('opt_Config_ApprovalCouncil', 'Multi-Member Council Voting')],
+                        ],
+                    ],
+                    [
+                        'token' => 'rejection_protocol',
+                        'label' => lexicon('label_settings_RejectionProtocol', 'Rejection Protocol'),
+                        'hint' => lexicon('hint_settings_RejectionProtocol', 'Default handling when a candidate petition is rejected.'),
+                        'input_type' => 'select',
+                        'default' => 'soft_lock',
+                        'options' => [
+                            ['value' => 'soft_lock', 'label' => lexicon('opt_Config_RejectSoftLock', 'Soft Lock (Archive Petition)')],
+                            ['value' => 'hard_purge', 'label' => lexicon('opt_Config_RejectHardPurge', 'Hard Purge (Delete Petition)')],
+                        ],
+                    ],
+                    [
+                        'token' => 'global_lexicon_setting',
+                        'label' => lexicon('label_settings_GlobalLanguage', 'Global Site Language'),
+                        'hint' => lexicon('hint_settings_GlobalLanguage', 'Default semantic locale applied when browser auto-detect is overridden.'),
+                        'input_type' => 'select',
+                        'default' => 'auto',
+                        'options' => $langOptions,
+                    ],
+                    [
+                        'token' => 'theme_governance',
+                        'label' => lexicon('label_setting_ThemeGovernance', 'Theme & Skin Governance'),
+                        'hint' => lexicon('hint_setting_ThemeGovernance', 'Allow user skin selection or enforce the global default thematic binding.'),
+                        'input_type' => 'select',
+                        'default' => 'user_choice',
+                        'options' => [
+                            ['value' => 'user_choice', 'label' => lexicon('opt_Config_ThemeUserChoice', 'Allow Members to Choose Installed Skins')],
+                            ['value' => 'global_forced', 'label' => lexicon('opt_Config_ThemeGlobalForced', 'Enforce Global Default Skin')],
+                        ],
+                    ],
+                    [
+                        'token' => 'minimum_joining_age',
+                        'label' => lexicon('label_setting_MinimumJoiningAge', 'Minimum Joining Age'),
+                        'hint' => lexicon('hint_setting_MinimumJoiningAge', 'Statutory minimum age required for new registrations and candidate petitions (13+ hard floor, 16+, or 18+).'),
+                        'input_type' => 'select',
+                        'default' => '13',
+                        'options' => [
+                            ['value' => '13', 'label' => lexicon('option_Config_Age13', '13+ (COPPA / GDPR Hard Floor)'), 'disabled' => $hasHighMaturityLsv],
+                            ['value' => '16', 'label' => lexicon('option_Config_Age16', '16+ (UK / EU Digital Consent)'), 'disabled' => $hasHighMaturityLsv],
+                            ['value' => '18', 'label' => lexicon('option_Config_Age18', '18+ (Adults Only)'), 'disabled' => false],
+                        ],
+                        'notice' => $hasHighMaturityLsv
+                            ? lexicon('msg_Config_AgeLockedByLsv', 'Minimum Joining Age is locked at 18+ while any site L-S-V ceiling is set to 3 (Mature / Explicit). Lower all L-S-V ceilings to 2 or below first.')
+                            : null,
+                    ],
+                    [
+                        'token' => 'rating_language_max',
+                        'label' => lexicon('label_setting_RatingLanguageMax', 'Site L-S-V: Language Ceiling'),
+                        'hint' => lexicon('hint_setting_RatingLanguageMax', 'Maximum permitted Language maturity tier across the community (0 = Clean to 3 = Mature / Explicit).'),
+                        'input_type' => 'select',
+                        'default' => '2',
+                        'options' => $lsvOptions,
+                    ],
+                    [
+                        'token' => 'rating_sex_max',
+                        'label' => lexicon('label_setting_RatingSexMax', 'Site L-S-V: Romance / Sexual Ceiling'),
+                        'hint' => lexicon('hint_setting_RatingSexMax', 'Maximum permitted Romance / Sexual content tier across the community (0 = None to 3 = Mature / Explicit).'),
+                        'input_type' => 'select',
+                        'default' => '1',
+                        'options' => $lsvOptions,
+                    ],
+                    [
+                        'token' => 'rating_violence_max',
+                        'label' => lexicon('label_setting_RatingViolenceMax', 'Site L-S-V: Violence Ceiling'),
+                        'hint' => lexicon('hint_setting_RatingViolenceMax', 'Maximum permitted Violence maturity tier across the community (0 = Minimal to 3 = Graphic / Mature).'),
+                        'input_type' => 'select',
+                        'default' => '2',
+                        'options' => $lsvOptions,
+                    ],
+                    [
+                        'token' => 'ai_policy_rating',
+                        'label' => lexicon('label_setting_AiPolicyRating', 'Site R-S-V AI Policy Rating'),
+                        'hint' => lexicon('hint_setting_AiPolicyRating', 'Community RPG AI Policy rating (Roleplay–Support–Visuals from rpgairating.org). Gates built-in MOWS AI tools and displays on the site badge even when AI Engine is off.'),
+                        'input_type' => 'rsv_select',
+                        'default' => '0-0-0',
+                    ],
+                ],
+            ],
+
+            // [FUTURE: 7.11 | rpg_simming] Extract this section into rpg_simming's ConfigurationSectionProvider.
+            [
+                'key' => 'mechanics',
+                'title' => lexicon('heading_settings_Mechanics', 'RPG Mechanics & Thresholds'),
+                'icon' => 'bi-cpu',
+                'sort_order' => 20,
+                'is_open' => true,
+                'items' => [
+                    [
+                        'token' => 'universe_time_system',
+                        'label' => lexicon('label_setting_UniverseTimeSystem', 'Universe Time System'),
+                        'hint' => lexicon('hint_setting_UniverseTimeSystem', 'Active chronological engine used to calculate in-universe dates.'),
+                        'input_type' => 'select',
+                        'default' => '',
+                        'options' => $tsOptions,
+                    ],
+                    [
+                        'token' => 'character_limit_enforced',
+                        'label' => lexicon('label_setting_CharacterLimitEnforced', 'Enforce Character Limit'),
+                        'hint' => lexicon('hint_setting_CharacterLimitEnforced', 'Enable or disable maximum PC/SC persona limits per player.'),
+                        'input_type' => 'toggle',
+                        'default' => '1',
+                        'options' => $toggleOptions,
+                    ],
+                    [
+                        'token' => 'pc_limit',
+                        'label' => lexicon('label_setting_PcLimit', 'Primary Character (PC) Limit'),
+                        'hint' => lexicon('hint_setting_PcLimit', 'Maximum active Primary Characters per player.'),
+                        'input_type' => 'number',
+                        'default' => '1',
+                    ],
+                    [
+                        'token' => 'sc_limit',
+                        'label' => lexicon('label_setting_ScLimit', 'Secondary Character (SC) Limit'),
+                        'hint' => lexicon('hint_setting_ScLimit', 'Maximum active Supporting/Secondary Characters per player.'),
+                        'input_type' => 'number',
+                        'default' => '3',
+                    ],
+                    [
+                        'token' => 'content_shield_bypass',
+                        'label' => lexicon('label_setting_ContentShield', 'Mature Content Shield'),
+                        'hint' => lexicon('hint_setting_ContentShield', 'Default L-S-V content shield threshold policy.'),
+                        'input_type' => 'select',
+                        'default' => 'locked',
+                        'options' => [
+                            ['value' => 'locked', 'label' => lexicon('opt_Config_ShieldLocked', 'Locked (Require Per-Folio Reveal)')],
+                            ['value' => 'user_choice', 'label' => lexicon('opt_Config_ShieldUserChoice', 'Allow Eligible Members to Bypass')],
+                        ],
+                    ],
+                    [
+                        'token' => 'draft_autosave_interval',
+                        'label' => lexicon('label_setting_DraftAutoSaveInterval', 'Draft Auto-Save Interval (ms)'),
+                        'hint' => lexicon('hint_setting_DraftAutoSaveInterval', 'Millisecond interval between automatic folio draft saves.'),
+                        'input_type' => 'number',
+                        'default' => '30000',
+                    ],
+                    [
+                        'token' => 'inactivity_threshold_days',
+                        'label' => lexicon('label_setting_InactivityThreshold', 'Player Inactivity Threshold (Days)'),
+                        'hint' => lexicon('hint_setting_InactivityThreshold', 'Days without login before flagging a player in the Command Centre.'),
+                        'input_type' => 'number',
+                        'default' => '30',
+                    ],
+                ],
+            ],
+
+            [
+                'key' => 'ai',
+                'title' => lexicon('heading_settings_AI', 'AI Assistant & Generation Engine'),
+                'icon' => 'bi-stars',
+                'sort_order' => 30,
+                'is_open' => true,
+                'badge' => match ($activeAiMode) {
+                    'local' => ['label' => lexicon('badge_Config_AiLocal', 'Local / Self-Hosted'), 'variant' => 'info'],
+                    'cloud' => ['label' => lexicon('badge_Config_AiCloud', 'External / Cloud API'), 'variant' => 'success'],
+                    default => ['label' => lexicon('badge_Config_AiOff', 'Disabled (Off)'), 'variant' => 'muted'],
+                },
+                'items' => [
+                    [
+                        'token' => 'ai_mode',
+                        'label' => lexicon('label_setting_AIHosting', 'AI Hosting Environment'),
+                        'hint' => lexicon('hint_setting_AIHosting', 'Turn AI completely off, connect a local/self-hosted runtime, or connect an external cloud API provider.'),
+                        'input_type' => 'select',
+                        'default' => 'off',
+                        'options' => [
+                            ['value' => 'off', 'label' => lexicon('opt_Config_AiModeOff', 'Disabled (Off)')],
+                            ['value' => 'local', 'label' => lexicon('opt_Config_AiModeLocal', 'Local / Self-Hosted')],
+                            ['value' => 'cloud', 'label' => lexicon('opt_Config_AiModeCloud', 'External / Cloud API')],
+                        ],
+                    ],
+                    // Local / Self-Hosted Rows
+                    [
+                        'token' => 'ai_local_driver',
+                        'label' => lexicon('label_setting_AILocalDriver', 'Local AI Runtime Preset'),
+                        'hint' => lexicon('hint_setting_AILocalDriver', 'Select your self-hosted inference server to pre-fill its default OpenAI-compatible API endpoint.'),
+                        'input_type' => 'select',
+                        'default' => 'lm_studio',
+                        'visible_when' => ['token' => 'ai_mode', 'in' => ['local']],
+                        'options' => [
+                            ['value' => 'lm_studio', 'label' => lexicon('opt_Config_LocalLmStudio', 'LM Studio (http://127.0.0.1:1234/v1)')],
+                            ['value' => 'ollama', 'label' => lexicon('opt_Config_LocalOllama', 'Ollama (http://127.0.0.1:11434/v1)')],
+                            ['value' => 'custom', 'label' => lexicon('opt_Config_LocalCustom', 'Custom OpenAI-Compatible Endpoint')],
+                        ],
+                    ],
+                    [
+                        'token' => 'ai_local_endpoint',
+                        'label' => lexicon('label_setting_AILocalEndpoint', 'Local / Tunnel Endpoint URL'),
+                        'hint' => lexicon('hint_setting_AILocalEndpoint', 'Base URL ending in /v1 for LM Studio, Ollama, or your tunneled OpenAI-compatible runtime.'),
+                        'input_type' => 'text',
+                        'placeholder' => $localEndpointPlaceholder,
+                        'visible_when' => ['token' => 'ai_mode', 'in' => ['local']],
+                    ],
+                    [
+                        'token' => 'ai_local_model',
+                        'label' => lexicon('label_setting_AILocalModel', 'Local Model Identifier'),
+                        'hint' => lexicon('hint_setting_AILocalModel', 'Exact model ID loaded in your local runtime (for example, llama-3-8b-instruct or qwen2.5-14b).'),
+                        'input_type' => 'text',
+                        'placeholder' => 'llama-3-8b-instruct',
+                        'visible_when' => ['token' => 'ai_mode', 'in' => ['local']],
+                    ],
+                    [
+                        'token' => 'ai_local_api_key',
+                        'label' => lexicon('label_setting_AILocalApiKey', 'Local Endpoint Bearer Token (Optional)'),
+                        'hint' => lexicon('hint_setting_AILocalApiKey', 'Optional bearer token if your self-hosted endpoint or reverse tunnel requires authentication.'),
+                        'input_type' => 'secret',
+                        'visible_when' => ['token' => 'ai_mode', 'in' => ['local']],
+                    ],
+                    // External / Cloud API Rows
+                    [
+                        'token' => 'ai_provider',
+                        'label' => lexicon('label_setting_AIProvider', 'External / Cloud AI Provider'),
+                        'hint' => lexicon('hint_setting_AIProvider', 'Target cloud API provider used for text and structured generation.'),
+                        'input_type' => 'select',
+                        'default' => 'gemini',
+                        'visible_when' => ['token' => 'ai_mode', 'in' => ['cloud']],
+                        'options' => [
+                            ['value' => 'gemini', 'label' => 'Google Gemini'],
+                            ['value' => 'openai', 'label' => 'OpenAI'],
+                            ['value' => 'anthropic', 'label' => 'Anthropic Claude'],
+                            ['value' => 'openai-compatible', 'label' => 'OpenAI-Compatible Cloud API'],
+                        ],
+                    ],
+                    [
+                        'token' => 'ai_model',
+                        'label' => lexicon('label_setting_AIModel', 'Target Cloud AI Model'),
+                        'hint' => lexicon('hint_setting_AIModel', 'Model identifier sent to the selected cloud provider (for example, gemini-2.5-pro or gpt-4o).'),
+                        'input_type' => 'text',
+                        'placeholder' => 'gemini-2.5-pro',
+                        'visible_when' => ['token' => 'ai_mode', 'in' => ['cloud']],
+                    ],
+                    [
+                        'token' => 'ai_api_key',
+                        'label' => lexicon('label_setting_AI_API_Key', 'Cloud API Key'),
+                        'hint' => lexicon('hint_setting_AI_API_Key', 'Stored API credential for external cloud AI requests. Never echoed back to the browser.'),
+                        'input_type' => 'secret',
+                        'visible_when' => ['token' => 'ai_mode', 'in' => ['cloud']],
+                    ],
+                ],
+            ],
+
+            [
+                'key' => 'ai_tools',
+                'title' => lexicon('heading_settings_AiTools', 'AI Tool Toggles (R-S-V Policy Governed)'),
+                'icon' => 'bi-toggles2',
+                'sort_order' => 35,
+                'is_open' => true,
+                'visible_when' => ['token' => 'ai_mode', 'not_in' => ['off']],
+                'badge' => [
+                    'label' => sprintf('R%d-S%d-V%d', $rsvLevels['R'], $rsvLevels['S'], $rsvLevels['V']),
+                    'variant' => 'info',
+                ],
+                'items' => $this->buildAiToolItems($aiCore, $rsvLevels, $toggleOptions),
+            ],
+
+            [
+                'key' => 'notifications',
+                'title' => lexicon('heading_settings_Notifications', 'Multi-Channel Notifications & Webhooks'),
+                'icon' => 'bi-bell',
+                'sort_order' => 40,
+                'is_open' => true,
+                'items' => [
+                    [
+                        'token' => 'notifications_discord_enabled',
+                        'label' => lexicon('label_setting_EnableDiscord', 'Enable Discord Notifications'),
+                        'hint' => lexicon('hint_setting_EnableDiscord', 'Master toggle for outbound Discord webhook dispatches.'),
+                        'input_type' => 'toggle',
+                        'default' => '0',
+                        'options' => $toggleOptions,
+                    ],
+                    [
+                        'token' => 'discord_webhook_chapters',
+                        'label' => lexicon('label_setting_DiscordChapters', 'Discord Webhook: Chapters'),
+                        'hint' => lexicon('hint_setting_DiscordChapters', 'Webhook URL for published folio/chapter announcements.'),
+                        'input_type' => 'text',
+                    ],
+                    [
+                        'token' => 'discord_webhook_news',
+                        'label' => lexicon('label_setting_DiscordNews', 'Discord Webhook: News Stories'),
+                        'hint' => lexicon('hint_setting_DiscordNews', 'Webhook URL for published bulletin announcements.'),
+                        'input_type' => 'text',
+                    ],
+                    [
+                        'token' => 'discord_webhook_alerts',
+                        'label' => lexicon('label_setting_DiscordAlerts', 'Discord Webhook: Writer Alerts & Tags'),
+                        'hint' => lexicon('hint_setting_DiscordAlerts', 'Webhook URL for turn tags and lock ping alerts.'),
+                        'input_type' => 'text',
+                    ],
+                    [
+                        'token' => 'discord_password_recovery_enabled',
+                        'label' => lexicon('label_setting_DiscordRecoveryEnabled', 'Enable Discord-Assisted Password Recovery'),
+                        'hint' => lexicon('hint_setting_DiscordRecoveryEnabled', 'Allow members to request manual staff password recovery via Discord alerts when email delivery is unavailable.'),
+                        'input_type' => 'toggle',
+                        'default' => '0',
+                        'options' => $toggleOptions,
+                    ],
+                    [
+                        'token' => 'discord_recovery_staff_mention',
+                        'label' => lexicon('label_setting_DiscordRecoveryStaffMention', 'Discord Recovery Staff Role Mention'),
+                        'hint' => lexicon('hint_setting_DiscordRecoveryStaffMention', 'Fallback Discord Role ping used only when no manage_users staff have a Discord ID saved. Paste a numeric Role ID (auto-formatted) or <@&ROLE_ID>.'),
+                        'input_type' => 'text',
+                    ],
+                    [
+                        'token' => 'notifications_email_enabled',
+                        'label' => lexicon('label_setting_EnableEmail', 'Enable Email Notifications'),
+                        'hint' => lexicon('hint_setting_EnableEmail', 'Master toggle for outbound email notifications.'),
+                        'input_type' => 'toggle',
+                        'default' => '0',
+                        'options' => $toggleOptions,
+                    ],
+                    [
+                        'token' => 'mail_mailer',
+                        'label' => lexicon('label_setting_MailMailer', 'Email Transport Driver'),
+                        'hint' => lexicon('hint_setting_MailMailer', 'Transport driver used for outbound system emails.'),
+                        'input_type' => 'select',
+                        'default' => 'smtp',
+                        'options' => [
+                            ['value' => 'smtp', 'label' => 'SMTP Relay'],
+                            ['value' => 'phpmail', 'label' => 'PHP Native mail() (Shared Hosting)'],
+                            ['value' => 'log', 'label' => 'Log Only (Testing / Local)'],
+                        ],
+                    ],
+                    [
+                        'token' => 'mail_from_name',
+                        'label' => lexicon('label_setting_MailFromName', 'Email Sender Name'),
+                        'hint' => lexicon('hint_setting_MailFromName', 'Display name on outbound system emails.'),
+                        'input_type' => 'text',
+                    ],
+                    [
+                        'token' => 'email_subject_prefix',
+                        'label' => lexicon('label_setting_EmailSubjectPrefix', 'Email Subject Line Prefix'),
+                        'hint' => lexicon('hint_setting_EmailSubjectPrefix', 'Prefix prepended to outbound notification emails.'),
+                        'input_type' => 'text',
+                    ],
+                    [
+                        'token' => 'notifications_pm_enabled',
+                        'label' => lexicon('label_setting_EnablePm', 'Enable Automated On-Site PM Alerts'),
+                        'hint' => lexicon('hint_setting_EnablePm', 'Dispatch automated correspondence threads on system events.'),
+                        'input_type' => 'toggle',
+                        'default' => '0',
+                        'options' => $toggleOptions,
+                    ],
+                ],
+            ],
+
+            [
+                'key' => 'diagnostics',
+                'title' => lexicon('heading_settings_Diagnostics', 'Error Diagnostics & Telemetry'),
+                'icon' => 'bi-bug',
+                'sort_order' => 50,
+                'is_open' => true,
+                'items' => [
+                    [
+                        'token' => 'critical_error_alerts_enabled',
+                        'label' => lexicon('label_setting_CriticalErrorAlerts', 'Enable Critical Error Alerts (Discord & Email)'),
+                        'hint' => lexicon('hint_setting_CriticalErrorAlerts', 'Send cache-deduplicated Discord and Webmaster email alerts when HTTP 500+ server errors occur (disabled in Demo Mode).'),
+                        'input_type' => 'toggle',
+                        'default' => '0',
+                        'options' => $toggleOptions,
+                    ],
+                    [
+                        'token' => 'client_error_reporting_enabled',
+                        'label' => lexicon('label_setting_ClientErrorReporting', 'Enable Browser Client Error Reporting'),
+                        'hint' => lexicon('hint_setting_ClientErrorReporting', 'Allow browsers to send rate-limited uncaught JavaScript errors to the Error Log Viewer (max 3 per page load).'),
+                        'input_type' => 'toggle',
+                        'default' => '0',
+                        'options' => $toggleOptions,
+                    ],
+                ],
+            ],
+        ];
+
+        // [FUTURE: 7.11 | PackBridgeService] Merge ConfigurationSectionProvider sections registered by active Feature Packs here.
+
+        usort($sections, static fn (array $a, array $b): int => ((int) ($a['sort_order'] ?? 100)) <=> ((int) ($b['sort_order'] ?? 100)));
+
+        // Hydrate computed display values, visibility flags, and modal edit payloads
+        return array_map(function (array $section) use ($settings, $notConfiguredText): array {
+            $section['is_visible'] = $this->evaluateVisibilityCondition($section['visible_when'] ?? null, $settings);
+
+            $section['items'] = array_map(function (array $item) use ($settings, $notConfiguredText): array {
+                $token = (string) $item['token'];
+                $inputType = (string) ($item['input_type'] ?? 'text');
+                $defaultVal = (string) ($item['default'] ?? '');
+                $rawVal = array_key_exists($token, $settings) && $settings[$token] !== null
+                    ? (string) $settings[$token]
+                    : '';
+                $effectiveVal = $rawVal !== '' ? $rawVal : $defaultVal;
+
+                $displayVal = $effectiveVal !== '' ? $effectiveVal : $notConfiguredText;
+                $displayVariant = null;
+
+                if ($inputType === 'secret') {
+                    $hasSecret = $rawVal !== '';
+                    $displayVal = $hasSecret ? '••••••••' . substr($rawVal, -4) : $notConfiguredText;
+                    $item['has_stored_secret'] = $hasSecret;
+                    $item['modal_value'] = '';
+                } else {
+                    $item['has_stored_secret'] = false;
+                    $item['modal_value'] = $effectiveVal;
+
+                    if (! empty($item['options']) && is_array($item['options'])) {
+                        foreach ($item['options'] as $opt) {
+                            if ((string) ($opt['value'] ?? '') === $effectiveVal) {
+                                $displayVal = (string) ($opt['label'] ?? $effectiveVal);
+                                break;
+                            }
+                        }
+                    }
+
+                    if ($inputType === 'toggle') {
+                        $isOn = in_array(strtolower($effectiveVal), ['1', 'true', 'yes', 'enabled', 'on'], true);
+                        $displayVal = $isOn
+                            ? lexicon('label_common_Enabled', 'Enabled')
+                            : lexicon('label_common_Disabled', 'Disabled');
+                        $displayVariant = $isOn ? 'success' : 'muted';
+                    } elseif ($inputType === 'rsv_select') {
+                        $displayVal = 'R-S-V ' . ($effectiveVal !== '' ? $effectiveVal : '0-0-0');
+                        $displayVariant = 'info';
+                    }
+                }
+
+                $item['raw_value'] = $rawVal;
+                $item['effective_value'] = $effectiveVal;
+                $item['display_value'] = $displayVal;
+                $item['display_variant'] = $displayVariant;
+                $item['is_empty'] = $inputType === 'secret' ? ! $item['has_stored_secret'] : ($effectiveVal === '');
+                $item['is_visible'] = $this->evaluateVisibilityCondition($item['visible_when'] ?? null, $settings);
+                $item['locked'] = (bool) ($item['locked'] ?? false);
+
+                return $item;
+            }, $section['items'] ?? []);
+
+            return $section;
+        }, $sections);
+    }
+
+    /**
+     * Convert AiCore's registered AI tools into declarative configuration rows with R-S-V lock metadata.
+     *
+     * @param  array{R: int, S: int, V: int}  $rsvLevels
+     * @param  array<int, array{value: string, label: string}>  $toggleOptions
+     * @return array<int, array<string, mixed>>
+     */
+    protected function buildAiToolItems(AiCore $aiCore, array $rsvLevels, array $toggleOptions): array
+    {
+        $items = [];
+
+        foreach ($aiCore->getRegisteredAiTools() as $tool) {
+            $pillar = (string) $tool['rsv_pillar'];
+            $minTier = (int) $tool['min_rsv_tier'];
+            $isPermitted = ($rsvLevels[$pillar] ?? 0) >= $minTier;
+
+            $items[] = [
+                'token' => $tool['token'],
+                'label' => $tool['label'],
+                'hint' => $tool['hint'],
+                'input_type' => 'toggle',
+                'default' => (string) ($tool['default'] ?? '1'),
+                'options' => $toggleOptions,
+                'rsv_requirement' => "{$pillar}{$minTier}+",
+                'modality' => (string) ($tool['modality'] ?? 'text'),
+                'locked' => ! $isPermitted,
+                'locked_badge' => ! $isPermitted
+                    ? lexicon('badge_Config_LockedByRsv', 'Locked by R-S-V') . " ({$pillar}{$minTier}+)"
+                    : null,
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * Evaluate a declarative `visible_when` rule against the current settings array.
+     *
+     * @param  array<string, mixed>|null  $rule
+     * @param  array<string, mixed>  $settings
+     */
+    protected function evaluateVisibilityCondition(?array $rule, array $settings): bool
+    {
+        if (empty($rule) || empty($rule['token'])) {
+            return true;
+        }
+
+        $targetToken = (string) $rule['token'];
+        $currentVal = strtolower(trim((string) ($settings[$targetToken] ?? '')));
+
+        if ($targetToken === 'ai_mode') {
+            $currentVal = $this->normaliseAiMode($currentVal);
+        }
+
+        if (isset($rule['in']) && is_array($rule['in'])) {
+            return in_array($currentVal, array_map('strtolower', $rule['in']), true);
+        }
+
+        if (isset($rule['not_in']) && is_array($rule['not_in'])) {
+            return ! in_array($currentVal, array_map('strtolower', $rule['not_in']), true);
+        }
+
+        return true;
+    }
+
+    /**
+     * Normalise an ai_mode value strictly onto 'off', 'local', or 'cloud'.
+     */
+    protected function normaliseAiMode(string $mode): string
+    {
+        $clean = strtolower(trim($mode));
+
+        return in_array($clean, ['off', 'local', 'cloud'], true) ? $clean : 'off';
+    }
+
+    /**
+     * Parse an R-S-V rating string ('R-S-V') into clamped 0..3 pillar integers.
+     *
+     * @return array{R: int, S: int, V: int}
+     */
+    protected function parseRsvLevels(string $raw): array
+    {
+        if (preg_match('/^(\d+)-(\d+)-(\d+)$/', trim($raw), $matches)) {
+            return [
+                'R' => max(0, min(3, (int) $matches[1])),
+                'S' => max(0, min(3, (int) $matches[2])),
+                'V' => max(0, min(3, (int) $matches[3])),
+            ];
+        }
+
+        return ['R' => 0, 'S' => 0, 'V' => 0];
     }
 }

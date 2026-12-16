@@ -76,11 +76,30 @@ window.updateDOM = async function (componentRefs, refNames = [], onSuccess = nul
             const newEl = doc.querySelector(`[x-ref="${refName}"]`);
 
             if (currentEl && newEl) {
+                currentEl.querySelectorAll('[x-tooltip]').forEach(el => {
+                    if (el._tippy) {
+                        el._tippy.destroy();
+                    }
+                });
+
                 const content = newEl.innerHTML;
-                currentEl.innerHTML = (sanitize && window.DOMPurify) ? window.DOMPurify.clean(content) : content;
+                const safeHtml = (sanitize && window.DOMPurify) ? window.DOMPurify.clean(content) : content;
+
+                const swapHtml = () => {
+                    if (window.Alpine && typeof window.Alpine.destroyTree === 'function') {
+                        Array.from(currentEl.children).forEach(child => window.Alpine.destroyTree(child));
+                    }
+                    currentEl.innerHTML = safeHtml;
+                };
+
+                if (window.Alpine && typeof window.Alpine.mutateDom === 'function') {
+                    window.Alpine.mutateDom(swapHtml);
+                } else {
+                    swapHtml();
+                }
 
                 if (window.Alpine) {
-                    window.Alpine.initTree(currentEl);
+                    Array.from(currentEl.children).forEach(child => window.Alpine.initTree(child));
                 }
             }
         });
@@ -92,7 +111,7 @@ window.updateDOM = async function (componentRefs, refNames = [], onSuccess = nul
         }
 
     } catch (err) {
-        console.error("DOM Update Error:", err);
+        console.error('DOM Update Error:', err);
         window.Swal.error('Error', 'Failed to update component view.');
     }
 };

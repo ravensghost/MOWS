@@ -40,10 +40,6 @@ export default function ajaxForm() {
 
                     if (data?.redirect) {
                         window.location.href = data.redirect;
-                    } else if (form.action.includes('/admin/configurations')) {
-                        if (typeof window.updateDOM === 'function' && this.$refs) {
-                            await window.updateDOM(this.$refs, ['configurationsWrapper'], null, false);
-                        }
                     }
                 } else {
                     let errorMsg = 'Validation failed.';
