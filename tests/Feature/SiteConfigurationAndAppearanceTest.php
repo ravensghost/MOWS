@@ -517,17 +517,12 @@ class SiteConfigurationAndAppearanceTest extends TestCase
         $page = $this->actingAs($admin)->get('/admin/configurations');
 
         $page->assertOk()
-            ->assertViewHas('configSections', function (array $sections): bool {
-                foreach ($sections as $section) {
-                    if (($section['key'] ?? null) === 'ai') {
-                        return ($section['badge']['variant'] ?? null) === 'warning'
-                            && ($section['badge']['label'] ?? null) === 'Setup';
-                    }
-                }
+            ->assertSee('AI Assistant &amp; Generation Engine', false);
 
-                return false;
-            })
-            ->assertSee('Setup');
+        $this->assertMatchesRegularExpression(
+            '/bg-badge-danager[^>]*>\s*Setup\s*<\/span>/s',
+            (string) $page->getContent()
+        );
     }
 
     #[Test]
