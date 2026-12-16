@@ -19,11 +19,16 @@ class DashboardController extends Controller
             ->orderByDesc('updated_at')
             ->get();
 
-        $threadIds = CorrespondenceParticipant::where('user_id', $userId)->pluck('correspondence_thread_id');
-
-        $unreadMessages = CorrespondenceEntry::whereIn('correspondence_thread_id', $threadIds)
+        $unreadMessages = CorrespondenceEntry::query()
             ->where('user_id', '!=', $userId)
-            ->with('thread')
+            ->whereExists(function ($query) use ($userId): void {
+                $query->selectRaw('1')
+                    ->from('correspondence_participants')
+                    ->whereColumn('correspondence_participants.correspondence_thread_id', 'correspondence_entries.correspondence_thread_id')
+                    ->where('correspondence_participants.user_id', $userId)
+                    ->whereNull('correspondence_participants.deleted_at');
+            })
+            ->with('thread:id,thread_mode,thread_title')
             ->orderByDesc('created_at')
             ->take(10)
             ->get();

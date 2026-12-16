@@ -13,7 +13,6 @@
         "laravel/tinker": "^3.0",
         "league/commonmark": "^2.10",
         "spatie/laravel-permission": "^8.3",
-        "spatie/laravel-translation-loader": "^2.8",
         "stevebauman/purify": "^6.3"
     },
     "require-dev": {

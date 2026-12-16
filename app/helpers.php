@@ -16,7 +16,7 @@ if (! function_exists('lexicon')) {
     /**
      * Resolve a semantic token into its localised translation string, auto-seeding missing tokens.
      */
-    function lexicon(string $semanticToken, ?string $default = ''): string
+     function lexicon(string $semanticToken, ?string $default = ''): string
     {
         static $memoryCache = null;
         static $lowerTokenMap = null;
@@ -33,11 +33,12 @@ if (! function_exists('lexicon')) {
             $cacheDirty = false;
         }
 
-        // If the external Laravel cache was flushed mid-request (e.g. Clear Language), reset static memory
-        if ($memoryCache !== null && ! Cache::has('lexicon_codex')) {
+        // Allow controllers that flush `lexicon_codex` mid-request to signal a reset without querying Cache::has() on every call.
+        if (app()->bound('_lexicon_cache_invalidated') && app()->make('_lexicon_cache_invalidated') === true) {
             $memoryCache = null;
             $lowerTokenMap = null;
             $cacheDirty = false;
+            app()->instance('_lexicon_cache_invalidated', false);
         }
 
         // 1. Fetch lexicon dictionary from Cache via LexiconCodex model
@@ -338,11 +339,24 @@ if (! function_exists('get_module_manifest')) {
 
 if (! function_exists('active_time_system')) {
     /**
-     * Retrieve the active chronological engine configuration from cache.
+     * Retrieve the active chronological engine configuration from cache (memoised per request).
      */
     function active_time_system(): ?array
     {
-        return Cache::remember('active_time_system', 3600, function () {
+        static $resolved = false;
+        static $cachedSystem = null;
+
+        if (app()->runningUnitTests()) {
+            $resolved = false;
+            $cachedSystem = null;
+        }
+
+        if ($resolved) {
+            return $cachedSystem;
+        }
+
+        $resolved = true;
+        $cachedSystem = Cache::remember('active_time_system', 3600, function () {
             try {
                 $activeId = Configuration::where('configuration_token', 'universe_time_system')
                     ->pluck('configuration_payload')
@@ -359,6 +373,8 @@ if (! function_exists('active_time_system')) {
                 return null;
             }
         });
+
+        return $cachedSystem;
     }
 }
 
@@ -460,9 +476,15 @@ if (! function_exists('ai_rating')) {
     function ai_rating(): string
     {
         try {
-            $l = Configuration::where('configuration_token', 'rating_language_max')->value('configuration_payload') ?? '2';
-            $s = Configuration::where('configuration_token', 'rating_sex_max')->value('configuration_payload') ?? '1';
-            $v = Configuration::where('configuration_token', 'rating_violence_max')->value('configuration_payload') ?? '2';
+            $settings = Cache::rememberForever('global_settings', function () {
+                return Configuration::whereNot('configuration_token', 'like', 'theme_%')
+                    ->pluck('configuration_payload', 'configuration_token')
+                    ->toArray();
+            });
+
+            $l = $settings['rating_language_max'] ?? '2';
+            $s = $settings['rating_sex_max'] ?? '1';
+            $v = $settings['rating_violence_max'] ?? '2';
 
             return sprintf('%d-%d-%d', (int) $l, (int) $s, (int) $v);
         } catch (\Throwable) {

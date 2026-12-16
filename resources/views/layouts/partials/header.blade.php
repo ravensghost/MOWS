@@ -1,16 +1,18 @@
 {{-- resources/views/layouts/partials/header.blade.php --}}
 @php
     $currentSkin = $activeSkin?->directory_name ?? ($skinSettings['active_skin'] ?? 'default');
-    $siteTitle = \App\Models\Configuration::where('configuration_token', 'site_title')->value('configuration_payload')
-        ?: config('app.name', 'MOWS');
+    $siteTitle = ! empty($globalSettings['site_title'])
+        ? $globalSettings['site_title']
+        : config('app.name', 'MOWS');
+    $returnHomeTip = lexicon('tooltip_common_ReturnHome', 'Return to Home Page');
 @endphp
 
 <header data-global-sync="header" class="w-full bg-banner-image bg-banner-pos bg-cover bg-no-repeat border-b-panel relative overflow-hidden">
     <div class="w-full max-w-container mx-auto px-container h-32 relative flex flex-row items-center justify-between">
         <a href="/"
            class="flex flex-row items-center gap-md no-underline"
-           x-tooltip="'{{ addslashes(lexicon('tooltip_common_ReturnHome', 'Return to Home Page')) }}'"
-           title="{{ lexicon('tooltip_common_ReturnHome', 'Return to Home Page') }}"
+           x-tooltip="'{{ addslashes($returnHomeTip) }}'"
+           title="{{ $returnHomeTip }}"
            aria-label="{{ $siteTitle }}">
             <img src="{{ asset('skins/' . $currentSkin . '/images/site/logo.png') }}"
                  alt="{{ $siteTitle }}"

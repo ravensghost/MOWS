@@ -72,10 +72,14 @@ abstract class Controller
     /**
      * Flush one or more application cache keys.
      */
-    protected function forgetCaches(string|array $keys): void
+     protected function forgetCaches(string|array $keys): void
     {
-        foreach ((array) $keys as$key) {
+        foreach ((array) $keys as $key) {
             Cache::forget($key);
+
+            if ($key === 'lexicon_codex') {
+                app()->instance('_lexicon_cache_invalidated', true);
+            }
         }
     }
 }

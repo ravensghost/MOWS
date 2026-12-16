@@ -85,13 +85,22 @@ class AppServiceProvider extends ServiceProvider
             return $user->role === 'webmaster' || $user->hasRole('webmaster');
         });
 
-        // 4. Master Layout, Table of Contents & Modal View Composer
+        // 4A. Shared Shell, Skin & Table of Contents View Composer (Memoised once per request)
         View::composer([
             'layouts.app',
             'layouts.partials.table_of_contents',
             'layouts.partials.navigation',
             'errors.minimal',
         ], function ($view) {
+            $request = app()->bound('request') ? request() : null;
+            $memoKey = '_mows_shell_globals';
+
+            if ($request && $request->attributes->has($memoKey)) {
+                $view->with($request->attributes->get($memoKey));
+
+                return;
+            }
+
             try {
                 // Settings & Skins (Cached primitive arrays)
                 $globalSettings = Cache::rememberForever('global_settings', function () {
@@ -160,135 +169,185 @@ class AppServiceProvider extends ServiceProvider
                     };
                 });
 
-                $primaryNav = $visibleLinks->filter(function ($link) {
-                    return strtolower(trim((string) ($link->display_location ?? ''))) === 'primary';
-                });
-
-                $drawerNav = $visibleLinks->filter(function ($link) {
-                    return strtolower(trim((string) ($link->display_location ?? ''))) === 'drawer';
-                });
-
-                // Messenger & Folio Modal Globals (Isolated so secondary table changes never break Navigation)
-                $myCharacters = collect();
-                $users = collect();
-                $characters = collect();
-                $threads = collect();
-                $activeBooks = collect();
-                $allCharacters = collect();
-                $languageRatings = collect();
-                $sexRatings = collect();
-                $violenceRatings = collect();
-
-                try {
-                    if ($isAuthed && $user) {
-                        $myCharacters = Persona::where('user_id', $user->id)->get();
-                        $users = User::all();
-                        $characters = Persona::select('id', 'persona_name')->orderBy('persona_name')->get();
-                        $threads = CorrespondenceThread::with(['participants.user', 'participants.persona', 'entries.user', 'entries.persona'])
-                            ->whereHas('participants', fn ($q) => $q->where('user_id', $user->id))
-                            ->orderByDesc('updated_at')
-                            ->limit(25)
-                            ->get();
-                    }
-
-                    $activeBooks = Volume::with('shelf')
-                        ->whereHas('publicationState', function ($q) {
-                            $q->where('state_token', 'active');
-                        })
-                        ->orderBy('volume_sort_order')
-                        ->get();
-
-                    $allCharacters = Persona::whereIn('persona_status', ['active', 'npc', 'secondary'])
-                        ->orderBy('persona_name')
-                        ->get();
-
-                    $languageRatings = ContentTier::where('tier_category', 'Language')->orderBy('tier_sort_order')->get();
-                    $sexRatings = ContentTier::where('tier_category', 'Sex')->orderBy('tier_sort_order')->get();
-                    $violenceRatings = ContentTier::where('tier_category', 'Violence')->orderBy('tier_sort_order')->get();
-                } catch (\Throwable $modalErr) {
-                    logger()->warning('AppServiceProvider Modal Globals Warning: ' . $modalErr->getMessage());
-                }
-
-                $view->with([
+                $payload = [
                     'globalSettings' => $globalSettings,
                     'skinSettings' => $skinSettings,
                     'activeSkin' => $activeSkin,
-                    'primaryNav' => $primaryNav,
-                    'drawerNav' => $drawerNav,
-                    'myCharacters' => $myCharacters,
-                    'users' => $users,
-                    'characters' => $characters,
-                    'threads' => $threads,
-                    'activeBooks' => $activeBooks,
-                    'allCharacters' => $allCharacters,
-                    'languageRatings' => $languageRatings,
-                    'sexRatings' => $sexRatings,
-                    'violenceRatings' => $violenceRatings,
+                    'primaryNav' => $visibleLinks->filter(fn ($link) => strtolower(trim((string) ($link->display_location ?? ''))) === 'primary'),
+                    'drawerNav' => $visibleLinks->filter(fn ($link) => strtolower(trim((string) ($link->display_location ?? ''))) === 'drawer'),
                     'emergencySessionActive' => $emergencySessionActive,
                     'emergencySessionRemainingMinutes' => $emergencySessionRemainingMinutes,
-                ]);
+                ];
             } catch (\Throwable $e) {
-                logger()->error('AppServiceProvider ViewComposer Error: ' . $e->getMessage());
-                $view->with([
+                logger()->error('AppServiceProvider Shell ViewComposer Error: ' . $e->getMessage());
+                $payload = [
                     'globalSettings' => [],
                     'skinSettings' => [],
                     'activeSkin' => null,
                     'primaryNav' => collect(),
                     'drawerNav' => collect(),
-                    'myCharacters' => collect(),
-                    'users' => collect(),
-                    'characters' => collect(),
-                    'threads' => collect(),
-                    'activeBooks' => collect(),
-                    'allCharacters' => collect(),
-                    'languageRatings' => collect(),
-                    'sexRatings' => collect(),
-                    'violenceRatings' => collect(),
                     'emergencySessionActive' => false,
                     'emergencySessionRemainingMinutes' => 0,
-                ]);
+                ];
             }
+
+            if ($request) {
+                $request->attributes->set($memoKey, $payload);
+            }
+
+            $view->with($payload);
+        });
+
+        // 4B. Authenticated Correspondence & Folio Modal Globals (layouts.app only — 0 queries for guests)
+        View::composer('layouts.app', function ($view) {
+            $defaults = [
+                'myCharacters' => collect(),
+                'users' => collect(),
+                'characters' => collect(),
+                'threads' => collect(),
+                'activeBooks' => collect(),
+                'allCharacters' => collect(),
+                'languageRatings' => collect(),
+                'sexRatings' => collect(),
+                'violenceRatings' => collect(),
+            ];
+
+            $user = auth()->user();
+            if (! $user instanceof User) {
+                $view->with($defaults);
+
+                return;
+            }
+
+            try {
+                // Single lightweight query for all Personae; derive myCharacters & active/npc/secondary in memory
+                $personaRows = Persona::query()
+                    ->select('id', 'user_id', 'persona_name', 'persona_status', 'assignment_id', 'insignia_id', 'primary_portrait_url')
+                    ->orderBy('persona_name')
+                    ->get();
+
+                $defaults['characters'] = $personaRows;
+                $defaults['myCharacters'] = $personaRows
+                    ->filter(fn (Persona $p) => (int) $p->user_id === (int) $user->id)
+                    ->values();
+                $defaults['allCharacters'] = $personaRows
+                    ->filter(fn (Persona $p) => in_array($p->persona_status, ['active', 'npc', 'secondary'], true))
+                    ->values();
+
+                // Strip User::$with (attributes + roles) so recipient list costs 1 query instead of 3
+                $defaults['users'] = User::without(['attributes', 'roles'])
+                    ->select('id', 'name')
+                    ->orderBy('name')
+                    ->get();
+
+                // Eager-load correspondence threads without triggering User::$with attributes/roles
+                $defaults['threads'] = CorrespondenceThread::with([
+                    'participants.user' => fn ($q) => $q->without(['attributes', 'roles'])->select('id', 'name'),
+                    'participants.persona:id,persona_name',
+                    'entries.user' => fn ($q) => $q->without(['attributes', 'roles'])->select('id', 'name'),
+                    'entries.persona:id,persona_name',
+                ])
+                    ->whereHas('participants', fn ($q) => $q->where('user_id', $user->id))
+                    ->orderByDesc('updated_at')
+                    ->limit(25)
+                    ->get();
+
+                $defaults['activeBooks'] = Volume::with('shelf:id,shelf_title,is_confidential')
+                    ->whereHas('publicationState', fn ($q) => $q->where('state_token', 'active'))
+                    ->orderBy('volume_sort_order')
+                    ->get();
+
+                // Cache all ContentTier rows in one lookup instead of 3 uncached queries per request
+                $groupedTiers = Cache::rememberForever('content_tiers_grouped', function () {
+                    return ContentTier::orderBy('tier_sort_order')
+                        ->get()
+                        ->groupBy('tier_category');
+                });
+
+                $defaults['languageRatings'] = $groupedTiers->get('Language', collect());
+                $defaults['sexRatings'] = $groupedTiers->get('Sex', collect());
+                $defaults['violenceRatings'] = $groupedTiers->get('Violence', collect());
+            } catch (\Throwable $modalErr) {
+                logger()->warning('AppServiceProvider Modal Globals Warning: ' . $modalErr->getMessage());
+            }
+
+            $view->with($defaults);
         });
 
         // 5. Self-hydrating fallback composers for Bulletins, Story Folios, and User Drafts modules
         View::composer(['modules.bulletins', 'modules.news', 'widgets.bulletins', 'widgets.news'], function ($view) {
             $data = $view->getData();
-            if (empty($data['newsItems']) || ($data['newsItems'] instanceof Collection && $data['newsItems']->isEmpty())) {
-                $bulletins = Bulletin::with('author')->orderBy('published_at', 'desc')->take(5)->get();
+            $existing = $data['bulletins'] ?? $data['newsItems'] ?? null;
+
+            if ($existing instanceof Collection) {
                 $view->with([
-                    'newsItems' => $bulletins,
-                    'bulletins' => $bulletins,
+                    'newsItems' => $existing,
+                    'bulletins' => $existing,
                 ]);
+
+                return;
             }
+
+            $bulletins = Bulletin::with([
+                'author' => fn ($q) => $q->without(['attributes', 'roles'])->select('id', 'name'),
+            ])
+                ->orderBy('published_at', 'desc')
+                ->take(5)
+                ->get();
+
+            $view->with([
+                'newsItems' => $bulletins,
+                'bulletins' => $bulletins,
+            ]);
         });
 
         View::composer(['modules.folio', 'modules.posts', 'widgets.folio', 'widgets.posts'], function ($view) {
             $data = $view->getData();
-            if (empty($data['storyPosts']) || ($data['storyPosts'] instanceof Collection && $data['storyPosts']->isEmpty())) {
-                $folios = Folio::with('activePersona')
-                    ->where('folio_status', 'published')
-                    ->orderBy('created_at', 'desc')
-                    ->take(5)
-                    ->get();
+            $existing = $data['folios'] ?? $data['storyPosts'] ?? null;
+
+            if ($existing instanceof Collection) {
                 $view->with([
-                    'storyPosts' => $folios,
-                    'folios' => $folios,
+                    'storyPosts' => $existing,
+                    'folios' => $existing,
                 ]);
+
+                return;
             }
+
+            $folios = Folio::with('activePersona:id,persona_name,primary_portrait_url')
+                ->where('folio_status', 'published')
+                ->orderBy('created_at', 'desc')
+                ->take(5)
+                ->get();
+
+            $view->with([
+                'storyPosts' => $folios,
+                'folios' => $folios,
+            ]);
         });
 
         View::composer(['modules.user_folio_drafts', 'widgets.user_drafts'], function ($view) {
             $data = $view->getData();
-            if (empty($data['draftChapters']) || ($data['draftChapters'] instanceof Collection && $data['draftChapters']->isEmpty())) {
-                $userId = auth()->id();
-                $drafts = $userId
-                    ? Folio::where('user_id', $userId)->where('folio_status', 'draft')->orderBy('updated_at', 'desc')->get()
-                    : collect();
+            $existing = $data['draftFolios'] ?? $data['draftChapters'] ?? null;
+
+            if ($existing instanceof Collection) {
                 $view->with([
-                    'draftChapters' => $drafts,
-                    'draftFolios' => $drafts,
+                    'draftChapters' => $existing,
+                    'draftFolios' => $existing,
                 ]);
+
+                return;
             }
+
+            $userId = auth()->id();
+            $drafts = $userId
+                ? Folio::where('user_id', $userId)->where('folio_status', 'draft')->orderBy('updated_at', 'desc')->get()
+                : collect();
+
+            $view->with([
+                'draftChapters' => $drafts,
+                'draftFolios' => $drafts,
+            ]);
         });
     }
 

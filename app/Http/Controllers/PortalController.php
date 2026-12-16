@@ -106,11 +106,20 @@ class PortalController extends Controller
         $book->setRelation('modules', $filteredModules);
 
         $lookupUrl = Book::normaliseUrl($book->book_url);
-        $navKey = Cache::remember('nav_key_' . md5($lookupUrl), 3600, function () use ($lookupUrl) {
-            return DB::table('table_of_contents')
-                ->where('destination_url', $lookupUrl)
-                ->value('translation_code_key');
-        });
+        $cachedLinks = Cache::get('table_of_contents_all_array');
+
+        if (is_array($cachedLinks)) {
+            $matchedLink = collect($cachedLinks)->firstWhere('destination_url', $lookupUrl);
+            $navKey = is_array($matchedLink)
+                ? ($matchedLink['translation_code_key'] ?? null)
+                : ($matchedLink->translation_code_key ?? null);
+        } else {
+            $navKey = Cache::remember('nav_key_' . md5($lookupUrl), 3600, function () use ($lookupUrl) {
+                return DB::table('table_of_contents')
+                    ->where('destination_url', $lookupUrl)
+                    ->value('translation_code_key');
+            });
+        }
 
         $defaultKey = $fallbackBookKey ?? ('public_label_' . ($book->book_url === '/' ? 'Landing' : Str::studly(basename($book->book_url))));
         $bookKey = $navKey ?: $defaultKey;
@@ -119,7 +128,9 @@ class PortalController extends Controller
 
         $bulletins = null;
         if (! empty(array_intersect(['bulletins', 'module_bulletins', 'news'], $moduleTokens))) {
-            $bulletins = Bulletin::with('author')
+            $bulletins = Bulletin::with([
+                'author' => fn ($q) => $q->without(['attributes', 'roles'])->select('id', 'name'),
+            ])
                 ->orderBy('published_at', 'desc')
                 ->take(5)
                 ->get();
@@ -127,7 +138,7 @@ class PortalController extends Controller
 
         $folios = null;
         if (! empty(array_intersect(['folios', 'module_folios', 'folio', 'posts'], $moduleTokens))) {
-            $folios = Folio::with('activePersona')
+            $folios = Folio::with('activePersona:id,persona_name,primary_portrait_url')
                 ->where('folio_status', 'published')
                 ->orderBy('created_at', 'desc')
                 ->take(5)
@@ -139,7 +150,9 @@ class PortalController extends Controller
             'navKey' => $navKey,
             'bookKey' => $bookKey,
             'bulletins' => $bulletins,
+            'newsItems' => $bulletins,
             'folios' => $folios,
+            'storyPosts' => $folios,
         ];
     }
 }

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use App\Services\AuditLogService;
 use App\Models\ContentReport;
+use Illuminate\Support\Facades\Cache;
 
 class CommandCentreController extends Controller
 {
@@ -41,11 +42,13 @@ class CommandCentreController extends Controller
             return max(0, (int) $assignment->maximum_occupants - (int) $assignment->personae_count);
         });
 
-        // Configurable inactivity threshold in days (defaults to 30 days)
-        $inactivityThresholdDays = max(
-            1,
-            (int) (Configuration::where('configuration_token', 'inactivity_threshold_days')->value('configuration_payload') ?? 30)
-        );
+        // Configurable inactivity threshold in days (defaults to 30 days, read from cached global_settings)
+        $cachedSettings = Cache::rememberForever('global_settings', function () {
+            return Configuration::whereNot('configuration_token', 'like', 'theme_%')
+                ->pluck('configuration_payload', 'configuration_token')
+                ->toArray();
+        });
+        $inactivityThresholdDays = max(1, (int) ($cachedSettings['inactivity_threshold_days'] ?? 30));
 
         // Eager-load users with their personae, attributes, and latest folio timestamp
         $allUsers = User::with(['personae', 'attributes', 'roles'])
@@ -139,11 +142,18 @@ class CommandCentreController extends Controller
             ->orderByDesc('total_words')
             ->get();
 
+        $summaryCounts = DB::selectOne(
+            "SELECT
+                (SELECT COUNT(*) FROM candidate_petitions WHERE petition_status = 'Pending') AS pending_apps,
+                (SELECT COUNT(*) FROM personae WHERE persona_status = 'active') AS active_personae,
+                (SELECT COUNT(*) FROM content_reports WHERE report_status IN ('open', 'reviewing')) AS open_reports"
+        );
+
         $payload = [
             'systemBook' => $systemBook,
-            'pendingApps' => CandidatePetition::where('petition_status', 'Pending')->count(),
+            'pendingApps' => (int) ($summaryCounts->pending_apps ?? 0),
             'activeUsers' => $allUsers->count(),
-            'totalCharacters' => Persona::where('persona_status', 'active')->count(),
+            'totalCharacters' => (int) ($summaryCounts->active_personae ?? 0),
             'openPositions' => $trueOpenSlots,
             'loaPlayers' => $loaPlayers,
             'loaCount' => $loaPlayers->count(),
@@ -151,7 +161,7 @@ class CommandCentreController extends Controller
             'flaggedInactiveCount' => $flaggedInactiveCount,
             'inactivityThresholdDays' => $inactivityThresholdDays,
             'currentMonthMetrics' => $currentMonthMetrics,
-            'openReportsCount' => ContentReport::pending()->count(),
+            'openReportsCount' => (int) ($summaryCounts->open_reports ?? 0),
         ];
 
         if ($request->wantsJson()) {
