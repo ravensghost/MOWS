@@ -107,7 +107,6 @@
                    :title="$division->division_title"
                    icon="bi-people"
                    :open="true"
-                   :style="'--section-color: ' . $divisionColour . ';'"
                    headerClass="border-l-divisions">
 
                 <div class="grid grid-cols-1 md-grid-cols-2 lg-grid-cols-3 gap-md w-full ">
