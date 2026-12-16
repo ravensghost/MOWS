@@ -66,6 +66,7 @@
                                  x-show="matchesShelf({{ $shelf->id }}, {{ Js::from($shelf->shelf_title) }})">
                                 <x-tab type="accordion"
                                        :title="$shelf->shelf_title"
+                                       :sortable="true" sortable-url="/admin/volumes/reorder" sort-field="volume_sort_order"
                                        icon="bi-collection"
                                        :open="false">
                                     <x-slot:top>
@@ -105,11 +106,10 @@
                                     </x-slot:top>
 
                                     <div class="flex flex-col gap-md"
-                                         id="sortable-volumes-{{ $shelf->id }}"
                                          data-shelf-id="{{ $shelf->id }}"
                                          x-data="sortableHelper('/admin/volumes/reorder', 'volume_sort_order')">
                                         @forelse($shelf->volumes as$volume)
-                                            <x-tab type="volume" :volume="$volume" :isLoose="false" />
+                                        <x-tab type="accordion" :title="$volume->volume_title" icon="bi-journal-bookmark" :sortable="true" sortable-url="/admin/folios/reorder" sort-field="folio_sort_order" :data-id="$volume->id" ...>
                                         @empty
                                             <div class="p-4 text-center text-muted font-italic">
                                                 <span>{{ lexicon('msg_Publication_NoVolumesInShelf', 'No volumes placed on this shelf.') }}</span>

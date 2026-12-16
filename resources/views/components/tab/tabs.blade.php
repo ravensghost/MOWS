@@ -3,12 +3,20 @@
     'activeTab' => null,
     'tabs' => [],
     'headerClass' => '',
+    'sortable' => false,
+    'sortableUrl' => null,
+    'sortField' => 'sort_order',
 ])
 
 <div {{ $attributes->merge(['class' => 'bg-panel-body border-panel border-rounded shadow-panel overflow-hidden flex flex-col w-full']) }}
      @if($activeTab) x-data="{ activeTab: @js($activeTab) }" @endif>
     <div class="bg-panel-header border-b-panel p-2 flex flex-row flex-wrap items-center justify-between gap-sm {{ $headerClass }}">
         <div class="flex flex-row flex-wrap items-center gap-xs">
+            @if($sortable)
+                <i class="bi bi-grip-vertical text-muted cursor-pointer"
+                   data-sortable-handle
+                   aria-hidden="true"></i>
+            @endif
             @if(!empty($tabs))
                 @foreach($tabs as $tabKey => $tabLabel)
                     <button type="button"
@@ -28,7 +36,8 @@
             </div>
         @endif
     </div>
-    <div class="p-panel-body flex flex-col gap-md flex-grow">
+    <div @if($sortableUrl) x-data="sortableHelper(@js($sortableUrl), @js($sortField))" @endif
+         class="p-panel-body flex flex-col gap-md flex-grow">
         {{ $slot }}
     </div>
 </div>

@@ -206,7 +206,7 @@
                                         $displayVal = $langOptions[$rawVal] ?? $rawVal ?: $notConfiguredText;
                                     }
                                 @endphp
-                                <x-table type="config"
+                                <x-table type="row"
                                     :label="$item['label']"
                                     :hint="$item['hint']"
                                     :tooltip="$token"

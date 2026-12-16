@@ -14,15 +14,15 @@
 ])
 
 @php
-    $resolvedType = $type ?? (($label !== null || $editClick !== null) ? 'config' : 'admin');
+    $resolvedType = $type ?? (($label !== null || $editClick !== null) ? 'row' : 'admin');
 @endphp
 
 @switch($resolvedType)
+    @case('row')
     @case('config')
     @case('configuration-item')
     @case('item')
-    @case('row')
-        <x-table.config
+        <x-table.row
             :label="$label"
             :hint="$hint"
             :tooltip="$tooltip"
@@ -30,7 +30,7 @@
             :edit-tooltip="$editTooltip"
             {{ $attributes }}>
             {{ $slot }}
-        </x-table.config>
+        </x-table.row>
         @break
 
     @case('public')
