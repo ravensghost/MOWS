@@ -98,7 +98,7 @@
             $divisionCatId = ! empty($division->division_catalogue_id) ? (int) $division->division_catalogue_id : null;
         @endphp
 
-        <div class="w-full"
+        <div class="w-full border-l-divisions border-b-divisions"
              @if($showCatalogueBar)
                  x-show="activeCatalogueId === {{ $divisionCatId !== null ? $divisionCatId : 'null' }}"
                  x-cloak
@@ -110,7 +110,7 @@
                    :style="'--section-color: ' . $divisionColour . ';'"
                    headerClass="border-l-divisions">
 
-                <div class="grid grid-cols-1 md-grid-cols-2 lg-grid-cols-3 gap-md w-full">
+                <div class="grid grid-cols-1 md-grid-cols-2 lg-grid-cols-3 gap-md w-full ">
                     @foreach($division->assignments ?? [] as $assignment)
                         @php
                             $activePersonae = collect($assignment->personae ?? []);
