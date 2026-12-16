@@ -211,7 +211,7 @@
                         </div>
 
                         <div class="flex flex-col gap-md">
-                            <x-display :sandbox="false"type="distinction" modalKey="distinction">
+                            <x-display :sandbox="false" type="distinction" modalKey="distinction">
                                 <x-badge type="distinction"
                                          :skin="$activeSkin->directory_name ?? 'default'"
                                          :reactive="true" />

@@ -92,7 +92,7 @@ Page views must be strictly declarative with zero raw <table>, <form>, modal, or
 
 <x-metadata type="text|number|search|select|context-select|textarea|checkbox|file|layer|chronological|hidden"> — Universal form input element.
 
-<x-display :sandbox="false"type="insignia|distinction|image|badge|richtext|portrait-canvas|pov-scene|schematic-msd|relationship-web"> — Unified asset and scene previewer.
+<x-display :sandbox="false" type="insignia|distinction|image|badge|richtext|portrait-canvas|pov-scene|schematic-msd|relationship-web"> — Unified asset and scene previewer.
 
 <x-var> — Dynamic theme CSS variable token editor card.
 
