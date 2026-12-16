@@ -164,3 +164,8 @@ hr.scene-split-marker::after {
     text-transform: uppercase;
     letter-spacing: 0.05em;
 }
+/* --- Data Table Default Cell Padding & Alignment --- */
+:where(.data-table tbody td) {
+    padding: var(--theme-padding-4, 1rem);
+    vertical-align: middle;
+}

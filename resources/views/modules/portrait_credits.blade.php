@@ -46,7 +46,7 @@
                         @if($showThumbnails)
                             <img src="{{ \Illuminate\Support\Str::startsWith($uriKey, ['http://', 'https://', '/']) ? $uriKey : asset('images/personae/' . $uriKey) }}"
                                  alt="{{ $subjectName }}"
-                                 class="w-10 h-10 object-cover border-rounded border-panel block">
+                                 class="w-12 h-12 object-cover border-rounded border-panel block">
                         @endif
                         <span class="font-bold text-h">{{ $subjectName }}</span>
                     </div>

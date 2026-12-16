@@ -29,6 +29,9 @@
     line-height: 1;
     /* Moved from Layout _Structural */
 }
+.leading-relaxed {
+    line-height: 1.625;
+}
 
 /* Text Alignment (Moved from Layout _Flexbox) */
 .text-center {

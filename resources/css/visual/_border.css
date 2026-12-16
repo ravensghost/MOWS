@@ -59,6 +59,9 @@
 .border-b-panel {
     border-bottom: 1px solid var(--theme-border-colour, #374151);
 }
+.border-t-panel {
+    border-top: 1px solid var(--theme-border-colour, #374151);
+}
 
 .border-l-panel {
     border-left: 1px solid var(--theme-border-colour, #374151);

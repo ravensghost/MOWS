@@ -90,7 +90,7 @@
        :headerClass="$divisionColour !== '' ? 'border-l-divisions' : ''"
        :open="true">
     @if(filled($biographyContent))
-        <div class="p-4 bg-panel-sub border-panel border-rounded text-sm text-p leading-relaxed whitespace-pre-line tiptap-content">
+        <div class="p-4 bg-panel-sub border-panel border-rounded text-sm text-p leading-relaxed whitespace-pre-wrap tiptap-content">
             {!! \Stevebauman\Purify\Facades\Purify::clean((string) $biographyContent) !!}
         </div>
     @else

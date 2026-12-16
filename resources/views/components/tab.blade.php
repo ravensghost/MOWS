@@ -1,7 +1,9 @@
+{{-- resources/views/components/tab.blade.php --}}
 @props([
     'type' => 'accordion',
     'title' => '',
     'icon' => null,
+    'layout' => 'col',
     'open' => false,
     'isOpen' => null,
     'expanded' => null,
@@ -15,10 +17,10 @@
 ])
 
 @php
-    $resolvedOpen =$isOpen !== null
+    $resolvedOpen = $isOpen !== null
         ? (bool) $isOpen
-        : ($expanded !== null ? (bool) $expanded : (bool)$open);
-    $resolvedType =$type ?: 'accordion';
+        : ($expanded !== null ? (bool) $expanded : (bool) $open);
+    $resolvedType = $type ?: 'accordion';
 @endphp
 
 @switch($resolvedType)
@@ -26,6 +28,7 @@
         <x-tab.sub
             :title="$title"
             :icon="$icon"
+            :layout="$layout"
             :sortable="(bool) $sortable"
             :sortable-url="$sortableUrl"
             :sort-field="$sortField"
@@ -74,7 +77,7 @@
         <x-tab.accordion
             :title="$title"
             :icon="$icon"
-            :is-open="$isOpen"
+            :is-open="$resolvedOpen"
             :header-class="$headerClass"
             :tooltip="$tooltip"
             :sortable="(bool) $sortable"

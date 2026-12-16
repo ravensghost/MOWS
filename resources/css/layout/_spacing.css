@@ -325,6 +325,10 @@
     height: 100%;
 }
 
+.h-auto {
+    height: auto;
+}
+
 .h-icon {
     height: var(--theme-height-icon, 1.25rem);
 }

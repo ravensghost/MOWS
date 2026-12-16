@@ -1,0 +1,108 @@
+/* ==========================================================================
+   LAYOUT: SEMANTIC LAYOUT PRIMITIVES (_primitives.css)
+   Single-class layout bundles backed by --theme-* tokens.
+   Keeps pure layout <div>s concise with zero Blade component overhead.
+   ========================================================================== */
+
+/* Vertical Stacks */
+.stack-lg {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-gap-lg, 1.5rem);
+}
+
+.stack-md {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-gap-md, 1rem);
+}
+
+.stack-sm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-gap-sm, 0.5rem);
+}
+
+.stack-xs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-gap-xs, 0.25rem);
+}
+
+/* Inline Horizontal Clusters */
+.cluster-xs {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--theme-gap-xs, 0.25rem);
+}
+
+.cluster-sm {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--theme-gap-sm, 0.5rem);
+}
+
+/* Split Bar (Left / Right Alignment) */
+.bar-between {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--theme-gap-sm, 0.5rem);
+}
+
+/* Standard Action Containers */
+.row-actions {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--theme-gap-xs, 0.25rem);
+}
+
+.form-actions {
+    border-top: 1px solid var(--theme-border-colour, #374151);
+    padding-top: var(--theme-padding-4, 1rem);
+    margin-top: var(--theme-margin-4, 1rem);
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--theme-gap-sm, 0.5rem);
+}
+
+/* Standard Responsive Column Grids (Mobile-First) */
+.cols-2,
+.cols-3,
+.cols-4 {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: var(--theme-gap-md, 1rem);
+}
+
+@media (min-width: 768px) {
+    .cols-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cols-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .cols-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1024px) {
+    .cols-4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}

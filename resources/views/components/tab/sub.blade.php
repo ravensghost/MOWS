@@ -2,16 +2,23 @@
 @props([
     'title' => '',
     'icon' => null,
+    'layout' => 'col',
     'sortable' => false,
     'sortableUrl' => null,
     'sortField' => 'sort_order',
 ])
 
-<div {{ $attributes->merge(['class' => 'bg-panel-sub border-panel border-rounded p-3 flex flex-col gap-sm w-full']) }}>
+@php
+    $bodyLayoutClass = strtolower(trim((string) $layout)) === 'row'
+        ? 'bar-between w-full'
+        : 'stack-sm w-full';
+@endphp
+
+<div {{ $attributes->merge(['class' => 'bg-panel-sub border-panel border-rounded p-3 stack-sm w-full']) }}>
     @if($title || $sortable || isset($top))
-        <div class="flex flex-row flex-wrap justify-between items-center gap-sm">
+        <div class="bar-between">
             @if($title || $sortable)
-                <span class="text-xs font-bold text-h uppercase text-wider flex flex-row items-center gap-xs">
+                <span class="text-xs font-bold text-h uppercase text-wider cluster-xs">
                     @if($sortable)
                         <i class="bi bi-grip-vertical text-muted cursor-pointer"
                            data-sortable-handle
@@ -26,14 +33,14 @@
                 </span>
             @endif
             @if(isset($top))
-                <div class="flex flex-row flex-wrap items-center gap-sm">
+                <div class="cluster-sm">
                     {{ $top }}
                 </div>
             @endif
         </div>
     @endif
     <div @if($sortableUrl) x-data="sortableHelper(@js($sortableUrl), @js($sortField))" @endif
-         class="flex flex-col gap-sm w-full">
+         class="{{ $bodyLayoutClass }}">
         {{ $slot }}
     </div>
 </div>

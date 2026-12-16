@@ -30,6 +30,9 @@
             :edit-tooltip="$editTooltip"
             {{ $attributes }}>
             {{ $slot }}
+            @if(isset($actions))
+                <x-slot:actions>{{ $actions }}</x-slot:actions>
+            @endif
         </x-table.row>
         @break
 
