@@ -7,7 +7,7 @@
 <div x-data="userAvailabilityManager()"
      @ajax-success.window="refreshDOM()"
      x-ref="availabilityHubContent"
-     class="flex flex-col gap-lg">
+     class="stack-lg">
 
     <x-grid-wrapper :book="$systemBook">
         <x-slot:top>
@@ -97,7 +97,7 @@
         </x-slot:middle>
 
         <x-slot:bottom>
-            <div x-ref="table-wrapper" class="flex flex-col gap-lg">
+            <div x-ref="table-wrapper" class="stack-lg">
                 {{-- PANEL 1: ACTIVE LOA / ELOA ROSTER & COUNTDOWN HUB --}}
                 <x-tab type="accordion"
                        :title="lexicon('label_AdminDashboard_LoaHubTitle', 'Active LOA & ELOA Roster')"
@@ -127,15 +127,15 @@
                                 data-name="{{ $loaUser->name }}"
                                 data-username="{{ $loaUser->name }}"
                                 x-show="isItemVisible({{ $loaUser->id }})">
-                                <td class="p-4 font-bold text-h">{{ $loaUser->name }}</td>
-                                <td class="p-4 text-muted">{{ $loaUser->persona_names }}</td>
-                                <td class="p-4">
+                                <td class="font-bold text-h">{{ $loaUser->name }}</td>
+                                <td class="text-muted">{{ $loaUser->persona_names }}</td>
+                                <td>
                                     <x-badge type="pill" :variant="$loaUser->leave_type === 'ELOA' ? 'danger' : 'warning'">
                                         {{ $loaUser->leave_type }}
                                     </x-badge>
                                 </td>
-                                <td class="p-4 font-mono text-xs text-p">{{ $loaUser->return_display }}</td>
-                                <td class="p-4">
+                                <td class="font-mono text-xs text-p">{{ $loaUser->return_display }}</td>
+                                <td>
                                     @if($loaUser->days_remaining === null)
                                         <x-badge type="pill" variant="muted">{{ lexicon('status_Loa_Indefinite', 'Indefinite') }}</x-badge>
                                     @elseif($loaUser->is_expired)
@@ -150,36 +150,35 @@
                                         </x-badge>
                                     @endif
                                 </td>
-                                <td class="p-4 text-right">
-                                    <div class="flex flex-row flex-wrap items-center justify-end gap-xs">
-                                        <x-button type="button"
-                                                  variant="success"
-                                                  size="sm"
-                                                  icon="bi-check2-circle"
-                                                  :tooltip="lexicon('tooltip_AdminDashboard_ClearLoa', 'Clear LOA status and return player personae to Active Duty')"
-                                                  @click="quickClearLoa({{ $loaUser->id }}, '{{ addslashes($loaUser->name) }}')">
-                                            {{ lexicon('btn_AdminDashboard_ClearLoa', 'Return to Duty') }}
-                                        </x-button>
+                                <x-slot:actions>
+                                    <x-button type="button"
+                                              variant="success"
+                                              size="sm"
+                                              icon="bi-check2-circle"
+                                              :tooltip="lexicon('tooltip_AdminDashboard_ClearLoa', 'Clear LOA status and return player personae to Active Duty')"
+                                              @click="quickClearLoa({{ $loaUser->id }}, '{{ addslashes($loaUser->name) }}')">
+                                        {{ lexicon('btn_AdminDashboard_ClearLoa', 'Return to Duty') }}
+                                    </x-button>
 
-                                        <x-button type="button"
-                                                  variant="secondary"
-                                                  size="sm"
-                                                  icon="bi-calendar-plus"
-                                                  :tooltip="lexicon('tooltip_AdminDashboard_ExtendLoa', 'Modify or extend expected return date')"
-                                                  @click="openModal({{ $loaUser->id }}, '{{ addslashes($loaUser->name) }}', true, '{{ $loaUser->return_date ?? '' }}')">
-                                            {{ lexicon('btn_AdminDashboard_ExtendLoa', 'Update / Extend') }}
-                                        </x-button>
+                                    <x-button type="button"
+                                              variant="secondary"
+                                              size="sm"
+                                              icon="bi-calendar-plus"
+                                              :tooltip="lexicon('tooltip_AdminDashboard_ExtendLoa', 'Modify or extend expected return date')"
+                                              @click="openModal({{ $loaUser->id }}, '{{ addslashes($loaUser->name) }}', true, '{{ $loaUser->return_date ?? '' }}')">
+                                        {{ lexicon('btn_AdminDashboard_ExtendLoa', 'Update / Extend') }}
+                                    </x-button>
 
-                                        <x-button type="button"
-                                                  variant="ghost"
-                                                  size="sm"
-                                                  icon="bi-bell"
-                                                  :tooltip="lexicon('tooltip_AdminDashboard_PingPlayer', 'Send an automated activity or LOA check-in alert via enabled channels')"
-                                                  @click="sendPlayerPing({{ $loaUser->id }}, '{{ addslashes($loaUser->name) }}', 'loa')">
-                                            {{ lexicon('btn_AdminDashboard_PingPlayer', 'Ping Player') }}
-                                        </x-button>
-                                    </div>
-                                </td>
+                                    <x-button type="button"
+                                              variant="ghost"
+                                              size="sm"
+                                              icon="bi-bell"
+                                              :tooltip="lexicon('tooltip_AdminDashboard_PingPlayer', 'Send an automated activity or LOA check-in alert via enabled channels')"
+                                              @click="sendPlayerPing({{ $loaUser->id }}, '{{ addslashes($loaUser->name) }}', 'loa')">
+                                        {{ lexicon('btn_AdminDashboard_PingPlayer', 'Ping Player') }}
+                                    </x-button>
+
+                                </x-slot:actions>
                             </x-table>
                         @endforeach
                     </x-table>
@@ -214,14 +213,14 @@
                                 data-name="{{ $player->name }}"
                                 data-username="{{ $player->name }}"
                                 x-show="isItemVisible({{ $player->id }})">
-                                <td class="p-4">
-                                    <div class="flex flex-row flex-wrap items-center gap-xs">
+                                <td>
+                                    <div class="cluster-xs">
                                         <span class="font-bold text-h">{{ $player->name }}</span>
                                         <span class="text-xs text-muted">({{ ucfirst($player->role) }})</span>
                                     </div>
                                 </td>
-                                <td class="p-4 text-muted">{{ $player->persona_names }}</td>
-                                <td class="p-4">
+                                <td class="text-muted">{{ $player->persona_names }}</td>
+                                <td>
                                     @if($player->is_inactive)
                                         <x-badge type="pill" variant="danger" icon="bi-exclamation-triangle">
                                             {{ lexicon('status_Users_Inactive', 'Inactive') }} ({{ $player->days_since_login }}d)
@@ -234,34 +233,33 @@
                                         <x-badge type="pill" variant="success">{{ lexicon('status_Users_Active', 'Active') }}</x-badge>
                                     @endif
                                 </td>
-                                <td class="p-4">
+                                <td>
                                     <span class="{{ $player->is_inactive ? 'text-danger font-bold' : 'text-p' }}">
                                         {{ $player->last_login_human }}
                                     </span>
                                     <span class="block text-xs text-muted">{{ $player->last_login_date }}</span>
                                 </td>
-                                <td class="p-4 text-xs text-muted">{{ $player->last_post_human }}</td>
-                                <td class="p-4 text-right">
-                                    <div class="flex flex-row flex-wrap items-center justify-end gap-xs">
-                                        <x-button type="button"
-                                                  variant="secondary"
-                                                  size="sm"
-                                                  icon="bi-calendar-event"
-                                                  :tooltip="lexicon('tooltip_Users_SelectLoaStatus', 'Set duty or leave status')"
-                                                  @click="openModal({{ $player->id }}, '{{ addslashes($player->name) }}', {{ $player->is_on_loa ? 'true' : 'false' }}, '{{ $player->return_date ?? '' }}')">
-                                            {{ lexicon('label_Users_StatusLoa', 'LOA') }}
-                                        </x-button>
+                                <td class="text-xs text-muted">{{ $player->last_post_human }}</td>
+                                <x-slot:actions>
+                                    <x-button type="button"
+                                              variant="secondary"
+                                              size="sm"
+                                              icon="bi-calendar-event"
+                                              :tooltip="lexicon('tooltip_Users_SelectLoaStatus', 'Set duty or leave status')"
+                                              @click="openModal({{ $player->id }}, '{{ addslashes($player->name) }}', {{ $player->is_on_loa ? 'true' : 'false' }}, '{{ $player->return_date ?? '' }}')">
+                                        {{ lexicon('label_Users_StatusLoa', 'LOA') }}
+                                    </x-button>
 
-                                        <x-button type="button"
-                                                  variant="ghost"
-                                                  size="sm"
-                                                  icon="bi-bell"
-                                                  :tooltip="lexicon('tooltip_AdminDashboard_PingPlayer', 'Send an automated activity or LOA check-in alert via enabled channels')"
-                                                  @click="sendPlayerPing({{ $player->id }}, '{{ addslashes($player->name) }}', 'inactivity')">
-                                            {{ lexicon('btn_AdminDashboard_PingPlayer', 'Ping Player') }}
-                                        </x-button>
-                                    </div>
-                                </td>
+                                    <x-button type="button"
+                                              variant="ghost"
+                                              size="sm"
+                                              icon="bi-bell"
+                                              :tooltip="lexicon('tooltip_AdminDashboard_PingPlayer', 'Send an automated activity or LOA check-in alert via enabled channels')"
+                                              @click="sendPlayerPing({{ $player->id }}, '{{ addslashes($player->name) }}', 'inactivity')">
+                                        {{ lexicon('btn_AdminDashboard_PingPlayer', 'Ping Player') }}
+                                    </x-button>
+
+                                </x-slot:actions>
                             </x-table>
                         @endforeach
                     </x-table>
@@ -282,12 +280,12 @@
                              :emptyText="lexicon('msg_Metrics_Empty', 'No writing activity recorded for this month yet.')">
                         @foreach($currentMonthMetrics ?? [] as $metric)
                             <x-table type="row">
-                                <td class="p-4 font-bold text-h">{{ $metric->user_name }}</td>
-                                <td class="p-4 text-muted">{{ $metric->persona_name ?? lexicon('label_common_UnassignedOoc', 'Unassigned / OOC') }}</td>
-                                <td class="p-4">
+                                <td class="font-bold text-h">{{ $metric->user_name }}</td>
+                                <td class="text-muted">{{ $metric->persona_name ?? lexicon('label_common_UnassignedOoc', 'Unassigned / OOC') }}</td>
+                                <td>
                                     <x-badge type="pill" variant="primary">{{ $metric->post_count }}</x-badge>
                                 </td>
-                                <td class="p-4 text-right font-bold text-success">{{ number_format($metric->total_words) }}</td>
+                                <td class="text-right font-bold text-success">{{ number_format($metric->total_words) }}</td>
                             </x-table>
                         @endforeach
                     </x-table>
@@ -313,7 +311,7 @@
                 <option value="1">{{ lexicon('label_Dashboard_OnLeave', 'On Leave (LOA / ELOA)') }}</option>
             </x-metadata>
 
-            <div x-show="String(modals.loa.is_on_loa) === '1'" x-cloak class="flex flex-col gap-md">
+            <div x-show="String(modals.loa.is_on_loa) === '1'" x-cloak class="stack-md">
                 <x-metadata type="chronological"
                             name="loa_return_date"
                             id="hub-loa-return-date"

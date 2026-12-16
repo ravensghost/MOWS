@@ -4,7 +4,7 @@
 @section('title', lexicon('admin_label_ContentReports', 'Content Moderation & Reports'))
 
 @section('content')
-<div class="flex flex-col gap-lg"
+<div class="stack-lg"
     x-data="{
         reviewModal: {
             open: false,
@@ -124,7 +124,7 @@
                     :ajax="false"
                     action="{{ route('admin.content_reports.index') }}"
                     method="GET">
-                    <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
+                    <div class="cols-2">
                         <x-metadata type="select"
                             name="status"
                             id="report-filter-status"
@@ -199,11 +199,11 @@
                                 $reasonLabel = $reasonCategories[$report->reason_category] ?? $report->reason_category;
                             @endphp
                             <x-table type="row">
-                                <td class="p-4 text-xs text-muted">
+                                <td class="text-xs text-muted">
                                     {{ $report->created_at ? $report->created_at->format('d M Y H:i') : '—' }}
                                 </td>
 
-                                <td class="p-4">
+                                <td>
                                     <span class="font-bold text-h block">
                                         {{ $report->targetTypeLabel() }} #{{ $report->reportable_id }}
                                     </span>
@@ -214,17 +214,17 @@
                                     @endif
                                 </td>
 
-                                <td class="p-4">
+                                <td>
                                     <x-badge type="pill" variant="info">
                                         {{ $reasonLabel }}
                                     </x-badge>
                                 </td>
 
-                                <td class="p-4 text-sm text-p">
+                                <td class="text-sm text-p">
                                     {{ $report->reporter?->name ?? lexicon('label_common_UnknownUser', 'Unknown Member') }}
                                 </td>
 
-                                <td class="p-4">
+                                <td>
                                     <x-badge type="pill" :variant="$statusVariant">
                                         {{ ucfirst($report->report_status) }}
                                     </x-badge>
@@ -235,28 +235,28 @@
                                     @endif
                                 </td>
 
-                                <td class="p-4 text-right">
+                                <x-slot:actions>
                                     <x-button type="button"
-                                        variant="primary"
-                                        size="sm"
-                                        icon="bi-eye"
-                                        :tooltip="lexicon('tooltip_Reports_Inspect', 'Inspect flagged content and apply moderation action')"
-                                        @click="openReportModal({{ $report->id }})">
-                                        {{ lexicon('btn_Reports_Inspect', 'Inspect') }}
-                                    </x-button>
-                                </td>
+                                                                            variant="primary"
+                                                                            size="sm"
+                                                                            icon="bi-eye"
+                                                                            :tooltip="lexicon('tooltip_Reports_Inspect', 'Inspect flagged content and apply moderation action')"
+                                                                            @click="openReportModal({{ $report->id }})">
+                                                                            {{ lexicon('btn_Reports_Inspect', 'Inspect') }}
+                                                                        </x-button>
+                                </x-slot:actions>
                             </x-table>
                         @endforeach
                     </x-table>
 
                     @if(isset($reports) && $reports->hasPages())
-                        <div class="pt-2 flex flex-row flex-wrap items-center justify-between gap-sm">
+                        <div class="pt-2 bar-between">
                             <span class="text-xs text-muted">
                                 {{ lexicon('label_AuditLogs_ShowingPage', 'Page') }} {{ $reports->currentPage() }} / {{ $reports->lastPage() }}
                                 ({{ $reports->total() }} {{ lexicon('label_AuditLogs_TotalRecords', 'records') }})
                             </span>
 
-                            <div class="flex flex-row items-center gap-xs">
+                            <div class="cluster-xs">
                                 @if($reports->previousPageUrl())
                                     <x-button href="{{ $reports->previousPageUrl() }}"
                                         variant="secondary"
@@ -291,7 +291,7 @@
             <span x-text="reviewModal.targetTypeLabel + ' #' + (reviewModal.targetId || '')"></span>
         </x-slot:top>
 
-        <div class="flex flex-col gap-md">
+        <div class="stack-md">
             <template x-if="reviewModal.isLoading">
                 <div class="bg-panel-sub border-panel border-rounded p-4 text-center">
                     <span class="text-sm text-muted font-italic">
@@ -301,8 +301,8 @@
             </template>
 
             <template x-if="!reviewModal.isLoading">
-                <div class="flex flex-col gap-md">
-                    <div class="bg-panel-sub border-panel border-rounded p-3 flex flex-col gap-xs">
+                <div class="stack-md">
+                    <div class="bg-panel-sub border-panel border-rounded p-3 stack-xs">
                         <span class="text-xs font-bold text-muted uppercase text-wider">
                             {{ lexicon('label_Reports_ReporterDetails', 'Report Summary') }}
                         </span>
@@ -319,7 +319,7 @@
 
                     {{-- Scoped Flagged Content Preview --}}
                     <template x-if="reviewModal.preview">
-                        <div class="bg-panel-sub border-panel border-rounded p-3 flex flex-col gap-xs">
+                        <div class="bg-panel-sub border-panel border-rounded p-3 stack-xs">
                             <span class="text-xs font-bold text-muted uppercase text-wider">
                                 {{ lexicon('label_Reports_ScopedPreview', 'Flagged Content (Scoped Preview)') }}
                             </span>
@@ -340,9 +340,9 @@
                             </template>
 
                             <template x-if="Array.isArray(reviewModal.preview.entries) && reviewModal.preview.entries.length > 0">
-                                <div class="flex flex-col gap-xs pt-2">
+                                <div class="stack-xs pt-2">
                                     <template x-for="entry in reviewModal.preview.entries" :key="entry.id">
-                                        <div class="bg-panel-body border-panel border-rounded p-2 flex flex-col gap-xs">
+                                        <div class="bg-panel-body border-panel border-rounded p-2 stack-xs">
                                             <span class="text-xs text-muted">
                                                 <strong class="text-h" x-text="entry.author_name"></strong>
                                                 — <span x-text="entry.sent_at"></span>
@@ -374,8 +374,8 @@
         </div>
 
         <x-slot:bottom>
-            <div class="flex flex-row flex-wrap items-center justify-between gap-sm w-full">
-                <div class="flex flex-row flex-wrap items-center gap-xs">
+            <div class="bar-between w-full">
+                <div class="cluster-xs">
                     <x-button type="button"
                         variant="secondary"
                         size="sm"
@@ -430,7 +430,7 @@
                     </template>
                 </div>
 
-                <div class="flex flex-row flex-wrap items-center gap-xs">
+                <div class="cluster-xs">
                     <x-button type="button"
                         variant="ghost"
                         size="sm"

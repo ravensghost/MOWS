@@ -4,7 +4,7 @@
 @section('title', lexicon('admin_label_ErrorLogs', 'Error Log Viewer'))
 
 @section('content')
-<div class="flex flex-col gap-lg">
+<div class="stack-lg">
     <x-grid-wrapper :book="$systemBook">
         <x-slot:content>
             <x-page-header
@@ -30,7 +30,7 @@
                         :ajax="false"
                         action="{{ route('admin.error_logs.index') }}"
                         method="GET">
-                    <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
+                    <div class="cols-2">
                         <x-metadata type="text"
                                     name="error_id"
                                     id="error-log-filter-id"
@@ -53,7 +53,7 @@
                         </x-metadata>
                     </div>
 
-                    <div class="border-t-actions pt-4 mt-4 flex flex-row flex-wrap items-center justify-end gap-sm">
+                    <div class="form-actions">
                         <x-button type="link"
                                   href="{{ route('admin.error_logs.index') }}"
                                   variant="secondary"
@@ -98,11 +98,11 @@
                             };
                         @endphp
                         <x-table type="row">
-                            <td class="p-4 text-xs font-mono text-muted whitespace-nowrap">
+                            <td class="text-xs font-mono text-muted whitespace-nowrap">
                                 {{ $entry['timestamp'] }}
                             </td>
 
-                            <td class="p-4">
+                            <td>
                                 <x-badge type="pill"
                                          :variant="$levelVariant"
                                          :tooltip="lexicon('tooltip_ErrorLogs_LevelBadge', 'Log entry severity level')">
@@ -110,9 +110,9 @@
                                 </x-badge>
                             </td>
 
-                            <td class="p-4 font-mono text-xs">
+                            <td class="font-mono text-xs">
                                 @if(!empty($entry['error_id']))
-                                    <div class="flex flex-row items-center gap-xs">
+                                    <div class="cluster-xs">
                                         <x-badge type="pill"
                                                  variant="warning"
                                                  :tooltip="lexicon('tooltip_ErrorLogs_ErrorIdBadge', 'Unique Error Reference ID')">
@@ -130,20 +130,20 @@
                                 @endif
                             </td>
 
-                            <td class="p-4 text-xs font-mono text-p">
+                            <td class="text-xs font-mono text-p">
                                 {{ $entry['message'] }}
                             </td>
 
-                            <td class="p-4 text-right">
+                            <x-slot:actions>
                                 <x-button type="button"
-                                          variant="secondary"
-                                          size="sm"
-                                          icon="bi-clipboard-check"
-                                          :tooltip="lexicon('tooltip_ErrorLogs_CopyDiagnostic', 'Copy secret-redacted diagnostic summary to clipboard')"
-                                          x-clipboard="{{ Js::from($entry['copy_payload']) }}">
-                                    {{ lexicon('btn_ErrorLogs_CopyDiagnostic', 'Copy') }}
-                                </x-button>
-                            </td>
+                                                                          variant="secondary"
+                                                                          size="sm"
+                                                                          icon="bi-clipboard-check"
+                                                                          :tooltip="lexicon('tooltip_ErrorLogs_CopyDiagnostic', 'Copy secret-redacted diagnostic summary to clipboard')"
+                                                                          x-clipboard="{{ Js::from($entry['copy_payload']) }}">
+                                                                    {{ lexicon('btn_ErrorLogs_CopyDiagnostic', 'Copy') }}
+                                                                </x-button>
+                            </x-slot:actions>
                         </x-table>
                     @endforeach
                 </x-table>

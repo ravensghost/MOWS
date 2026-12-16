@@ -7,7 +7,7 @@
 <div x-data="tableOfContentsManager()"
      @ajax-success.window="refreshDOM()"
      x-ref="navigationTableContent"
-     class="flex flex-col gap-lg">
+     class="stack-lg">
 
     <x-grid-wrapper :book="$systemBook">
         <x-slot:content>
@@ -72,11 +72,11 @@
                                 data-group_title="{{ $entry->group_title ?? '' }}"
                                 x-show="isItemVisible({{ $entry->id }})"
                                 class="bg-panel-sub">
-                                <td class="p-4 font-bold text-h">{{ $entry->entry_sort_order }}</td>
-                                <td class="p-4 font-bold text-p">{{ $entry->group_title ?: '—' }}</td>
-                                <td class="p-4 font-mono text-xs text-muted">{{ $entry->group_sort_order }}</td>
-                                <td class="p-4 font-bold text-h">
-                                    <div class="flex flex-row flex-wrap items-center gap-xs">
+                                <td class="font-bold text-h">{{ $entry->entry_sort_order }}</td>
+                                <td class="font-bold text-p">{{ $entry->group_title ?: '—' }}</td>
+                                <td class="font-mono text-xs text-muted">{{ $entry->group_sort_order }}</td>
+                                <td class="font-bold text-h">
+                                    <div class="cluster-xs">
                                         <span class="font-mono text-xs text-accent">{{ $entry->translation_code_key }}</span>
                                         @if(!$entry->is_visible)
                                             <x-badge type="pill"
@@ -94,8 +94,8 @@
                                                   x-clipboard="'{{ addslashes($entry->translation_code_key) }}'" />
                                     </div>
                                 </td>
-                                <td class="p-4 font-mono text-xs text-p">
-                                    <div class="flex flex-row items-center gap-xs">
+                                <td class="font-mono text-xs text-p">
+                                    <div class="cluster-xs">
                                         <span>{{ $entry->destination_url }}</span>
                                         <x-button type="button"
                                                   variant="ghost"
@@ -105,7 +105,7 @@
                                                   x-clipboard="'{{ addslashes($entry->destination_url) }}'" />
                                     </div>
                                 </td>
-                                <td class="p-4">
+                                <td>
                                     <x-badge type="pill"
                                              :variant="$entry->display_location === 'primary' ? 'success' : 'warning'"
                                              :tooltip="lexicon('tooltip_TableOfContents_LinkLocation', 'Assigned menu display location')">
@@ -114,43 +114,42 @@
                                             : lexicon('label_TableOfContents_Drawer', 'Context Drawer') }}
                                     </x-badge>
                                 </td>
-                                <td class="p-4 text-right">
+                                <x-slot:actions>
                                     @can('manage_table_of_contents')
-                                        <div class="flex flex-row flex-wrap items-center justify-end gap-xs">
-                                            <x-button type="button"
-                                                      variant="ghost"
-                                                      size="sm"
-                                                      icon="bi-pencil"
-                                                      :tooltip="lexicon('tooltip_TableOfContents_EditLink', 'Edit this menu item')"
-                                                      @click="openModal('edit', {{ Js::from([
-                                                          'id' => $entry->id,
-                                                          'parent_entry_id' => '',
-                                                          'group_title' => $entry->group_title ?? '',
-                                                          'translation_code_key' => $entry->translation_code_key,
-                                                          'destination_url' => $entry->destination_url,
-                                                          'display_location' => $entry->display_location,
-                                                          'access_clearance' => $entry->access_clearance,
-                                                          'required_permission' => $entry->required_permission ?? '',
-                                                          'window_target' => $entry->window_target,
-                                                          'entry_sort_order' => $entry->entry_sort_order,
-                                                          'group_sort_order' => $entry->group_sort_order ?? 0,
-                                                          'is_visible' => (bool) $entry->is_visible,
-                                                      ]) }})">
-                                                {{ lexicon('btn_common_Edit', 'Edit') }}
-                                            </x-button>
+                                                                                <x-button type="button"
+                                                                                          variant="ghost"
+                                                                                          size="sm"
+                                                                                          icon="bi-pencil"
+                                                                                          :tooltip="lexicon('tooltip_TableOfContents_EditLink', 'Edit this menu item')"
+                                                                                          @click="openModal('edit', {{ Js::from([
+                                                                                              'id' => $entry->id,
+                                                                                              'parent_entry_id' => '',
+                                                                                              'group_title' => $entry->group_title ?? '',
+                                                                                              'translation_code_key' => $entry->translation_code_key,
+                                                                                              'destination_url' => $entry->destination_url,
+                                                                                              'display_location' => $entry->display_location,
+                                                                                              'access_clearance' => $entry->access_clearance,
+                                                                                              'required_permission' => $entry->required_permission ?? '',
+                                                                                              'window_target' => $entry->window_target,
+                                                                                              'entry_sort_order' => $entry->entry_sort_order,
+                                                                                              'group_sort_order' => $entry->group_sort_order ?? 0,
+                                                                                              'is_visible' => (bool) $entry->is_visible,
+                                                                                          ]) }})">
+                                                                                    {{ lexicon('btn_common_Edit', 'Edit') }}
+                                                                                </x-button>
 
-                                            <x-button type="button"
-                                                      variant="danger"
-                                                      size="sm"
-                                                      icon="bi-trash"
-                                                      :tooltip="lexicon('tooltip_TableOfContents_DeleteLink', 'Delete this menu item')"
-                                                      x-data="deleteAction('/admin/table-of-contents/{{ $entry->id }}', 'DELETE', '{{ addslashes($entry->translation_code_key) }}', '{{ addslashes(lexicon('msg_TableOfContents_ConfirmDelete', 'Are you sure you want to remove this menu item?')) }}')"
-                                                      @click="confirmDelete()">
-                                                {{ lexicon('btn_common_Delete', 'Delete') }}
-                                            </x-button>
-                                        </div>
+                                                                                <x-button type="button"
+                                                                                          variant="danger"
+                                                                                          size="sm"
+                                                                                          icon="bi-trash"
+                                                                                          :tooltip="lexicon('tooltip_TableOfContents_DeleteLink', 'Delete this menu item')"
+                                                                                          x-data="deleteAction('/admin/table-of-contents/{{ $entry->id }}', 'DELETE', '{{ addslashes($entry->translation_code_key) }}', '{{ addslashes(lexicon('msg_TableOfContents_ConfirmDelete', 'Are you sure you want to remove this menu item?')) }}')"
+                                                                                          @click="confirmDelete()">
+                                                                                    {{ lexicon('btn_common_Delete', 'Delete') }}
+                                                                                </x-button>
+
                                     @endcan
-                                </td>
+                                </x-slot:actions>
                             </x-table>
 
                             {{-- NESTED CHILD ROWS --}}
@@ -164,11 +163,11 @@
                                     data-destination_url="{{ $child->destination_url }}"
                                     data-group_title="{{ $child->group_title ?? '' }}"
                                     x-show="isItemVisible({{ $child->id }})">
-                                    <td class="p-4 text-muted">↳ {{ $child->entry_sort_order }}</td>
-                                    <td class="p-4 text-muted">{{ $child->group_title ?: '—' }}</td>
-                                    <td class="p-4 font-mono text-xs text-muted">{{ $child->group_sort_order }}</td>
-                                    <td class="p-4">
-                                        <div class="flex flex-row flex-wrap items-center gap-xs">
+                                    <td class="text-muted">↳ {{ $child->entry_sort_order }}</td>
+                                    <td class="text-muted">{{ $child->group_title ?: '—' }}</td>
+                                    <td class="font-mono text-xs text-muted">{{ $child->group_sort_order }}</td>
+                                    <td>
+                                        <div class="cluster-xs">
                                             <span class="font-mono text-xs text-accent">{{ $child->translation_code_key }}</span>
                                             @if(!$child->is_visible)
                                                 <x-badge type="pill"
@@ -186,8 +185,8 @@
                                                       x-clipboard="'{{ addslashes($child->translation_code_key) }}'" />
                                         </div>
                                     </td>
-                                    <td class="p-4 font-mono text-xs text-p">
-                                        <div class="flex flex-row items-center gap-xs">
+                                    <td class="font-mono text-xs text-p">
+                                        <div class="cluster-xs">
                                             <span>{{ $child->destination_url }}</span>
                                             <x-button type="button"
                                                       variant="ghost"
@@ -197,7 +196,7 @@
                                                       x-clipboard="'{{ addslashes($child->destination_url) }}'" />
                                         </div>
                                     </td>
-                                    <td class="p-4">
+                                    <td>
                                         <x-badge type="pill"
                                                  :variant="$child->display_location === 'primary' ? 'success' : 'warning'"
                                                  :tooltip="lexicon('tooltip_TableOfContents_LinkLocation', 'Assigned menu display location')">
@@ -206,43 +205,42 @@
                                                 : lexicon('label_TableOfContents_Drawer', 'Context Drawer') }}
                                         </x-badge>
                                     </td>
-                                    <td class="p-4 text-right">
+                                    <x-slot:actions>
                                         @can('manage_table_of_contents')
-                                            <div class="flex flex-row flex-wrap items-center justify-end gap-xs">
-                                                <x-button type="button"
-                                                          variant="ghost"
-                                                          size="sm"
-                                                          icon="bi-pencil"
-                                                          :tooltip="lexicon('tooltip_TableOfContents_EditLink', 'Edit this menu item')"
-                                                          @click="openModal('edit', {{ Js::from([
-                                                              'id' => $child->id,
-                                                              'parent_entry_id' => (string) $child->parent_entry_id,
-                                                              'group_title' => $child->group_title ?? '',
-                                                              'translation_code_key' => $child->translation_code_key,
-                                                              'destination_url' => $child->destination_url,
-                                                              'display_location' => $child->display_location,
-                                                              'access_clearance' => $child->access_clearance,
-                                                              'required_permission' => $child->required_permission ?? '',
-                                                              'window_target' => $child->window_target,
-                                                              'entry_sort_order' => $child->entry_sort_order,
-                                                              'group_sort_order' => $child->group_sort_order ?? 0,
-                                                              'is_visible' => (bool) $child->is_visible,
-                                                          ]) }})">
-                                                    {{ lexicon('btn_common_Edit', 'Edit') }}
-                                                </x-button>
+                                                                                        <x-button type="button"
+                                                                                                  variant="ghost"
+                                                                                                  size="sm"
+                                                                                                  icon="bi-pencil"
+                                                                                                  :tooltip="lexicon('tooltip_TableOfContents_EditLink', 'Edit this menu item')"
+                                                                                                  @click="openModal('edit', {{ Js::from([
+                                                                                                      'id' => $child->id,
+                                                                                                      'parent_entry_id' => (string) $child->parent_entry_id,
+                                                                                                      'group_title' => $child->group_title ?? '',
+                                                                                                      'translation_code_key' => $child->translation_code_key,
+                                                                                                      'destination_url' => $child->destination_url,
+                                                                                                      'display_location' => $child->display_location,
+                                                                                                      'access_clearance' => $child->access_clearance,
+                                                                                                      'required_permission' => $child->required_permission ?? '',
+                                                                                                      'window_target' => $child->window_target,
+                                                                                                      'entry_sort_order' => $child->entry_sort_order,
+                                                                                                      'group_sort_order' => $child->group_sort_order ?? 0,
+                                                                                                      'is_visible' => (bool) $child->is_visible,
+                                                                                                  ]) }})">
+                                                                                            {{ lexicon('btn_common_Edit', 'Edit') }}
+                                                                                        </x-button>
 
-                                                <x-button type="button"
-                                                          variant="danger"
-                                                          size="sm"
-                                                          icon="bi-trash"
-                                                          :tooltip="lexicon('tooltip_TableOfContents_DeleteLink', 'Delete this menu item')"
-                                                          x-data="deleteAction('/admin/table-of-contents/{{ $child->id }}', 'DELETE', '{{ addslashes($child->translation_code_key) }}', '{{ addslashes(lexicon('msg_TableOfContents_ConfirmDelete', 'Are you sure you want to remove this menu item?')) }}')"
-                                                          @click="confirmDelete()">
-                                                    {{ lexicon('btn_common_Delete', 'Delete') }}
-                                                </x-button>
-                                            </div>
+                                                                                        <x-button type="button"
+                                                                                                  variant="danger"
+                                                                                                  size="sm"
+                                                                                                  icon="bi-trash"
+                                                                                                  :tooltip="lexicon('tooltip_TableOfContents_DeleteLink', 'Delete this menu item')"
+                                                                                                  x-data="deleteAction('/admin/table-of-contents/{{ $child->id }}', 'DELETE', '{{ addslashes($child->translation_code_key) }}', '{{ addslashes(lexicon('msg_TableOfContents_ConfirmDelete', 'Are you sure you want to remove this menu item?')) }}')"
+                                                                                                  @click="confirmDelete()">
+                                                                                            {{ lexicon('btn_common_Delete', 'Delete') }}
+                                                                                        </x-button>
+
                                         @endcan
-                                    </td>
+                                    </x-slot:actions>
                                 </x-table>
                             @endforeach
                         @endforeach
@@ -268,7 +266,7 @@
                                     xModel="modals.entry.is_visible"
                                     :label="lexicon('label_common_ShowOnSite', 'Show on Site (Visible)')" />
 
-                        <div x-ref="tocModalDropdowns" class="flex flex-col gap-md">
+                        <div x-ref="tocModalDropdowns" class="stack-md">
                             <x-tab type="sub">
                                 <div class="grid grid-cols-1 lg-grid-cols-3 gap-md">
                                     <x-metadata type="select"

@@ -7,7 +7,7 @@
 <div x-data="tableOfContentParametersManager()"
      @ajax-success.window="refreshDOM()"
      x-ref="tocParametersTableWrapper"
-     class="flex flex-col gap-lg">
+     class="stack-lg">
 
     <x-grid-wrapper :book="$systemBook">
         <x-slot:content>
@@ -73,17 +73,17 @@
                             data-parameter_value="{{ $parameter->parameter_value }}"
                             data-parameter_label="{{ $parameter->parameter_label ?? '' }}"
                             x-show="isItemVisible({{ $parameter->id }})">
-                            <td class="p-4">
+                            <td>
                                 <x-badge type="pill"
                                          :variant="$modeVariant"
                                          :tooltip="lexicon('tooltip_TableOfContents_OptionCategoryBadge', 'Parameter category mode')">
                                     {{ ucfirst(str_replace('_', ' ', $parameter->parameter_mode)) }}
                                 </x-badge>
                             </td>
-                            <td class="p-4 font-bold text-h">{{ $parameter->parameter_value }}</td>
-                            <td class="p-4 font-mono text-xs text-accent">
+                            <td class="font-bold text-h">{{ $parameter->parameter_value }}</td>
+                            <td class="font-mono text-xs text-accent">
                                 @if($parameter->parameter_label)
-                                    <div class="flex flex-row items-center gap-xs">
+                                    <div class="cluster-xs">
                                         <span>{{ $parameter->parameter_label }}</span>
                                         <x-button type="button"
                                                   variant="ghost"
@@ -96,43 +96,42 @@
                                     <span class="text-muted">—</span>
                                 @endif
                             </td>
-                            <td class="p-4 font-mono text-xs text-p">{{ $parameter->parameter_sort_order }}</td>
-                            <td class="p-4 text-right">
+                            <td class="font-mono text-xs text-p">{{ $parameter->parameter_sort_order }}</td>
+                            <x-slot:actions>
                                 @can('manage_table_of_contents')
-                                    <div class="flex flex-row flex-wrap items-center justify-end gap-xs">
-                                        <x-button type="button"
-                                                  variant="ghost"
-                                                  size="sm"
-                                                  icon="bi-pencil"
-                                                  :tooltip="lexicon('tooltip_TableOfContents_EditOption', 'Edit this parameter')"
-                                                  @click="openModal('edit', {{ Js::from([
-                                                      'id' => $parameter->id,
-                                                      'parameterId' => $parameter->id,
-                                                      'parameter_mode' => $parameter->parameter_mode,
-                                                      'parameter_value' => $parameter->parameter_value,
-                                                      'parameter_label' => $parameter->parameter_label ?? '',
-                                                      'parameter_sort_order' => $parameter->parameter_sort_order ?? 0,
-                                                  ]) }})">
-                                            {{ lexicon('btn_common_Edit', 'Edit') }}
-                                        </x-button>
+                                                                        <x-button type="button"
+                                                                                  variant="ghost"
+                                                                                  size="sm"
+                                                                                  icon="bi-pencil"
+                                                                                  :tooltip="lexicon('tooltip_TableOfContents_EditOption', 'Edit this parameter')"
+                                                                                  @click="openModal('edit', {{ Js::from([
+                                                                                      'id' => $parameter->id,
+                                                                                      'parameterId' => $parameter->id,
+                                                                                      'parameter_mode' => $parameter->parameter_mode,
+                                                                                      'parameter_value' => $parameter->parameter_value,
+                                                                                      'parameter_label' => $parameter->parameter_label ?? '',
+                                                                                      'parameter_sort_order' => $parameter->parameter_sort_order ?? 0,
+                                                                                  ]) }})">
+                                                                            {{ lexicon('btn_common_Edit', 'Edit') }}
+                                                                        </x-button>
 
-                                        <x-button type="button"
-                                                  variant="danger"
-                                                  size="sm"
-                                                  icon="bi-trash"
-                                                  :tooltip="lexicon('tooltip_TableOfContents_DeleteOption', 'Delete this parameter')"
-                                                  x-data="deleteAction(
-                                                      '/admin/table-of-contents/options/{{ $parameter->id }}',
-                                                      'DELETE',
-                                                      '{{ addslashes($parameter->parameter_value) }}',
-                                                      '{{ addslashes(lexicon('msg_TableOfContents_ConfirmDeleteOption', 'Are you sure you want to delete this dropdown option?')) }}'
-                                                  )"
-                                                  @click="confirmDelete()">
-                                            {{ lexicon('btn_common_Delete', 'Delete') }}
-                                        </x-button>
-                                    </div>
+                                                                        <x-button type="button"
+                                                                                  variant="danger"
+                                                                                  size="sm"
+                                                                                  icon="bi-trash"
+                                                                                  :tooltip="lexicon('tooltip_TableOfContents_DeleteOption', 'Delete this parameter')"
+                                                                                  x-data="deleteAction(
+                                                                                      '/admin/table-of-contents/options/{{ $parameter->id }}',
+                                                                                      'DELETE',
+                                                                                      '{{ addslashes($parameter->parameter_value) }}',
+                                                                                      '{{ addslashes(lexicon('msg_TableOfContents_ConfirmDeleteOption', 'Are you sure you want to delete this dropdown option?')) }}'
+                                                                                  )"
+                                                                                  @click="confirmDelete()">
+                                                                            {{ lexicon('btn_common_Delete', 'Delete') }}
+                                                                        </x-button>
+
                                 @endcan
-                            </td>
+                            </x-slot:actions>
                         </x-table>
                     @endforeach
                 </x-table>

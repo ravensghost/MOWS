@@ -7,7 +7,7 @@
 <div x-data="lexiconCodexManager()"
      @ajax-success.window="refreshDOM()"
      @lexicon-clear.window="refreshDOM(true)"
-     class="flex flex-col gap-lg">
+     class="stack-lg">
 
     <x-grid-wrapper :book="$systemBook">
         <x-slot:top>
@@ -67,7 +67,7 @@
             <x-tab type="panel">
                 <div id="lexicon-tabs-header"
                      x-ref="lexiconTabsHeader"
-                     class="bg-panel-header border-b-panel p-2 flex flex-row flex-wrap items-center gap-xs border-rounded-sm">
+                     class="bg-panel-header border-b-panel p-2 cluster-xs border-rounded-sm">
                     @foreach($locales as $code => $label)
                         <x-button type="button"
                                   size="sm"
@@ -85,13 +85,13 @@
                         <div x-show="activeTab === '{{ $code }}'"
                              x-cloak
                              class="flex flex-row flex-wrap items-center justify-between gap-md pt-2">
-                            <div class="flex flex-row items-center gap-sm">
+                            <div class="cluster-sm">
                                 <span class="font-bold text-h">{{ $label }}</span>
                                 <x-badge type="pill" variant="info">{{ strtoupper($code) }}</x-badge>
                             </div>
 
                             @can('manage_lexicon_codex')
-                                <div class="flex flex-row flex-wrap items-center gap-xs">
+                                <div class="cluster-xs">
                                     <x-button type="button"
                                               variant="ghost"
                                               size="sm"
@@ -131,7 +131,7 @@
         </x-slot:top>
 
         <x-slot:middle>
-            <div id="lexicon-table-content" x-ref="lexiconTableContent" class="flex flex-col gap-md">
+            <div id="lexicon-table-content" x-ref="lexiconTableContent" class="stack-md">
                 @forelse($groupedTerms as $prefixGroup => $groups)
                     <div x-show="masterVisible('{{ addslashes($prefixGroup) }}')">
                         <x-tab type="accordion"
@@ -172,8 +172,8 @@
                                             @click="subExpanded = !subExpanded"
                                             title="{{ lexicon('tooltip_common_TogglePanel', 'Click to expand or collapse panel') }}">
                                             <td colspan="4" class="p-3 font-bold text-h">
-                                                <div class="flex flex-row items-center justify-between gap-sm">
-                                                    <div class="flex flex-row items-center gap-sm">
+                                                <div class="bar-between">
+                                                    <div class="cluster-sm">
                                                         <span class="text-xs text-muted" x-text="(subExpanded || searchQuery.trim() !== '') ? '▼' : '▶'"></span>
                                                         <span>{{ $groupTitle }}</span>
                                                         <x-badge type="pill" variant="primary">
@@ -207,9 +207,9 @@
                                                 data-group-title="{{ $groupTitle }}"
                                                 data-semantic-token="{{ $entry->semantic_token }}"
                                                 data-translation-payloads="{{ json_encode($entry->translation_payloads ?? []) }}">
-                                                <td class="p-4 font-bold text-muted">↳ {{ $groupTitle }}</td>
-                                                <td class="p-4 font-mono text-accent text-xs">
-                                                    <div class="flex flex-row items-center gap-xs">
+                                                <td class="font-bold text-muted">↳ {{ $groupTitle }}</td>
+                                                <td class="font-mono text-accent text-xs">
+                                                    <div class="cluster-xs">
                                                         <span>{{ $entry->semantic_token }}</span>
                                                         <x-button type="button"
                                                                   variant="ghost"
@@ -219,35 +219,34 @@
                                                                   x-clipboard="'{{ addslashes($entry->semantic_token) }}'" />
                                                     </div>
                                                 </td>
-                                                <td class="p-4 text-p">
+                                                <td class="text-p">
                                                     @foreach($locales as $code => $label)
                                                         <span x-show="activeTab === '{{ $code }}'" x-cloak>
                                                             {{ $entry->translation_payloads[$code] ?? $entry->default_lexicon_string ?? '' }}
                                                         </span>
                                                     @endforeach
                                                 </td>
-                                                <td class="p-4 text-right">
+                                                <x-slot:actions>
                                                     @can('manage_lexicon_codex')
-                                                        <div class="flex flex-row flex-wrap items-center justify-end gap-xs">
-                                                            <x-button type="button"
-                                                                      variant="ghost"
-                                                                      size="sm"
-                                                                      icon="bi-pencil"
-                                                                      :tooltip="lexicon('tooltip_Lexicon_EditTerm', 'Edit lexicon entry and translations')"
-                                                                      @click="openTermModal('edit', {{ $entry->id }}, '{{ addslashes($entry->semantic_token) }}', '{{ addslashes($entry->prefix_group_title) }}', '{{ addslashes($entry->group_title) }}', {{ Js::from($entry->translation_payloads ?? []) }})">
-                                                                {{ lexicon('btn_common_Edit', 'Edit') }}
-                                                            </x-button>
+                                                                                                                <x-button type="button"
+                                                                                                                          variant="ghost"
+                                                                                                                          size="sm"
+                                                                                                                          icon="bi-pencil"
+                                                                                                                          :tooltip="lexicon('tooltip_Lexicon_EditTerm', 'Edit lexicon entry and translations')"
+                                                                                                                          @click="openTermModal('edit', {{ $entry->id }}, '{{ addslashes($entry->semantic_token) }}', '{{ addslashes($entry->prefix_group_title) }}', '{{ addslashes($entry->group_title) }}', {{ Js::from($entry->translation_payloads ?? []) }})">
+                                                                                                                    {{ lexicon('btn_common_Edit', 'Edit') }}
+                                                                                                                </x-button>
 
-                                                            <x-button type="button"
-                                                                      variant="danger"
-                                                                      size="sm"
-                                                                      icon="bi-trash"
-                                                                      :tooltip="lexicon('tooltip_Lexicon_DeleteTerm', 'Delete lexicon entry')"
-                                                                      x-data="deleteAction('/admin/lexicon-codex/term/{{ $entry->id }}', 'DELETE', 'Entry {{ addslashes($entry->semantic_token) }}')"
-                                                                      @click="confirmDelete()" />
-                                                        </div>
+                                                                                                                <x-button type="button"
+                                                                                                                          variant="danger"
+                                                                                                                          size="sm"
+                                                                                                                          icon="bi-trash"
+                                                                                                                          :tooltip="lexicon('tooltip_Lexicon_DeleteTerm', 'Delete lexicon entry')"
+                                                                                                                          x-data="deleteAction('/admin/lexicon-codex/term/{{ $entry->id }}', 'DELETE', 'Entry {{ addslashes($entry->semantic_token) }}')"
+                                                                                                                          @click="confirmDelete()" />
+
                                                     @endcan
-                                                </td>
+                                                </x-slot:actions>
                                             </x-table>
                                         @endforeach
                                     </tbody>
@@ -309,7 +308,7 @@
                             {{ lexicon('label_Lexicon_Translations', 'Translation Payloads') }}
                         </span>
 
-                        <div class="grid grid-cols-1 md-grid-cols-2 gap-md pt-2">
+                        <div class="cols-2 pt-2">
                             @foreach($locales as $code => $label)
                                 <x-metadata type="text"
                                             name="translation_payloads[{{ $code }}]"
@@ -378,7 +377,7 @@
                         <span class="text-xs text-muted">{{ lexicon('msg_Lexicon_AITranslationWarning', 'This will use AI to translate all current English terms. This may take a moment.') }}</span>
                     </div>
 
-                    <div x-show="modals.addLang.langType === 'custom'" x-cloak class="grid grid-cols-1 md-grid-cols-2 gap-md">
+                    <div x-show="modals.addLang.langType === 'custom'" x-cloak class="cols-2">
                         <x-metadata type="text"
                                     name="custom_lang_name"
                                     id="custom_lang_name"
@@ -418,7 +417,7 @@
                     <span>{{ lexicon('label_Lexicon_ImportLanguage', 'Import Language Pack') }}</span>
                 </x-slot:top>
 
-                <div class="flex flex-col gap-md" @upload-completed.window="handleImportSuccess($event.detail)">
+                <div class="stack-md" @upload-completed.window="handleImportSuccess($event.detail)">
                     <x-metadata type="text"
                                 name="import_lang_code"
                                 id="import_lang_code"

@@ -7,7 +7,7 @@
 <div x-data="metadataManager()"
      @ajax-success.window="refreshDOM()"
      x-ref="metadataTableContent"
-     class="flex flex-col gap-lg">
+     class="stack-lg">
 
     <x-grid-wrapper :book="$systemBook">
         <x-slot:top>
@@ -54,7 +54,7 @@
         </x-slot:top>
 
         <x-slot:bottom>
-            <div class="flex flex-col gap-lg">
+            <div class="stack-lg">
                 {{-- 1. ALL FORMS TABLE --}}
                 <x-tab type="accordion"
                        :title="lexicon('label_Metadata_AllForms', 'All Metadata Forms (Joining, Petition, Profile)')"
@@ -79,47 +79,46 @@
                                     data-id="{{ $form->id }}"
                                     data-metadata_title="{{ $form->metadata_title }}"
                                     x-show="isItemVisible({{ $form->id }})">
-                                    <td class="p-4 font-bold text-h">{{ $form->metadata_title }}</td>
-                                    <td class="p-4 text-sm text-muted">
+                                    <td class="font-bold text-h">{{ $form->metadata_title }}</td>
+                                    <td class="text-sm text-muted">
                                         @if($attachedFields->count() > 0)
                                             {{ $attachedFields->pluck('metadata_title')->join(', ') }}
                                         @else
                                             <span class="font-italic">{{ lexicon('msg_Metadata_NoFieldsAssigned', 'No fields assigned') }}</span>
                                         @endif
                                     </td>
-                                    <td class="p-4">
+                                    <td>
                                         <x-badge type="pill" :variant="$form->is_visible ? 'success' : 'danger'">
                                             {{ $form->is_visible ? lexicon('label_common_Published', 'Published') : lexicon('label_common_Hidden', 'Hidden') }}
                                         </x-badge>
                                     </td>
-                                    <td class="p-4 text-right">
+                                    <x-slot:actions>
                                         @can('manage_metadata')
-                                            <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
-                                                <x-button type="button"
-                                                          variant="ghost"
-                                                          size="sm"
-                                                          icon="bi-pencil"
-                                                          :tooltip="lexicon('tooltip_Metadata_EditForm', 'Edit form details')"
-                                                          @click="openForm('edit', {{ Js::from([
-                                                              'id' => $form->id,
-                                                              'metadata_title' => $form->metadata_title,
-                                                              'is_visible' => (bool) $form->is_visible,
-                                                          ]) }})">
-                                                    {{ lexicon('btn_common_Edit', 'Edit') }}
-                                                </x-button>
+                                                                                        <x-button type="button"
+                                                                                                  variant="ghost"
+                                                                                                  size="sm"
+                                                                                                  icon="bi-pencil"
+                                                                                                  :tooltip="lexicon('tooltip_Metadata_EditForm', 'Edit form details')"
+                                                                                                  @click="openForm('edit', {{ Js::from([
+                                                                                                      'id' => $form->id,
+                                                                                                      'metadata_title' => $form->metadata_title,
+                                                                                                      'is_visible' => (bool) $form->is_visible,
+                                                                                                  ]) }})">
+                                                                                            {{ lexicon('btn_common_Edit', 'Edit') }}
+                                                                                        </x-button>
 
-                                                <x-button type="button"
-                                                          variant="danger"
-                                                          size="sm"
-                                                          icon="bi-trash"
-                                                          :tooltip="lexicon('tooltip_Metadata_DeleteForm', 'Delete this form')"
-                                                          x-data="deleteAction('{{ route('admin.metadata.destroy', $form->id) }}', 'DELETE', '{{ addslashes($form->metadata_title) }}')"
-                                                          @click="confirmDelete()">
-                                                    {{ lexicon('btn_common_Delete', 'Delete') }}
-                                                </x-button>
-                                            </div>
+                                                                                        <x-button type="button"
+                                                                                                  variant="danger"
+                                                                                                  size="sm"
+                                                                                                  icon="bi-trash"
+                                                                                                  :tooltip="lexicon('tooltip_Metadata_DeleteForm', 'Delete this form')"
+                                                                                                  x-data="deleteAction('{{ route('admin.metadata.destroy', $form->id) }}', 'DELETE', '{{ addslashes($form->metadata_title) }}')"
+                                                                                                  @click="confirmDelete()">
+                                                                                            {{ lexicon('btn_common_Delete', 'Delete') }}
+                                                                                        </x-button>
+
                                         @endcan
-                                    </td>
+                                    </x-slot:actions>
                                 </x-table>
                             @endforeach
                         </x-table>
@@ -164,51 +163,50 @@
                                     data-metadata_title="{{ $field->metadata_title }}"
                                     data-metadata_mode="{{ $field->metadata_mode }}"
                                     x-show="isItemVisible({{ $field->id }})">
-                                    <td class="p-4 font-bold text-h">{{ $field->metadata_title }}</td>
-                                    <td class="p-4 font-mono text-xs uppercase text-accent">{{ $field->metadata_mode }}</td>
-                                    <td class="p-4">
+                                    <td class="font-bold text-h">{{ $field->metadata_title }}</td>
+                                    <td class="font-mono text-xs uppercase text-accent">{{ $field->metadata_mode }}</td>
+                                    <td>
                                         <x-badge type="pill" :variant="$field->is_required ? 'success' : 'muted'">
                                             {{ $field->is_required ? lexicon('label_common_Yes', 'Yes') : lexicon('label_common_No', 'No') }}
                                         </x-badge>
                                     </td>
-                                    <td class="p-4">
+                                    <td>
                                         <x-badge type="pill" :variant="$field->is_visible ? 'success' : 'danger'">
                                             {{ $field->is_visible ? lexicon('label_common_Published', 'Published') : lexicon('label_common_Hidden', 'Hidden') }}
                                         </x-badge>
                                     </td>
-                                    <td class="p-4 text-right">
+                                    <x-slot:actions>
                                         @can('manage_metadata')
-                                            <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
-                                                <x-button type="button"
-                                                          variant="ghost"
-                                                          size="sm"
-                                                          icon="bi-pencil"
-                                                          :tooltip="lexicon('tooltip_Metadata_EditField', 'Edit metadata field configuration')"
-                                                          @click="openField('edit', {{ Js::from([
-                                                              'id' => $field->id,
-                                                              'metadata_title' => $field->metadata_title,
-                                                              'metadata_mode' => $field->metadata_mode,
-                                                              'is_required' => (bool) $field->is_required,
-                                                              'metadata_payloads' => $dropdownString,
-                                                              'serviceRecordGroups' => $srGroupsArray,
-                                                              'linked_metadata' => (string) ($field->linked_metadata ?? ''),
-                                                              'is_visible' => (bool) $field->is_visible,
-                                                          ]) }})">
-                                                    {{ lexicon('btn_common_Edit', 'Edit') }}
-                                                </x-button>
+                                                                                        <x-button type="button"
+                                                                                                  variant="ghost"
+                                                                                                  size="sm"
+                                                                                                  icon="bi-pencil"
+                                                                                                  :tooltip="lexicon('tooltip_Metadata_EditField', 'Edit metadata field configuration')"
+                                                                                                  @click="openField('edit', {{ Js::from([
+                                                                                                      'id' => $field->id,
+                                                                                                      'metadata_title' => $field->metadata_title,
+                                                                                                      'metadata_mode' => $field->metadata_mode,
+                                                                                                      'is_required' => (bool) $field->is_required,
+                                                                                                      'metadata_payloads' => $dropdownString,
+                                                                                                      'serviceRecordGroups' => $srGroupsArray,
+                                                                                                      'linked_metadata' => (string) ($field->linked_metadata ?? ''),
+                                                                                                      'is_visible' => (bool) $field->is_visible,
+                                                                                                  ]) }})">
+                                                                                            {{ lexicon('btn_common_Edit', 'Edit') }}
+                                                                                        </x-button>
 
-                                                <x-button type="button"
-                                                          variant="danger"
-                                                          size="sm"
-                                                          icon="bi-trash"
-                                                          :tooltip="lexicon('tooltip_Metadata_DeleteField', 'Delete this metadata field')"
-                                                          x-data="deleteAction('{{ route('admin.metadata.fields.destroy', $field->id) }}', 'DELETE', '{{ addslashes($field->metadata_title) }}')"
-                                                          @click="confirmDelete()">
-                                                    {{ lexicon('btn_common_Delete', 'Delete') }}
-                                                </x-button>
-                                            </div>
+                                                                                        <x-button type="button"
+                                                                                                  variant="danger"
+                                                                                                  size="sm"
+                                                                                                  icon="bi-trash"
+                                                                                                  :tooltip="lexicon('tooltip_Metadata_DeleteField', 'Delete this metadata field')"
+                                                                                                  x-data="deleteAction('{{ route('admin.metadata.fields.destroy', $field->id) }}', 'DELETE', '{{ addslashes($field->metadata_title) }}')"
+                                                                                                  @click="confirmDelete()">
+                                                                                            {{ lexicon('btn_common_Delete', 'Delete') }}
+                                                                                        </x-button>
+
                                         @endcan
-                                    </td>
+                                    </x-slot:actions>
                                 </x-table>
                             @endforeach
                         </x-table>
@@ -272,7 +270,7 @@
                 </x-slot:top>
 
                 <x-meta type="modal" xAction="modals.field.action" xMethod="modals.field.method">
-                    <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
+                    <div class="cols-2">
                         <x-metadata type="text"
                                     name="metadata_title"
                                     id="field_metadata_title"
@@ -311,7 +309,7 @@
                     </x-metadata>
 
                     {{-- Dropdown Options Input --}}
-                    <div x-show="modals.field.metadata_mode === 'dropdown'" x-cloak class="flex flex-col gap-xs">
+                    <div x-show="modals.field.metadata_mode === 'dropdown'" x-cloak class="stack-xs">
                         <x-metadata type="text"
                                     name="metadata_payloads"
                                     id="field_metadata_payloads"
@@ -324,7 +322,7 @@
                     </div>
 
                     {{-- Service Record Optgroup Checkboxes --}}
-                    <div x-show="modals.field.metadata_mode === 'service_record'" x-cloak class="flex flex-col gap-sm">
+                    <div x-show="modals.field.metadata_mode === 'service_record'" x-cloak class="stack-sm">
                         <span class="text-xs font-bold text-input-muted uppercase text-wider">
                             {{ lexicon('label_Metadata_ServiceRecordGroups', 'Allowed Event Optgroups') }}
                         </span>
@@ -359,7 +357,7 @@
                         </div>
                     </div>
 
-                    <div class="flex flex-col gap-sm pt-2">
+                    <div class="stack-sm pt-2">
                         <x-metadata type="hidden" name="is_visible" value="0" />
                         <x-metadata type="checkbox"
                                     name="is_visible"

@@ -7,11 +7,11 @@
 <div x-data="assetManager()"
      @ajax-success.window="refreshDOM()"
      @dropzone-success.window="refreshDOM()"
-     class="w-full flex flex-col gap-lg">
+     class="w-full stack-lg">
 
     <x-grid-wrapper :book="$systemBook ?? null">
         <x-slot:content>
-            <div class="flex flex-col gap-lg w-full">
+            <div class="stack-lg w-full">
 
                 {{-- Page Header --}}
                 <x-page-header :title="lexicon('admin_label_Assets', 'General Media Assets')"
@@ -42,7 +42,7 @@
                        icon="bi-collection"
                        :open="true">
 
-                    <div x-ref="assetsTableContent" class="w-full flex flex-col gap-md">
+                    <div x-ref="assetsTableContent" class="w-full stack-md">
 
                         {{-- Loading State --}}
                         <template x-if="isLoading">
@@ -55,7 +55,7 @@
 
                         {{-- Empty State --}}
                         <template x-if="!isLoading && images.length === 0">
-                            <div class="bg-panel-sub border-dashed-panel border-rounded p-6 text-center flex flex-col items-center justify-center gap-sm">
+                            <div class="bg-panel-sub border-dashed-panel border-rounded p-6 text-center stack-sm items-center justify-center">
                                 <i class="bi bi-images text-2xl text-muted" aria-hidden="true"></i>
                                 <span class="text-sm text-muted font-italic">
                                     {{ lexicon('msg_Assets_Empty', 'No general site assets have been uploaded yet.') }}
@@ -66,7 +66,7 @@
                         {{-- Responsive Asset Cards Grid --}}
                         <div x-show="!isLoading && images.length > 0"
                              x-cloak
-                             class="grid grid-cols-1 md-grid-cols-2 lg-grid-cols-4 gap-md w-full">
+                             class="cols-4 w-full">
 
                             <template x-for="img in images" :key="img.filename || img.name || img.url">
                                 <div class="bg-panel-sub border-panel border-rounded shadow-panel overflow-hidden flex flex-col hover-border-accent transition-colors"
@@ -90,8 +90,8 @@
                                     </a>
 
                                     {{-- Card Details & Actions --}}
-                                    <div class="p-3 flex flex-col gap-sm flex-grow justify-between">
-                                        <div class="flex flex-col gap-xs">
+                                    <div class="p-3 stack-sm flex-grow justify-between">
+                                        <div class="stack-xs">
                                             <span class="text-sm font-bold text-h block"
                                                   x-text="img.filename || img.name"></span>
                                             <span class="text-xs font-mono text-muted block"
@@ -134,7 +134,7 @@
             <span>{{ lexicon('label_Assets_UploadModalTitle', 'Upload Site Asset') }}</span>
         </x-slot:top>
 
-        <div class="flex flex-col gap-md w-full">
+        <div class="stack-md w-full">
             <x-dropzone url="/admin/assets"
                         id="general-assets-dropzone"
                         paramName="image"

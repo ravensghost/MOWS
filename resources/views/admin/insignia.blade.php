@@ -16,7 +16,7 @@
         <div x-data="insigniaManager('{{ $defaultDeptColour }}', '{{ $defaultBaseLayer }}')"
              @ajax-success.window="refreshDOM()"
              x-ref="insigniaTableWrapper"
-             class="flex flex-col gap-lg">
+             class="stack-lg">
 
             {{-- Page Header --}}
             <x-page-header :title="lexicon('admin_label_Insignia', 'Insignia Manager')"
@@ -78,14 +78,14 @@
             </x-page-header>
 
             {{-- Insignia Catalogues & Sortable Cards --}}
-            <div x-ref="insigniaList" class="flex flex-col gap-lg">
+            <div x-ref="insigniaList" class="stack-lg">
                 @forelse($cataloguesList as $set)
                     <x-tab type="accordion"
                            :title="$set->catalogue_title"
                            icon="bi-collection"
                            :open="true">
                         <x-slot:top>
-                            <div class="flex flex-row flex-wrap items-center gap-xs" @click.stop>
+                            <div class="cluster-xs" @click.stop>
                                 <span class="text-xs text-muted">{{ lexicon('label_Insignia_AssignedTo', 'Assigned to:') }}</span>
                                 @if($set->divisions && $set->divisions->count() > 0)
                                     @foreach($set->divisions as $assignedDivision)
@@ -163,14 +163,14 @@
                                                  :topLayerModifier="$insignia->top_layer_modifier"
                                                  :topLayerHue="$insignia->top_layer_hue"
                                                  :tooltip="$insignia->insignia_title . ' (' . $insignia->abbreviated_title . ')'" />
-                                        <div class="flex flex-col gap-xs">
+                                        <div class="stack-xs">
                                             <span class="font-bold text-h block">{{ $insignia->insignia_title }} ({{ $insignia->abbreviated_title }})</span>
                                             <span class="text-xs text-muted block">{{ lexicon('label_common_SortOrder', 'Sort Order') }}: {{ $insignia->insignia_sort_order }}</span>
                                         </div>
                                     </div>
 
                                     @can('manage_insignia')
-                                        <div class="flex flex-row items-center gap-xs">
+                                        <div class="cluster-xs">
                                             <x-button type="button"
                                                       variant="ghost"
                                                       size="sm"
@@ -245,7 +245,7 @@
 
                         <div x-show="modals.catalogue.mode !== 'create'"
                              x-ref="assignDivisionsList"
-                             class="bg-panel-sub border-panel border-rounded p-4 flex flex-col gap-sm max-h-64 overflow-y-auto">
+                             class="bg-panel-sub border-panel border-rounded p-4 stack-sm max-h-64 overflow-y-auto">
                             @foreach($divisionsList as $division)
                                 <x-metadata type="checkbox"
                                             id="insignia_div_{{ $division->id }}"
@@ -284,7 +284,7 @@
 
                     <x-meta type="modal" xAction="modals.insignia.action" xMethod="modals.insignia.method">
                         <div class="grid grid-cols-1 lg-grid-sidebar-right gap-md items-start">
-                            <div class="flex flex-col gap-md">
+                            <div class="stack-md">
                                 <div x-show="modals.insignia.mode === 'create'">
                                     <x-metadata type="select"
                                                 id="unified_insignia_catalogue_id"
@@ -319,7 +319,7 @@
                                             :midShapes="$midShapes ?? []"
                                             :topShapes="$topShapes ?? []" />
 
-                                <div class="grid grid-cols-1 md-grid-cols-3 gap-md">
+                                <div class="cols-3">
                                     <div class="md-col-span-2">
                                         <x-metadata type="text"
                                                     name="insignia_title"
@@ -338,7 +338,7 @@
                                     </div>
                                 </div>
 
-                                <div class="grid grid-cols-1 md-grid-cols-3 gap-md">
+                                <div class="cols-3">
                                     <div class="md-col-span-2">
                                         <x-metadata type="text"
                                                     name="insignia_synopsis"
@@ -364,7 +364,7 @@
                                             :tooltip="lexicon('tooltip_Insignia_Visible', 'Toggle whether this insignia is visible on the site')" />
                             </div>
 
-                            <div class="flex flex-col gap-md">
+                            <div class="stack-md">
                                 <x-display :sandbox="false" type="insignia"
                                            modalKey="insignia"
                                            :baseLayer="$defaultBaseLayer"
@@ -395,13 +395,13 @@
                 {{-- MODAL 3: IMPORT INSIGNIA MANIFEST --}}
                 <x-modal show="modals.import.open" onClose="closeModal('import')" maxWidth="max-w-lg">
                     <x-slot:top>
-                        <div class="flex flex-row items-center gap-xs">
+                        <div class="cluster-xs">
                             <i class="bi bi-upload text-accent"></i>
                             <span>{{ lexicon('label_Insignia_ImportModal', 'Import Insignia Manifest') }}</span>
                         </div>
                     </x-slot:top>
 
-                    <div class="flex flex-col gap-md" @upload-completed.window="handleImportSuccess($event.detail)">
+                    <div class="stack-md" @upload-completed.window="handleImportSuccess($event.detail)">
                         <x-metadata type="select"
                                     name="import_mode"
                                     xModel="modals.import.importMode"

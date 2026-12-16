@@ -6,7 +6,7 @@
 @section('content')
 <x-grid-wrapper :book="$systemBook">
     <x-slot:content>
-        <div class="flex flex-col gap-md"
+        <div class="stack-md"
              x-data="candidatePetitionManager({
                  rejectConfirm: '{{ addslashes(lexicon('confirm_Petitions_Reject', 'Are you sure you want to reject this candidate petition?')) }}',
                  confirmRejectBtn: '{{ addslashes(lexicon('btn_Petitions_ConfirmReject', 'Yes, Reject')) }}',
@@ -33,7 +33,7 @@
             {{-- Filter Toolbar & Fuse.js Search Bar --}}
             <x-tab type="panel">
                 <div class="flex flex-row flex-wrap justify-between items-center gap-md">
-                    <div class="flex flex-row flex-wrap items-center gap-xs">
+                    <div class="cluster-xs">
                         <x-button type="button"
                                   size="sm"
                                   ::variant="activeTab === 'all' ? 'primary' : 'secondary'"
@@ -122,58 +122,57 @@
                             data-applicant="{{ $applicantName }}"
                             data-petition_status="{{ $petitionStatus }}"
                             x-show="(activeTab === 'all' || activeTab === '{{ $petitionStatus }}') && isItemVisible({{ $petitionId }})">
-                            <td class="p-4 font-mono text-xs text-muted">#{{ $petitionId }}</td>
-                            <td class="p-4 font-bold text-accent">{{ $personaName }}</td>
-                            <td class="p-4 text-p">{{ $applicantName }}</td>
-                            <td class="p-4">
+                            <td class="font-mono text-xs text-muted">#{{ $petitionId }}</td>
+                            <td class="font-bold text-accent">{{ $personaName }}</td>
+                            <td class="text-p">{{ $applicantName }}</td>
+                            <td>
                                 <x-badge type="pill" :variant="$statusVariant">
                                     {{ $petitionStatus }}
                                 </x-badge>
                             </td>
-                            <td class="p-4">
+                            <td>
                                 <x-badge type="pill" variant="info">
                                     {{ $petition->evaluations_count ?? ($petition->relationLoaded('evaluations') ? $petition->evaluations->count() : 0) }}
                                     {{ lexicon('label_Petitions_VotesRecorded', 'Evaluations') }}
                                 </x-badge>
                             </td>
-                            <td class="p-4 text-xs text-muted">{{ $lodgedFormatted }}</td>
-                            <td class="p-4 text-right">
-                                <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
+                            <td class="text-xs text-muted">{{ $lodgedFormatted }}</td>
+                            <x-slot:actions>
+                                <x-button type="button"
+                                          variant="primary"
+                                          size="sm"
+                                          icon="bi-eye"
+                                          :tooltip="lexicon('tooltip_Petitions_Review', 'Review petition entries and council evaluations')"
+                                          @click="openModal('edit', {{ Js::from([
+                                              'id' => $petitionId,
+                                              'petitionId' => $petitionId,
+                                              'personaId' => $personaId,
+                                              'personaName' => $personaName,
+                                              'applicantName' => $applicantName,
+                                              'submittedAt' => $lodgedFormatted,
+                                              'answers' => $mappedAnswers,
+                                          ]) }}, 'review')">
+                                    {{ lexicon('btn_Petitions_Review', 'Review') }}
+                                </x-button>
+
+                                @if($personaId)
                                     <x-button type="button"
-                                              variant="primary"
+                                              variant="secondary"
                                               size="sm"
-                                              icon="bi-eye"
-                                              :tooltip="lexicon('tooltip_Petitions_Review', 'Review petition entries and council evaluations')"
+                                              icon="bi-arrow-left-right"
+                                              :tooltip="lexicon('tooltip_Petitions_Reassign', 'Reassign persona rank insignia or duty assignment')"
                                               @click="openModal('edit', {{ Js::from([
-                                                  'id' => $petitionId,
-                                                  'petitionId' => $petitionId,
+                                                  'id' => $personaId,
                                                   'personaId' => $personaId,
                                                   'personaName' => $personaName,
-                                                  'applicantName' => $applicantName,
-                                                  'submittedAt' => $lodgedFormatted,
-                                                  'answers' => $mappedAnswers,
-                                              ]) }}, 'review')">
-                                        {{ lexicon('btn_Petitions_Review', 'Review') }}
+                                                  'insignia_id' => $petition->persona?->insignia_id ?? '',
+                                                  'assignment_id' => $petition->persona?->assignment_id ?? '',
+                                              ]) }}, 'reassign')">
+                                        {{ lexicon('btn_Petitions_Reassign', 'Reassign') }}
                                     </x-button>
+                                @endif
 
-                                    @if($personaId)
-                                        <x-button type="button"
-                                                  variant="secondary"
-                                                  size="sm"
-                                                  icon="bi-arrow-left-right"
-                                                  :tooltip="lexicon('tooltip_Petitions_Reassign', 'Reassign persona rank insignia or duty assignment')"
-                                                  @click="openModal('edit', {{ Js::from([
-                                                      'id' => $personaId,
-                                                      'personaId' => $personaId,
-                                                      'personaName' => $personaName,
-                                                      'insignia_id' => $petition->persona?->insignia_id ?? '',
-                                                      'assignment_id' => $petition->persona?->assignment_id ?? '',
-                                                  ]) }}, 'reassign')">
-                                            {{ lexicon('btn_Petitions_Reassign', 'Reassign') }}
-                                        </x-button>
-                                    @endif
-                                </div>
-                            </td>
+                            </x-slot:actions>
                         </x-table>
                     @endforeach
                 </x-table>
@@ -182,7 +181,7 @@
             {{-- MODAL 1: REVIEW & APPROVE / REJECT CANDIDATE PETITION --}}
             <x-modal show="modals.review.open" onClose="closeModal('review')" maxWidth="4xl">
                 <x-slot:top>
-                    <div class="flex flex-col gap-xs">
+                    <div class="stack-xs">
                         <span class="text-lg font-bold text-h">{{ lexicon('modal_Petitions_ReviewTitle', 'Review Candidate Petition') }}</span>
                         <span class="text-xs text-muted"
                               x-text="modals.review.personaName ? ('#' + modals.review.petitionId + ' — ' + modals.review.personaName + ' (' + modals.review.applicantName + ')') : ''"></span>
@@ -195,12 +194,12 @@
                         :loadingTitle="lexicon('msg_Petitions_Approving', 'Approving Candidate Petition...')">
 
                     {{-- Submitted Petition Answers --}}
-                    <div class="flex flex-col gap-sm">
+                    <div class="stack-sm">
                         <span class="text-xs font-bold text-input-muted uppercase text-wider">
                             {{ lexicon('heading_Petitions_SubmittedEntries', 'Submitted Petition Entries') }}
                         </span>
 
-                        <div class="flex flex-col gap-sm max-h-50vh overflow-y-auto pr-2">
+                        <div class="stack-sm max-h-50vh overflow-y-auto pr-2">
                             <template x-for="(entry, idx) in (modals.review.answers || [])" :key="idx">
                                 <x-tab type="sub">
                                     <span class="text-xs font-bold text-accent uppercase text-wider"
@@ -218,7 +217,7 @@
                     </div>
 
                     {{-- Initial Insignia & Assignment Selection on Approval --}}
-                    <div class="grid grid-cols-1 md-grid-cols-2 gap-md border-t-actions pt-2">
+                    <div class="cols-2 border-t-actions pt-2">
                         <x-metadata type="select"
                                     name="insignia_id"
                                     :label="lexicon('label_PersonaMetadata_Rank', 'Initial Rank Insignia')"
@@ -276,7 +275,7 @@
             {{-- MODAL 2: REASSIGN PERSONA INSIGNIA & DUTY ASSIGNMENT --}}
             <x-modal show="modals.reassign.open" onClose="closeModal('reassign')" maxWidth="max-w-lg">
                 <x-slot:top>
-                    <div class="flex flex-col gap-xs">
+                    <div class="stack-xs">
                         <span class="text-lg font-bold text-h">{{ lexicon('modal_Petitions_ReassignTitle', 'Reassign Persona') }}</span>
                         <span class="text-xs text-muted" x-text="modals.reassign.personaName"></span>
                     </div>

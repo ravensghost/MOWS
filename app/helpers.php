@@ -470,10 +470,7 @@ if (! function_exists('real_date')) {
 }
 
 if (! function_exists('ai_rating')) {
-    /**
-     * Return the active site-wide Language-Sex-Violence (L-S-V) content rating string (e.g. '2-1-2').
-     */
-     if (! function_exists('lsv_rating')) {
+    if (! function_exists('lsv_rating')) {
     /**
      * Return the active site-wide Language-Sex-Violence (L-S-V) content maturity ceiling (e.g. '2-1-2').
      */
@@ -527,27 +524,71 @@ if (! function_exists('rsv_rating')) {
     }
 }
 
-if (! function_exists('ai_rating')) {
-    /**
-     * @deprecated Use lsv_rating() for content maturity or rsv_rating() for AI policy ratings.
-     */
-    function ai_rating(): string
-    {
-        return lsv_rating();
-    }
-}
-
-if (! function_exists('calculate_spm')) {
-    /**
-     * Compute Standardised Publication Months (SPM) based on total word count (500 words = 1.00 SPM).
-     */
-    function calculate_spm(int $wordCount, int $wordsPerUnit = 500): float
-    {
-        if ($wordCount <= 0 || $wordsPerUnit <= 0) {
-            return 0.0;
+    if (! function_exists('ai_rating')) {
+        /**
+         * @deprecated Use lsv_rating() for content maturity or rsv_rating() for AI policy ratings.
+         */
+        function ai_rating(): string
+        {
+            return lsv_rating();
         }
-
-        return round($wordCount / $wordsPerUnit, 2);
     }
-}
-}
+
+    if (! function_exists('calculate_spm')) {
+        /**
+         * Compute Standardised Publication Months (SPM) based on total word count (500 words = 1.00 SPM).
+         */
+        function calculate_spm(int $wordCount, int $wordsPerUnit = 500): float
+        {
+            if ($wordCount <= 0 || $wordsPerUnit <= 0) {
+                return 0.0;
+            }
+
+            return round($wordCount / $wordsPerUnit, 2);
+        }
+    }
+    }
+
+    if (! function_exists('rsv_rating')) {
+        /**
+         * Return the active site-wide Roleplay-Support-Visuals (R-S-V) AI policy rating (e.g. '0-0-0').
+         */
+        function rsv_rating(): string
+        {
+            try {
+                $settings = Cache::rememberForever('global_settings', function () {
+                    return Configuration::whereNot('configuration_token', 'like', 'theme_%')
+                        ->pluck('configuration_payload', 'configuration_token')
+                        ->toArray();
+                });
+
+                $raw = trim((string) ($settings['ai_policy_rating'] ?? '0-0-0'));
+                if (preg_match('/^(\d+)-(\d+)-(\d+)$/', $raw, $matches)) {
+                    return sprintf(
+                        '%d-%d-%d',
+                        max(0, min(3, (int) $matches[1])),
+                        max(0, min(3, (int) $matches[2])),
+                        max(0, min(3, (int) $matches[3]))
+                    );
+                }
+
+                return '0-0-0';
+            } catch (\Throwable) {
+                return '0-0-0';
+            }
+        }
+    }
+
+    if (! function_exists('calculate_spm')) {
+        /**
+         * Compute Standardised Publication Months (SPM) based on total word count (500 words = 1.00 SPM).
+         */
+        function calculate_spm(int $wordCount, int $wordsPerUnit = 500): float
+        {
+            if ($wordCount <= 0 || $wordsPerUnit <= 0) {
+                return 0.0;
+            }
+
+            return round($wordCount / $wordsPerUnit, 2);
+        }
+    }

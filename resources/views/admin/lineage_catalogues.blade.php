@@ -6,7 +6,7 @@
 @section('content')
 <div x-data="lineageCatalogueManager()"
      @ajax-success.window="refreshDOM()"
-     class="w-full flex flex-col gap-md">
+     class="w-full stack-md">
 
     <x-page-header :title="lexicon('admin_label_LineageCatalogues', 'Lineage Catalogues')"
                    :subtitle="lexicon('subtitle_Lineage_Manager', 'Manage playable species, heritages, and Portrait Forge visual traits.')"
@@ -61,20 +61,20 @@
                                 data-synopsis="{{ $lineage->lineage_synopsis ?? '' }}"
                                 x-show="isVisibleItem('{{ $lineage->id }}')">
 
-                                <td class="p-4">
+                                <td>
                                     <span class="block font-bold text-h">{{ $lineage->lineage_title }}</span>
                                     @if(!empty($lineage->lineage_synopsis))
                                         <span class="block text-xs text-muted">{{ \Illuminate\Support\Str::limit($lineage->lineage_synopsis, 120) }}</span>
                                     @endif
                                 </td>
 
-                                <td class="p-4">
+                                <td>
                                     <span class="font-mono text-xs text-p">
                                         {{ $lineage->default_skin_tint_hex ?: '#FFFFFF00' }}
                                     </span>
                                 </td>
 
-                                <td class="p-4">
+                                <td>
                                     @if($lineage->is_playable)
                                         <x-badge type="pill"
                                                  variant="success"
@@ -90,7 +90,7 @@
                                     @endif
                                 </td>
 
-                                <td class="p-4">
+                                <td>
                                     @if($lineage->is_visible)
                                         <x-badge type="pill"
                                                  variant="primary"
@@ -106,7 +106,7 @@
                                     @endif
                                 </td>
 
-                                <td class="p-4 text-right">
+                                <td class="text-right">
                                     <div class="flex flex-row flex-wrap items-center justify-end gap-sm">
                                         <x-button type="button"
                                                   variant="ghost"
@@ -160,7 +160,7 @@
                 xAction="modals.lineage.action"
                 xMethod="modals.lineage.method">
 
-            <div class="flex flex-col gap-md w-full">
+            <div class="stack-md w-full">
                 <x-metadata type="text"
                             name="lineage_title"
                             :label="lexicon('label_Lineage_Title', 'Lineage Title')"
@@ -176,7 +176,7 @@
                             rows="3"
                             x-init="window.Autosize && window.Autosize.init($el)" />
 
-                <div class="grid grid-cols-1 md-grid-cols-2 gap-md w-full">
+                <div class="cols-2 w-full">
                     <x-metadata type="textarea"
                                 name="visual_trait_prompt"
                                 :label="lexicon('label_Lineage_VisualPrompt', 'Portrait Forge Visual Trait Prompt')"
@@ -207,7 +207,7 @@
                             rows="2"
                             x-init="window.Autosize && window.Autosize.init($el)" />
 
-                <div class="grid grid-cols-1 md-grid-cols-2 gap-md w-full">
+                <div class="cols-2 w-full">
                     <x-metadata type="checkbox"
                                 name="is_playable"
                                 id="lineage_is_playable"

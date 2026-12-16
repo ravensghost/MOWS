@@ -112,13 +112,19 @@ class ConfigurationController extends Controller
 
         $settings = $request->input('settings', []);
 
-        if ($request->filled('configuration_token') && ($request->has('configuration_payload') || $request->boolean('clear_secret'))) {
+        $isRsvPillarsUpdate = (string) $request->input('configuration_token') === 'ai_policy_rating'
+            && $request->hasAny(['rsv_r', 'rsv_s', 'rsv_v']);
+
+        if (
+            $request->filled('configuration_token')
+            && ($request->has('configuration_payload') || $request->boolean('clear_secret') || $isRsvPillarsUpdate)
+        ) {
             $token = (string) $request->input('configuration_token');
             $payload = $request->boolean('clear_secret')
                 ? ''
                 : $request->input('configuration_payload', '');
 
-            if ($token === 'ai_policy_rating' && $request->hasAny(['rsv_r', 'rsv_s', 'rsv_v'])) {
+            if ($isRsvPillarsUpdate) {
                 $payload = sprintf(
                     '%d-%d-%d',
                     max(0, min(3, (int) $request->input('rsv_r', 0))),

@@ -2,21 +2,36 @@
 
 namespace Tests\Feature;
 
+use App\Models\Configuration;
 use App\Models\LexiconCodex;
 use App\Models\TableOfContentParameter;
 use App\Models\ThematicBinding;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Cache;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Consolidated feature tests for global Configurations, LexiconCodex translations,
- * ThematicBinding activation, and TableOfContent navigation entries.
+ * Consolidated feature tests for global Configurations, AI hosting & R-S-V interlocks,
+ * LexiconCodex translations, ThematicBinding activation, TableOfContent entries,
+ * and canonical Blade component rendering.
  */
 class SiteConfigurationAndAppearanceTest extends TestCase
 {
     use DatabaseTransactions;
+
+    private function setConfig(string $token, string $value): void
+    {
+        Configuration::updateOrCreate(
+            ['configuration_token' => $token],
+            ['configuration_payload' => $value]
+        );
+
+        Cache::forget('global_settings');
+        Cache::forget('configurations_global');
+    }
 
     #[Test]
     public function admin_can_update_global_configurations(): void
@@ -187,6 +202,7 @@ class SiteConfigurationAndAppearanceTest extends TestCase
             'destination_url' => '/guest',
         ])->assertUnauthorized();
     }
+
     #[Test]
     public function admin_can_update_and_clamp_site_lsv_and_rsv_rating_configurations(): void
     {
@@ -251,6 +267,7 @@ class SiteConfigurationAndAppearanceTest extends TestCase
             ->assertSee('Digital Services Act (DSA)')
             ->assertSee("Australia's Online Safety Act");
     }
+
     #[Test]
     public function setting_lsv_to_three_auto_promotes_and_locks_minimum_joining_age_at_18(): void
     {
@@ -304,5 +321,244 @@ class SiteConfigurationAndAppearanceTest extends TestCase
             'configuration_token' => 'minimum_joining_age',
             'configuration_payload' => '16',
         ]);
+    }
+
+    #[Test]
+    public function three_mode_ai_hosting_auto_fills_local_preset_and_protects_stored_secrets(): void
+    {
+        $admin = User::factory()->webmaster()->create();
+
+        // 1. Switching local runtime preset to Ollama auto-fills its default endpoint
+        $this->setConfig('ai_local_endpoint', '');
+        $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'configuration_token' => 'ai_mode',
+            'configuration_payload' => 'local',
+        ])->assertOk();
+
+        $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'configuration_token' => 'ai_local_driver',
+            'configuration_payload' => 'ollama',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'ai_mode',
+            'configuration_payload' => 'local',
+        ]);
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'ai_last_active_mode',
+            'configuration_payload' => 'local',
+        ]);
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'ai_local_endpoint',
+            'configuration_payload' => 'http://127.0.0.1:11434/v1',
+        ]);
+
+        // 2. Saving a cloud API key masks the response payload whilst storing the raw key
+        $secretResponse = $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'configuration_token' => 'ai_api_key',
+            'configuration_payload' => 'sk-test-secret-9999',
+        ]);
+
+        $secretResponse->assertOk()
+            ->assertJsonPath('data.ai_api_key.configuration_payload', '••••••••');
+
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'ai_api_key',
+            'configuration_payload' => 'sk-test-secret-9999',
+        ]);
+
+        // 3. Submitting a blank or bullet-masked value preserves the stored secret
+        $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'configuration_token' => 'ai_api_key',
+            'configuration_payload' => '••••••••',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'ai_api_key',
+            'configuration_payload' => 'sk-test-secret-9999',
+        ]);
+
+        // 4. Submitting clear_secret explicitly wipes the stored secret
+        $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'configuration_token' => 'ai_api_key',
+            'configuration_payload' => '',
+            'clear_secret' => '1',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'ai_api_key',
+            'configuration_payload' => '',
+        ]);
+    }
+
+    #[Test]
+    public function rsv_locks_disallowed_ai_tools_and_auto_switches_ai_mode_off_when_no_tools_remain(): void
+    {
+        $admin = User::factory()->webmaster()->create();
+
+        $this->setConfig('ai_mode', 'local');
+        $this->setConfig('ai_local_endpoint', 'http://127.0.0.1:1234/v1');
+        $this->setConfig('ai_policy_rating', '1-0-0');
+
+        // Attempting to enable an S2+ tool under R1-S0-V0 is rejected with 422
+        $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'configuration_token' => 'ai_tool_lore_seeder_enabled',
+            'configuration_payload' => '1',
+        ])->assertStatus(422)
+            ->assertJsonPath('status', 'error');
+
+        // Dropping R-S-V to 0-0-0 automatically turns ai_mode off and remembers 'local'
+        $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'configuration_token' => 'ai_policy_rating',
+            'rsv_r' => '0',
+            'rsv_s' => '0',
+            'rsv_v' => '0',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'ai_mode',
+            'configuration_payload' => 'off',
+        ]);
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'ai_last_active_mode',
+            'configuration_payload' => 'local',
+        ]);
+    }
+
+    #[Test]
+    public function raising_rsv_from_zero_auto_restores_saved_local_or_cloud_hosting_mode(): void
+    {
+        $admin = User::factory()->webmaster()->create();
+
+        // Case A: Local endpoint saved -> 0-0-0 to 1-0-0 auto-restores 'local'
+        $this->setConfig('ai_policy_rating', '0-0-0');
+        $this->setConfig('ai_mode', 'off');
+        $this->setConfig('ai_last_active_mode', '');
+        $this->setConfig('ai_local_endpoint', 'http://127.0.0.1:1234/v1');
+        $this->setConfig('ai_local_model', '');
+        $this->setConfig('ai_api_key', '');
+
+        $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'configuration_token' => 'ai_policy_rating',
+            'rsv_r' => '1',
+            'rsv_s' => '0',
+            'rsv_v' => '0',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'ai_mode',
+            'configuration_payload' => 'local',
+        ]);
+
+        // Case B: Only Cloud API key saved -> 0-0-0 to 0-1-0 auto-restores 'cloud'
+        $this->setConfig('ai_policy_rating', '0-0-0');
+        $this->setConfig('ai_mode', 'off');
+        $this->setConfig('ai_last_active_mode', '');
+        $this->setConfig('ai_local_endpoint', '');
+        $this->setConfig('ai_local_model', '');
+        $this->setConfig('ai_api_key', 'sk-cloud-restore-1234');
+
+        $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'configuration_token' => 'ai_policy_rating',
+            'rsv_r' => '0',
+            'rsv_s' => '1',
+            'rsv_v' => '0',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'ai_mode',
+            'configuration_payload' => 'cloud',
+        ]);
+
+        // Case C: Both Local and Cloud configured -> honours ai_last_active_mode ('cloud')
+        $this->setConfig('ai_policy_rating', '0-0-0');
+        $this->setConfig('ai_mode', 'off');
+        $this->setConfig('ai_last_active_mode', 'cloud');
+        $this->setConfig('ai_local_endpoint', 'http://127.0.0.1:1234/v1');
+        $this->setConfig('ai_api_key', 'sk-cloud-restore-1234');
+
+        $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'configuration_token' => 'ai_policy_rating',
+            'rsv_r' => '1',
+            'rsv_s' => '1',
+            'rsv_v' => '0',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'ai_mode',
+            'configuration_payload' => 'cloud',
+        ]);
+    }
+
+    #[Test]
+    public function raising_rsv_without_saved_ai_host_keeps_mode_off_and_displays_setup_warning_badge(): void
+    {
+        $admin = User::factory()->webmaster()->create();
+
+        $this->setConfig('ai_policy_rating', '0-0-0');
+        $this->setConfig('ai_mode', 'off');
+        $this->setConfig('ai_last_active_mode', '');
+        $this->setConfig('ai_local_endpoint', '');
+        $this->setConfig('ai_local_model', '');
+        $this->setConfig('ai_api_key', '');
+
+        $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'configuration_token' => 'ai_policy_rating',
+            'rsv_r' => '1',
+            'rsv_s' => '0',
+            'rsv_v' => '0',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'ai_mode',
+            'configuration_payload' => 'off',
+        ]);
+
+        $page = $this->actingAs($admin)->get('/admin/configurations');
+
+        $page->assertOk()
+            ->assertViewHas('configSections', function (array $sections): bool {
+                foreach ($sections as $section) {
+                    if (($section['key'] ?? null) === 'ai') {
+                        return ($section['badge']['variant'] ?? null) === 'warning'
+                            && ($section['badge']['label'] ?? null) === 'Setup';
+                    }
+                }
+
+                return false;
+            })
+            ->assertSee('Setup');
+    }
+
+    #[Test]
+    public function canonical_table_row_action_slot_and_horizontal_sub_tab_render_primitives(): void
+    {
+        $tableHtml = Blade::render(<<<'BLADE'
+            <x-table type="admin" :headers="['Parameter', 'Actions']">
+                <x-table type="row">
+                    <td>Chronicle Setting</td>
+                    <x-slot:actions>
+                        <x-button type="button" size="sm">Modify</x-button>
+                    </x-slot:actions>
+                </x-table>
+            </x-table>
+        BLADE);
+
+        $this->assertStringContainsString('data-table', $tableHtml);
+        $this->assertStringContainsString('row-actions', $tableHtml);
+        $this->assertStringContainsString('Chronicle Setting', $tableHtml);
+        $this->assertStringContainsString('Modify', $tableHtml);
+
+        $subTabHtml = Blade::render(<<<'BLADE'
+            <x-tab type="sub" layout="row">
+                <span>Site Governance</span>
+                <span>L-S-V 2-1-2</span>
+            </x-tab>
+        BLADE);
+
+        $this->assertStringContainsString('bg-panel-sub', $subTabHtml);
+        $this->assertStringContainsString('bar-between', $subTabHtml);
+        $this->assertStringContainsString('Site Governance', $subTabHtml);
+        $this->assertStringContainsString('L-S-V 2-1-2', $subTabHtml);
     }
 }

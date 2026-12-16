@@ -4,7 +4,7 @@
 @section('title', lexicon('admin_label_AuditLogs', 'Administrative Audit Trail'))
 
 @section('content')
-<div class="flex flex-col gap-lg">
+<div class="stack-lg">
     <x-grid-wrapper :book="$systemBook">
         <x-slot:content>
             <x-page-header
@@ -74,7 +74,7 @@
                             :tooltip="lexicon('tooltip_AuditLogs_DateTo', 'Include records on or before this date')" />
                     </div>
 
-                    <div class="border-t-actions pt-4 mt-4 flex flex-row flex-wrap items-center justify-end gap-sm">
+                    <div class="form-actions">
                         <x-button type="link"
                             href="{{ route('admin.audit_logs.index') }}"
                             variant="secondary"
@@ -120,11 +120,11 @@
                             };
                         @endphp
                         <x-table type="row">
-                            <td class="p-4 text-xs text-muted">
+                            <td class="text-xs text-muted">
                                 {{ $entry->created_at ? $entry->created_at->format('d M Y H:i:s') : '—' }}
                             </td>
 
-                            <td class="p-4">
+                            <td>
                                 <span class="font-bold text-h block">
                                     {{ $entry->user?->name ?? lexicon('label_AuditLogs_SystemActor', 'System') }}
                                 </span>
@@ -133,7 +133,7 @@
                                 @endif
                             </td>
 
-                            <td class="p-4">
+                            <td>
                                 <x-badge type="pill"
                                     :variant="$actionVariant"
                                     :tooltip="lexicon('tooltip_AuditLogs_ActionBadge', 'Recorded administrative action token')">
@@ -141,7 +141,7 @@
                                 </x-badge>
                             </td>
 
-                            <td class="p-4 text-xs text-p">
+                            <td class="text-xs text-p">
                                 @if($entry->target_type)
                                     <span class="font-bold">{{ $entry->target_type }}</span>
                                     @if($entry->target_id)
@@ -152,11 +152,11 @@
                                 @endif
                             </td>
 
-                            <td class="p-4 text-sm text-p">
+                            <td class="text-sm text-p">
                                 {{ $entry->summary }}
                             </td>
 
-                            <td class="p-4 text-xs text-muted">
+                            <td class="text-xs text-muted">
                                 {{ $entry->ip_address ?? '—' }}
                             </td>
                         </x-table>
@@ -164,13 +164,13 @@
                 </x-table>
 
                 @if(isset($logs) && $logs->hasPages())
-                    <div class="pt-4 flex flex-row flex-wrap items-center justify-between gap-sm">
+                    <div class="pt-4 bar-between">
                         <span class="text-xs text-muted">
                             {{ lexicon('label_AuditLogs_ShowingPage', 'Page') }} {{ $logs->currentPage() }} / {{ $logs->lastPage() }}
                             ({{ $logs->total() }} {{ lexicon('label_AuditLogs_TotalRecords', 'records') }})
                         </span>
 
-                        <div class="flex flex-row items-center gap-xs">
+                        <div class="cluster-xs">
                             @if($logs->previousPageUrl())
                                 <x-button type="link"
                                     href="{{ $logs->previousPageUrl() }}"
@@ -214,19 +214,19 @@
                         :emptyText="lexicon('msg_AuditLogs_NoArchives', 'No rotated 28-day archives have been generated yet.')">
                         @foreach($archives ?? [] as $archive)
                             <x-table type="row">
-                                <td class="p-4 font-bold text-h">{{ $archive['filename'] }}</td>
-                                <td class="p-4 text-xs text-muted">{{ $archive['modified_at'] }}</td>
-                                <td class="p-4 text-xs text-muted">{{ $archive['size_kb'] }}</td>
-                                <td class="p-4 text-right">
+                                <td class="font-bold text-h">{{ $archive['filename'] }}</td>
+                                <td class="text-xs text-muted">{{ $archive['modified_at'] }}</td>
+                                <td class="text-xs text-muted">{{ $archive['size_kb'] }}</td>
+                                <x-slot:actions>
                                     <x-button type="link"
-                                        href="{{ route('admin.audit_logs.archives.download', ['filename' => $archive['filename']]) }}"
-                                        variant="secondary"
-                                        size="sm"
-                                        icon="bi-download"
-                                        :tooltip="lexicon('tooltip_AuditLogs_DownloadArchive', 'Download this private plain-text audit archive')">
-                                        {{ lexicon('btn_common_Download', 'Download') }}
-                                    </x-button>
-                                </td>
+                                                                            href="{{ route('admin.audit_logs.archives.download', ['filename' => $archive['filename']]) }}"
+                                                                            variant="secondary"
+                                                                            size="sm"
+                                                                            icon="bi-download"
+                                                                            :tooltip="lexicon('tooltip_AuditLogs_DownloadArchive', 'Download this private plain-text audit archive')">
+                                                                            {{ lexicon('btn_common_Download', 'Download') }}
+                                                                        </x-button>
+                                </x-slot:actions>
                             </x-table>
                         @endforeach
                     </x-table>

@@ -8,7 +8,7 @@
 ])
 
 <div {{ $attributes->merge(['class' => 'w-full overflow-x-auto overflow-y-auto max-h-table border-panel border-rounded bg-panel-body shadow-panel']) }}>
-    <table class="w-full text-left">
+    <table class="data-table w-full text-left">
         @if(is_array($headers) && !empty($headers))
             <thead class="bg-table-head text-h border-b-table-head text-xs uppercase text-wider font-bold">
                 <tr>

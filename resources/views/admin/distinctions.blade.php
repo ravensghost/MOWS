@@ -8,7 +8,7 @@
     <x-slot:content>
         <div x-data="distinctionManager()"
              @ajax-success.window="refreshDOM()"
-             class="flex flex-col gap-lg">
+             class="stack-lg">
 
             {{-- Page Header --}}
             <x-page-header :title="lexicon('admin_label_Distinctions', 'Distinctions Manager')"
@@ -75,14 +75,14 @@
                                 data-distinction_title="{{ $distinction->distinction_title }}"
                                 data-distinction_synopsis="{{ $distinctionSynopsis }}"
                                 x-show="isItemVisible({{ $distinction->id }})">
-                                <td class="p-4">
+                                <td>
                                     <span class="font-bold text-h block">{{ $distinction->distinction_title }}</span>
                                     @if($distinctionSynopsis !== '')
                                         <span class="text-xs text-muted block">{{ Str::limit($distinctionSynopsis, 80) }}</span>
                                     @endif
                                 </td>
-                                <td class="p-4">
-                                    <div class="flex flex-row flex-wrap items-center gap-xs">
+                                <td>
+                                    <div class="cluster-xs">
                                         <x-badge type="pill" :variant="$scopeVariant">
                                             {{ $distinction->scope_target }}
                                         </x-badge>
@@ -91,56 +91,55 @@
                                         @endif
                                     </div>
                                 </td>
-                                <td class="p-4">
+                                <td>
                                     <x-badge type="pill" :variant="! empty($distinction->top_layer_mode) && $distinction->top_layer_mode !== 'none' ? 'info' : 'muted'">
                                         {{ ! empty($distinction->top_layer_mode) && $distinction->top_layer_mode !== 'none'
                                             ? lexicon('label_Distinctions_3Layered', '3-Layered')
                                             : lexicon('label_Distinctions_BaseMidOnly', 'Base / Mid') }}
                                     </x-badge>
                                 </td>
-                                <td class="p-4">
+                                <td>
                                     <x-badge type="distinction"
                                              :distinction="$distinction"
                                              :skin="$activeSkin->directory_name ?? 'default'"
                                              :tooltip="$distinction->distinction_title" />
                                 </td>
-                                <td class="p-4 text-right">
-                                    <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
-                                        <x-button type="button"
-                                                  variant="ghost"
-                                                  size="sm"
-                                                  icon="bi-pencil"
-                                                  :tooltip="lexicon('tooltip_common_EditAward', 'Edit this distinction configuration')"
-                                                  @click="openModal('edit', {{ Js::from([
-                                                      'id' => $distinction->id,
-                                                      'distinction_title' => $distinction->distinction_title,
-                                                      'distinction_synopsis' => $distinctionSynopsis,
-                                                      'scope_target' => $distinction->scope_target,
-                                                      'distinction_catalogue_id' => $distinction->distinction_catalogue_id ?? '',
-                                                      'distinction_base_colour' => $distinction->distinction_base_colour ?? '#1a1a1aFF',
-                                                      'mid_layer_mode' => $distinction->mid_layer_mode ?? 'css',
-                                                      'mid_layer_asset' => $distinction->mid_layer_asset ?? '',
-                                                      'mid_layer_modifier' => $distinction->mid_layer_modifier ?? '',
-                                                      'mid_layer_hue' => $distinction->mid_layer_hue ?? '#1a1a1aFF',
-                                                      'top_layer_mode' => $distinction->top_layer_mode ?? 'image',
-                                                      'top_layer_asset' => $distinction->top_layer_asset ?? '',
-                                                      'top_layer_modifier' => $distinction->top_layer_modifier ?? '',
-                                                      'top_layer_hue' => $distinction->top_layer_hue ?? '#ffffffFF',
-                                                  ]) }}, 'distinction')">
-                                            {{ lexicon('btn_common_Edit', 'Edit') }}
-                                        </x-button>
+                                <x-slot:actions>
+                                    <x-button type="button"
+                                              variant="ghost"
+                                              size="sm"
+                                              icon="bi-pencil"
+                                              :tooltip="lexicon('tooltip_common_EditAward', 'Edit this distinction configuration')"
+                                              @click="openModal('edit', {{ Js::from([
+                                                  'id' => $distinction->id,
+                                                  'distinction_title' => $distinction->distinction_title,
+                                                  'distinction_synopsis' => $distinctionSynopsis,
+                                                  'scope_target' => $distinction->scope_target,
+                                                  'distinction_catalogue_id' => $distinction->distinction_catalogue_id ?? '',
+                                                  'distinction_base_colour' => $distinction->distinction_base_colour ?? '#1a1a1aFF',
+                                                  'mid_layer_mode' => $distinction->mid_layer_mode ?? 'css',
+                                                  'mid_layer_asset' => $distinction->mid_layer_asset ?? '',
+                                                  'mid_layer_modifier' => $distinction->mid_layer_modifier ?? '',
+                                                  'mid_layer_hue' => $distinction->mid_layer_hue ?? '#1a1a1aFF',
+                                                  'top_layer_mode' => $distinction->top_layer_mode ?? 'image',
+                                                  'top_layer_asset' => $distinction->top_layer_asset ?? '',
+                                                  'top_layer_modifier' => $distinction->top_layer_modifier ?? '',
+                                                  'top_layer_hue' => $distinction->top_layer_hue ?? '#ffffffFF',
+                                              ]) }}, 'distinction')">
+                                        {{ lexicon('btn_common_Edit', 'Edit') }}
+                                    </x-button>
 
-                                        <x-button type="button"
-                                                  variant="danger"
-                                                  size="sm"
-                                                  icon="bi-trash"
-                                                  :tooltip="lexicon('tooltip_common_DeleteAward', 'Delete this distinction permanently')"
-                                                  x-data="deleteAction('{{ route('admin.distinctions.destroy', $distinction) }}', 'DELETE', '{{ addslashes($distinction->distinction_title) }}')"
-                                                  @click="confirmDelete()">
-                                            {{ lexicon('btn_common_Delete', 'Delete') }}
-                                        </x-button>
-                                    </div>
-                                </td>
+                                    <x-button type="button"
+                                              variant="danger"
+                                              size="sm"
+                                              icon="bi-trash"
+                                              :tooltip="lexicon('tooltip_common_DeleteAward', 'Delete this distinction permanently')"
+                                              x-data="deleteAction('{{ route('admin.distinctions.destroy', $distinction) }}', 'DELETE', '{{ addslashes($distinction->distinction_title) }}')"
+                                              @click="confirmDelete()">
+                                        {{ lexicon('btn_common_Delete', 'Delete') }}
+                                    </x-button>
+
+                                </x-slot:actions>
                             </x-table>
                         @endforeach
                     </x-table>
@@ -157,7 +156,7 @@
 
                 <x-meta type="modal" xAction="modals.distinction.action" xMethod="modals.distinction.method">
                     <div class="grid grid-cols-1 lg-grid-sidebar-right gap-md items-start">
-                        <div class="flex flex-col gap-md">
+                        <div class="stack-md">
                             <x-metadata type="text"
                                         name="distinction_title"
                                         xModel="modals.distinction.distinction_title"
@@ -171,7 +170,7 @@
                                         :label="lexicon('label_distinctions_Synopsis', 'Citation / Synopsis')"
                                         :tooltip="lexicon('tooltip_Distinctions_DescriptionInput', 'Provide a brief explanation or citation for this distinction')" />
 
-                            <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
+                            <div class="cols-2">
                                 <x-metadata type="context-select"
                                             name="scope_target"
                                             :detailedLabels="true"
@@ -210,7 +209,7 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-col gap-md">
+                        <div class="stack-md">
                             <x-display :sandbox="false" type="distinction" modalKey="distinction">
                                 <x-badge type="distinction"
                                          :skin="$activeSkin->directory_name ?? 'default'"
@@ -243,7 +242,7 @@
                     <span>{{ lexicon('label_Distinctions_ManageSubgroups', 'Manage Distinction Subgroups') }}</span>
                 </x-slot:top>
 
-                <div class="flex flex-col gap-md">
+                <div class="stack-md">
                     <x-meta type="default" :action="route('admin.distinctions.catalogues.store')" method="POST">
                         <div class="flex flex-row items-end gap-sm">
                             <div class="flex-grow">
@@ -274,7 +273,7 @@
                                 <x-table type="row">
                                     <td class="p-3">
                                         <x-meta type="default" :action="route('admin.distinctions.catalogues.update', $catalogue)" method="PUT">
-                                            <div class="flex flex-row items-center gap-xs">
+                                            <div class="cluster-xs">
                                                 <x-metadata type="text"
                                                             name="catalogue_title"
                                                             :value="$catalogue->catalogue_title"
@@ -288,17 +287,17 @@
                                             </div>
                                         </x-meta>
                                     </td>
-                                    <td class="p-3 text-right">
+                                    <x-slot:actions>
                                         <x-button type="button"
-                                                  variant="danger"
-                                                  size="sm"
-                                                  icon="bi-trash"
-                                                  :tooltip="lexicon('tooltip_common_DeleteSubgroup', 'Delete this subgroup')"
-                                                  x-data="deleteAction('{{ route('admin.distinctions.catalogues.destroy', $catalogue) }}', 'DELETE', '{{ addslashes($catalogue->catalogue_title) }}')"
-                                                  @click="confirmDelete()">
-                                            {{ lexicon('btn_common_Delete', 'Delete') }}
-                                        </x-button>
-                                    </td>
+                                                                                          variant="danger"
+                                                                                          size="sm"
+                                                                                          icon="bi-trash"
+                                                                                          :tooltip="lexicon('tooltip_common_DeleteSubgroup', 'Delete this subgroup')"
+                                                                                          x-data="deleteAction('{{ route('admin.distinctions.catalogues.destroy', $catalogue) }}', 'DELETE', '{{ addslashes($catalogue->catalogue_title) }}')"
+                                                                                          @click="confirmDelete()">
+                                                                                    {{ lexicon('btn_common_Delete', 'Delete') }}
+                                                                                </x-button>
+                                    </x-slot:actions>
                                 </x-table>
                             @endforeach
                         </x-table>

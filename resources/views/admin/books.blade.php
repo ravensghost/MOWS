@@ -11,7 +11,7 @@
 <div x-data="bookBuilderManager(@js($grids ?? []), @js($modules ?? []), @js($availableModules ?? []))"
      @ajax-success.window="refreshDOM()"
      x-ref="bookBuilderWrapper"
-     class="flex flex-col gap-lg">
+     class="stack-lg">
 
     <div id="pb-fresh-data"
          class="hidden"
@@ -64,7 +64,7 @@
         </x-slot:top>
 
         <x-slot:middle>
-            <div class="flex flex-col gap-lg">
+            <div class="stack-lg">
                 @if(isset($books))
                     <x-tab type="accordion"
                            :title="lexicon('heading_books_PortalBooks', 'Portal Books')"
@@ -93,62 +93,61 @@
                                         data-book_title="{{ $bItem->book_title }}"
                                         data-book_url="{{ $bItem->book_url }}"
                                         x-show="isItemVisible({{ $bItem->id }})">
-                                        <td class="p-4 font-bold text-h">{{ $bItem->book_title }}</td>
-                                        <td class="p-4 font-mono text-xs text-accent">/{{ ltrim($bItem->book_url, '/') }}</td>
-                                        <td class="p-4 text-sm text-muted">{{ $bItem->grid?->grid_title ?? lexicon('label_common_Unassigned', 'Unassigned') }}</td>
-                                        <td class="p-4">
+                                        <td class="font-bold text-h">{{ $bItem->book_title }}</td>
+                                        <td class="font-mono text-xs text-accent">/{{ ltrim($bItem->book_url, '/') }}</td>
+                                        <td class="text-sm text-muted">{{ $bItem->grid?->grid_title ?? lexicon('label_common_Unassigned', 'Unassigned') }}</td>
+                                        <td>
                                             <x-badge type="pill" :variant="$bItem->is_published ? 'success' : 'warning'">
                                                 {{ $bItem->is_published ? lexicon('status_common_Published', 'Published') : lexicon('status_common_Draft', 'Draft') }}
                                             </x-badge>
                                         </td>
-                                        <td class="p-4 text-right">
-                                            <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
-                                                @if($bItem->is_published)
-                                                    <x-button href="{{ $liveBookUrl }}"
-                                                              target="_blank"
-                                                              rel="noopener noreferrer"
-                                                              variant="ghost"
-                                                              size="sm"
-                                                              icon="bi-box-arrow-up-right"
-                                                              :tooltip="lexicon('tooltip_books_ViewLive', 'Open published book in a new tab')">
-                                                        {{ lexicon('btn_books_ViewLive', 'View Live') }}
-                                                    </x-button>
-                                                @endif
-
-                                                <x-button href="{{ route('admin.books.edit', $bItem) }}"
-                                                          variant="secondary"
-                                                          size="sm"
-                                                          icon="bi-layout-wtf"
-                                                          :tooltip="lexicon('tooltip_books_OpenGridBuilder', 'Open visual grid & module builder')">
-                                                    {{ lexicon('btn_books_Builder', 'Builder') }}
-                                                </x-button>
-
-                                                <x-button type="button"
+                                        <x-slot:actions>
+                                            @if($bItem->is_published)
+                                                <x-button href="{{ $liveBookUrl }}"
+                                                          target="_blank"
+                                                          rel="noopener noreferrer"
                                                           variant="ghost"
                                                           size="sm"
-                                                          icon="bi-pencil"
-                                                          :tooltip="lexicon('tooltip_books_EditBook', 'Edit book properties')"
-                                                          @click="openModal('edit', {{ Js::from([
-                                                              'id' => $bItem->id,
-                                                              'book_title' => $bItem->book_title,
-                                                              'book_url' => $bItem->book_url,
-                                                              'grid_id' => $bItem->grid_id,
-                                                              'is_published' => (bool) $bItem->is_published,
-                                                          ]) }}, 'book')">
-                                                    {{ lexicon('btn_common_Edit', 'Edit') }}
+                                                          icon="bi-box-arrow-up-right"
+                                                          :tooltip="lexicon('tooltip_books_ViewLive', 'Open published book in a new tab')">
+                                                    {{ lexicon('btn_books_ViewLive', 'View Live') }}
                                                 </x-button>
+                                            @endif
 
-                                                <x-button type="button"
-                                                          variant="danger"
-                                                          size="sm"
-                                                          icon="bi-trash"
-                                                          :tooltip="lexicon('tooltip_books_DeleteBook', 'Delete this book')"
-                                                          x-data="deleteAction('{{ route('admin.books.destroy', $bItem) }}', 'DELETE', '{{ addslashes($bItem->book_title) }}')"
-                                                          @click="confirmDelete()">
-                                                    {{ lexicon('btn_common_Delete', 'Delete') }}
-                                                </x-button>
-                                            </div>
-                                        </td>
+                                            <x-button href="{{ route('admin.books.edit', $bItem) }}"
+                                                      variant="secondary"
+                                                      size="sm"
+                                                      icon="bi-layout-wtf"
+                                                      :tooltip="lexicon('tooltip_books_OpenGridBuilder', 'Open visual grid & module builder')">
+                                                {{ lexicon('btn_books_Builder', 'Builder') }}
+                                            </x-button>
+
+                                            <x-button type="button"
+                                                      variant="ghost"
+                                                      size="sm"
+                                                      icon="bi-pencil"
+                                                      :tooltip="lexicon('tooltip_books_EditBook', 'Edit book properties')"
+                                                      @click="openModal('edit', {{ Js::from([
+                                                          'id' => $bItem->id,
+                                                          'book_title' => $bItem->book_title,
+                                                          'book_url' => $bItem->book_url,
+                                                          'grid_id' => $bItem->grid_id,
+                                                          'is_published' => (bool) $bItem->is_published,
+                                                      ]) }}, 'book')">
+                                                {{ lexicon('btn_common_Edit', 'Edit') }}
+                                            </x-button>
+
+                                            <x-button type="button"
+                                                      variant="danger"
+                                                      size="sm"
+                                                      icon="bi-trash"
+                                                      :tooltip="lexicon('tooltip_books_DeleteBook', 'Delete this book')"
+                                                      x-data="deleteAction('{{ route('admin.books.destroy', $bItem) }}', 'DELETE', '{{ addslashes($bItem->book_title) }}')"
+                                                      @click="confirmDelete()">
+                                                {{ lexicon('btn_common_Delete', 'Delete') }}
+                                            </x-button>
+
+                                        </x-slot:actions>
                                     </x-table>
                                 @endforeach
                             </x-table>
@@ -192,10 +191,10 @@
                                         data-id="{{ $gId }}"
                                         data-grid_title="{{ $gTitle }}"
                                         x-show="isItemVisible({{ (int) $gId }})">
-                                        <td class="p-4 font-bold text-h">{{ $gTitle }}</td>
-                                        <td class="p-4 text-sm text-muted">{{ $gSynopsis ?: '—' }}</td>
-                                        <td class="p-4">
-                                            <div class="flex flex-row flex-wrap items-center gap-xs">
+                                        <td class="font-bold text-h">{{ $gTitle }}</td>
+                                        <td class="text-sm text-muted">{{ $gSynopsis ?: '—' }}</td>
+                                        <td>
+                                            <div class="cluster-xs">
                                                 @forelse($gModules as $gmCell)
                                                     <x-badge type="pill" variant="info">
                                                         {{ $gmCell['grid_module_title'] }} ({{ $gmCell['column_span'] }}×{{ $gmCell['row_span'] }})
@@ -205,33 +204,32 @@
                                                 @endforelse
                                             </div>
                                         </td>
-                                        <td class="p-4 text-right">
-                                            <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
-                                                <x-button type="button"
-                                                          variant="ghost"
-                                                          size="sm"
-                                                          icon="bi-pencil"
-                                                          :tooltip="lexicon('tooltip_grids_EditGrid', 'Edit grid template and slot layout')"
-                                                          @click="openModal('edit', {{ Js::from([
-                                                              'id' => $gId,
-                                                              'grid_title' => $gTitle,
-                                                              'grid_synopsis' => $gSynopsis,
-                                                              'grid_modules' => $gModules,
-                                                          ]) }}, 'grid')">
-                                                    {{ lexicon('btn_common_Edit', 'Edit') }}
-                                                </x-button>
+                                        <x-slot:actions>
+                                            <x-button type="button"
+                                                      variant="ghost"
+                                                      size="sm"
+                                                      icon="bi-pencil"
+                                                      :tooltip="lexicon('tooltip_grids_EditGrid', 'Edit grid template and slot layout')"
+                                                      @click="openModal('edit', {{ Js::from([
+                                                          'id' => $gId,
+                                                          'grid_title' => $gTitle,
+                                                          'grid_synopsis' => $gSynopsis,
+                                                          'grid_modules' => $gModules,
+                                                      ]) }}, 'grid')">
+                                                {{ lexicon('btn_common_Edit', 'Edit') }}
+                                            </x-button>
 
-                                                <x-button type="button"
-                                                          variant="danger"
-                                                          size="sm"
-                                                          icon="bi-trash"
-                                                          :tooltip="lexicon('tooltip_grids_DeleteGrid', 'Delete grid template')"
-                                                          x-data="deleteAction('/admin/grids/{{ $gId }}', 'DELETE', '{{ addslashes($gTitle) }}')"
-                                                          @click="confirmDelete()">
-                                                    {{ lexicon('btn_common_Delete', 'Delete') }}
-                                                </x-button>
-                                            </div>
-                                        </td>
+                                            <x-button type="button"
+                                                      variant="danger"
+                                                      size="sm"
+                                                      icon="bi-trash"
+                                                      :tooltip="lexicon('tooltip_grids_DeleteGrid', 'Delete grid template')"
+                                                      x-data="deleteAction('/admin/grids/{{ $gId }}', 'DELETE', '{{ addslashes($gTitle) }}')"
+                                                      @click="confirmDelete()">
+                                                {{ lexicon('btn_common_Delete', 'Delete') }}
+                                            </x-button>
+
+                                        </x-slot:actions>
                                     </x-table>
                                 @endforeach
                             </x-table>
@@ -313,7 +311,7 @@
                 </x-slot:top>
 
                 <x-meta type="modal" xAction="modals.grid.action" xMethod="modals.grid.method">
-                    <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
+                    <div class="cols-2">
                         <x-metadata type="text"
                                     name="grid_title"
                                     xModel="modals.grid.grid_title"
@@ -330,8 +328,8 @@
 
                     {{-- Grid Cells / Named Slot Blueprint Repeater --}}
                     <x-tab type="sub">
-                        <div class="flex flex-row flex-wrap items-center justify-between gap-sm border-b-panel pb-2">
-                            <div class="flex flex-col gap-xs">
+                        <div class="bar-between border-b-panel pb-2">
+                            <div class="stack-xs">
                                 <span class="text-xs font-bold text-h uppercase text-wider">
                                     {{ lexicon('label_grids_CellStructure', 'Grid Cell & Named Slot Structure (12-Column Matrix)') }}
                                 </span>
@@ -340,7 +338,7 @@
                                 </span>
                             </div>
 
-                            <div class="flex flex-row flex-wrap items-center gap-xs">
+                            <div class="cluster-xs">
                                 <x-button type="button"
                                           variant="ghost"
                                           size="sm"
@@ -361,7 +359,7 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-col gap-sm pt-2">
+                        <div class="stack-sm pt-2">
                             <template x-for="(cell, idx) in modals.grid.grid_modules" :key="idx">
                                 <div class="bg-panel-body border-panel border-rounded p-3 grid grid-cols-12 gap-sm items-end">
                                     <x-metadata type="hidden"

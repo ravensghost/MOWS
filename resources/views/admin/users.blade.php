@@ -7,7 +7,7 @@
 <div x-data="userAvailabilityManager()"
      @ajax-success.window="refreshDOM()"
      x-ref="availabilityHubContent"
-     class="flex flex-col gap-lg">
+     class="stack-lg">
 
     <x-grid-wrapper :book="$systemBook">
         <x-slot:content>
@@ -76,10 +76,10 @@
                                     isOnLoa: '{{ $user->is_on_loa ? '1' : '0' }}'
                                 }"
                                 x-show="isItemVisible({{ $user->id }})">
-                                <td class="p-4">
+                                <td>
                                     <span class="font-bold text-h block">{{ $user->name }}</span>
                                     @if(! empty($user->email))
-                                        <div class="flex flex-row items-center gap-xs mt-1">
+                                        <div class="cluster-xs mt-1">
                                             <span class="text-xs text-muted">{{ $user->email }}</span>
                                             <x-button type="button"
                                                       variant="ghost"
@@ -91,7 +91,7 @@
                                     @endif
                                 </td>
 
-                                <td class="p-4">
+                                <td>
                                     <x-badge type="pill"
                                              :variant="$roleVariant"
                                              :tooltip="lexicon('tooltip_Users_CurrentRoleBadge', 'Assigned system role')"
@@ -100,13 +100,13 @@
                                     </x-badge>
                                 </td>
 
-                                <td class="p-4">
+                                <td>
                                     @can('manage_users')
                                         <x-meta type="default"
                                                 action="/admin/users/{{ $user->id }}/loa"
                                                 method="PUT"
                                                 :loadingTitle="lexicon('msg_Users_UpdatingLoa', 'Updating Leave Status...')">
-                                            <div class="flex flex-row flex-wrap items-center gap-xs">
+                                            <div class="cluster-xs">
                                                 <div class="w-48">
                                                     <x-metadata type="select"
                                                                 name="is_on_loa"
@@ -138,13 +138,13 @@
                                     @endcan
                                 </td>
 
-                                <td class="p-4 text-right">
+                                <td class="text-right">
                                     @can('manage_users')
                                         <x-meta type="default"
                                                 action="/admin/users/{{ $user->id }}/role"
                                                 method="PUT"
                                                 :loadingTitle="lexicon('msg_Users_UpdatingRole', 'Updating Role...')">
-                                            <div class="flex flex-row flex-wrap items-center justify-end gap-xs">
+                                            <div class="row-actions">
                                                 <div class="w-48 text-left">
                                                     <x-metadata type="select"
                                                                 name="role"
@@ -181,9 +181,9 @@
                                         </x-meta>
                                     @endcan
                                 </td>
-                                <td class="p-4 text-right">
+                                <td class="text-right">
                                     @can('manage_users')
-                                        <div class="flex flex-col items-end gap-xs">
+                                        <div class="stack-xs items-end">
                                             @if($requiresPasswordChange)
                                                 <x-badge type="pill"
                                                          variant="warning"
@@ -194,7 +194,7 @@
                                             @endif
     
                                             @if($canRecoverTarget)
-                                                <div class="flex flex-row flex-wrap items-center justify-end gap-xs">
+                                                <div class="row-actions">
                                                     <x-button type="button"
                                                               variant="warning"
                                                               size="sm"
@@ -241,7 +241,7 @@
                             : '{{ addslashes(lexicon('label_Users_ResetLinkModalTitle', 'One-Time Password Reset Link')) }}'"></span>
                     </x-slot:top>
 
-                    <div class="flex flex-col gap-md">
+                    <div class="stack-md">
                         <x-alert type="warning"
                                  icon="bi-exclamation-triangle-fill"
                                  :title="lexicon('label_Users_OneTimeDisplayTitle', 'Shown Once Only — Share Privately')">

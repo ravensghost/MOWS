@@ -39,7 +39,7 @@
 @section('title', lexicon('admin_label_Configurations', 'Global Configurations'))
 
 @section('content')
-<div class="flex flex-col gap-lg"
+<div class="stack-lg"
      x-data="configurationManager('{{ addslashes($activeAiMode ?? 'off') }}', '{{ addslashes($settings['mail_mailer'] ?? 'smtp') }}', '{{ addslashes($settings['ai_local_driver'] ?? 'lm_studio') }}')"
      @ajax-success.window="refreshDOM()">
 
@@ -72,19 +72,19 @@
         </x-slot:top>
 
         <x-slot:middle>
-            <div class="flex flex-col gap-lg">
+            <div class="stack-lg">
                 {{-- AJAX Refresh Container: Definitions, Governance Pills, Statutory Notice & All Config Accordions --}}
-                <div x-ref="configurationsWrapper" class="flex flex-col gap-lg">
+                <div x-ref="configurationsWrapper" class="stack-lg">
                     <script type="application/json" data-config-definitions class="hidden">
                         {!! json_encode($fieldDefinitions, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
                     </script>
 
                     {{-- Active Site Governance Rating Badges --}}
-                    <div class="bg-panel-sub border-panel border-rounded p-3 flex flex-row flex-wrap items-center justify-between gap-sm">
+                    <div class="bg-panel-sub border-panel border-rounded p-3 bar-between">
                         <span class="text-xs font-bold text-muted uppercase text-wider">
                             {{ lexicon('label_Config_ActiveSiteRatings', 'Active Site Governance Ratings') }}
                         </span>
-                        <div class="flex flex-row flex-wrap items-center gap-xs">
+                        <div class="cluster-xs">
                             <a href="https://rpgrating.com/" target="_blank" rel="noopener noreferrer" class="no-underline">
                                 <x-badge type="pill" variant="info" icon="bi-shield-check"
                                          :tooltip="lexicon('tooltip_Config_SiteLsvBadge', 'Site-wide L-S-V content rating ceiling (opens official rating definitions)')">
@@ -166,7 +166,7 @@
                                                             @endif
                                                         </td>
                                                         <td class="p-4 text-sm text-p">
-                                                            <div class="flex flex-row flex-wrap items-center gap-xs">
+                                                            <div class="cluster-xs">
                                                                 @if(! empty($item['rsv_requirement']))
                                                                     <x-badge type="pill" variant="info">
                                                                         {{ $item['rsv_requirement'] }}
@@ -178,7 +178,7 @@
                                                             </div>
                                                         </td>
                                                         <td class="p-4 text-right">
-                                                            <div class="flex flex-row flex-wrap items-center justify-end gap-xs">
+                                                            <div class="row-actions">
                                                                 <x-badge type="pill"
                                                                          variant="muted"
                                                                          icon="bi-lock"
@@ -200,7 +200,7 @@
                                                              data-label="{{ $item['label'] }}"
                                                              x-show="isItemVisible('{{ $token }}')"
                                                              :edit-click="'openConfigModal(\'' . addslashes($token) . '\')'">
-                                                        <div class="flex flex-row flex-wrap items-center gap-xs">
+                                                        <div class="cluster-xs">
                                                             @if(! empty($item['rsv_requirement']))
                                                                 <x-badge type="pill" variant="info">
                                                                     {{ $item['rsv_requirement'] }}
@@ -247,51 +247,50 @@
                                  :emptyText="lexicon('msg_ts_NoEngines', 'No custom chronological engines configured.')">
                             @foreach($timeSystems ?? [] as $engine)
                                 <x-table type="row">
-                                    <td class="p-4 font-bold text-h">{{ $engine->engine_title }}</td>
-                                    <td class="p-4 font-mono text-xs text-accent">{{ $engine->calculation_algorithm }}</td>
-                                    <td class="p-4 text-xs text-muted">
+                                    <td class="font-bold text-h">{{ $engine->engine_title }}</td>
+                                    <td class="font-mono text-xs text-accent">{{ $engine->calculation_algorithm }}</td>
+                                    <td class="text-xs text-muted">
                                         {{ $engine->date_prefix ?: '—' }} / {{ $engine->date_suffix ?: '—' }}
                                     </td>
-                                    <td class="p-4 text-sm text-p">{{ $engine->base_earth_year }}</td>
-                                    <td class="p-4 text-sm text-p">×{{ $engine->temporal_multiplier }}</td>
-                                    <td class="p-4">
+                                    <td class="text-sm text-p">{{ $engine->base_earth_year }}</td>
+                                    <td class="text-sm text-p">×{{ $engine->temporal_multiplier }}</td>
+                                    <td>
                                         <x-badge type="pill" :variant="$engine->is_active ? 'success' : 'muted'">
                                             {{ $engine->is_active ? lexicon('status_common_Active', 'Active') : lexicon('status_common_Inactive', 'Inactive') }}
                                         </x-badge>
                                     </td>
-                                    <td class="p-4 text-right">
-                                        <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
-                                            <x-button type="button"
-                                                      variant="ghost"
-                                                      size="sm"
-                                                      icon="bi-pencil"
-                                                      :tooltip="lexicon('tooltip_ts_EditEngine', 'Edit this chronological engine')"
-                                                      @click="openModal('edit', {{ Js::from([
-                                                          'id' => $engine->id,
-                                                          'engine_title' => $engine->engine_title,
-                                                          'calculation_algorithm' => $engine->calculation_algorithm,
-                                                          'date_prefix' => $engine->date_prefix ?? '',
-                                                          'date_suffix' => $engine->date_suffix ?? '',
-                                                          'base_earth_year' => $engine->base_earth_year,
-                                                          'base_earth_modifier' => $engine->base_earth_modifier,
-                                                          'base_system_value' => $engine->base_system_value,
-                                                          'temporal_multiplier' => $engine->temporal_multiplier,
-                                                          'is_active' => (bool) $engine->is_active,
-                                                      ]) }}, 'engine')">
-                                                {{ lexicon('btn_common_Edit', 'Edit') }}
-                                            </x-button>
+                                    <x-slot:actions>
+                                        <x-button type="button"
+                                                  variant="ghost"
+                                                  size="sm"
+                                                  icon="bi-pencil"
+                                                  :tooltip="lexicon('tooltip_ts_EditEngine', 'Edit this chronological engine')"
+                                                  @click="openModal('edit', {{ Js::from([
+                                                      'id' => $engine->id,
+                                                      'engine_title' => $engine->engine_title,
+                                                      'calculation_algorithm' => $engine->calculation_algorithm,
+                                                      'date_prefix' => $engine->date_prefix ?? '',
+                                                      'date_suffix' => $engine->date_suffix ?? '',
+                                                      'base_earth_year' => $engine->base_earth_year,
+                                                      'base_earth_modifier' => $engine->base_earth_modifier,
+                                                      'base_system_value' => $engine->base_system_value,
+                                                      'temporal_multiplier' => $engine->temporal_multiplier,
+                                                      'is_active' => (bool) $engine->is_active,
+                                                  ]) }}, 'engine')">
+                                            {{ lexicon('btn_common_Edit', 'Edit') }}
+                                        </x-button>
 
-                                            <x-button type="button"
-                                                      variant="danger"
-                                                      size="sm"
-                                                      icon="bi-trash"
-                                                      :tooltip="lexicon('tooltip_ts_DeleteEngine', 'Delete this chronological engine')"
-                                                      delete-url="{{ route('admin.chronological_engines.destroy', $engine) }}"
-                                                      :delete-name="$engine->engine_title">
-                                                {{ lexicon('btn_common_Delete', 'Delete') }}
-                                            </x-button>
-                                        </div>
-                                    </td>
+                                        <x-button type="button"
+                                                  variant="danger"
+                                                  size="sm"
+                                                  icon="bi-trash"
+                                                  :tooltip="lexicon('tooltip_ts_DeleteEngine', 'Delete this chronological engine')"
+                                                  delete-url="{{ route('admin.chronological_engines.destroy', $engine) }}"
+                                                  :delete-name="$engine->engine_title">
+                                            {{ lexicon('btn_common_Delete', 'Delete') }}
+                                        </x-button>
+
+                                    </x-slot:actions>
                                 </x-table>
                             @endforeach
                         </x-table>
@@ -304,7 +303,7 @@
             {{-- MODAL 1: GENERIC DECLARATIVE CONFIGURATION EDITOR --}}
             <x-modal show="modals.config.isOpen" onClose="closeModal('config')" maxWidth="max-w-lg">
                 <x-slot:top>
-                    <div class="flex flex-col gap-xs">
+                    <div class="stack-xs">
                         <span class="text-lg font-bold text-h" x-text="modals.config.label || '{{ addslashes(lexicon('modal_settings_EditTitle', 'Modify Configuration')) }}'"></span>
                         <span class="font-mono text-xs text-accent" x-text="modals.config.configuration_token"></span>
                     </div>
@@ -335,10 +334,10 @@
 
                     {{-- 3-Pillar R-S-V AI Policy Selector --}}
                     <template x-if="modals.config.input_type === 'rsv_select'">
-                        <div class="flex flex-col gap-md">
+                        <div class="stack-md">
                             <input type="hidden" name="configuration_payload" :value="composedRsvRating">
 
-                            <div class="bg-panel-sub border-panel border-rounded p-3 flex flex-row items-center justify-between gap-sm">
+                            <div class="bg-panel-sub border-panel border-rounded p-3 bar-between">
                                 <span class="text-xs font-bold text-muted uppercase text-wider">
                                     {{ lexicon('label_Config_RsvPreview', 'Compiled R-S-V Policy') }}
                                 </span>
@@ -384,7 +383,7 @@
 
                     {{-- Secret / API Key Input --}}
                     <template x-if="modals.config.input_type === 'secret'">
-                        <div class="flex flex-col gap-sm">
+                        <div class="stack-sm">
                             <x-metadata type="password"
                                         name="configuration_payload"
                                         xModel="modals.config.configuration_payload"
@@ -476,7 +475,7 @@
                         <option value="custom_epoch">{{ lexicon('option_ts_CustomEpoch', 'Custom Epoch Counter') }}</option>
                     </x-metadata>
 
-                    <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
+                    <div class="cols-2">
                         <x-metadata type="text"
                                     name="date_prefix"
                                     xModel="modals.engine.date_prefix"
@@ -492,7 +491,7 @@
                                     :tooltip="lexicon('tooltip_ts_DateSuffix', 'Text appended after the calculated date')" />
                     </div>
 
-                    <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
+                    <div class="cols-2">
                         <x-metadata type="number"
                                     name="base_earth_year"
                                     xModel="modals.engine.base_earth_year"
@@ -507,7 +506,7 @@
                                     :tooltip="lexicon('tooltip_ts_BaseModifier', 'Offset modifier applied to the base Earth year')" />
                     </div>
 
-                    <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
+                    <div class="cols-2">
                         <x-metadata type="number"
                                     name="base_system_value"
                                     xModel="modals.engine.base_system_value"

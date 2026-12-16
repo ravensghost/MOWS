@@ -6,7 +6,7 @@
 @section('content')
 <div x-data="encyclopediaCodexManager()"
      @ajax-success.window="refreshDOM()"
-     class="flex flex-col gap-lg">
+     class="stack-lg">
 
     <x-grid-wrapper :book="$systemBook">
         <x-slot:top>
@@ -64,47 +64,46 @@
                                 data-article_text="{{ strip_tags((string) $article->article_text) }}"
                                 x-show="isItemVisible({{ $article->id }})"
                                 x-cloak>
-                                <td class="p-4 font-bold text-h">{{ $article->article_title }}</td>
-                                <td class="p-4">
+                                <td class="font-bold text-h">{{ $article->article_title }}</td>
+                                <td>
                                     <x-badge type="pill" variant="primary">{{ $article->article_category }}</x-badge>
                                 </td>
-                                <td class="p-4">
+                                <td>
                                     <x-badge type="pill"
                                              :variant="$article->is_visible ? 'success' : 'warning'"
                                              :tooltip="$statusTooltip">
                                         {{ $article->is_visible ? lexicon('label_common_Published', 'Published') : lexicon('label_common_Hidden', 'Hidden') }}
                                     </x-badge>
                                 </td>
-                                <td class="p-4 text-right">
+                                <x-slot:actions>
                                     @can('manage_encyclopedia_codex')
-                                        <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
-                                            <x-button type="button"
-                                                      variant="ghost"
-                                                      size="sm"
-                                                      icon="bi-pencil"
-                                                      :tooltip="lexicon('tooltip_common_Edit', 'Edit this codex article')"
-                                                      @click="openModal('edit', {{ Js::from([
-                                                          'id' => $article->id,
-                                                          'article_title' => $article->article_title,
-                                                          'article_category' => $article->article_category,
-                                                          'article_text' => $article->article_text,
-                                                          'is_visible' => (bool) $article->is_visible,
-                                                      ]) }})">
-                                                {{ lexicon('btn_common_Edit', 'Edit') }}
-                                            </x-button>
+                                                                                <x-button type="button"
+                                                                                          variant="ghost"
+                                                                                          size="sm"
+                                                                                          icon="bi-pencil"
+                                                                                          :tooltip="lexicon('tooltip_common_Edit', 'Edit this codex article')"
+                                                                                          @click="openModal('edit', {{ Js::from([
+                                                                                              'id' => $article->id,
+                                                                                              'article_title' => $article->article_title,
+                                                                                              'article_category' => $article->article_category,
+                                                                                              'article_text' => $article->article_text,
+                                                                                              'is_visible' => (bool) $article->is_visible,
+                                                                                          ]) }})">
+                                                                                    {{ lexicon('btn_common_Edit', 'Edit') }}
+                                                                                </x-button>
 
-                                            <x-button type="button"
-                                                      variant="danger"
-                                                      size="sm"
-                                                      icon="bi-trash"
-                                                      :tooltip="lexicon('tooltip_common_Delete', 'Delete this article permanently')"
-                                                      x-data="deleteAction('/admin/encyclopedia-codex/{{ $article->id }}', 'DELETE', '{{ addslashes($article->article_title) }}')"
-                                                      @click="confirmDelete()">
-                                                {{ lexicon('btn_common_Delete', 'Delete') }}
-                                            </x-button>
-                                        </div>
+                                                                                <x-button type="button"
+                                                                                          variant="danger"
+                                                                                          size="sm"
+                                                                                          icon="bi-trash"
+                                                                                          :tooltip="lexicon('tooltip_common_Delete', 'Delete this article permanently')"
+                                                                                          x-data="deleteAction('/admin/encyclopedia-codex/{{ $article->id }}', 'DELETE', '{{ addslashes($article->article_title) }}')"
+                                                                                          @click="confirmDelete()">
+                                                                                    {{ lexicon('btn_common_Delete', 'Delete') }}
+                                                                                </x-button>
+
                                     @endcan
-                                </td>
+                                </x-slot:actions>
                             </x-table>
                         @endforeach
                     </x-table>
@@ -124,7 +123,7 @@
                         </x-slot:top>
 
                         <x-meta type="modal" xAction="modals.article.action" xMethod="modals.article.method">
-                            <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
+                            <div class="cols-2">
                                 <x-metadata type="text"
                                             name="article_title"
                                             id="codex_article_title"
@@ -142,7 +141,7 @@
                                             :required="true" />
                             </div>
 
-                            <div class="flex flex-col gap-xs">
+                            <div class="stack-xs">
                                 <label class="text-xs font-bold text-input-muted uppercase text-wider">
                                     {{ lexicon('label_common_Content', 'Article Content') }}
                                 </label>

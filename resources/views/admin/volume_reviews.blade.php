@@ -4,13 +4,13 @@
         <div x-data="volumeReview()">
             <x-modal show="modals.review.open" onClose="closeModal()" maxWidth="max-w-lg">
                 <x-slot:top>
-                    <div class="flex flex-col gap-xs">
+                    <div class="stack-xs">
                         <span class="text-lg font-bold text-h">{{ lexicon('modal_Publication_VolumeReviewTitle', 'End-of-Volume Service Record Citations') }}</span>
                         <span class="text-xs text-accent" x-text="modals.review.volumeTitle"></span>
                     </div>
                 </x-slot:top>
 
-                <div class="flex flex-col gap-md">
+                <div class="stack-md">
                     <template x-if="isLoading">
                         <div class="p-6 text-center text-muted font-italic">
                             <span>{{ lexicon('msg_common_Loading', 'Loading participating personae and co-writers...') }}</span>
@@ -23,7 +23,7 @@
                                 xAction="modals.review.action"
                                 xMethod="modals.review.method"
                                 @submit.prevent="submitReview()">
-                            <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
+                            <div class="cols-2">
                                 <x-metadata type="select"
                                             name="register_event_mode"
                                             id="review-event-mode"
@@ -45,14 +45,14 @@
                                             :tooltip="lexicon('tooltip_Publication_ChronicleText', 'Official citation recorded on each selected service record')" />
                             </div>
 
-                            <div class="flex flex-col gap-xs">
+                            <div class="stack-xs">
                                 <span class="text-xs font-bold text-input-muted uppercase text-wider">
                                     {{ lexicon('label_Publication_SelectRecipients', 'Participating Personae & Co-Writers') }}
                                 </span>
 
-                                <div class="bg-panel-sub border-panel border-rounded p-3 max-h-64 overflow-y-auto flex flex-col gap-sm">
+                                <div class="bg-panel-sub border-panel border-rounded p-3 max-h-64 overflow-y-auto stack-sm">
                                     <template x-for="recipient in modals.review.recipients" :key="recipient.type + ':' + recipient.id">
-                                        <div class="flex flex-row items-center gap-sm text-sm text-p">
+                                        <div class="cluster-sm text-sm text-p">
                                             <x-metadata type="checkbox"
                                                         name="recipients[]"
                                                         x-bind:value="recipient.type + ':' + recipient.id"

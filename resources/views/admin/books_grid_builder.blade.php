@@ -11,7 +11,7 @@
 <div x-data="bookBuilderManager(@js($grids ?? []), @js($modules ?? []), @js($availableModules ?? []))"
      @ajax-success.window="refreshDOM()"
      x-ref="bookBuilderWrapper"
-     class="flex flex-col gap-lg">
+     class="stack-lg">
 
     <div id="pb-fresh-data"
          class="hidden"

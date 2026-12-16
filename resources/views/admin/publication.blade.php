@@ -6,7 +6,7 @@
 @section('content')
 <div x-data="publicationManager()"
      @ajax-success.window="refreshDOM($event.detail)"
-     class="flex flex-col gap-lg">
+     class="stack-lg">
 
     <x-grid-wrapper :book="$systemBook">
         <x-slot:top>
@@ -55,10 +55,10 @@
         </x-slot:top>
 
         <x-slot:middle>
-            <div class="flex flex-col gap-lg">
+            <div class="stack-lg">
                 {{-- Shelves & Nested Volumes --}}
                 <div id="shelves-wrapper" x-ref="shelvesWrapper">
-                    <div class="flex flex-col gap-lg"
+                    <div class="stack-lg"
                          id="sortable-shelves"
                          x-data="sortableHelper('/admin/shelves/reorder', 'shelf_sort_order')">
                         @forelse($shelves ?? [] as $shelf)
@@ -72,7 +72,7 @@
                                    data-id="{{ $shelf->id }}"
                                    x-show="matchesShelf({{ $shelf->id }}, {{ Js::from($shelf->shelf_title) }})">
                                 <x-slot:top>
-                                    <div class="flex flex-row flex-wrap items-center gap-xs" @click.stop>
+                                    <div class="cluster-xs" @click.stop>
                                         <x-badge type="pill" variant="muted">
                                             {{ count($shelf->volumes) }} {{ lexicon('label_Publication_VolumesCount', 'Volumes') }}
                                         </x-badge>
@@ -116,7 +116,7 @@
                                            data-id="{{ $volume->id }}"
                                            x-show="matchesVolume({{ Js::from($volume->volume_title) }}, {{ Js::from($volume->volume_synopsis ?? '') }})">
                                         <x-slot:top>
-                                            <div class="flex flex-row flex-wrap items-center gap-xs" @click.stop>
+                                            <div class="cluster-xs" @click.stop>
                                                 @if($volume->publicationState)
                                                     <x-badge type="pill" :variant="$volume->publicationState->state_token ?? 'primary'">
                                                         {{ $volume->publicationState->state_title }}
@@ -168,9 +168,9 @@
                                                sortable-url="/admin/folios/reorder"
                                                sort-field="folio_sort_order">
                                             @forelse($volume->folios as $folio)
-                                                <div class="bg-panel-body border-panel border-rounded p-2 flex flex-row flex-wrap items-center justify-between gap-sm"
+                                                <div class="bg-panel-body border-panel border-rounded p-2 bar-between"
                                                      data-id="{{ $folio->id }}">
-                                                    <div class="flex flex-row flex-wrap items-center gap-sm text-sm">
+                                                    <div class="cluster-sm text-sm">
                                                         <i class="bi bi-grip-vertical text-muted cursor-pointer"
                                                            data-sortable-handle
                                                            aria-hidden="true"></i>
@@ -183,7 +183,7 @@
                                                         </span>
                                                     </div>
 
-                                                    <div class="flex flex-row flex-wrap items-center gap-sm">
+                                                    <div class="cluster-sm">
                                                         <x-button type="button"
                                                                   variant="ghost"
                                                                   size="sm"
@@ -242,7 +242,7 @@
                                        data-id="{{ $volume->id }}"
                                        x-show="matchesVolume({{ Js::from($volume->volume_title) }}, {{ Js::from($volume->volume_synopsis ?? '') }})">
                                     <x-slot:top>
-                                        <div class="flex flex-row flex-wrap items-center gap-xs" @click.stop>
+                                        <div class="cluster-xs" @click.stop>
                                             <x-badge type="pill" variant="warning">
                                                 {{ lexicon('label_Publication_NeedsShelf', 'Needs Shelf') }}
                                             </x-badge>
@@ -298,9 +298,9 @@
                                            sortable-url="/admin/folios/reorder"
                                            sort-field="folio_sort_order">
                                         @forelse($volume->folios as $folio)
-                                            <div class="bg-panel-body border-panel border-rounded p-2 flex flex-row flex-wrap items-center justify-between gap-sm"
+                                            <div class="bg-panel-body border-panel border-rounded p-2 bar-between"
                                                  data-id="{{ $folio->id }}">
-                                                <div class="flex flex-row flex-wrap items-center gap-sm text-sm">
+                                                <div class="cluster-sm text-sm">
                                                     <i class="bi bi-grip-vertical text-muted cursor-pointer"
                                                        data-sortable-handle
                                                        aria-hidden="true"></i>
@@ -313,7 +313,7 @@
                                                     </span>
                                                 </div>
 
-                                                <div class="flex flex-row flex-wrap items-center gap-sm">
+                                                <div class="cluster-sm">
                                                     <x-button type="button"
                                                               variant="ghost"
                                                               size="sm"
@@ -365,40 +365,39 @@
                                  :emptyText="lexicon('msg_Publication_NoStatuses', 'No publication states created yet.')">
                             @foreach($statuses ?? [] as $status)
                                 <x-table type="row">
-                                    <td class="p-4">
+                                    <td>
                                         <x-badge type="pill"
                                                  :variant="$status->state_token ?? 'primary'"
                                                  :tooltip="lexicon('tooltip_Publication_StatusPreviewBadge', 'State badge preview')">
                                             {{ $status->state_title }}
                                         </x-badge>
                                     </td>
-                                    <td class="p-4 text-right">
-                                        <div class="flex flex-row flex-wrap items-center justify-end gap-xs">
-                                            <x-button type="button"
-                                                      variant="ghost"
-                                                      size="sm"
-                                                      icon="bi-pencil"
-                                                      :tooltip="lexicon('tooltip_Publication_EditStatus', 'Edit publication state')"
-                                                      @click="openModal('edit', {{ Js::from([
-                                                          'id' => $status->id,
-                                                          'state_title' => $status->state_title,
-                                                          'state_token' => $status->state_token ?? 'primary',
-                                                          'state_sort_order' => $status->state_sort_order ?? 0,
-                                                      ]) }}, 'status')">
-                                                {{ lexicon('btn_common_Edit', 'Edit') }}
-                                            </x-button>
+                                    <x-slot:actions>
+                                        <x-button type="button"
+                                                  variant="ghost"
+                                                  size="sm"
+                                                  icon="bi-pencil"
+                                                  :tooltip="lexicon('tooltip_Publication_EditStatus', 'Edit publication state')"
+                                                  @click="openModal('edit', {{ Js::from([
+                                                      'id' => $status->id,
+                                                      'state_title' => $status->state_title,
+                                                      'state_token' => $status->state_token ?? 'primary',
+                                                      'state_sort_order' => $status->state_sort_order ?? 0,
+                                                  ]) }}, 'status')">
+                                            {{ lexicon('btn_common_Edit', 'Edit') }}
+                                        </x-button>
 
-                                            <x-button type="button"
-                                                      variant="danger"
-                                                      size="sm"
-                                                      icon="bi-trash"
-                                                      :tooltip="lexicon('tooltip_Publication_DeleteStatus', 'Delete this publication state')"
-                                                      delete-url="/admin/publication-states/{{ $status->id }}"
-                                                      :delete-name="$status->state_title">
-                                                {{ lexicon('btn_common_Delete', 'Delete') }}
-                                            </x-button>
-                                        </div>
-                                    </td>
+                                        <x-button type="button"
+                                                  variant="danger"
+                                                  size="sm"
+                                                  icon="bi-trash"
+                                                  :tooltip="lexicon('tooltip_Publication_DeleteStatus', 'Delete this publication state')"
+                                                  delete-url="/admin/publication-states/{{ $status->id }}"
+                                                  :delete-name="$status->state_title">
+                                            {{ lexicon('btn_common_Delete', 'Delete') }}
+                                        </x-button>
+
+                                    </x-slot:actions>
                                 </x-table>
                             @endforeach
                         </x-table>
@@ -451,7 +450,7 @@
                 </x-slot:top>
 
                 <x-meta type="modal" xAction="modals.volume.action" xMethod="modals.volume.method">
-                    <div class="grid grid-cols-1 md-grid-cols-2 gap-md">
+                    <div class="cols-2">
                         <x-metadata type="text"
                                     name="volume_title"
                                     id="volume-title-input"

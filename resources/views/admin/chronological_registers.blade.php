@@ -14,7 +14,7 @@
 @section('title', lexicon('admin_label_ChronologicalRegisters', 'Chronological Registers'))
 
 @section('content')
-<div class="flex flex-col gap-lg"
+<div class="stack-lg"
      x-data="chronologicalRegisterManager(@js($awardsList))"
      @ajax-success.window="refreshDOM()">
 
@@ -90,7 +90,7 @@
 
         {{-- MIDDLE SLOT: Chronological Registers Table --}}
         <x-slot:middle>
-            <div x-ref="chronologicalRegistersWrapper" class="flex flex-col gap-lg">
+            <div x-ref="chronologicalRegistersWrapper" class="stack-lg">
                 <script type="application/json" x-ref="serviceRecordsSearchData" class="hidden">
                     @json($recordsList)
                 </script>
@@ -134,21 +134,21 @@
                                 data-award_name="{{ $awardTitle }}"
                                 data-chronicle_text="{{ $record->chronicle_text }}"
                                 x-show="isItemVisible({{ $record->id }})">
-                                <td class="p-4 font-bold text-h">
+                                <td class="font-bold text-h">
                                     <span>{{ $recipientName }}</span>
                                     @if($record->persona && $record->user)
                                         <span class="block text-xs text-muted">({{ $record->user->name }})</span>
                                     @endif
                                 </td>
-                                <td class="p-4">
+                                <td>
                                     <x-badge type="pill" :variant="$scopeVariant">{{ $scope }}</x-badge>
                                 </td>
-                                <td class="p-4">
+                                <td>
                                     <x-badge type="pill" variant="info">{{ str_replace('_', ' ', $eventMode) }}</x-badge>
                                 </td>
-                                <td class="p-4">
+                                <td>
                                     @if($record->distinction)
-                                        <div class="flex flex-row items-center gap-sm">
+                                        <div class="cluster-sm">
                                             <x-badge type="distinction"
                                                 :distinction="$record->distinction"
                                                 :skin="$activeSkin->directory_name ?? 'default'"
@@ -159,40 +159,39 @@
                                         <span class="text-xs text-muted">—</span>
                                     @endif
                                 </td>
-                                <td class="p-4 text-sm text-p">{{ $record->chronicle_text }}</td>
-                                <td class="p-4 text-xs text-muted whitespace-nowrap">
+                                <td class="text-sm text-p">{{ $record->chronicle_text }}</td>
+                                <td class="text-xs text-muted whitespace-nowrap">
                                     {{ $record->created_at?->format('Y-m-d H:i') ?? '—' }}
                                 </td>
-                                <td class="p-4 text-right">
-                                    <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
-                                        <x-button type="button"
-                                                  variant="ghost"
-                                                  size="sm"
-                                                  icon="bi-pencil"
-                                                  :tooltip="lexicon('tooltip_ChronologicalRegisters_Edit', 'Edit this register entry')"
-                                                  @click="openModal('{{ $eventMode }}', 'edit', {{ Js::from([
-                                                      'id' => $record->id,
-                                                      'persona_id' => $record->persona_id,
-                                                      'user_id' => $record->user_id,
-                                                      'distinction_id' => $record->distinction_id,
-                                                      'scope_target' => $record->scope_target ?? 'IC',
-                                                      'register_event_mode' => $eventMode,
-                                                      'chronicle_text' => $record->chronicle_text,
-                                                  ]) }})">
-                                            {{ lexicon('btn_common_Edit', 'Edit') }}
-                                        </x-button>
+                                <x-slot:actions>
+                                    <x-button type="button"
+                                              variant="ghost"
+                                              size="sm"
+                                              icon="bi-pencil"
+                                              :tooltip="lexicon('tooltip_ChronologicalRegisters_Edit', 'Edit this register entry')"
+                                              @click="openModal('{{ $eventMode }}', 'edit', {{ Js::from([
+                                                  'id' => $record->id,
+                                                  'persona_id' => $record->persona_id,
+                                                  'user_id' => $record->user_id,
+                                                  'distinction_id' => $record->distinction_id,
+                                                  'scope_target' => $record->scope_target ?? 'IC',
+                                                  'register_event_mode' => $eventMode,
+                                                  'chronicle_text' => $record->chronicle_text,
+                                              ]) }})">
+                                        {{ lexicon('btn_common_Edit', 'Edit') }}
+                                    </x-button>
 
-                                        <x-button type="button"
-                                                  variant="danger"
-                                                  size="sm"
-                                                  icon="bi-trash"
-                                                  :tooltip="lexicon('tooltip_ChronologicalRegisters_Delete', 'Remove this register entry')"
-                                                  x-data="deleteAction('/admin/chronological-registers/{{ $record->id }}/remove', 'POST', '{{ addslashes($recipientName . ' - ' . $eventMode) }}')"
-                                                  @click="confirmDelete()">
-                                            {{ lexicon('btn_common_Delete', 'Delete') }}
-                                        </x-button>
-                                    </div>
-                                </td>
+                                    <x-button type="button"
+                                              variant="danger"
+                                              size="sm"
+                                              icon="bi-trash"
+                                              :tooltip="lexicon('tooltip_ChronologicalRegisters_Delete', 'Remove this register entry')"
+                                              x-data="deleteAction('/admin/chronological-registers/{{ $record->id }}/remove', 'POST', '{{ addslashes($recipientName . ' - ' . $eventMode) }}')"
+                                              @click="confirmDelete()">
+                                        {{ lexicon('btn_common_Delete', 'Delete') }}
+                                    </x-button>
+
+                                </x-slot:actions>
                             </x-table>
                         @endforeach
                     </x-table>
@@ -246,7 +245,7 @@
 
                     {{-- Recipient Scope Selector (Character IC vs Writer OOC) --}}
                     <div x-show="actionTab === 'award' || actionTab === 'manual_entry' || modals.register.mode === 'edit'"
-                         class="grid grid-cols-1 md-grid-cols-2 gap-md">
+                         class="cols-2">
                         <x-metadata type="select"
                                     name="recipient_type"
                                     xModel="recipientType"

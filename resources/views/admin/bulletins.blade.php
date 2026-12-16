@@ -11,7 +11,7 @@
 @section('content')
 <div x-data="bulletinManager()"
      @ajax-success.window="refreshDOM()"
-     class="flex flex-col gap-lg">
+     class="stack-lg">
 
     <x-grid-wrapper :book="$systemBook">
         <x-slot:top>
@@ -74,40 +74,39 @@
                                 data-bulletin_title="{{ $item->bulletin_title }}"
                                 data-date="{{ $pubDate }}"
                                 x-show="isItemVisible({{ $item->id }})">
-                                <td class="p-4 font-bold text-h">{{ $item->bulletin_title }}</td>
-                                <td class="p-4">
+                                <td class="font-bold text-h">{{ $item->bulletin_title }}</td>
+                                <td>
                                     <x-badge type="pill"
                                              variant="info"
                                              :tooltip="lexicon('tooltip_News_PublishedDate', 'Date this bulletin was broadcast')">
                                         {{ $pubDate }}
                                     </x-badge>
                                 </td>
-                                <td class="p-4 text-right">
-                                    <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
-                                        <x-button type="button"
-                                                  variant="ghost"
-                                                  size="sm"
-                                                  icon="bi-pencil"
-                                                  :tooltip="lexicon('tooltip_News_EditAnnouncement', 'Edit this bulletin')"
-                                                  @click="openModal('edit', {{ Js::from([
-                                                      'id' => $item->id,
-                                                      'bulletin_title' => $item->bulletin_title,
-                                                      'bulletin_text' => $item->bulletin_text,
-                                                  ]) }}, '/admin/bulletins')">
-                                            {{ lexicon('btn_common_Edit', 'Edit') }}
-                                        </x-button>
+                                <x-slot:actions>
+                                    <x-button type="button"
+                                              variant="ghost"
+                                              size="sm"
+                                              icon="bi-pencil"
+                                              :tooltip="lexicon('tooltip_News_EditAnnouncement', 'Edit this bulletin')"
+                                              @click="openModal('edit', {{ Js::from([
+                                                  'id' => $item->id,
+                                                  'bulletin_title' => $item->bulletin_title,
+                                                  'bulletin_text' => $item->bulletin_text,
+                                              ]) }}, '/admin/bulletins')">
+                                        {{ lexicon('btn_common_Edit', 'Edit') }}
+                                    </x-button>
 
-                                        <x-button type="button"
-                                                  variant="danger"
-                                                  size="sm"
-                                                  icon="bi-trash"
-                                                  :tooltip="lexicon('tooltip_News_DeleteAnnouncement', 'Delete this bulletin permanently')"
-                                                  x-data="deleteAction('{{ route('admin.bulletins.destroy', $item->id) }}', 'DELETE', '{{ addslashes($item->bulletin_title) }}')"
-                                                  @click="confirmDelete()">
-                                            {{ lexicon('btn_common_Delete', 'Delete') }}
-                                        </x-button>
-                                    </div>
-                                </td>
+                                    <x-button type="button"
+                                              variant="danger"
+                                              size="sm"
+                                              icon="bi-trash"
+                                              :tooltip="lexicon('tooltip_News_DeleteAnnouncement', 'Delete this bulletin permanently')"
+                                              x-data="deleteAction('{{ route('admin.bulletins.destroy', $item->id) }}', 'DELETE', '{{ addslashes($item->bulletin_title) }}')"
+                                              @click="confirmDelete()">
+                                        {{ lexicon('btn_common_Delete', 'Delete') }}
+                                    </x-button>
+
+                                </x-slot:actions>
                             </x-table>
                         @endforeach
                     </x-table>
@@ -122,7 +121,7 @@
                         : '{{ addslashes(lexicon('label_News_EditAnnouncementTitle', 'Edit Bulletin')) }}'"></span>
                 </x-slot:top>
 
-                <div x-data="autoSave({{ $autoSaveInterval }})" class="flex flex-col gap-md">
+                <div x-data="autoSave({{ $autoSaveInterval }})" class="stack-md">
                     <x-meta type="modal"
                             xAction="modals.bulletin.action"
                             xMethod="modals.bulletin.method"
@@ -136,7 +135,7 @@
                                     :tooltip="lexicon('tooltip_News_HeadlineInput', 'Enter the headline for this bulletin')"
                                     :required="true" />
 
-                        <div class="flex flex-col gap-xs">
+                        <div class="stack-xs">
                             <label class="text-xs font-bold text-input-muted uppercase text-wider">
                                 <span>{{ lexicon('label_News_AnnouncementBody', 'Bulletin Content') }}</span>
                                 <span class="text-required">*</span>
@@ -153,12 +152,12 @@
                         </div>
 
                         <x-slot:footer>
-                            <div class="flex flex-row flex-wrap items-center justify-between w-full gap-sm"
+                            <div class="bar-between w-full"
                                  x-data="{ autoSaved: false, savingNow: false }"
                                  @autosave-success.window="savingNow = false; autoSaved = true"
                                  @autosave-start.window="savingNow = true">
 
-                                <div class="flex flex-row items-center gap-xs">
+                                <div class="cluster-xs">
                                     <template x-if="savingNow">
                                         <x-badge type="pill" variant="warning" icon="bi-arrow-repeat">
                                             {{ lexicon('msg_common_Saving', 'Saving...') }}
@@ -176,7 +175,7 @@
                                     </template>
                                 </div>
 
-                                <div class="flex flex-row items-center gap-sm">
+                                <div class="cluster-sm">
                                     <x-button type="button"
                                               variant="secondary"
                                               :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"

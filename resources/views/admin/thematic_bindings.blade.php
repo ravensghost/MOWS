@@ -7,7 +7,7 @@
 <div x-data="thematicBindingManager()"
      @ajax-success.window="refreshDOM()"
      x-ref="thematicBindingsWrapper"
-     class="flex flex-col gap-lg">
+     class="stack-lg">
 
     <x-grid-wrapper :book="$systemBook">
         <x-slot:top>
@@ -30,7 +30,7 @@
         </x-slot:top>
 
         <x-slot:middle>
-            <div class="flex flex-col gap-lg">
+            <div class="stack-lg">
                 {{-- ACCORDION 1: Installed Skins Manager --}}
                 <x-tab type="accordion"
                        :title="lexicon('label_ThematicBindings_InstalledSkins', 'Installed Thematic Binding Packages')"
@@ -47,9 +47,9 @@
                                  :emptyText="lexicon('msg_ThematicBindings_NoSkins', 'No custom thematic bindings installed.')">
                             @foreach($skins ?? [] as $skin)
                                 <x-table type="row">
-                                    <td class="p-4 font-bold text-h">{{ $skin->binding_title }}</td>
-                                    <td class="p-4 font-mono text-xs text-muted">
-                                        <div class="flex flex-row items-center gap-xs">
+                                    <td class="font-bold text-h">{{ $skin->binding_title }}</td>
+                                    <td class="font-mono text-xs text-muted">
+                                        <div class="cluster-xs">
                                             <span>/skins/{{ $skin->directory_name }}</span>
                                             <x-button type="button"
                                                       variant="ghost"
@@ -60,7 +60,7 @@
                                         </div>
                                         <span class="block text-xs text-muted">v{{ $skin->package_version ?? '1.0' }}</span>
                                     </td>
-                                    <td class="p-4">
+                                    <td>
                                         @if($skin->is_global_default)
                                             <x-badge type="pill"
                                                      variant="success"
@@ -76,8 +76,8 @@
                                             </x-badge>
                                         @endif
                                     </td>
-                                    <td class="p-4 text-right">
-                                        <div class="flex flex-row flex-wrap justify-end items-center gap-xs">
+                                    <td class="text-right">
+                                        <div class="row-actions">
                                             @can('manage_thematic_bindings')
                                                 @if(!$skin->is_global_default)
                                                     <x-meta type="default"
@@ -170,9 +170,9 @@
                             </div>
                         </x-slot:top>
 
-                        <div class="flex flex-col gap-lg">
+                        <div class="stack-lg">
                             @foreach($groupedVars ?? [] as $groupName => $vars)
-                                <div class="flex flex-col gap-md"
+                                <div class="stack-md"
                                      x-show="hasVisibleVarsInGroup({{ Js::from(array_keys($vars)) }})">
                                     <span class="block font-bold text-accent pb-2 border-b-panel uppercase text-wider text-sm">
                                         {{ $groupName }}
@@ -229,7 +229,7 @@
                         <span>{{ lexicon('label_ThematicBindings_UploadNew', 'Upload Skin Package (.zip)') }}</span>
                     </x-slot:top>
 
-                    <div class="flex flex-col gap-md" @upload-completed.window="refreshDOM()">
+                    <div class="stack-md" @upload-completed.window="refreshDOM()">
                         <x-tab type="sub">
                             <span class="text-xs font-bold text-h">{{ lexicon('msg_ThematicBindings_UploadDesc', 'Your .zip file must match this exact folder structure:') }}</span>
                             <ul class="font-mono text-xs text-muted flex flex-col gap-xs pl-2 m-0">
