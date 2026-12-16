@@ -550,3 +550,4 @@ if (! function_exists('calculate_spm')) {
         return round($wordCount / $wordsPerUnit, 2);
     }
 }
+}
