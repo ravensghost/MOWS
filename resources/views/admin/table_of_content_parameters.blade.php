@@ -66,14 +66,13 @@
                                 default            => 'warning',
                             };
                         @endphp
-                        <tr data-search-item
+                        <x-table type="row" data-search-item
                             data-toc-parameter-item
                             data-id="{{ $parameter->id }}"
                             data-parameter_mode="{{ $parameter->parameter_mode }}"
                             data-parameter_value="{{ $parameter->parameter_value }}"
                             data-parameter_label="{{ $parameter->parameter_label ?? '' }}"
-                            x-show="isItemVisible({{ $parameter->id }})"
-                            class="border-b-table-row hover-bg-panel-hover transition-colors">
+                            x-show="isItemVisible({{ $parameter->id }})">
                             <td class="p-4">
                                 <x-badge type="pill"
                                          :variant="$modeVariant"
@@ -134,7 +133,7 @@
                                     </div>
                                 @endcan
                             </td>
-                        </tr>
+                        </x-table>
                     @endforeach
                 </x-table>
             </x-tab>

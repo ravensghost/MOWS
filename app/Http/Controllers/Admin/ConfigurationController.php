@@ -132,6 +132,19 @@ class ConfigurationController extends Controller
             $settings = $request->except(['_token', '_method', 'clear_secret', 'rsv_r', 'rsv_s', 'rsv_v']);
         }
 
+        // Snapshot current AI & R-S-V state before mutations so 0-0-0 -> #-#-# transitions can be detected
+        $storedAiState = Configuration::whereIn('configuration_token', [
+            'ai_policy_rating',
+            'ai_mode',
+            'ai_last_active_mode',
+            'ai_local_endpoint',
+            'ai_local_model',
+            'ai_api_key',
+        ])->pluck('configuration_payload', 'configuration_token')->all();
+
+        $previousRsv = $this->parseRsvLevels((string) ($storedAiState['ai_policy_rating'] ?? '0-0-0'));
+        $previousAiMode = $this->normaliseAiMode((string) ($storedAiState['ai_mode'] ?? 'off'));
+
         // 1. Governance & Statutory Clamping
         if (array_key_exists('minimum_joining_age', $settings)) {
             $ageVal = (int) $settings['minimum_joining_age'];
@@ -194,6 +207,11 @@ class ConfigurationController extends Controller
         // 2. AI Mode, Local Runtime Preset & Secret Hygiene
         if (array_key_exists('ai_mode', $settings)) {
             $settings['ai_mode'] = $this->normaliseAiMode((string) $settings['ai_mode']);
+
+            // Remember the last active hosting environment so 0-0-0 -> #-#-# can restore it
+            if (in_array($settings['ai_mode'], ['local', 'cloud'], true)) {
+                $settings['ai_last_active_mode'] = $settings['ai_mode'];
+            }
         }
 
         if (array_key_exists('ai_local_driver', $settings)) {
@@ -205,9 +223,7 @@ class ConfigurationController extends Controller
             // Auto-fill matching preset endpoint when current endpoint is empty or another preset's default
             $presetEndpoint = self::LOCAL_DRIVER_ENDPOINTS[$settings['ai_local_driver']];
             if ($presetEndpoint !== '' && ! array_key_exists('ai_local_endpoint', $settings)) {
-                $existingEndpoint = trim((string) (
-                    Configuration::where('configuration_token', 'ai_local_endpoint')->value('configuration_payload') ?? ''
-                ));
+                $existingEndpoint = trim((string) ($storedAiState['ai_local_endpoint'] ?? ''));
                 if ($existingEndpoint === '' || in_array($existingEndpoint, array_values(self::LOCAL_DRIVER_ENDPOINTS), true)) {
                     $settings['ai_local_endpoint'] = $presetEndpoint;
                 }
@@ -238,15 +254,18 @@ class ConfigurationController extends Controller
             }
         }
 
-        // 3. AI Tool Toggles + R-S-V Pillar Enforcement
+        // 3. AI Tool Toggles + R-S-V Pillar Enforcement & Hosting Mode Interlocks
+        $autoDisabledAiMode = false;
+        $autoRestoredAiMode = null;
+        $aiSetupRequiredNotice = false;
+
         $registeredAiTools = $aiCore->getRegisteredAiTools();
         $touchedToolTokens = array_intersect(array_keys($settings), array_keys($registeredAiTools));
-        if (! empty($touchedToolTokens)) {
-            $effectiveRsvRaw = (string) ($settings['ai_policy_rating']
-                ?? Configuration::where('configuration_token', 'ai_policy_rating')->value('configuration_payload')
-                ?? '0-0-0');
-            $effectiveRsv = $this->parseRsvLevels($effectiveRsvRaw);
 
+        $effectiveRsvRaw = (string) ($settings['ai_policy_rating'] ?? $storedAiState['ai_policy_rating'] ?? '0-0-0');
+        $effectiveRsv = $this->parseRsvLevels($effectiveRsvRaw);
+
+        if (! empty($touchedToolTokens)) {
             foreach ($touchedToolTokens as $toolToken) {
                 $rawToggle = strtolower(trim((string) $settings[$toolToken]));
                 $normalisedToggle = in_array($rawToggle, ['1', 'true', 'yes', 'enabled', 'on'], true) ? '1' : '0';
@@ -266,6 +285,61 @@ class ConfigurationController extends Controller
                 }
 
                 $settings[$toolToken] = $normalisedToggle;
+            }
+        }
+
+        // Auto-resume ai_mode when R-S-V transitions from 0-0-0 to any non-zero #-#-# while ai_mode is off
+        $wasRsvZero = max($previousRsv['R'], $previousRsv['S'], $previousRsv['V']) === 0;
+        $isRsvActive = max($effectiveRsv['R'], $effectiveRsv['S'], $effectiveRsv['V']) > 0;
+
+        if (
+            array_key_exists('ai_policy_rating', $settings)
+            && ! array_key_exists('ai_mode', $settings)
+            && $wasRsvZero
+            && $isRsvActive
+            && $previousAiMode === 'off'
+        ) {
+            $mergedAiState = array_merge($storedAiState, $settings);
+            $savedMode = $this->resolveSavedAiHostingMode($mergedAiState);
+
+            if ($savedMode !== null) {
+                $settings['ai_mode'] = $savedMode;
+                $settings['ai_last_active_mode'] = $savedMode;
+                $autoRestoredAiMode = $savedMode;
+            } else {
+                $aiSetupRequiredNotice = true;
+            }
+        }
+
+        // Auto-switch ai_mode to 'off' when every registered AI tool is disabled or locked by R-S-V
+        if (
+            (! empty($touchedToolTokens) || array_key_exists('ai_policy_rating', $settings))
+            && ! array_key_exists('ai_mode', $settings)
+            && $previousAiMode !== 'off'
+        ) {
+            $storedToolValues = Configuration::whereIn('configuration_token', array_keys($registeredAiTools))
+                ->pluck('configuration_payload', 'configuration_token')
+                ->all();
+
+            $anyToolActive = false;
+            foreach ($registeredAiTools as $toolToken => $tool) {
+                $pillar = (string) $tool['rsv_pillar'];
+                $minTier = (int) $tool['min_rsv_tier'];
+                if (($effectiveRsv[$pillar] ?? 0) < $minTier) {
+                    continue;
+                }
+
+                $rawVal = (string) ($settings[$toolToken] ?? $storedToolValues[$toolToken] ?? $tool['default'] ?? '1');
+                if (in_array(strtolower(trim($rawVal)), ['1', 'true', 'yes', 'enabled', 'on'], true)) {
+                    $anyToolActive = true;
+                    break;
+                }
+            }
+
+            if (! $anyToolActive) {
+                $settings['ai_last_active_mode'] = $previousAiMode;
+                $settings['ai_mode'] = 'off';
+                $autoDisabledAiMode = true;
             }
         }
 
@@ -345,12 +419,29 @@ class ConfigurationController extends Controller
             return $row;
         })->all();
 
-        $message = $autoPromotedAge
-            ? lexicon(
+        $message = match (true) {
+            $autoPromotedAge => lexicon(
                 'msg_Configurations_UpdatedAgeAuto18',
                 'Global configurations updated. Minimum Joining Age was automatically set to 18+ and locked while an L-S-V ceiling is at level 3.'
-            )
-            : lexicon('msg_Configurations_Updated', 'Global configurations updated successfully.');
+            ),
+            $autoRestoredAiMode === 'local' => lexicon(
+                'msg_Configurations_AiAutoLocal',
+                'Site R-S-V updated. AI Hosting Environment automatically switched to your saved Local / Self-Hosted configuration.'
+            ),
+            $autoRestoredAiMode === 'cloud' => lexicon(
+                'msg_Configurations_AiAutoCloud',
+                'Site R-S-V updated. AI Hosting Environment automatically switched to your saved External / Cloud API configuration.'
+            ),
+            $aiSetupRequiredNotice => lexicon(
+                'msg_Configurations_AiNeedsSetup',
+                'Site R-S-V updated. Configure a Local or External / Cloud API connection under AI Assistant & Generation Engine to activate AI tools.'
+            ),
+            $autoDisabledAiMode => lexicon(
+                'msg_Configurations_AiAutoOff',
+                'Global configurations updated. AI Hosting Environment was automatically set to Disabled (Off) because no AI tools remain active.'
+            ),
+            default => lexicon('msg_Configurations_Updated', 'Global configurations updated successfully.'),
+        };
 
         return $this->jsonSuccess($message, $safeResponseData);
     }
@@ -505,6 +596,18 @@ class ConfigurationController extends Controller
         $activeAiMode = $this->normaliseAiMode((string) ($settings['ai_mode'] ?? 'off'));
         $activeLocalDriver = strtolower(trim((string) ($settings['ai_local_driver'] ?? 'lm_studio')));
         $localEndpointPlaceholder = self::LOCAL_DRIVER_ENDPOINTS[$activeLocalDriver] ?: 'https://your-local-endpoint/v1';
+
+        $isRsvActive = max($rsvLevels['R'], $rsvLevels['S'], $rsvLevels['V']) > 0;
+        $needsAiSetup = $activeAiMode === 'off'
+            && $isRsvActive
+            && $this->resolveSavedAiHostingMode($settings) === null;
+
+        $aiSectionBadge = match (true) {
+            $activeAiMode === 'local' => ['label' => lexicon('badge_Config_AiLocal', 'Local / Self-Hosted'), 'variant' => 'info'],
+            $activeAiMode === 'cloud' => ['label' => lexicon('badge_Config_AiCloud', 'External / Cloud API'), 'variant' => 'success'],
+            $needsAiSetup => ['label' => lexicon('badge_Config_AiSetup', 'Setup'), 'variant' => 'Danger'],
+            default => ['label' => lexicon('badge_Config_AiOff', 'Disabled (Off)'), 'variant' => 'muted'],
+        };
 
         $sections = [
             [
@@ -688,11 +791,7 @@ class ConfigurationController extends Controller
                 'icon' => 'bi-stars',
                 'sort_order' => 30,
                 'is_open' => true,
-                'badge' => match ($activeAiMode) {
-                    'local' => ['label' => lexicon('badge_Config_AiLocal', 'Local / Self-Hosted'), 'variant' => 'info'],
-                    'cloud' => ['label' => lexicon('badge_Config_AiCloud', 'External / Cloud API'), 'variant' => 'success'],
-                    default => ['label' => lexicon('badge_Config_AiOff', 'Disabled (Off)'), 'variant' => 'muted'],
-                },
+                'badge' => $aiSectionBadge,
                 'items' => [
                     [
                         'token' => 'ai_mode',
@@ -1005,6 +1104,53 @@ class ConfigurationController extends Controller
         }
 
         return $items;
+    }
+
+    /**
+     * Determine whether Local / Self-Hosted AI connection settings exist in the database.
+     *
+     * @param  array<string, mixed>  $settings
+     */
+    protected function hasLocalAiConfigured(array $settings): bool
+    {
+        return trim((string) ($settings['ai_local_endpoint'] ?? '')) !== ''
+            || trim((string) ($settings['ai_local_model'] ?? '')) !== '';
+    }
+
+    /**
+     * Determine whether External / Cloud API credentials exist in the database.
+     *
+     * @param  array<string, mixed>  $settings
+     */
+    protected function hasCloudAiConfigured(array $settings): bool
+    {
+        return trim((string) ($settings['ai_api_key'] ?? '')) !== '';
+    }
+
+    /**
+     * Resolve which saved AI hosting mode ('local' or 'cloud') should be auto-restored
+     * when R-S-V transitions from 0-0-0 to a non-zero rating, or null if neither is configured.
+     *
+     * @param  array<string, mixed>  $settings
+     */
+    protected function resolveSavedAiHostingMode(array $settings): ?string
+    {
+        $hasLocal = $this->hasLocalAiConfigured($settings);
+        $hasCloud = $this->hasCloudAiConfigured($settings);
+
+        if (! $hasLocal && ! $hasCloud) {
+            return null;
+        }
+
+        $lastActive = strtolower(trim((string) ($settings['ai_last_active_mode'] ?? '')));
+        if ($lastActive === 'local' && $hasLocal) {
+            return 'local';
+        }
+        if ($lastActive === 'cloud' && $hasCloud) {
+            return 'cloud';
+        }
+
+        return $hasLocal ? 'local' : 'cloud';
     }
 
     /**

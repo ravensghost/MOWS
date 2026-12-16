@@ -113,8 +113,7 @@
                                 'answer' => $entry->petition_answer ?? '—',
                             ])->values()->all();
                         @endphp
-                        <tr id="petition-row-{{ $petitionId }}"
-                            class="border-b-table-row hover-bg-panel-hover transition-colors"
+                        <x-table type="row" id="petition-row-{{ $petitionId }}"
                             data-search-item
                             data-petition-item
                             data-id="{{ $petitionId }}"
@@ -175,7 +174,7 @@
                                     @endif
                                 </div>
                             </td>
-                        </tr>
+                        </x-table>
                     @endforeach
                 </x-table>
             </div>

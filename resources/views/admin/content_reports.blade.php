@@ -198,7 +198,7 @@
                                 };
                                 $reasonLabel = $reasonCategories[$report->reason_category] ?? $report->reason_category;
                             @endphp
-                            <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
+                            <x-table type="row">
                                 <td class="p-4 text-xs text-muted">
                                     {{ $report->created_at ? $report->created_at->format('d M Y H:i') : '—' }}
                                 </td>
@@ -245,7 +245,7 @@
                                         {{ lexicon('btn_Reports_Inspect', 'Inspect') }}
                                     </x-button>
                                 </td>
-                            </tr>
+                            </x-table>
                         @endforeach
                     </x-table>
 

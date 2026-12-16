@@ -63,7 +63,7 @@
                              :emptyText="lexicon('msg_TableOfContents_NoLinks', 'No navigation links found.')">
                         @foreach($entries ?? [] as $entry)
                             {{-- TOP LEVEL PARENT ROW --}}
-                            <tr id="entry-row-{{ $entry->id }}"
+                            <x-table type="row" id="entry-row-{{ $entry->id }}"
                                 data-search-item
                                 data-navigation-item
                                 data-id="{{ $entry->id }}"
@@ -71,7 +71,7 @@
                                 data-destination_url="{{ $entry->destination_url }}"
                                 data-group_title="{{ $entry->group_title ?? '' }}"
                                 x-show="isItemVisible({{ $entry->id }})"
-                                class="border-b-table-row hover-bg-panel-hover bg-panel-sub transition-colors">
+                                class="bg-panel-sub">
                                 <td class="p-4 font-bold text-h">{{ $entry->entry_sort_order }}</td>
                                 <td class="p-4 font-bold text-p">{{ $entry->group_title ?: '—' }}</td>
                                 <td class="p-4 font-mono text-xs text-muted">{{ $entry->group_sort_order }}</td>
@@ -151,11 +151,11 @@
                                         </div>
                                     @endcan
                                 </td>
-                            </tr>
+                            </x-table>
 
                             {{-- NESTED CHILD ROWS --}}
                             @foreach($entry->children as $child)
-                                <tr id="entry-row-{{ $child->id }}"
+                                <x-table type="row" id="entry-row-{{ $child->id }}"
                                     data-search-item
                                     data-navigation-item
                                     data-id="{{ $child->id }}"
@@ -163,8 +163,7 @@
                                     data-translation_code_key="{{ $child->translation_code_key }}"
                                     data-destination_url="{{ $child->destination_url }}"
                                     data-group_title="{{ $child->group_title ?? '' }}"
-                                    x-show="isItemVisible({{ $child->id }})"
-                                    class="border-b-table-row hover-bg-panel-hover transition-colors">
+                                    x-show="isItemVisible({{ $child->id }})">
                                     <td class="p-4 text-muted">↳ {{ $child->entry_sort_order }}</td>
                                     <td class="p-4 text-muted">{{ $child->group_title ?: '—' }}</td>
                                     <td class="p-4 font-mono text-xs text-muted">{{ $child->group_sort_order }}</td>
@@ -244,7 +243,7 @@
                                             </div>
                                         @endcan
                                     </td>
-                                </tr>
+                                </x-table>
                             @endforeach
                         @endforeach
                     </x-table>

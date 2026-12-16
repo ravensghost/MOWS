@@ -46,7 +46,7 @@
                                  ]"
                                  :emptyText="lexicon('msg_ThematicBindings_NoSkins', 'No custom thematic bindings installed.')">
                             @foreach($skins ?? [] as $skin)
-                                <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
+                                <x-table type="row">
                                     <td class="p-4 font-bold text-h">{{ $skin->binding_title }}</td>
                                     <td class="p-4 font-mono text-xs text-muted">
                                         <div class="flex flex-row items-center gap-xs">
@@ -104,7 +104,7 @@
                                             </x-button>
                                         </div>
                                     </td>
-                                </tr>
+                                </x-table>
                             @endforeach
                         </x-table>
                     </div>

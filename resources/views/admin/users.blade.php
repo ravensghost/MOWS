@@ -65,7 +65,7 @@
                                     && (! $targetIsWebmaster || ($actorIsWebmaster ?? false));
                                 $requiresPasswordChange = $user->requiresPasswordChange();
                             @endphp
-                            <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
+                            <x-table type="row"
                                 data-search-item
                                 data-loa-user-item
                                 data-id="{{ $user->id }}"
@@ -227,7 +227,7 @@
                                         </div>
                                     @endcan
                                 </td>
-                            </tr>
+                            </x-table>
                         @endforeach
                     </x-table>
                 </x-tab>

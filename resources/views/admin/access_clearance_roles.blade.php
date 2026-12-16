@@ -103,7 +103,7 @@
                                      ]"
                                      :emptyText="lexicon('msg_AccessClearanceRoles_NoPermissionsFound', 'No permissions registered.')">
                                 @foreach($allPermissions ?? [] as $perm)
-                                    <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
+                                    <x-table type="row"
                                         data-permission-row
                                         data-id="{{ $perm->id }}"
                                         data-name="{{ $perm->name }}"
@@ -130,7 +130,7 @@
                                                 {{ lexicon('btn_common_Delete', 'Delete') }}
                                             </x-button>
                                         </td>
-                                    </tr>
+                                    </x-table>
                                 @endforeach
                             </x-table>
 
@@ -174,7 +174,7 @@
                                 $rolePermIds = $role->permissions->pluck('id')->values()->all();
                                 $rolePermNames = $role->permissions->pluck('name')->implode(' ');
                             @endphp
-                            <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
+                            <x-table type="row"
                                 data-role-row
                                 data-id="{{ $role->id }}"
                                 data-name="{{ $role->name }}"
@@ -229,7 +229,7 @@
                                         </div>
                                     @endcan
                                 </td>
-                            </tr>
+                            </x-table>
                         @endforeach
                     </x-table>
                 </x-tab>
@@ -272,7 +272,7 @@
                                 $navVis = $navLink->access_clearance ?? 'public';
                                 $navPerm = $navLink->required_permission ?? '';
                             @endphp
-                            <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
+                            <x-table type="row"
                                 data-audit-row
                                 data-id="{{ $navLink->id }}"
                                 data-key="{{ $navKey }}"
@@ -306,7 +306,7 @@
                                         <span class="text-xs text-muted font-italic">{{ lexicon('label_AccessClearanceRoles_NoneVisibilityBased', 'None (Clearance Based)') }}</span>
                                     @endif
                                 </td>
-                            </tr>
+                            </x-table>
                         @endforeach
                     </x-table>
                 </x-tab>

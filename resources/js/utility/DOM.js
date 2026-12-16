@@ -1,9 +1,70 @@
 // resources/js/utility/DOM.js
 
 /**
+ * Safely replace an element's inner HTML without breaking parent Alpine.js x-data scopes
+ * or triggering duplicate MutationObserver initialisations.
+ *
+ * @param {HTMLElement} targetEl
+ * @param {string} rawHtml
+ * @param {boolean} [sanitize=false]
+ */
+function swapElementHtml(targetEl, rawHtml, sanitize = false) {
+    if (!targetEl) {
+        return;
+    }
+
+    targetEl.querySelectorAll('[x-tooltip]').forEach((el) => {
+        if (el._tippy) {
+            el._tippy.destroy();
+        }
+    });
+
+    const safeHtml = (sanitize && window.DOMPurify)
+        ? window.DOMPurify.clean(rawHtml)
+        : rawHtml;
+
+    const performSwap = () => {
+        if (window.Alpine && typeof window.Alpine.destroyTree === 'function') {
+            Array.from(targetEl.children).forEach((child) => window.Alpine.destroyTree(child));
+        }
+        targetEl.innerHTML = safeHtml;
+    };
+
+    if (window.Alpine && typeof window.Alpine.mutateDom === 'function') {
+        window.Alpine.mutateDom(performSwap);
+    } else {
+        performSwap();
+    }
+
+    if (window.Alpine) {
+        Array.from(targetEl.children).forEach((child) => window.Alpine.initTree(child));
+    }
+}
+
+/**
+ * Fetch the current page fresh with strict no-cache headers so browser caches
+ * never serve stale pills, badges, or table rows after an AJAX mutation.
+ *
+ * @returns {Promise<Document>}
+ */
+async function fetchFreshDocument() {
+    const response = await fetch(window.location.href, {
+        cache: 'no-store',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache',
+        },
+    });
+
+    const html = await response.text();
+    return new DOMParser().parseFromString(html, 'text/html');
+}
+
+/**
  * Internal Helper: Synchronises global layout partials (header, navigation,
- * drawer, footer, auth-modal, rendered forms) and document metadata from the
- * freshly fetched HTML document without stripping Alpine.js bindings.
+ * drawer, footer, auth-modal, and any future data-global-sync badge strips)
+ * from the freshly fetched HTML document without breaking Alpine bindings.
  */
 function syncGlobalNavigation(doc) {
     const newLang = doc.documentElement.getAttribute('lang');
@@ -14,40 +75,22 @@ function syncGlobalNavigation(doc) {
         document.title = doc.title;
     }
 
-    const cleanupTooltips = (container) => {
-        container.querySelectorAll('[x-tooltip]').forEach(el => {
-            if (el._tippy) {
-                el._tippy.destroy();
-            }
-        });
-    };
-
-    doc.querySelectorAll('[data-global-sync]').forEach(newPartial => {
+    doc.querySelectorAll('[data-global-sync]').forEach((newPartial) => {
         const key = newPartial.getAttribute('data-global-sync');
         const currentPartial = document.querySelector(`[data-global-sync="${key}"]`);
 
         if (currentPartial) {
-            cleanupTooltips(currentPartial);
-            currentPartial.innerHTML = newPartial.innerHTML;
-
-            if (window.Alpine) {
-                window.Alpine.initTree(currentPartial);
-            }
+            swapElementHtml(currentPartial, newPartial.innerHTML, false);
         }
     });
 
     if (!document.querySelector('[data-global-sync="navigation"]')) {
-        ['primary', 'drawer'].forEach(zone => {
+        ['primary', 'drawer'].forEach((zone) => {
             const currentNav = document.querySelector(`[data-global-nav="${zone}"]`);
             const newNav = doc.querySelector(`[data-global-nav="${zone}"]`);
 
             if (currentNav && newNav) {
-                cleanupTooltips(currentNav);
-                currentNav.innerHTML = newNav.innerHTML;
-
-                if (window.Alpine) {
-                    window.Alpine.initTree(currentNav);
-                }
+                swapElementHtml(currentNav, newNav.innerHTML, false);
             }
         });
     }
@@ -56,51 +99,23 @@ function syncGlobalNavigation(doc) {
 window.syncGlobalNavigation = syncGlobalNavigation;
 
 /**
- * Unified DOM Update Utility (sanitize = false by default to preserve Alpine bindings)
- * 
+ * Unified DOM Update Utility (sanitize = false by default to preserve Alpine bindings).
+ *
  * @param {Object} componentRefs - Component $refs object
  * @param {Array<string>} refNames - Array of ref names to update
- * @param {Function} [onSuccess] - Optional callback function (doc, onSuccess) => {}
- * @param {boolean} [sanitize=false] - Whether to apply window.DOMPurify.clean() sanitisation
+ * @param {Function|null} [onSuccess=null] - Optional callback (doc) => {}
+ * @param {boolean} [sanitize=false] - Whether to apply window.DOMPurify.clean()
  */
 window.updateDOM = async function (componentRefs, refNames = [], onSuccess = null, sanitize = false) {
     try {
-        const response = await fetch(window.location.href, {
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        });
-        const html = await response.text();
-        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const doc = await fetchFreshDocument();
 
-        refNames.forEach(refName => {
-            const currentEl = componentRefs[refName];
+        refNames.forEach((refName) => {
+            const currentEl = componentRefs?.[refName] || document.querySelector(`[x-ref="${refName}"]`);
             const newEl = doc.querySelector(`[x-ref="${refName}"]`);
 
             if (currentEl && newEl) {
-                currentEl.querySelectorAll('[x-tooltip]').forEach(el => {
-                    if (el._tippy) {
-                        el._tippy.destroy();
-                    }
-                });
-
-                const content = newEl.innerHTML;
-                const safeHtml = (sanitize && window.DOMPurify) ? window.DOMPurify.clean(content) : content;
-
-                const swapHtml = () => {
-                    if (window.Alpine && typeof window.Alpine.destroyTree === 'function') {
-                        Array.from(currentEl.children).forEach(child => window.Alpine.destroyTree(child));
-                    }
-                    currentEl.innerHTML = safeHtml;
-                };
-
-                if (window.Alpine && typeof window.Alpine.mutateDom === 'function') {
-                    window.Alpine.mutateDom(swapHtml);
-                } else {
-                    swapHtml();
-                }
-
-                if (window.Alpine) {
-                    Array.from(currentEl.children).forEach(child => window.Alpine.initTree(child));
-                }
+                swapElementHtml(currentEl, newEl.innerHTML, sanitize);
             }
         });
 
@@ -109,38 +124,27 @@ window.updateDOM = async function (componentRefs, refNames = [], onSuccess = nul
         if (typeof onSuccess === 'function') {
             onSuccess(doc);
         }
-
     } catch (err) {
         console.error('DOM Update Error:', err);
-        window.Swal.error('Error', 'Failed to update component view.');
+        window.Swal?.error?.('Error', 'Failed to update component view.');
     }
 };
 
 /**
- * Unified DOM Refresh Utility (sanitize = false by default to preserve Alpine bindings)
- * 
+ * Unified DOM Refresh Utility (sanitize = false by default to preserve Alpine bindings).
+ *
  * @param {string} [targetSelector='.table-wrapper'] - CSS selector for target element
- * @param {Function} [onSuccess] - Optional callback function (doc, onSuccess) => {}
- * @param {boolean} [sanitize=false] - Whether to apply window.DOMPurify.clean() sanitisation
+ * @param {Function|null} [onSuccess=null] - Optional callback (doc) => {}
+ * @param {boolean} [sanitize=false] - Whether to apply window.DOMPurify.clean()
  */
 window.refreshDOM = async function (targetSelector = '.table-wrapper', onSuccess = null, sanitize = false) {
     try {
-        const response = await fetch(window.location.href, {
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        });
-        const html = await response.text();
-        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const doc = await fetchFreshDocument();
         const newContent = doc.querySelector(targetSelector);
         const currentContent = document.querySelector(targetSelector);
 
         if (newContent && currentContent) {
-            const content = newContent.innerHTML;
-            currentContent.innerHTML = (sanitize && window.DOMPurify) ? window.DOMPurify.clean(content) : content;
-
-            if (window.Alpine) {
-                window.Alpine.initTree(currentContent);
-            }
-
+            swapElementHtml(currentContent, newContent.innerHTML, sanitize);
             syncGlobalNavigation(doc);
 
             if (typeof onSuccess === 'function') {
@@ -149,7 +153,7 @@ window.refreshDOM = async function (targetSelector = '.table-wrapper', onSuccess
         }
     } catch (error) {
         console.error('DOM Refresh Failed:', error);
-        window.Swal.error('Error', 'Failed to refresh view content.');
+        window.Swal?.error?.('Error', 'Failed to refresh view content.');
     }
 };
 

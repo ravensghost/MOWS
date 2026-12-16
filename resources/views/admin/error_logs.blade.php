@@ -97,7 +97,7 @@
                                 default => 'info',
                             };
                         @endphp
-                        <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
+                        <x-table type="row">
                             <td class="p-4 text-xs font-mono text-muted whitespace-nowrap">
                                 {{ $entry['timestamp'] }}
                             </td>
@@ -144,7 +144,7 @@
                                     {{ lexicon('btn_ErrorLogs_CopyDiagnostic', 'Copy') }}
                                 </x-button>
                             </td>
-                        </tr>
+                        </x-table>
                     @endforeach
                 </x-table>
             </x-tab>

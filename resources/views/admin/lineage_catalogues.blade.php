@@ -51,9 +51,10 @@
                         ];
                     @endphp
 
-                    <x-table type="admin" :headers="$headers">
+                    <x-table type="admin" :headers="$headers"
+                    :emptyText="lexicon('msg_Lineage_Empty', 'No lineage catalogue entries have been configured yet.')">
                         @forelse($lineages as $lineage)
-                            <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
+                            <x-table type="row"
                                 data-search-item
                                 data-id="{{ $lineage->id }}"
                                 data-title="{{ $lineage->lineage_title }}"
@@ -138,13 +139,7 @@
                                         </div>
                                     </div>
                                 </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="5" class="p-6 text-center text-muted font-italic">
-                                    {{ lexicon('msg_Lineage_Empty', 'No lineage catalogue entries have been configured yet.') }}
-                                </td>
-                            </tr>
+                            </x-table>
                         @endforelse
                     </x-table>
                 </div>

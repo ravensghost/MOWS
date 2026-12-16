@@ -120,7 +120,7 @@
                              ]"
                              :emptyText="lexicon('msg_AdminDashboard_NoActiveLoa', 'No players are currently on Leave of Absence.')">
                         @foreach($loaPlayers ?? [] as $loaUser)
-                            <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
+                            <x-table type="row"
                                 data-search-item
                                 data-loa-user-item
                                 data-id="{{ $loaUser->id }}"
@@ -180,7 +180,7 @@
                                         </x-button>
                                     </div>
                                 </td>
-                            </tr>
+                            </x-table>
                         @endforeach
                     </x-table>
                 </x-tab>
@@ -207,7 +207,7 @@
                              ]"
                              :emptyText="lexicon('msg_AdminDashboard_NoPlayers', 'No registered players found.')">
                         @foreach($playerActivity ?? [] as $player)
-                            <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
+                            <x-table type="row"
                                 data-search-item
                                 data-loa-user-item
                                 data-id="{{ $player->id }}"
@@ -262,7 +262,7 @@
                                         </x-button>
                                     </div>
                                 </td>
-                            </tr>
+                            </x-table>
                         @endforeach
                     </x-table>
                 </x-tab>
@@ -281,14 +281,14 @@
                              ]"
                              :emptyText="lexicon('msg_Metrics_Empty', 'No writing activity recorded for this month yet.')">
                         @foreach($currentMonthMetrics ?? [] as $metric)
-                            <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
+                            <x-table type="row">
                                 <td class="p-4 font-bold text-h">{{ $metric->user_name }}</td>
                                 <td class="p-4 text-muted">{{ $metric->persona_name ?? lexicon('label_common_UnassignedOoc', 'Unassigned / OOC') }}</td>
                                 <td class="p-4">
                                     <x-badge type="pill" variant="primary">{{ $metric->post_count }}</x-badge>
                                 </td>
                                 <td class="p-4 text-right font-bold text-success">{{ number_format($metric->total_words) }}</td>
-                            </tr>
+                            </x-table>
                         @endforeach
                     </x-table>
                 </x-tab>

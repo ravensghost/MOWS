@@ -67,8 +67,7 @@
                             @php
                                 $pubDate = $item->published_at?->format('M d, Y') ?? $item->created_at?->format('M d, Y') ?? '—';
                             @endphp
-                            <tr id="news-row-{{ $item->id }}"
-                                class="border-b-table-row hover-bg-panel-hover transition-colors"
+                            <x-table type="row" id="news-row-{{ $item->id }}"
                                 data-search-item
                                 data-news-item
                                 data-id="{{ $item->id }}"
@@ -109,7 +108,7 @@
                                         </x-button>
                                     </div>
                                 </td>
-                            </tr>
+                            </x-table>
                         @endforeach
                     </x-table>
                 </div>

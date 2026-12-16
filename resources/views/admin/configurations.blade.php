@@ -73,158 +73,160 @@
 
         <x-slot:middle>
             <div class="flex flex-col gap-lg">
+                {{-- AJAX Refresh Container: Definitions, Governance Pills, Statutory Notice & All Config Accordions --}}
                 <div x-ref="configurationsWrapper" class="flex flex-col gap-lg">
                     <script type="application/json" data-config-definitions class="hidden">
                         {!! json_encode($fieldDefinitions, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
                     </script>
-                {{-- Active Site Governance Rating Badges --}}
-                </div>
-                <div class="bg-panel-sub border-panel border-rounded p-3 flex flex-row flex-wrap items-center justify-between gap-sm">
-                    <span class="text-xs font-bold text-muted uppercase text-wider">
-                        {{ lexicon('label_Config_ActiveSiteRatings', 'Active Site Governance Ratings') }}
-                    </span>
-                    <div class="flex flex-row flex-wrap items-center gap-xs">
-                        <a href="https://rpgrating.com/" target="_blank" rel="noopener noreferrer" class="no-underline">
-                            <x-badge type="pill" variant="info" icon="bi-shield-check"
-                                     :tooltip="lexicon('tooltip_Config_SiteLsvBadge', 'Site-wide L-S-V content rating ceiling (opens official rating definitions)')">
-                                L-S-V {{ $siteLsv }}
-                            </x-badge>
-                        </a>
-                        <a href="https://www.rpgairating.org/" target="_blank" rel="noopener noreferrer" class="no-underline">
-                            <x-badge type="ai-rating" :rating="'R-S-V ' . $siteRsv" icon="bi-cpu"
-                                     :tooltip="lexicon('tooltip_Config_SiteRsvBadge', 'Site-wide R-S-V AI policy rating (opens official rating definitions at rpgairating.org)')">
-                                R-S-V {{ $siteRsv }}
-                            </x-badge>
-                        </a>
+
+                    {{-- Active Site Governance Rating Badges --}}
+                    <div class="bg-panel-sub border-panel border-rounded p-3 flex flex-row flex-wrap items-center justify-between gap-sm">
+                        <span class="text-xs font-bold text-muted uppercase text-wider">
+                            {{ lexicon('label_Config_ActiveSiteRatings', 'Active Site Governance Ratings') }}
+                        </span>
+                        <div class="flex flex-row flex-wrap items-center gap-xs">
+                            <a href="https://rpgrating.com/" target="_blank" rel="noopener noreferrer" class="no-underline">
+                                <x-badge type="pill" variant="info" icon="bi-shield-check"
+                                         :tooltip="lexicon('tooltip_Config_SiteLsvBadge', 'Site-wide L-S-V content rating ceiling (opens official rating definitions)')">
+                                    L-S-V {{ $siteLsv }}
+                                </x-badge>
+                            </a>
+                            <a href="https://www.rpgairating.org/" target="_blank" rel="noopener noreferrer" class="no-underline">
+                                <x-badge type="ai-rating" :rating="'R-S-V ' . $siteRsv" icon="bi-cpu"
+                                         :tooltip="lexicon('tooltip_Config_SiteRsvBadge', 'Site-wide R-S-V AI policy rating (opens official rating definitions at rpgairating.org)')">
+                                    R-S-V {{ $siteRsv }}
+                                </x-badge>
+                            </a>
+                        </div>
                     </div>
-                </div>
 
-                @if($minAge < 18 || $hasHighMaturityLsv)
-                    <x-alert :type="$minAge < 18 && $hasHighMaturityLsv ? 'danger' : 'warning'"
-                             icon="bi-shield-exclamation"
-                             :title="lexicon('label_Config_StatutoryNotice', 'Statutory Compliance Note')">
-                        {{ lexicon(
-                            'msg_Config_LsvLegalGuidance',
-                            'If your community enables adult or high-maturity L-S-V content tiers (level 3), ensure Minimum Joining Age is set to 18+ to align with international online safety, child privacy, and age-assurance regulations — including the UK Online Safety Act, US federal (COPPA) and state-level age-verification laws, the EU Digital Services Act (DSA) & GDPR, Australia\'s Online Safety Act, and other applicable regional requirements.'
-                        ) }}
-                    </x-alert>
-                @endif
+                    @if($minAge < 18 || $hasHighMaturityLsv)
+                        <x-alert :type="$minAge < 18 && $hasHighMaturityLsv ? 'danger' : 'warning'"
+                                 icon="bi-shield-exclamation"
+                                 :title="lexicon('label_Config_StatutoryNotice', 'Statutory Compliance Note')">
+                            {{ lexicon(
+                                'msg_Config_LsvLegalGuidance',
+                                'If your community enables adult or high-maturity L-S-V content tiers (level 3), ensure Minimum Joining Age is set to 18+ to align with international online safety, child privacy, and age-assurance regulations — including the UK Online Safety Act, US federal (COPPA) and state-level age-verification laws, the EU Digital Services Act (DSA) & GDPR, Australia\'s Online Safety Act, and other applicable regional requirements.'
+                            ) }}
+                        </x-alert>
+                    @endif
 
-                {{-- Declarative Core & Feature Pack Configuration Sections --}}
-                @foreach($configSections ?? [] as $section)
-                    @if(! empty($section['is_visible']))
-                        @php
-                            $visibleItems = array_values(array_filter(
-                                $section['items'] ?? [],
-                                static fn (array $row): bool => ! empty($row['is_visible'])
-                            ));
-                            $sectionTokens = array_map(static fn (array $row): string => (string) $row['token'], $visibleItems);
-                        @endphp
+                    {{-- Declarative Core & Feature Pack Configuration Sections --}}
+                    @foreach($configSections ?? [] as $section)
+                        @if(! empty($section['is_visible']))
+                            @php
+                                $visibleItems = array_values(array_filter(
+                                    $section['items'] ?? [],
+                                    static fn (array $row): bool => ! empty($row['is_visible'])
+                                ));
+                                $sectionTokens = array_map(static fn (array $row): string => (string) $row['token'], $visibleItems);
+                            @endphp
 
-                        @if(! empty($visibleItems))
-                            <div x-show="hasVisibleItemsInSection({{ Js::from($sectionTokens) }})">
-                                <x-tab type="accordion"
-                                       :title="$section['title']"
-                                       :icon="$section['icon'] ?? 'bi-sliders'"
-                                       :is-open="(bool) ($section['is_open'] ?? true)">
-                                    @if(! empty($section['badge']))
-                                        <x-slot:top>
-                                            <x-badge type="pill" :variant="$section['badge']['variant'] ?? 'muted'">
-                                                {{ $section['badge']['label'] }}
-                                            </x-badge>
-                                        </x-slot:top>
-                                    @endif
+                            @if(! empty($visibleItems))
+                                <div x-show="hasVisibleItemsInSection({{ Js::from($sectionTokens) }})">
+                                    <x-tab type="accordion"
+                                           :title="$section['title']"
+                                           :icon="$section['icon'] ?? 'bi-sliders'"
+                                           :is-open="(bool) ($section['is_open'] ?? true)">
+                                        @if(! empty($section['badge']))
+                                            <x-slot:top>
+                                                <x-badge type="pill" :variant="$section['badge']['variant'] ?? 'muted'">
+                                                    {{ $section['badge']['label'] }}
+                                                </x-badge>
+                                            </x-slot:top>
+                                        @endif
 
-                                    <x-table type="admin"
-                                             :headers="[
-                                                 lexicon('col_settings_Parameter', 'Configuration Parameter'),
-                                                 lexicon('col_settings_CurrentValue', 'Current Payload'),
-                                                 lexicon('col_common_Actions', 'Actions')
-                                             ]">
-                                        @foreach($visibleItems as $item)
-                                            @php
-                                                $token = $item['token'];
-                                                $isLocked = ! empty($item['locked']);
-                                            @endphp
+                                        <x-table type="admin"
+                                                 :headers="[
+                                                     lexicon('col_settings_Parameter', 'Configuration Parameter'),
+                                                     lexicon('col_settings_CurrentValue', 'Current Payload'),
+                                                     lexicon('col_common_Actions', 'Actions')
+                                                 ]">
+                                            @foreach($visibleItems as $item)
+                                                @php
+                                                    $token = $item['token'];
+                                                    $isLocked = ! empty($item['locked']);
+                                                @endphp
 
-                                            @if($isLocked)
-                                                <x-table type="row"
-                                                         data-search-item
-                                                         data-config-item
-                                                         data-id="{{ $token }}"
-                                                         data-configuration_token="{{ $token }}"
-                                                         data-label="{{ $item['label'] }}"
-                                                         x-show="isItemVisible('{{ $token }}')">
-                                                    <td class="p-4 font-bold text-p">
-                                                        <span class="block"
-                                                              x-tooltip="'{{ addslashes($token) }}'"
-                                                              title="{{ $token }}"
-                                                              aria-label="{{ $token }}">{{ $item['label'] }}</span>
-                                                        @if(! empty($item['hint']))
-                                                            <span class="block text-xs text-muted">{{ $item['hint'] }}</span>
-                                                        @endif
-                                                    </td>
-                                                    <td class="p-4 text-sm text-p">
+                                                @if($isLocked)
+                                                    <x-table type="row"
+                                                             data-search-item
+                                                             data-config-item
+                                                             data-id="{{ $token }}"
+                                                             data-configuration_token="{{ $token }}"
+                                                             data-label="{{ $item['label'] }}"
+                                                             x-show="isItemVisible('{{ $token }}')">
+                                                        <td class="p-4 font-bold text-p">
+                                                            <span class="block"
+                                                                  x-tooltip="'{{ addslashes($token) }}'"
+                                                                  title="{{ $token }}"
+                                                                  aria-label="{{ $token }}">{{ $item['label'] }}</span>
+                                                            @if(! empty($item['hint']))
+                                                                <span class="block text-xs text-muted">{{ $item['hint'] }}</span>
+                                                            @endif
+                                                        </td>
+                                                        <td class="p-4 text-sm text-p">
+                                                            <div class="flex flex-row flex-wrap items-center gap-xs">
+                                                                @if(! empty($item['rsv_requirement']))
+                                                                    <x-badge type="pill" variant="info">
+                                                                        {{ $item['rsv_requirement'] }}
+                                                                    </x-badge>
+                                                                @endif
+                                                                <span class="text-xs text-muted font-italic">
+                                                                    {{ lexicon('label_common_Disabled', 'Disabled') }}
+                                                                </span>
+                                                            </div>
+                                                        </td>
+                                                        <td class="p-4 text-right">
+                                                            <div class="flex flex-row flex-wrap items-center justify-end gap-xs">
+                                                                <x-badge type="pill"
+                                                                         variant="muted"
+                                                                         icon="bi-lock"
+                                                                         :tooltip="lexicon('tooltip_Config_LockedByRsv', 'Raise the matching R-S-V pillar in General & Lore Governance to unlock this AI tool')">
+                                                                    {{ $item['locked_badge'] ?? lexicon('badge_Config_LockedByRsv', 'Locked by R-S-V') }}
+                                                                </x-badge>
+                                                            </div>
+                                                        </td>
+                                                    </x-table>
+                                                @else
+                                                    <x-table type="row"
+                                                             :label="$item['label']"
+                                                             :hint="$item['hint'] ?? null"
+                                                             :tooltip="$token"
+                                                             data-search-item
+                                                             data-config-item
+                                                             data-id="{{ $token }}"
+                                                             data-configuration_token="{{ $token }}"
+                                                             data-label="{{ $item['label'] }}"
+                                                             x-show="isItemVisible('{{ $token }}')"
+                                                             :edit-click="'openConfigModal(\'' . addslashes($token) . '\')'">
                                                         <div class="flex flex-row flex-wrap items-center gap-xs">
                                                             @if(! empty($item['rsv_requirement']))
                                                                 <x-badge type="pill" variant="info">
                                                                     {{ $item['rsv_requirement'] }}
                                                                 </x-badge>
                                                             @endif
-                                                            <span class="text-xs text-muted font-italic">
-                                                                {{ lexicon('label_common_Disabled', 'Disabled') }}
-                                                            </span>
-                                                        </div>
-                                                    </td>
-                                                    <td class="p-4 text-right">
-                                                        <div class="flex flex-row flex-wrap items-center justify-end gap-xs">
-                                                            <x-badge type="pill"
-                                                                     variant="muted"
-                                                                     icon="bi-lock"
-                                                                     :tooltip="lexicon('tooltip_Config_LockedByRsv', 'Raise the matching R-S-V pillar in General & Lore Governance to unlock this AI tool')">
-                                                                {{ $item['locked_badge'] ?? lexicon('badge_Config_LockedByRsv', 'Locked by R-S-V') }}
-                                                            </x-badge>
-                                                        </div>
-                                                    </td>
-                                                </x-table>
-                                            @else
-                                                <x-table type="row"
-                                                         :label="$item['label']"
-                                                         :hint="$item['hint'] ?? null"
-                                                         :tooltip="$token"
-                                                         data-search-item
-                                                         data-config-item
-                                                         data-id="{{ $token }}"
-                                                         data-configuration_token="{{ $token }}"
-                                                         data-label="{{ $item['label'] }}"
-                                                         x-show="isItemVisible('{{ $token }}')"
-                                                         :edit-click="'openConfigModal(\'' . addslashes($token) . '\')'">
-                                                    <div class="flex flex-row flex-wrap items-center gap-xs">
-                                                        @if(! empty($item['rsv_requirement']))
-                                                            <x-badge type="pill" variant="info">
-                                                                {{ $item['rsv_requirement'] }}
-                                                            </x-badge>
-                                                        @endif
 
-                                                        @if(! empty($item['is_empty']))
-                                                            <span class="text-xs text-muted font-italic">{{ $item['display_value'] }}</span>
-                                                        @elseif(! empty($item['display_variant']))
-                                                            <x-badge type="pill" :variant="$item['display_variant']">
-                                                                {{ $item['display_value'] }}
-                                                            </x-badge>
-                                                        @else
-                                                            <span class="font-mono text-xs text-accent">{{ $item['display_value'] }}</span>
-                                                        @endif
-                                                    </div>
-                                                </x-table>
-                                            @endif
-                                        @endforeach
-                                    </x-table>
-                                </x-tab>
-                            </div>
+                                                            @if(! empty($item['is_empty']))
+                                                                <span class="text-xs text-muted font-italic">{{ $item['display_value'] }}</span>
+                                                            @elseif(! empty($item['display_variant']))
+                                                                <x-badge type="pill" :variant="$item['display_variant']">
+                                                                    {{ $item['display_value'] }}
+                                                                </x-badge>
+                                                            @else
+                                                                <span class="font-mono text-xs text-accent">{{ $item['display_value'] }}</span>
+                                                            @endif
+                                                        </div>
+                                                    </x-table>
+                                                @endif
+                                            @endforeach
+                                        </x-table>
+                                    </x-tab>
+                                </div>
+                            @endif
                         @endif
-                    @endif
-                @endforeach
+                    @endforeach
+                </div>
 
                 {{-- Chronological Engines Section --}}
                 <x-tab type="accordion"
@@ -316,12 +318,14 @@
                     {{-- Select / Toggle Input --}}
                     <template x-if="modals.config.input_type === 'select' || modals.config.input_type === 'toggle'">
                         <x-metadata type="select"
+                                    x-ref="configSelect"
                                     name="configuration_payload"
                                     xModel="modals.config.configuration_payload"
+                                    x-effect="$nextTick(() => { $el.value = String(modals.config.configuration_payload ?? ''); })"
                                     :label="lexicon('label_settings_ValuePayload', 'Configuration Value')"
                                     :tooltip="lexicon('tooltip_settings_ValuePayload', 'Select the value for this configuration token')">
-                            <template x-for="opt in modals.config.options" :key="String(opt.value)">
-                                <option :value="opt.value"
+                            <template x-for="opt in modals.config.options" :key="modals.config.configuration_token + ':' + String(opt.value)">
+                                <option :value="String(opt.value)"
                                         :selected="String(modals.config.configuration_payload) === String(opt.value)"
                                         :disabled="Boolean(opt.disabled)"
                                         x-text="opt.label"></option>

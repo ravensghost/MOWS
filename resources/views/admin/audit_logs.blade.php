@@ -119,7 +119,7 @@
                                 default => 'info',
                             };
                         @endphp
-                        <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
+                        <x-table type="row">
                             <td class="p-4 text-xs text-muted">
                                 {{ $entry->created_at ? $entry->created_at->format('d M Y H:i:s') : '—' }}
                             </td>
@@ -159,7 +159,7 @@
                             <td class="p-4 text-xs text-muted">
                                 {{ $entry->ip_address ?? '—' }}
                             </td>
-                        </tr>
+                        </x-table>
                     @endforeach
                 </x-table>
 
@@ -213,7 +213,7 @@
                         ]"
                         :emptyText="lexicon('msg_AuditLogs_NoArchives', 'No rotated 28-day archives have been generated yet.')">
                         @foreach($archives ?? [] as $archive)
-                            <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
+                            <x-table type="row">
                                 <td class="p-4 font-bold text-h">{{ $archive['filename'] }}</td>
                                 <td class="p-4 text-xs text-muted">{{ $archive['modified_at'] }}</td>
                                 <td class="p-4 text-xs text-muted">{{ $archive['size_kb'] }}</td>
@@ -227,7 +227,7 @@
                                         {{ lexicon('btn_common_Download', 'Download') }}
                                     </x-button>
                                 </td>
-                            </tr>
+                            </x-table>
                         @endforeach
                     </x-table>
                 </x-tab>

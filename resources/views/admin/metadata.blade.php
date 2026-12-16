@@ -73,7 +73,7 @@
                                 @php
                                     $attachedFields = ($fields ?? collect())->where('linked_metadata', $form->id);
                                 @endphp
-                                <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
+                                <x-table type="row"
                                     data-search-item
                                     data-metadata-item
                                     data-id="{{ $form->id }}"
@@ -120,7 +120,7 @@
                                             </div>
                                         @endcan
                                     </td>
-                                </tr>
+                                </x-table>
                             @endforeach
                         </x-table>
                     </div>
@@ -157,7 +157,7 @@
                                     $dropdownString = $field->metadata_mode === 'dropdown' ? implode(', ', $optsArray) : '';
                                     $srGroupsArray = $field->metadata_mode === 'service_record' ? $optsArray : [];
                                 @endphp
-                                <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
+                                <x-table type="row"
                                     data-search-item
                                     data-metadata-item
                                     data-id="{{ $field->id }}"
@@ -209,7 +209,7 @@
                                             </div>
                                         @endcan
                                     </td>
-                                </tr>
+                                </x-table>
                             @endforeach
                         </x-table>
                     </div>

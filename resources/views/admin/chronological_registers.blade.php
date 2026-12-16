@@ -125,7 +125,7 @@
                                 };
                                 $awardTitle = $record->distinction?->distinction_title ?? '';
                             @endphp
-                            <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
+                            <x-table type="row"
                                 data-search-item
                                 data-service-record-item
                                 data-id="{{ $record->id }}"
@@ -193,7 +193,7 @@
                                         </x-button>
                                     </div>
                                 </td>
-                            </tr>
+                            </x-table>
                         @endforeach
                     </x-table>
                 </x-tab>

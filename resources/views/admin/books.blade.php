@@ -86,7 +86,7 @@
                                             ? url('/')
                                             : url('/' . ltrim($bItem->book_url, '/'));
                                     @endphp
-                                    <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
+                                    <x-table type="row"
                                         data-search-item
                                         data-book-item
                                         data-id="{{ $bItem->id }}"
@@ -149,7 +149,7 @@
                                                 </x-button>
                                             </div>
                                         </td>
-                                    </tr>
+                                    </x-table>
                                 @endforeach
                             </x-table>
                         </div>
@@ -186,7 +186,7 @@
                                                 ])->values()->all()
                                                 : []);
                                     @endphp
-                                    <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
+                                    <x-table type="row"
                                         data-search-item
                                         data-grid-item
                                         data-id="{{ $gId }}"
@@ -232,7 +232,7 @@
                                                 </x-button>
                                             </div>
                                         </td>
-                                    </tr>
+                                    </x-table>
                                 @endforeach
                             </x-table>
                         </div>

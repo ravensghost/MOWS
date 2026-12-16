@@ -168,7 +168,7 @@
                                            x-show="subgroupVisible('{{ addslashes($prefixGroup) }}', '{{ addslashes($groupTitle) }}')">
 
                                         {{-- Clickable Subgroup Header Row --}}
-                                        <tr class="bg-panel-sub border-b-table-row hover-bg-panel-hover cursor-pointer select-none"
+                                        <x-table type="row" class="bg-panel-sub cursor-pointer select-none"
                                             @click="subExpanded = !subExpanded"
                                             title="{{ lexicon('tooltip_common_TogglePanel', 'Click to expand or collapse panel') }}">
                                             <td colspan="4" class="p-3 font-bold text-h">
@@ -194,11 +194,11 @@
                                                     @endcan
                                                 </div>
                                             </td>
-                                        </tr>
+                                        </x-table>
 
                                         {{-- Translation Entries --}}
                                         @foreach($groupEntries as $entry)
-                                            <tr x-show="(subExpanded || searchQuery.trim() !== '') && isItemVisible({{ $entry->id }})"
+                                            <x-table type="row" x-show="(subExpanded || searchQuery.trim() !== '') && isItemVisible({{ $entry->id }})"
                                                 x-cloak
                                                 data-search-item
                                                 data-term-row
@@ -206,8 +206,7 @@
                                                 data-prefix-group-title="{{ $prefixGroup }}"
                                                 data-group-title="{{ $groupTitle }}"
                                                 data-semantic-token="{{ $entry->semantic_token }}"
-                                                data-translation-payloads="{{ json_encode($entry->translation_payloads ?? []) }}"
-                                                class="border-b-table-row hover-bg-panel-hover transition-colors">
+                                                data-translation-payloads="{{ json_encode($entry->translation_payloads ?? []) }}">
                                                 <td class="p-4 font-bold text-muted">↳ {{ $groupTitle }}</td>
                                                 <td class="p-4 font-mono text-accent text-xs">
                                                     <div class="flex flex-row items-center gap-xs">
@@ -249,7 +248,7 @@
                                                         </div>
                                                     @endcan
                                                 </td>
-                                            </tr>
+                                            </x-table>
                                         @endforeach
                                     </tbody>
                                 @endforeach

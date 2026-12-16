@@ -141,7 +141,14 @@
                                      data-catalogue_title="{{ $set->catalogue_title }}"
                                      data-insignia_synopsis="{{ $insigniaSynopsis }}"
                                      x-show="isItemVisible({{ $insignia->id }})">
-                                    <div class="flex flex-row flex-wrap items-center gap-md">
+                                     <div class="flex flex-row flex-wrap items-center gap-md">
+                                        @can('manage_insignia')
+                                            <i class="bi bi-grip-vertical text-muted cursor-pointer"
+                                               data-sortable-handle
+                                               x-tooltip="'{{ addslashes(lexicon('tooltip_Insignia_DragReorder', 'Drag to reorder insignia')) }}'"
+                                               title="{{ lexicon('tooltip_Insignia_DragReorder', 'Drag to reorder insignia') }}"
+                                               aria-label="{{ lexicon('tooltip_Insignia_DragReorder', 'Drag to reorder insignia') }}"></i>
+                                        @endcan
                                         <x-badge type="insignia"
                                                  :insignia="$insignia"
                                                  :insigniaCatalogue="$set->catalogue_title"

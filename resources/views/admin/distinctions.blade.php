@@ -68,7 +68,7 @@
                                 };
                                 $distinctionSynopsis = $distinction->distinction_synopsis ?? '';
                             @endphp
-                            <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
+                            <x-table type="row"
                                 data-search-item
                                 data-distinction-item
                                 data-id="{{ $distinction->id }}"
@@ -141,7 +141,7 @@
                                         </x-button>
                                     </div>
                                 </td>
-                            </tr>
+                            </x-table>
                         @endforeach
                     </x-table>
                 </div>
@@ -271,7 +271,7 @@
                                  ]"
                                  :emptyText="lexicon('msg_Distinctions_NoSubgroups', 'No subgroups defined.')">
                             @foreach($catalogues ?? [] as $catalogue)
-                                <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
+                                <x-table type="row">
                                     <td class="p-3">
                                         <x-meta type="default" :action="route('admin.distinctions.catalogues.update', $catalogue)" method="PUT">
                                             <div class="flex flex-row items-center gap-xs">
@@ -299,7 +299,7 @@
                                             {{ lexicon('btn_common_Delete', 'Delete') }}
                                         </x-button>
                                     </td>
-                                </tr>
+                                </x-table>
                             @endforeach
                         </x-table>
                     </div>

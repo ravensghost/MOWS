@@ -56,7 +56,7 @@
                                     ? lexicon('tooltip_EncyclopediaCodex_StatusPublished', 'This article is live and visible')
                                     : lexicon('tooltip_EncyclopediaCodex_StatusHidden', 'This article is hidden from view');
                             @endphp
-                            <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
+                            <x-table type="row"
                                 data-search-item
                                 data-id="{{ $article->id }}"
                                 data-article_title="{{ $article->article_title }}"
@@ -105,7 +105,7 @@
                                         </div>
                                     @endcan
                                 </td>
-                            </tr>
+                            </x-table>
                         @endforeach
                     </x-table>
                 </div>

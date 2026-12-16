@@ -24,6 +24,7 @@ export default function ajaxForm() {
 
                 if (ok) {
                     const successTitle = document.body.dataset.swalSuccess || 'Success!';
+                    this.$dispatch('ajax-success', data);
 
                     if (window.Swal && typeof window.Swal.fire === 'function') {
                         await window.Swal.fire({
@@ -35,8 +36,6 @@ export default function ajaxForm() {
                             ...window.Swal.themeConfig()
                         });
                     }
-
-                    this.$dispatch('ajax-success', data);
 
                     if (data?.redirect) {
                         window.location.href = data.redirect;

@@ -186,7 +186,7 @@
                                     @php
                                         $assignmentSynopsis = $assignment->assignment_synopsis ?? '';
                                     @endphp
-                                    <tr class="border-b-table-row hover-bg-panel-hover transition-colors"
+                                    <x-table type="row"
                                         x-show="isAssignmentVisible('{{ addslashes($assignment->assignment_title) }}', '{{ addslashes($assignmentSynopsis) }}', '{{ addslashes($division->division_title) }}')">
                                         <td class="p-4 font-bold text-h">{{ $assignment->assignment_title }}</td>
                                         <td class="p-4 text-sm text-muted">{{ $assignmentSynopsis ?: '—' }}</td>
@@ -233,7 +233,7 @@
                                                 </div>
                                             @endcan
                                         </td>
-                                    </tr>
+                                    </x-table>
                                 @endforeach
                             </x-table>
                         </x-tab>
@@ -544,7 +544,7 @@
                                     $catalogueSynopsis = $catalogue->catalogue_synopsis ?? '';
                                     $assignedDivisionIds = $catalogue->divisions?->pluck('id')->map(fn ($id) => (string) $id)->values()->all() ?? [];
                                 @endphp
-                                <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
+                                <x-table type="row">
                                     <td class="p-3">
                                         <div class="flex flex-col gap-xs">
                                             <span class="font-bold text-h">{{ $catalogue->catalogue_title }}</span>
@@ -603,7 +603,7 @@
                                             </x-button>
                                         </div>
                                     </td>
-                                </tr>
+                                </x-table>
                             @endforeach
                         </x-table>
                     </div>
