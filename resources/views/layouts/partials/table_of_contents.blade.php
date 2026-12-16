@@ -16,12 +16,7 @@
         return \Illuminate\Support\Str::headline($clean);
     };
 
-    $tocGroupLabelMap = \Illuminate\Support\Facades\Cache::rememberForever('toc_group_parameter_labels', function () {
-        return \Illuminate\Support\Facades\DB::table('table_of_content_parameters')
-            ->where('parameter_mode', 'group')
-            ->pluck('parameter_label', 'parameter_value')
-            ->toArray();
-    });
+    $tocGroupLabelMap = $tocGroupLabelMap ?? [];
 @endphp
 
 <div x-data="{ drawerOpen: false, activeDropdown: null }"

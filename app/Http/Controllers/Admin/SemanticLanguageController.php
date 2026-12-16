@@ -1,16 +1,24 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Configuration;
 use App\Models\LexiconCodex;
+use App\Models\UserAttribute;
 use App\Services\AiTranslationService;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * Manages semantic UI language packs in `lexicon_codex` with safe `gb`
+ * fallback guarantees, clear confirmations, and audit trail logging.
+ */
 class SemanticLanguageController extends Controller
 {
     private function authoriseLexiconAccess(): void
@@ -118,7 +126,7 @@ class SemanticLanguageController extends Controller
         );
     }
 
-    public function destroy(string $code): JsonResponse
+    public function destroy(string $code, AuditLogService $auditLogService): JsonResponse
     {
         $this->authoriseLexiconAccess();
 
@@ -131,11 +139,16 @@ class SemanticLanguageController extends Controller
             );
         }
 
+        // Enforce safe fallback to self-healing 'gb' for both global setting and per-user preferences
         $globalSetting = Configuration::where('configuration_token', 'global_lexicon_setting')->first();
-        if ($globalSetting && $globalSetting->configuration_payload === $code) {
-            $globalSetting->update(['configuration_payload' => 'auto']);
+        if ($globalSetting && strtolower(trim((string) $globalSetting->configuration_payload)) === $code) {
+            $globalSetting->update(['configuration_payload' => 'gb']);
             $this->forgetCaches('global_lexicon_setting');
         }
+
+        UserAttribute::where('attribute_key', 'lexicon_version')
+            ->whereRaw('LOWER(attribute_value) = ?', [$code])
+            ->update(['attribute_value' => 'gb']);
 
         LexiconCodex::chunk(100, function ($entries) use ($code): void {
             foreach ($entries as $entry) {
@@ -148,35 +161,73 @@ class SemanticLanguageController extends Controller
         });
 
         Configuration::where('configuration_token', 'lexicon_label_' . $code)->delete();
-        $this->forgetCaches(['global_settings', 'lexicon_codex']);
+        $this->forgetCaches(['global_lexicon_setting', 'global_settings', 'lexicon_codex']);
+
+        $auditLogService->record(
+            auth()->user(),
+            'lexicon.language_deleted',
+            null,
+            "Deleted custom lexicon language pack '{$code}' and reverted affected preferences to 'gb'."
+        );
 
         return $this->jsonSuccess(
-            lexicon('msg_Lexicon_LanguageDeleted', 'Language pack deleted successfully and global configurations updated.'),
-            ['locale' => $code]
+            lexicon('msg_Lexicon_LanguageDeleted', 'Language pack deleted successfully and fallback preferences reverted to British English (gb).'),
+            ['locale' => $code, 'fallback_locale' => 'gb']
         );
     }
 
-    public function clear(string $code): JsonResponse
+    public function clear(Request $request, string $code, AuditLogService $auditLogService): JsonResponse
     {
         $this->authoriseLexiconAccess();
 
         $code = strtolower(trim($code));
 
+        if ($code !== 'gb' && ! $request->boolean('confirmed', false)) {
+            return $this->jsonError(
+                lexicon(
+                    'msg_Lexicon_ClearConfirmationRequired',
+                    'Please confirm before clearing non-gb translations so custom language entries are not lost accidentally.'
+                ),
+                422,
+                ['requires_confirmation' => true, 'locale' => $code]
+            );
+        }
+
         if ($code === 'gb') {
-            LexiconCodex::truncate();
+            // Reset only the 'gb' payload so built-in fallbacks self-heal without wiping other languages
+            LexiconCodex::chunk(100, function ($entries): void {
+                foreach ($entries as $entry) {
+                    $payloads = $entry->translation_payloads ?? [];
+                    if (array_key_exists('gb', $payloads)) {
+                        unset($payloads['gb']);
+                        $entry->update(['translation_payloads' => $payloads]);
+                    }
+                }
+            });
         } else {
-            LexiconCodex::all()->each(function (LexiconCodex $entry) use ($code): void {
-                $payloads = $entry->translation_payloads ?? [];
-                unset($payloads[$code]);
-                if (empty($payloads)) {
-                    $entry->delete();
-                } else {
-                    $entry->update(['translation_payloads' => $payloads]);
+            LexiconCodex::chunk(100, function ($entries) use ($code): void {
+                foreach ($entries as $entry) {
+                    $payloads = $entry->translation_payloads ?? [];
+                    if (array_key_exists($code, $payloads)) {
+                        unset($payloads[$code]);
+                        if (empty($payloads)) {
+                            $entry->delete();
+                        } else {
+                            $entry->update(['translation_payloads' => $payloads]);
+                        }
+                    }
                 }
             });
         }
 
         $this->forgetCaches('lexicon_codex');
+
+        $auditLogService->record(
+            $request->user(),
+            'lexicon.language_cleared',
+            null,
+            "Cleared lexicon translation entries for locale '{$code}'."
+        );
 
         return $this->jsonSuccess(
             lexicon('msg_Lexicon_LanguageCleared', 'Language entries cleared successfully.'),

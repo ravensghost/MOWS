@@ -280,4 +280,38 @@ HTML;
             'context' => 'inactivity',
         ])->assertUnauthorized();
     }
+    #[Test]
+    public function track_book_hits_injects_live_footer_telemetry_when_debug_is_enabled(): void
+    {
+        config(['app.debug' => true]);
+
+        $middleware = new \App\Http\Middleware\TrackBookHits();
+        $request = \Illuminate\Http\Request::create('/test-footer', 'GET');
+        $html = '<html><head><link rel="stylesheet" href="/a.css"></head><body><footer>'
+            . \App\Http\Middleware\TrackBookHits::PLACEHOLDER
+            . '</footer></body></html>';
+
+        $response = $middleware->handle($request, fn () => response($html, 200));
+
+        $body = (string) $response->getContent();
+        $this->assertStringNotContainsString(\App\Http\Middleware\TrackBookHits::PLACEHOLDER, $body);
+        $this->assertStringContainsString('Est. Hits:', $body);
+        $this->assertStringContainsString('CSS: 1', $body);
+    }
+
+    #[Test]
+    public function track_book_hits_suppresses_telemetry_completely_when_debug_is_disabled(): void
+    {
+        config(['app.debug' => false]);
+        session()->forget('debug_hits');
+
+        $middleware = new \App\Http\Middleware\TrackBookHits();
+        $request = \Illuminate\Http\Request::create('/test-footer-prod', 'GET');
+        $html = '<html><body><footer>' . \App\Http\Middleware\TrackBookHits::PLACEHOLDER . '</footer></body></html>';
+
+        $response = $middleware->handle($request, fn () => response($html, 200));
+
+        $this->assertNull(session()->get('debug_hits'));
+        $this->assertStringNotContainsString('Est. Hits:', (string) $response->getContent());
+    }
 }

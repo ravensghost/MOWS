@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -7,6 +9,7 @@ use App\Models\Book;
 use App\Models\Grid;
 use App\Models\Metadata;
 use App\Models\Module;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -14,6 +17,10 @@ use Illuminate\View\View;
 use Spatie\Permission\Models\Permission;
 use Stevebauman\Purify\Facades\Purify;
 
+/**
+ * Manages database-driven Books (pages) and their attached Grid modules
+ * with codeless-first ownership guardrails and audit trail logging.
+ */
 class BookController extends Controller
 {
     /**
@@ -27,11 +34,14 @@ class BookController extends Controller
             'Unauthorised access to Book Management.'
         );
 
-        $systemBook =$this->loadSystemBook('/admin/books');
+        $systemBook = $this->loadSystemBook('/admin/books');
 
-        $books = Book::with(['modules', 'grid'])->orderBy('book_title')->get();$grids = Grid::with('gridModules')->orderBy('grid_title')->get();
-        $modules = Module::orderBy('module_title')->get();$availableModules = get_module_manifest();
-        $forms = Metadata::where('meta_mode', 'form')->orderBy('metadata_title')->get();$permissions = Permission::orderBy('name')->get();
+        $books = Book::with(['modules', 'grid'])->orderBy('book_title')->get();
+        $grids = Grid::with('gridModules')->orderBy('grid_title')->get();
+        $modules = Module::orderBy('module_title')->get();
+        $availableModules = get_module_manifest();
+        $forms = Metadata::where('meta_mode', 'form')->orderBy('metadata_title')->get();
+        $permissions = Permission::orderBy('name')->get();
 
         return view('admin.books', compact(
             'systemBook',
@@ -52,11 +62,14 @@ class BookController extends Controller
             'Unauthorised access to Book Management.'
         );
 
-        $systemBook =$this->loadSystemBook('/admin/books-grid-builder');
+        $systemBook = $this->loadSystemBook('/admin/books-grid-builder');
 
-        $grids = Grid::with('gridModules')->orderBy('grid_title')->get();$modules = Module::orderBy('module_title')->get();
-        $availableModules = get_module_manifest();$permissions = Permission::orderBy('name')->get();
-        $forms = Metadata::where('meta_mode', 'form')->orderBy('metadata_title')->get();$book = new Book();
+        $grids = Grid::with('gridModules')->orderBy('grid_title')->get();
+        $modules = Module::orderBy('module_title')->get();
+        $availableModules = get_module_manifest();
+        $permissions = Permission::orderBy('name')->get();
+        $forms = Metadata::where('meta_mode', 'form')->orderBy('metadata_title')->get();
+        $book = new Book();
 
         return view('admin.books_grid_builder', compact(
             'systemBook',
@@ -77,11 +90,14 @@ class BookController extends Controller
             'Unauthorised access to Book Management.'
         );
 
-        $systemBook =$this->loadSystemBook('/admin/books-grid-builder');
+        $systemBook = $this->loadSystemBook('/admin/books-grid-builder');
 
-        $book->load('modules');$grids = Grid::with('gridModules')->orderBy('grid_title')->get();
-        $modules = Module::orderBy('module_title')->get();$availableModules = get_module_manifest();
-        $permissions = Permission::orderBy('name')->get();$forms = Metadata::where('meta_mode', 'form')->orderBy('metadata_title')->get();
+        $book->load('modules');
+        $grids = Grid::with('gridModules')->orderBy('grid_title')->get();
+        $modules = Module::orderBy('module_title')->get();
+        $availableModules = get_module_manifest();
+        $permissions = Permission::orderBy('name')->get();
+        $forms = Metadata::where('meta_mode', 'form')->orderBy('metadata_title')->get();
 
         return view('admin.books_grid_builder', compact(
             'systemBook',
@@ -97,7 +113,7 @@ class BookController extends Controller
     /**
      * Store a newly created book in storage.
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, AuditLogService $auditLogService): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_books', 'manage_pages', 'access_admin'],
@@ -105,15 +121,26 @@ class BookController extends Controller
             'Unauthorised access to Book Management.'
         );
 
-        $validated =$request->validate([
+        $validated = $request->validate([
             'book_title' => 'required|string|max:255',
             'book_url' => 'nullable|string|max:255',
             'grid_id' => 'nullable|exists:grids,id',
             'is_published' => 'nullable|boolean',
         ]);
 
-        $bookUrl = $this->normaliseBookUrl($request->filled('book_url') ? (string) $request->input('book_url') :$validated['book_title']
+        $bookUrl = $this->normaliseBookUrl(
+            $request->filled('book_url') ? (string) $request->input('book_url') : $validated['book_title']
         );
+
+        if ($this->isReservedBookUrl($bookUrl)) {
+            return $this->jsonError(
+                lexicon(
+                    'msg_BookBuilder_ReservedUrl',
+                    'That URL collides with a reserved system route prefix and cannot be used for a custom Book.'
+                ),
+                422
+            );
+        }
 
         if (Book::where('book_url', $bookUrl)->exists()) {
             return $this->jsonError(
@@ -129,7 +156,14 @@ class BookController extends Controller
             'grid_id' => $validated['grid_id'] ?? null,
         ]);
 
-        $this->syncBookModules($book,$request);
+        $this->syncBookModules($book, $request);
+
+        $auditLogService->record(
+            $request->user(),
+            'book.created',
+            $book,
+            "Created book '{$book->book_title}' ({$book->book_url})."
+        );
 
         return $this->jsonSuccess(
             lexicon('msg_Book_Created', 'Book created successfully.'),
@@ -140,7 +174,7 @@ class BookController extends Controller
     /**
      * Update the specified book in storage.
      */
-    public function update(Request $request, Book$book): JsonResponse
+    public function update(Request $request, Book $book, AuditLogService $auditLogService): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_books', 'manage_pages', 'access_admin'],
@@ -148,17 +182,52 @@ class BookController extends Controller
             'Unauthorised access to Book Management.'
         );
 
-        $validated =$request->validate([
+        $validated = $request->validate([
             'book_title' => 'required|string|max:255',
             'book_url' => 'nullable|string|max:255',
             'grid_id' => 'nullable|exists:grids,id',
             'is_published' => 'nullable|boolean',
         ]);
 
-        $bookUrl = $this->normaliseBookUrl($request->filled('book_url') ? (string) $request->input('book_url') :$validated['book_title']
+        $bookUrl = $this->normaliseBookUrl(
+            $request->filled('book_url') ? (string) $request->input('book_url') : $validated['book_title']
         );
 
-        if (Book::where('book_url', $bookUrl)->where('id', '!=',$book->id)->exists()) {
+        $existingNormalised = strtolower(Book::normaliseUrl((string) $book->book_url));
+        $incomingNormalised = strtolower(Book::normaliseUrl($bookUrl));
+        $isPublished = $request->boolean('is_published', false);
+
+        if ($this->isCoreRecoveryBookUrl((string) $book->book_url)) {
+            if (! $isPublished) {
+                return $this->jsonError(
+                    lexicon(
+                        'msg_BookBuilder_CoreBookLockedPublished',
+                        'Core recovery Books cannot be unpublished.'
+                    ),
+                    422
+                );
+            }
+
+            if ($existingNormalised !== $incomingNormalised) {
+                return $this->jsonError(
+                    lexicon(
+                        'msg_BookBuilder_CoreBookLockedUrl',
+                        'Core recovery Books cannot have their URL path changed.'
+                    ),
+                    422
+                );
+            }
+        } elseif ($existingNormalised !== $incomingNormalised && $this->isReservedBookUrl($bookUrl)) {
+            return $this->jsonError(
+                lexicon(
+                    'msg_BookBuilder_ReservedUrl',
+                    'That URL collides with a reserved system route prefix and cannot be used for a custom Book.'
+                ),
+                422
+            );
+        }
+
+        if (Book::where('book_url', $bookUrl)->where('id', '!=', $book->id)->exists()) {
             return $this->jsonError(
                 lexicon('msg_BookBuilder_UrlTaken', 'That URL is already taken.'),
                 422
@@ -168,11 +237,18 @@ class BookController extends Controller
         $book->update([
             'book_title' => $validated['book_title'],
             'book_url' => $bookUrl,
-            'is_published' => $request->boolean('is_published', false),
+            'is_published' => $isPublished,
             'grid_id' => $validated['grid_id'] ?? null,
         ]);
 
-        $this->syncBookModules($book,$request);
+        $this->syncBookModules($book, $request);
+
+        $auditLogService->record(
+            $request->user(),
+            'book.updated',
+            $book,
+            "Updated book '{$book->book_title}' ({$book->book_url})."
+        );
 
         return $this->jsonSuccess(
             lexicon('msg_Book_Updated', 'Book updated successfully.'),
@@ -183,7 +259,7 @@ class BookController extends Controller
     /**
      * Remove the specified book from storage.
      */
-    public function destroy(Book $book): JsonResponse
+    public function destroy(Book $book, AuditLogService $auditLogService): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_books', 'manage_pages', 'access_admin'],
@@ -191,8 +267,28 @@ class BookController extends Controller
             'Unauthorised access to Book Management.'
         );
 
-        $model =$book;
+        if ($this->isCoreRecoveryBookUrl((string) $book->book_url)) {
+            return $this->jsonError(
+                lexicon(
+                    'msg_BookBuilder_CoreBookLockedDelete',
+                    'Core recovery Books are protected and cannot be deleted.'
+                ),
+                422
+            );
+        }
+
+        $model = $book;
+        $title = $book->book_title;
+        $url = $book->book_url;
+
         $book->delete();
+
+        $auditLogService->record(
+            auth()->user(),
+            'book.deleted',
+            $model,
+            "Deleted book '{$title}' ({$url})."
+        );
 
         return $this->jsonSuccess(
             lexicon('msg_Book_Deleted', 'Book deleted successfully.'),
@@ -205,29 +301,31 @@ class BookController extends Controller
      */
     private function normaliseBookUrl(string $rawUrl): string
     {
-        $slugPath = collect(explode('/',$rawUrl))
+        $slugPath = collect(explode('/', $rawUrl))
             ->map(fn (string $segment): string => Str::slug($segment))
             ->filter()
             ->implode('/');
 
-        return ($rawUrl === '/' || $slugPath === '') ? '/' : '/' .$slugPath;
+        return ($rawUrl === '/' || $slugPath === '') ? '/' : '/' . $slugPath;
     }
 
     /**
      * Synchronise the modules attached to the book.
      */
-    private function syncBookModules(Book $book, Request$request): void
+    private function syncBookModules(Book $book, Request $request): void
     {
         $syncData = [];
-        $modulesInput =$request->input('modules', []);
+        $modulesInput = $request->input('modules', []);
 
         if (is_array($modulesInput)) {
-            foreach ($modulesInput as $moduleId =>$data) {
-                if (isset($data['selected']) && (string)$data['selected'] === '1') {
-                    $payloads =$data['book_config'] ?? [];
+            foreach ($modulesInput as $moduleId => $data) {
+                if (isset($data['selected']) && (string) $data['selected'] === '1') {
+                    $payloads = $data['book_config'] ?? [];
 
                     if (isset($payloads['content']) && is_string($payloads['content'])) {
-                        $payloads['content'] = Purify::clean($payloads['content']);
+                        $payloads['content'] = function_exists('purify_html')
+                            ? purify_html($payloads['content'])
+                            : Purify::clean($payloads['content']);
                     }
 
                     $syncData[$moduleId] = [

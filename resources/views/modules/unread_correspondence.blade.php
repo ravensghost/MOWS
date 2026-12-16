@@ -11,30 +11,29 @@
     $rawTitle = trim((string) ($options['title'] ?? ''));
     $title = $rawTitle !== '' ? $rawTitle : lexicon('label_UnreadMessages_DefaultTitle', 'Unread Correspondence');
 
+    $hasProvidedUnread = ($unreadCorrespondence ?? null) instanceof \Illuminate\Support\Collection
+        || ($unreadMessages ?? null) instanceof \Illuminate\Support\Collection;
     $unreadThreads = $unreadCorrespondence ?? $unreadMessages ?? collect();
 
-    if ($unreadThreads->isEmpty() && auth()->check()) {
-        $userId = auth()->id();
-        $unreadThreads = \App\Models\CorrespondenceThread::whereHas('participants', function ($q) use ($userId) {
-                $q->where('user_id', $userId);
-            })
-            ->with([
-                'messages' => function ($q) {
-                    $q->latest();
-                },
-                'participants',
-            ])
-            ->orderByDesc('updated_at')
-            ->get()
+    if (! $hasProvidedUnread && auth()->check()) {
+        $userId = (int) auth()->id();
+        $sourceThreads = ($threads ?? null) instanceof \Illuminate\Support\Collection
+            ? $threads
+            : \App\Models\CorrespondenceThread::whereHas('participants', fn ($q) => $q->where('user_id', $userId))
+                ->with(['entries' => fn ($q) => $q->latest(), 'participants'])
+                ->orderByDesc('updated_at')
+                ->get();
+
+        $unreadThreads = $sourceThreads
             ->filter(function ($thread) use ($userId) {
                 $participant = $thread->participants->firstWhere('user_id', $userId);
-                $latestMessage = $thread->messages->first();
+                $latestMessage = ($thread->relationLoaded('entries') ? $thread->entries : $thread->messages)->sortByDesc('created_at')->first();
 
                 if (! $participant || ! $latestMessage) {
                     return false;
                 }
 
-                if ((int) $latestMessage->user_id === (int) $userId) {
+                if ((int) $latestMessage->user_id === $userId) {
                     return false;
                 }
 

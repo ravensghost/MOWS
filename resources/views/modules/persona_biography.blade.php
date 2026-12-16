@@ -41,8 +41,17 @@
         }
     }
 
-    $metadataMap = \App\Models\Metadata::all()->keyBy('id');
-
+    $needsMetadataLookup = $entriesCollection->contains(fn ($item) => ! $item->relationLoaded('metadata'));
+    $metadataMap = collect();
+    if ($needsMetadataLookup) {
+        $metadataArray = \Illuminate\Support\Facades\Cache::remember(
+            'metadata_all_by_id_array',
+            300,
+            static fn (): array => \App\Models\Metadata::all()->keyBy('id')->toArray()
+        );
+        $metadataMap = collect($metadataArray)->map(static fn (array $row): object => (object) $row);
+    }
+        
     $entriesByKey = $entriesCollection->keyBy(function ($item) use ($metadataMap) {
         $meta = ($item->relationLoaded('metadata') ? $item->metadata : null)
             ?? $metadataMap->get($item->metadata_id);

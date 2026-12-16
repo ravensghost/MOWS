@@ -85,7 +85,7 @@ class AppServiceProvider extends ServiceProvider
             return $user->role === 'webmaster' || $user->hasRole('webmaster');
         });
 
-        // 4A. Shared Shell, Skin & Table of Contents View Composer (Memoised once per request)
+        // 4A. Shared Shell, Skin & Table of Contents View Composer (Batched Cache::many + Memoised once per request)
         View::composer([
             'layouts.app',
             'layouts.partials.table_of_contents',
@@ -102,36 +102,59 @@ class AppServiceProvider extends ServiceProvider
             }
 
             try {
-                // Settings & Skins (Cached primitive arrays)
-                $globalSettings = Cache::rememberForever('global_settings', function () {
-                    return Configuration::whereNot('configuration_token', 'like', 'theme_%')
-                        ->pluck('configuration_payload', 'configuration_token')
-                        ->toArray();
-                });
+                // Single batched cache read for all shell globals (1 SQL query instead of 5 under CACHE_STORE=database)
+                $batched = Cache::many([
+                    'global_settings',
+                    'skin_settings',
+                    'active_skin_default_array',
+                    'table_of_contents_all_array',
+                    'toc_group_parameter_labels',
+                ]);
 
-                $skinSettings = Cache::rememberForever('skin_settings', function () {
-                    return Configuration::where('configuration_token', 'like', 'theme_%')
-                        ->pluck('configuration_payload', 'configuration_token')
-                        ->toArray();
-                });
+                $globalSettings = is_array($batched['global_settings'] ?? null)
+                    ? $batched['global_settings']
+                    : Cache::rememberForever('global_settings', function () {
+                        return Configuration::whereNot('configuration_token', 'like', 'theme_%')
+                            ->pluck('configuration_payload', 'configuration_token')
+                            ->toArray();
+                    });
 
-                // Active Skin (Safe Array Cache from thematic_bindings)
-                $activeSkinArray = Cache::rememberForever('active_skin_default_array', function () {
-                    $skin = DB::table('thematic_bindings')->where('is_global_default', 1)->first();
+                $skinSettings = is_array($batched['skin_settings'] ?? null)
+                    ? $batched['skin_settings']
+                    : Cache::rememberForever('skin_settings', function () {
+                        return Configuration::where('configuration_token', 'like', 'theme_%')
+                            ->pluck('configuration_payload', 'configuration_token')
+                            ->toArray();
+                    });
 
-                    return $skin ? (array) $skin : null;
-                });
-                $activeSkin = $activeSkinArray ? (object) $activeSkinArray : null;
+                $activeSkinArray = array_key_exists('active_skin_default_array', $batched) && $batched['active_skin_default_array'] !== null
+                    ? $batched['active_skin_default_array']
+                    : Cache::rememberForever('active_skin_default_array', function () {
+                        $skin = DB::table('thematic_bindings')->where('is_global_default', 1)->first();
 
-                // Table of Contents Entries (Safe Array Cache from table_of_contents)
-                $linksArray = Cache::rememberForever('table_of_contents_all_array', function () {
-                    return TableOfContent::orderBy('group_sort_order')
-                        ->orderBy('group_title')
-                        ->orderBy('entry_sort_order')
-                        ->where('is_visible', true)
-                        ->get()
-                        ->toArray();
-                });
+                        return $skin ? (array) $skin : [];
+                    });
+                $activeSkin = ! empty($activeSkinArray) ? (object) $activeSkinArray : null;
+
+                $linksArray = is_array($batched['table_of_contents_all_array'] ?? null)
+                    ? $batched['table_of_contents_all_array']
+                    : Cache::rememberForever('table_of_contents_all_array', function () {
+                        return TableOfContent::orderBy('group_sort_order')
+                            ->orderBy('group_title')
+                            ->orderBy('entry_sort_order')
+                            ->where('is_visible', true)
+                            ->get()
+                            ->toArray();
+                    });
+
+                $tocGroupLabelMap = is_array($batched['toc_group_parameter_labels'] ?? null)
+                    ? $batched['toc_group_parameter_labels']
+                    : Cache::rememberForever('toc_group_parameter_labels', function () {
+                        return DB::table('table_of_content_parameters')
+                            ->where('parameter_mode', 'group')
+                            ->pluck('parameter_label', 'parameter_value')
+                            ->toArray();
+                    });
 
                 $allLinks = collect(array_map(fn ($item) => (object) $item, $linksArray));
 
@@ -173,6 +196,7 @@ class AppServiceProvider extends ServiceProvider
                     'globalSettings' => $globalSettings,
                     'skinSettings' => $skinSettings,
                     'activeSkin' => $activeSkin,
+                    'tocGroupLabelMap' => $tocGroupLabelMap,
                     'primaryNav' => $visibleLinks->filter(fn ($link) => strtolower(trim((string) ($link->display_location ?? ''))) === 'primary'),
                     'drawerNav' => $visibleLinks->filter(fn ($link) => strtolower(trim((string) ($link->display_location ?? ''))) === 'drawer'),
                     'emergencySessionActive' => $emergencySessionActive,
@@ -184,6 +208,7 @@ class AppServiceProvider extends ServiceProvider
                     'globalSettings' => [],
                     'skinSettings' => [],
                     'activeSkin' => null,
+                    'tocGroupLabelMap' => [],
                     'primaryNav' => collect(),
                     'drawerNav' => collect(),
                     'emergencySessionActive' => false,
@@ -220,25 +245,78 @@ class AppServiceProvider extends ServiceProvider
             }
 
             try {
-                // Single lightweight query for all Personae; derive myCharacters & active/npc/secondary in memory
-                $personaRows = Persona::query()
-                    ->select('id', 'user_id', 'persona_name', 'persona_status', 'assignment_id', 'insignia_id', 'primary_portrait_url')
-                    ->orderBy('persona_name')
-                    ->get();
+                // Single batched cache read for shared modal dropdown datasets (plain arrays only for Laravel 13 cache safety)
+                $modalCache = Cache::many([
+                    'modal_personae_list_array',
+                    'modal_users_list_array',
+                    'modal_active_volumes_array',
+                    'content_tiers_all_array',
+                ]);
+
+                $personaArray = is_array($modalCache['modal_personae_list_array'] ?? null)
+                    ? $modalCache['modal_personae_list_array']
+                    : Cache::remember('modal_personae_list_array', 300, function () {
+                        return Persona::query()
+                            ->select('id', 'user_id', 'persona_name', 'persona_status', 'assignment_id', 'insignia_id', 'primary_portrait_url')
+                            ->orderBy('persona_name')
+                            ->get()
+                            ->toArray();
+                    });
+
+                $personaRows = collect(array_map(static fn (array $row): object => (object) $row, $personaArray));
 
                 $defaults['characters'] = $personaRows;
                 $defaults['myCharacters'] = $personaRows
-                    ->filter(fn (Persona $p) => (int) $p->user_id === (int) $user->id)
+                    ->filter(static fn (object $p): bool => (int) ($p->user_id ?? 0) === (int) $user->id)
                     ->values();
                 $defaults['allCharacters'] = $personaRows
-                    ->filter(fn (Persona $p) => in_array($p->persona_status, ['active', 'npc', 'secondary'], true))
+                    ->filter(static fn (object $p): bool => in_array($p->persona_status ?? '', ['active', 'npc', 'secondary'], true))
                     ->values();
 
-                // Strip User::$with (attributes + roles) so recipient list costs 1 query instead of 3
-                $defaults['users'] = User::without(['attributes', 'roles'])
-                    ->select('id', 'name')
-                    ->orderBy('name')
-                    ->get();
+                $usersArray = is_array($modalCache['modal_users_list_array'] ?? null)
+                    ? $modalCache['modal_users_list_array']
+                    : Cache::remember('modal_users_list_array', 300, function () {
+                        return User::without(['attributes', 'roles'])
+                            ->select('id', 'name')
+                            ->orderBy('name')
+                            ->get()
+                            ->toArray();
+                    });
+
+                $defaults['users'] = collect(array_map(static fn (array $row): object => (object) $row, $usersArray));
+
+                $volumesArray = is_array($modalCache['modal_active_volumes_array'] ?? null)
+                    ? $modalCache['modal_active_volumes_array']
+                    : Cache::remember('modal_active_volumes_array', 300, function () {
+                        return Volume::with('shelf:id,shelf_title,is_confidential')
+                            ->whereHas('publicationState', fn ($q) => $q->where('state_token', 'active'))
+                            ->orderBy('volume_sort_order')
+                            ->get()
+                            ->toArray();
+                    });
+
+                $defaults['activeBooks'] = collect(array_map(static function (array $row): object {
+                    if (isset($row['shelf']) && is_array($row['shelf'])) {
+                        $row['shelf'] = (object) $row['shelf'];
+                    }
+
+                    return (object) $row;
+                }, $volumesArray));
+
+                $tiersArray = is_array($modalCache['content_tiers_all_array'] ?? null)
+                    ? $modalCache['content_tiers_all_array']
+                    : Cache::rememberForever('content_tiers_all_array', function () {
+                        return ContentTier::orderBy('tier_sort_order')
+                            ->get()
+                            ->toArray();
+                    });
+
+                $groupedTiers = collect(array_map(static fn (array $row): object => (object) $row, $tiersArray))
+                    ->groupBy('tier_category');
+
+                $defaults['languageRatings'] = $groupedTiers->get('Language', collect());
+                $defaults['sexRatings'] = $groupedTiers->get('Sex', collect());
+                $defaults['violenceRatings'] = $groupedTiers->get('Violence', collect());
 
                 // Eager-load correspondence threads without triggering User::$with attributes/roles
                 $defaults['threads'] = CorrespondenceThread::with([
@@ -251,22 +329,6 @@ class AppServiceProvider extends ServiceProvider
                     ->orderByDesc('updated_at')
                     ->limit(25)
                     ->get();
-
-                $defaults['activeBooks'] = Volume::with('shelf:id,shelf_title,is_confidential')
-                    ->whereHas('publicationState', fn ($q) => $q->where('state_token', 'active'))
-                    ->orderBy('volume_sort_order')
-                    ->get();
-
-                // Cache all ContentTier rows in one lookup instead of 3 uncached queries per request
-                $groupedTiers = Cache::rememberForever('content_tiers_grouped', function () {
-                    return ContentTier::orderBy('tier_sort_order')
-                        ->get()
-                        ->groupBy('tier_category');
-                });
-
-                $defaults['languageRatings'] = $groupedTiers->get('Language', collect());
-                $defaults['sexRatings'] = $groupedTiers->get('Sex', collect());
-                $defaults['violenceRatings'] = $groupedTiers->get('Violence', collect());
             } catch (\Throwable $modalErr) {
                 logger()->warning('AppServiceProvider Modal Globals Warning: ' . $modalErr->getMessage());
             }

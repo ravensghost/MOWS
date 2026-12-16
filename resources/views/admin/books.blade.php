@@ -80,9 +80,9 @@
                                          lexicon('col_common_Actions', 'Actions')
                                      ]"
                                      :emptyText="lexicon('msg_books_NoBooksFound', 'No portal books configured.')">
-                                @foreach($books as$bItem)
+                                @foreach($books as $bItem)
                                     @php
-                                        $liveBookUrl =$bItem->book_url === '/'
+                                        $liveBookUrl = $bItem->book_url === '/'
                                             ? url('/')
                                             : url('/' . ltrim($bItem->book_url, '/'));
                                     @endphp
@@ -156,7 +156,7 @@
                     </x-tab>
                 @endif
 
-                @if(!empty($grids))
+                @if(! empty($grids))
                     <x-tab type="accordion"
                            :title="lexicon('heading_books_HybridGrids', 'Hybrid Layout Grids')"
                            icon="bi-grid-1x2"
@@ -170,19 +170,19 @@
                                          lexicon('col_common_Actions', 'Actions')
                                      ]"
                                      :emptyText="lexicon('msg_grids_NoGridsFound', 'No layout grids configured.')">
-                                @foreach($grids as$gItem)
+                                @foreach($grids as $gItem)
                                     @php
-                                        $gId = is_array($gItem) ? ($gItem['id'] ?? '') :$gItem->id;
-                                        $gTitle = is_array($gItem) ? ($gItem['grid_title'] ?? '') :$gItem->grid_title;
-                                        $gSynopsis = is_array($gItem) ? ($gItem['grid_synopsis'] ?? '') :$gItem->grid_synopsis;
+                                        $gId = is_array($gItem) ? ($gItem['id'] ?? '') : $gItem->id;
+                                        $gTitle = is_array($gItem) ? ($gItem['grid_title'] ?? '') : $gItem->grid_title;
+                                        $gSynopsis = is_array($gItem) ? ($gItem['grid_synopsis'] ?? '') : $gItem->grid_synopsis;
                                         $gModules = is_array($gItem)
                                             ? ($gItem['grid_modules'] ?? [])
                                             : ($gItem->gridModules
                                                 ? $gItem->gridModules->map(fn ($gm) => [
-                                                    'id'                => $gm->id,
+                                                    'id' => $gm->id,
                                                     'grid_module_title' => $gm->grid_module_title,
-                                                    'column_span'       => (int) ($gm->column_span ?? 12),
-                                                    'row_span'          => (int) ($gm->row_span ?? 1),
+                                                    'column_span' => (int) ($gm->column_span ?? 12),
+                                                    'row_span' => (int) ($gm->row_span ?? 1),
                                                 ])->values()->all()
                                                 : []);
                                     @endphp
@@ -196,9 +196,9 @@
                                         <td class="p-4 text-sm text-muted">{{ $gSynopsis ?: '—' }}</td>
                                         <td class="p-4">
                                             <div class="flex flex-row flex-wrap items-center gap-xs">
-                                                @forelse($gModules as$gmCell)
+                                                @forelse($gModules as $gmCell)
                                                     <x-badge type="pill" variant="info">
-                                                        {{ $gmCell['grid_module_title'] }} ({{ $gmCell['column_span'] }}×{{$gmCell['row_span'] }})
+                                                        {{ $gmCell['grid_module_title'] }} ({{ $gmCell['column_span'] }}×{{ $gmCell['row_span'] }})
                                                     </x-badge>
                                                 @empty
                                                     <span class="text-xs text-muted font-italic">{{ lexicon('msg_grids_NoCells', 'No slots defined') }}</span>
@@ -213,9 +213,9 @@
                                                           icon="bi-pencil"
                                                           :tooltip="lexicon('tooltip_grids_EditGrid', 'Edit grid template and slot layout')"
                                                           @click="openModal('edit', {{ Js::from([
-                                                              'id'           => $gId,
-                                                              'grid_title'   => $gTitle,
-                                                              'grid_synopsis'=> $gSynopsis,
+                                                              'id' => $gId,
+                                                              'grid_title' => $gTitle,
+                                                              'grid_synopsis' => $gSynopsis,
                                                               'grid_modules' => $gModules,
                                                           ]) }}, 'grid')">
                                                     {{ lexicon('btn_common_Edit', 'Edit') }}
@@ -273,8 +273,8 @@
                         <option value="">{{ lexicon('option_common_SelectGrid', '— Select Grid —') }}</option>
                         @foreach($grids ?? [] as $gridOpt)
                             @php
-                                $optId = is_array($gridOpt) ? ($gridOpt['id'] ?? '') :$gridOpt->id;
-                                $optTitle = is_array($gridOpt) ? ($gridOpt['grid_title'] ?? '') :$gridOpt->grid_title;
+                                $optId = is_array($gridOpt) ? ($gridOpt['id'] ?? '') : $gridOpt->id;
+                                $optTitle = is_array($gridOpt) ? ($gridOpt['grid_title'] ?? '') : $gridOpt->grid_title;
                             @endphp
                             <option value="{{ $optId }}">{{ $optTitle }}</option>
                         @endforeach
@@ -383,7 +383,7 @@
                                                     x-model.number="cell.column_span"
                                                     :label="lexicon('label_grids_ColumnSpan', 'Column Span (1–12)')">
                                             @for($col = 1; $col <= 12; $col++)
-                                                <option value="{{ $col }}">{{ $col }} / 12 {{ Str::plural('Col',$col) }}</option>
+                                                <option value="{{ $col }}">{{ $col }} / 12 {{ Str::plural('Col', $col) }}</option>
                                             @endfor
                                         </x-metadata>
                                     </div>
