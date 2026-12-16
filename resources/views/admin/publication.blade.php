@@ -11,10 +11,10 @@
     <x-grid-wrapper :book="$systemBook">
         <x-slot:top>
             <script type="application/json" x-ref="publicationSearchData" class="hidden">
-                {!! json_encode(($shelves ?? collect())->map(fn($sh) => [
+                {!! json_encode(($shelves ?? collect())->map(fn ($sh) => [
                     'id' => $sh->id,
                     'shelf_title' => $sh->shelf_title,
-                    'volumes' => $sh->volumes->map(fn($v) => [
+                    'volumes' => $sh->volumes->map(fn ($v) => [
                         'volume_title' => $v->volume_title,
                         'volume_synopsis' => $v->volume_synopsis ?? '',
                     ])->values(),
@@ -39,7 +39,7 @@
                               icon="bi-journal-plus"
                               :tooltip="lexicon('tooltip_Publication_AddVolumeLoose', 'Create a new story volume')"
                               @click="openModal('create', {}, 'volume')">
-                        + {{ lexicon('btn_Publication_AddVolume', 'New Volume') }}
+                        {{ lexicon('btn_Publication_AddVolume', 'New Volume') }}
                     </x-button>
 
                     <x-button type="button"
@@ -48,7 +48,7 @@
                               icon="bi-plus-lg"
                               :tooltip="lexicon('tooltip_Publication_AddShelf', 'Create a new shelf to organise volumes')"
                               @click="openModal('create', {}, 'shelf')">
-                        + {{ lexicon('btn_Publication_AddShelf', 'New Shelf') }}
+                        {{ lexicon('btn_Publication_AddShelf', 'New Shelf') }}
                     </x-button>
                 </x-slot:actions>
             </x-page-header>
@@ -62,67 +62,156 @@
                          id="sortable-shelves"
                          x-data="sortableHelper('/admin/shelves/reorder', 'shelf_sort_order')">
                         @forelse($shelves ?? [] as $shelf)
-                            <div data-id="{{ $shelf->id }}"
-                                 x-show="matchesShelf({{ $shelf->id }}, {{ Js::from($shelf->shelf_title) }})">
-                                <x-tab type="accordion"
-                                       :title="$shelf->shelf_title"
-                                       :sortable="true" sortable-url="/admin/volumes/reorder" sort-field="volume_sort_order"
-                                       icon="bi-collection"
-                                       :open="false">
-                                    <x-slot:top>
-                                        <div class="flex flex-row flex-wrap items-center gap-xs" @click.stop>
-                                            <x-badge type="pill" variant="primary">
-                                                {{ count($shelf->volumes) }} {{ lexicon('label_Publication_VolumesCount', 'Volumes') }}
-                                            </x-badge>
+                            <x-tab type="accordion"
+                                   :title="$shelf->shelf_title"
+                                   icon="bi-collection"
+                                   :is-open="false"
+                                   :sortable="true"
+                                   sortable-url="/admin/volumes/reorder"
+                                   sort-field="volume_sort_order"
+                                   data-id="{{ $shelf->id }}"
+                                   x-show="matchesShelf({{ $shelf->id }}, {{ Js::from($shelf->shelf_title) }})">
+                                <x-slot:top>
+                                    <div class="flex flex-row flex-wrap items-center gap-xs" @click.stop>
+                                        <x-badge type="pill" variant="muted">
+                                            {{ count($shelf->volumes) }} {{ lexicon('label_Publication_VolumesCount', 'Volumes') }}
+                                        </x-badge>
 
-                                            <x-button type="button"
-                                                      variant="success"
-                                                      size="sm"
-                                                      icon="bi-plus-lg"
-                                                      :tooltip="lexicon('tooltip_Publication_AddVolume', 'Add a new volume to this shelf')"
-                                                      @click="openModal('create', { shelf_id: '{{ $shelf->id }}' }, 'volume')">
-                                                + {{ lexicon('btn_Publication_AddVolume', 'New Volume') }}
-                                            </x-button>
+                                        <x-button type="button"
+                                                  variant="success"
+                                                  size="sm"
+                                                  icon="bi-plus-lg"
+                                                  :tooltip="lexicon('tooltip_Publication_AddVolume', 'Add a new volume to this shelf')"
+                                                  @click="openModal('create', { shelf_id: '{{ $shelf->id }}' }, 'volume')">
+                                            {{ lexicon('btn_Publication_AddVolume', 'New Volume') }}
+                                        </x-button>
 
-                                            <x-button type="button"
-                                                      variant="ghost"
-                                                      size="sm"
-                                                      icon="bi-pencil"
-                                                      :tooltip="lexicon('tooltip_Publication_EditShelf', 'Rename this shelf')"
-                                                      @click="openModal('edit', {{ Js::from(['id' => $shelf->id, 'shelf_title' =>$shelf->shelf_title]) }}, 'shelf')">
-                                                {{ lexicon('btn_common_Edit', 'Edit') }}
-                                            </x-button>
+                                        <x-button type="button"
+                                                  variant="ghost"
+                                                  size="sm"
+                                                  icon="bi-pencil"
+                                                  :tooltip="lexicon('tooltip_Publication_EditShelf', 'Rename this shelf')"
+                                                  @click="openModal('edit', {{ Js::from(['id' => $shelf->id, 'shelf_title' => $shelf->shelf_title]) }}, 'shelf')">
+                                            {{ lexicon('btn_common_Edit', 'Edit') }}
+                                        </x-button>
 
-                                            <x-button type="button"
-                                                      variant="danger"
-                                                      size="sm"
-                                                      icon="bi-trash"
-                                                      :tooltip="lexicon('tooltip_Publication_DeleteShelf', 'Delete this shelf')"
-                                                      x-data="deleteAction('/admin/shelves/{{ $shelf->id }}', 'DELETE', '{{ addslashes($shelf->shelf_title) }}')"
-                                                      @click="confirmDelete()">
-                                                {{ lexicon('btn_common_Delete', 'Delete') }}
-                                            </x-button>
-                                        </div>
-                                    </x-slot:top>
-
-                                    <div class="flex flex-col gap-md"
-                                         data-shelf-id="{{ $shelf->id }}"
-                                         x-data="sortableHelper('/admin/volumes/reorder', 'volume_sort_order')">
-                                        @forelse($shelf->volumes as$volume)
-                                        <x-tab type="accordion" :title="$volume->volume_title" icon="bi-journal-bookmark" :sortable="true" sortable-url="/admin/folios/reorder" sort-field="folio_sort_order" :data-id="$volume->id" ...>
-                                        @empty
-                                            <div class="p-4 text-center text-muted font-italic">
-                                                <span>{{ lexicon('msg_Publication_NoVolumesInShelf', 'No volumes placed on this shelf.') }}</span>
-                                            </div>
-                                        @endforelse
+                                        <x-button type="button"
+                                                  variant="danger"
+                                                  size="sm"
+                                                  icon="bi-trash"
+                                                  :tooltip="lexicon('tooltip_Publication_DeleteShelf', 'Delete this shelf')"
+                                                  delete-url="/admin/shelves/{{ $shelf->id }}"
+                                                  :delete-name="$shelf->shelf_title">
+                                            {{ lexicon('btn_common_Delete', 'Delete') }}
+                                        </x-button>
                                     </div>
-                                </x-tab>
-                            </div>
+                                </x-slot:top>
+
+                                @forelse($shelf->volumes as $volume)
+                                    <x-tab type="accordion"
+                                           :title="$volume->volume_title"
+                                           icon="bi-journal-bookmark"
+                                           :is-open="false"
+                                           :sortable="true"
+                                           data-id="{{ $volume->id }}"
+                                           x-show="matchesVolume({{ Js::from($volume->volume_title) }}, {{ Js::from($volume->volume_synopsis ?? '') }})">
+                                        <x-slot:top>
+                                            <div class="flex flex-row flex-wrap items-center gap-xs" @click.stop>
+                                                @if($volume->publicationState)
+                                                    <x-badge type="pill" :variant="$volume->publicationState->state_token ?? 'primary'">
+                                                        {{ $volume->publicationState->state_title }}
+                                                    </x-badge>
+                                                @endif
+
+                                                <x-badge type="pill" variant="muted">
+                                                    {{ count($volume->folios) }} {{ lexicon('label_Publication_FoliosCount', 'Folios') }}
+                                                </x-badge>
+
+                                                <x-button type="button"
+                                                          variant="ghost"
+                                                          size="sm"
+                                                          icon="bi-pencil"
+                                                          :tooltip="lexicon('tooltip_Publication_EditVolume', 'Edit volume details')"
+                                                          @click="openModal('edit', {{ Js::from([
+                                                              'id' => $volume->id,
+                                                              'volume_title' => $volume->volume_title,
+                                                              'volume_synopsis' => $volume->volume_synopsis ?? '',
+                                                              'publication_state_id' => $volume->publication_state_id,
+                                                              'ic_day' => $volume->ic_day,
+                                                              'ic_time' => $volume->ic_time,
+                                                              'shelf_id' => $volume->shelf_id ?? '',
+                                                          ]) }}, 'volume')">
+                                                    {{ lexicon('btn_Publication_EditVolume', 'Edit Volume') }}
+                                                </x-button>
+
+                                                <x-button type="button"
+                                                          variant="danger"
+                                                          size="sm"
+                                                          icon="bi-trash"
+                                                          :tooltip="lexicon('tooltip_Publication_DeleteVolume', 'Delete this volume')"
+                                                          delete-url="/admin/volumes/{{ $volume->id }}"
+                                                          :delete-name="$volume->volume_title">
+                                                    {{ lexicon('btn_common_Delete', 'Delete') }}
+                                                </x-button>
+                                            </div>
+                                        </x-slot:top>
+
+                                        @if(!empty($volume->volume_synopsis))
+                                            <p class="text-sm text-muted font-italic m-0 pb-2 border-b-panel">
+                                                {{ $volume->volume_synopsis }}
+                                            </p>
+                                        @endif
+
+                                        <x-tab type="sub"
+                                               :title="lexicon('label_Publication_FoliosCount', 'Folios')"
+                                               icon="bi-file-earmark-text"
+                                               sortable-url="/admin/folios/reorder"
+                                               sort-field="folio_sort_order">
+                                            @forelse($volume->folios as $folio)
+                                                <div class="bg-panel-body border-panel border-rounded p-2 flex flex-row flex-wrap items-center justify-between gap-sm"
+                                                     data-id="{{ $folio->id }}">
+                                                    <div class="flex flex-row flex-wrap items-center gap-sm text-sm">
+                                                        <i class="bi bi-grip-vertical text-muted cursor-pointer"
+                                                           data-sortable-handle
+                                                           aria-hidden="true"></i>
+                                                        <span class="font-bold text-p">#{{ $folio->id }}</span>
+                                                        @if(!empty($folio->scene_location))
+                                                            <span class="text-p">{{ $folio->scene_location }}</span>
+                                                        @endif
+                                                        <span class="text-xs text-muted">
+                                                            (Day {{ $folio->ic_day ?? 1 }} @ {{ $folio->ic_time ?? '0800' }})
+                                                        </span>
+                                                    </div>
+
+                                                    <div class="flex flex-row flex-wrap items-center gap-sm">
+                                                        <x-button type="button"
+                                                                  variant="ghost"
+                                                                  size="sm"
+                                                                  icon="bi-arrow-left-right"
+                                                                  :tooltip="lexicon('tooltip_Publication_MoveFolio', 'Move this folio to another volume')"
+                                                                  @click="openModal('edit', {{ Js::from([
+                                                                      'id' => $folio->id,
+                                                                      'volume_id' => $volume->id,
+                                                                  ]) }}, 'move')">
+                                                            {{ lexicon('btn_Publication_MoveFolio', 'Relocate') }}
+                                                        </x-button>
+                                                    </div>
+                                                </div>
+                                            @empty
+                                                <x-empty type="collection"
+                                                         :message="lexicon('msg_Publication_NoFoliosInVolume', 'No folios recorded in this volume yet.')" />
+                                            @endforelse
+                                        </x-tab>
+                                    </x-tab>
+                                @empty
+                                    <x-empty type="collection"
+                                             :message="lexicon('msg_Publication_NoVolumesInShelf', 'No volumes placed on this shelf.')" />
+                                @endforelse
+                            </x-tab>
                         @empty
                             <x-tab type="panel">
-                                <p class="text-center text-muted font-italic m-0">
-                                    {{ lexicon('msg_Publication_NoShelves', 'No shelves built yet.') }}
-                                </p>
+                                <x-empty type="collection"
+                                         :message="lexicon('msg_Publication_NoShelves', 'No shelves built yet.')" />
                             </x-tab>
                         @endforelse
                     </div>
@@ -134,14 +223,117 @@
                         <x-tab type="accordion"
                                :title="lexicon('label_Publication_LooseVolumes', 'Loose Volumes (Unassigned)')"
                                icon="bi-journals"
-                               :open="false">
-                            <div class="flex flex-col gap-md"
-                                 id="sortable-loose-volumes"
-                                 x-data="sortableHelper('/admin/volumes/reorder', 'volume_sort_order')">
-                                @foreach($looseVolumes as$volume)
-                                    <x-tab type="volume" :volume="$volume" :isLoose="true" />
-                                @endforeach
-                            </div>
+                               :is-open="false"
+                               sortable-url="/admin/volumes/reorder"
+                               sort-field="volume_sort_order">
+                            <x-slot:top>
+                                <x-badge type="pill" variant="warning">
+                                    {{ count($looseVolumes) }} {{ lexicon('label_Publication_VolumesCount', 'Volumes') }}
+                                </x-badge>
+                            </x-slot:top>
+
+                            @foreach($looseVolumes as $volume)
+                                <x-tab type="accordion"
+                                       :title="$volume->volume_title"
+                                       icon="bi-journal-bookmark"
+                                       :is-open="false"
+                                       :sortable="true"
+                                       class="border-danger"
+                                       data-id="{{ $volume->id }}"
+                                       x-show="matchesVolume({{ Js::from($volume->volume_title) }}, {{ Js::from($volume->volume_synopsis ?? '') }})">
+                                    <x-slot:top>
+                                        <div class="flex flex-row flex-wrap items-center gap-xs" @click.stop>
+                                            <x-badge type="pill" variant="warning">
+                                                {{ lexicon('label_Publication_NeedsShelf', 'Needs Shelf') }}
+                                            </x-badge>
+
+                                            @if($volume->publicationState)
+                                                <x-badge type="pill" :variant="$volume->publicationState->state_token ?? 'primary'">
+                                                    {{ $volume->publicationState->state_title }}
+                                                </x-badge>
+                                            @endif
+
+                                            <x-badge type="pill" variant="muted">
+                                                {{ count($volume->folios) }} {{ lexicon('label_Publication_FoliosCount', 'Folios') }}
+                                            </x-badge>
+
+                                            <x-button type="button"
+                                                      variant="ghost"
+                                                      size="sm"
+                                                      icon="bi-pencil"
+                                                      :tooltip="lexicon('tooltip_Publication_EditVolume', 'Edit volume details')"
+                                                      @click="openModal('edit', {{ Js::from([
+                                                          'id' => $volume->id,
+                                                          'volume_title' => $volume->volume_title,
+                                                          'volume_synopsis' => $volume->volume_synopsis ?? '',
+                                                          'publication_state_id' => $volume->publication_state_id,
+                                                          'ic_day' => $volume->ic_day,
+                                                          'ic_time' => $volume->ic_time,
+                                                          'shelf_id' => $volume->shelf_id ?? '',
+                                                      ]) }}, 'volume')">
+                                                {{ lexicon('btn_Publication_EditVolume', 'Edit Volume') }}
+                                            </x-button>
+
+                                            <x-button type="button"
+                                                      variant="danger"
+                                                      size="sm"
+                                                      icon="bi-trash"
+                                                      :tooltip="lexicon('tooltip_Publication_DeleteVolume', 'Delete this volume')"
+                                                      delete-url="/admin/volumes/{{ $volume->id }}"
+                                                      :delete-name="$volume->volume_title">
+                                                {{ lexicon('btn_common_Delete', 'Delete') }}
+                                            </x-button>
+                                        </div>
+                                    </x-slot:top>
+
+                                    @if(!empty($volume->volume_synopsis))
+                                        <p class="text-sm text-muted font-italic m-0 pb-2 border-b-panel">
+                                            {{ $volume->volume_synopsis }}
+                                        </p>
+                                    @endif
+
+                                    <x-tab type="sub"
+                                           :title="lexicon('label_Publication_FoliosCount', 'Folios')"
+                                           icon="bi-file-earmark-text"
+                                           sortable-url="/admin/folios/reorder"
+                                           sort-field="folio_sort_order">
+                                        @forelse($volume->folios as $folio)
+                                            <div class="bg-panel-body border-panel border-rounded p-2 flex flex-row flex-wrap items-center justify-between gap-sm"
+                                                 data-id="{{ $folio->id }}">
+                                                <div class="flex flex-row flex-wrap items-center gap-sm text-sm">
+                                                    <i class="bi bi-grip-vertical text-muted cursor-pointer"
+                                                       data-sortable-handle
+                                                       aria-hidden="true"></i>
+                                                    <span class="font-bold text-p">#{{ $folio->id }}</span>
+                                                    @if(!empty($folio->scene_location))
+                                                        <span class="text-p">{{ $folio->scene_location }}</span>
+                                                    @endif
+                                                    <span class="text-xs text-muted">
+                                                        (Day {{ $folio->ic_day ?? 1 }} @ {{ $folio->ic_time ?? '0800' }})
+                                                    </span>
+                                                </div>
+
+                                                <div class="flex flex-row flex-wrap items-center gap-sm">
+                                                    <x-button type="button"
+                                                              variant="ghost"
+                                                              size="sm"
+                                                              icon="bi-arrow-left-right"
+                                                              :tooltip="lexicon('tooltip_Publication_MoveFolio', 'Move this folio to another volume')"
+                                                              @click="openModal('edit', {{ Js::from([
+                                                                  'id' => $folio->id,
+                                                                  'volume_id' => $volume->id,
+                                                              ]) }}, 'move')">
+                                                        {{ lexicon('btn_Publication_MoveFolio', 'Relocate') }}
+                                                    </x-button>
+                                                </div>
+                                            </div>
+                                        @empty
+                                            <x-empty type="collection"
+                                                     :message="lexicon('msg_Publication_NoFoliosInVolume', 'No folios recorded in this volume yet.')" />
+                                        @endforelse
+                                    </x-tab>
+                                </x-tab>
+                            @endforeach
                         </x-tab>
                     @endif
                 </div>
@@ -151,7 +343,7 @@
                     <x-tab type="accordion"
                            :title="lexicon('admin_label_PublicationStates', 'Publication States')"
                            icon="bi-tags"
-                           :open="false">
+                           :is-open="false">
                         <x-slot:top>
                             <div @click.stop>
                                 <x-button type="button"
@@ -160,7 +352,7 @@
                                           icon="bi-plus-lg"
                                           :tooltip="lexicon('tooltip_Publication_AddStatus', 'Create a new publication state')"
                                           @click="openModal('create', {}, 'status')">
-                                    + {{ lexicon('btn_Publication_AddStatus', 'New State') }}
+                                    {{ lexicon('btn_Publication_AddStatus', 'New State') }}
                                 </x-button>
                             </div>
                         </x-slot:top>
@@ -172,11 +364,11 @@
                                  ]"
                                  :emptyText="lexicon('msg_Publication_NoStatuses', 'No publication states created yet.')">
                             @foreach($statuses ?? [] as $status)
-                                <tr class="border-b-table-row hover-bg-panel-hover transition-colors">
+                                <x-table type="row">
                                     <td class="p-4">
                                         <x-badge type="pill"
-                                            :variant="$status->state_token ?? 'primary'"
-                                            :tooltip="lexicon('tooltip_Publication_StatusPreviewBadge', 'State badge preview')">
+                                                 :variant="$status->state_token ?? 'primary'"
+                                                 :tooltip="lexicon('tooltip_Publication_StatusPreviewBadge', 'State badge preview')">
                                             {{ $status->state_title }}
                                         </x-badge>
                                     </td>
@@ -188,11 +380,11 @@
                                                       icon="bi-pencil"
                                                       :tooltip="lexicon('tooltip_Publication_EditStatus', 'Edit publication state')"
                                                       @click="openModal('edit', {{ Js::from([
-                                                        'id' => $status->id,
-                                                        'state_title' => $status->state_title,
-                                                        'state_token' => $status->state_token ?? 'primary',
-                                                        'state_sort_order' => $status->state_sort_order ?? 0,
-                                                    ]) }}, 'status')">
+                                                          'id' => $status->id,
+                                                          'state_title' => $status->state_title,
+                                                          'state_token' => $status->state_token ?? 'primary',
+                                                          'state_sort_order' => $status->state_sort_order ?? 0,
+                                                      ]) }}, 'status')">
                                                 {{ lexicon('btn_common_Edit', 'Edit') }}
                                             </x-button>
 
@@ -201,13 +393,13 @@
                                                       size="sm"
                                                       icon="bi-trash"
                                                       :tooltip="lexicon('tooltip_Publication_DeleteStatus', 'Delete this publication state')"
-                                                      x-data="deleteAction('/admin/publication-states/{{ $status->id }}', 'DELETE', '{{ addslashes($status->state_title) }}')"
-                                                      @click="confirmDelete()">
+                                                      delete-url="/admin/publication-states/{{ $status->id }}"
+                                                      :delete-name="$status->state_title">
                                                 {{ lexicon('btn_common_Delete', 'Delete') }}
                                             </x-button>
                                         </div>
                                     </td>
-                                </tr>
+                                </x-table>
                             @endforeach
                         </x-table>
                     </x-tab>
@@ -217,7 +409,7 @@
 
         <x-slot:bottom>
             {{-- MODAL 1: SHELF CREATE / EDIT --}}
-            <x-modal show="modals.shelf.open" onClose="closeModal('shelf')" maxWidth="max-w-lg">
+            <x-modal show="modals.shelf.isOpen" onClose="closeModal('shelf')" maxWidth="max-w-lg">
                 <x-slot:top>
                     <span x-text="modals.shelf.mode === 'create'
                         ? '{{ addslashes(lexicon('label_Publication_CreateShelf', 'Build Shelf')) }}'
@@ -233,7 +425,7 @@
                                 :tooltip="lexicon('tooltip_Publication_ShelfNameInput', 'Enter the display title for this shelf')"
                                 :required="true" />
 
-                    <x-slot:footer>
+                    <x-slot:bottom>
                         <x-button type="button"
                                   variant="secondary"
                                   @click="closeModal('shelf')">
@@ -246,12 +438,12 @@
                                   :tooltip="lexicon('tooltip_Publication_SaveShelf', 'Save shelf changes')">
                             {{ lexicon('btn_Publication_SaveShelf', 'Save Shelf') }}
                         </x-button>
-                    </x-slot:footer>
+                    </x-slot:bottom>
                 </x-meta>
             </x-modal>
 
             {{-- MODAL 2: VOLUME CREATE / EDIT --}}
-            <x-modal show="modals.volume.open" onClose="closeModal('volume')" maxWidth="4xl">
+            <x-modal show="modals.volume.isOpen" onClose="closeModal('volume')" maxWidth="4xl">
                 <x-slot:top>
                     <span x-text="modals.volume.mode === 'create'
                         ? '{{ addslashes(lexicon('label_Publication_CreateVolume', 'Write Volume Details')) }}'
@@ -320,7 +512,7 @@
                                     :tooltip="lexicon('tooltip_Publication_CurrentIcTimeInput', 'Enter the current in-character time for this volume')" />
                     </div>
 
-                    <x-slot:footer>
+                    <x-slot:bottom>
                         <x-button type="button"
                                   variant="secondary"
                                   @click="closeModal('volume')">
@@ -333,12 +525,12 @@
                                   :tooltip="lexicon('tooltip_Publication_SaveVolume', 'Save volume details')">
                             {{ lexicon('btn_Publication_SaveVolume', 'Save Volume') }}
                         </x-button>
-                    </x-slot:footer>
+                    </x-slot:bottom>
                 </x-meta>
             </x-modal>
 
             {{-- MODAL 3: RELOCATE FOLIO --}}
-            <x-modal show="modals.move.open" onClose="closeModal('move')" maxWidth="max-w-lg">
+            <x-modal show="modals.move.isOpen" onClose="closeModal('move')" maxWidth="max-w-lg">
                 <x-slot:top>
                     <span>{{ lexicon('label_Publication_RelocateFolio', 'Relocate Folio') }}</span>
                 </x-slot:top>
@@ -353,21 +545,21 @@
                                 :required="true">
                         @foreach($shelves ?? [] as $sh)
                             <optgroup label="{{ $sh->shelf_title }}">
-                                @foreach($sh->volumes as$v)
+                                @foreach($sh->volumes as $v)
                                     <option value="{{ $v->id }}">{{ $v->volume_title }}</option>
                                 @endforeach
                             </optgroup>
                         @endforeach
                         @if(count($looseVolumes ?? []) > 0)
                             <optgroup label="{{ lexicon('label_Publication_LooseVolumes', 'Loose Volumes (Unassigned)') }}">
-                                @foreach($looseVolumes as$v)
+                                @foreach($looseVolumes as $v)
                                     <option value="{{ $v->id }}">{{ $v->volume_title }}</option>
                                 @endforeach
                             </optgroup>
                         @endif
                     </x-metadata>
 
-                    <x-slot:footer>
+                    <x-slot:bottom>
                         <x-button type="button"
                                   variant="secondary"
                                   @click="closeModal('move')">
@@ -380,12 +572,12 @@
                                   :tooltip="lexicon('tooltip_Publication_ConfirmMoveFolio', 'Confirm folio relocation')">
                             {{ lexicon('btn_Publication_MoveFolioSubmit', 'Move Folio') }}
                         </x-button>
-                    </x-slot:footer>
+                    </x-slot:bottom>
                 </x-meta>
             </x-modal>
 
             {{-- MODAL 4: PUBLICATION STATE CREATE / EDIT --}}
-            <x-modal show="modals.status.open" onClose="closeModal('status')" maxWidth="max-w-lg">
+            <x-modal show="modals.status.isOpen" onClose="closeModal('status')" maxWidth="max-w-lg">
                 <x-slot:top>
                     <span x-text="modals.status.mode === 'create'
                         ? '{{ addslashes(lexicon('label_Publication_CreateStatus', 'Create Publication State')) }}'
@@ -401,7 +593,7 @@
                                 :tooltip="lexicon('tooltip_Publication_StatusNameInput', 'Enter the display title for this publication state')"
                                 :required="true" />
 
-                    <x-slot:footer>
+                    <x-slot:bottom>
                         <x-button type="button"
                                   variant="secondary"
                                   @click="closeModal('status')">
@@ -414,7 +606,7 @@
                                   :tooltip="lexicon('tooltip_Publication_SaveStatus', 'Save publication state')">
                             {{ lexicon('btn_Publication_SaveStatus', 'Save State') }}
                         </x-button>
-                    </x-slot:footer>
+                    </x-slot:bottom>
                 </x-meta>
             </x-modal>
 

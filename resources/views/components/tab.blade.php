@@ -1,9 +1,9 @@
-{{-- resources/views/components/tab.blade.php --}}
 @props([
     'type' => 'accordion',
     'title' => '',
     'icon' => null,
     'open' => false,
+    'isOpen' => null,
     'expanded' => null,
     'activeTab' => null,
     'tabs' => [],
@@ -15,8 +15,10 @@
 ])
 
 @php
-    $isOpen = $expanded !== null ? (bool) $expanded : (bool) $open;
-    $resolvedType = $type ?: 'accordion';
+    $resolvedOpen =$isOpen !== null
+        ? (bool) $isOpen
+        : ($expanded !== null ? (bool) $expanded : (bool)$open);
+    $resolvedType =$type ?: 'accordion';
 @endphp
 
 @switch($resolvedType)
