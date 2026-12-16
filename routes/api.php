@@ -46,3 +46,4 @@ Route::middleware('throttle:api-public')->prefix('engine')->name('api.engine.')-
         ], 200);
     })->name('telemetry');
 });
+}
