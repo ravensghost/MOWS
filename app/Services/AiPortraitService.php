@@ -26,26 +26,44 @@ class AiPortraitService
      * Tier 3: Text/Vision LLM ("Smart Canvas Assist" / "AI Stage Director" Mode)
      * Tier 4: AI Disabled ("Pure Canvas Studio" / "Auto-Ensemble" Mode)
      */
-    public function detectActiveTier(): int
+     public function detectActiveTier(): int
     {
-        if (! $this->aiCore->isEnabled()) {
+        if (! $this->aiCore->isToolEnabled('ai_tool_smart_canvas_enabled')) {
             return 4;
         }
 
-        $mode = $this->aiCore->getMode();$multimodalFlag = Configuration::where('configuration_token', 'ai_multimodal_enabled')
-            ->value('configuration_payload');
-        $isMultimodal = in_array(strtolower((string)$multimodalFlag), ['1', 'true', 'yes', 'enabled'], true);
+        $vTier = $this->aiCore->getRsvLevels()['V'] ?? 0;
+        if ($vTier < 1) {
+            return 4;
+        }
 
-        if ($mode === 'cloud') {$apiKey = Configuration::where('configuration_token', 'ai_api_key')->value('configuration_payload');
+        $canSmartCanvas = $this->aiCore->isToolEnabled('ai_tool_smart_canvas_enabled');
+        $canPortraitForge = $vTier >= 2 && $this->aiCore->isToolEnabled('ai_tool_portrait_forge_enabled');
+
+        $mode = $this->aiCore->getMode();
+        $multimodalFlag = Configuration::where('configuration_token', 'ai_multimodal_enabled')
+            ->value('configuration_payload');
+        $isMultimodal = in_array(strtolower((string) $multimodalFlag), ['1', 'true', 'yes', 'enabled'], true);
+
+        if ($mode === 'cloud') {
+            $apiKey = Configuration::where('configuration_token', 'ai_api_key')->value('configuration_payload');
             if (empty($apiKey)) {
                 return 4;
             }
 
-            return $isMultimodal ? 1 : 3;
+            if ($isMultimodal && $canPortraitForge) {
+                return 1;
+            }
+
+            return $canSmartCanvas ? 3 : 4;
         }
 
         if ($mode === 'local') {
-            return $isMultimodal ? 2 : 3;
+            if ($isMultimodal && $canPortraitForge) {
+                return 2;
+            }
+
+            return $canSmartCanvas ? 3 : 4;
         }
 
         return 4;
@@ -107,7 +125,7 @@ class AiPortraitService
     {
         $fallback =$this->defaultCanvasTelemetry($lineage,$layerOptions);
 
-        if (! $this->aiCore->isEnabled()) {
+        if (! $this->aiCore->isToolEnabled('ai_tool_smart_canvas_enabled')) {
             return $fallback;
         }
 
@@ -218,7 +236,7 @@ class AiPortraitService
         }
 
         // Step 2B: AI Fallback Identification when ai_mode is active
-        if ($this->aiCore->isEnabled()) {
+        if ($this->aiCore->isToolEnabled('ai_tool_attribution_check_enabled')) {
             try {
                 $filenameHint = basename($filePath ?: $imageUri);
                 $personaName =$persona?->persona_name ?? 'Unknown Subject';

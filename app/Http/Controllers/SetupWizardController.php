@@ -56,8 +56,8 @@ class SetupWizardController extends Controller
             ? is_writable($imagesPath)
             : is_writable(public_path());
 
-        $requirements = [
-            'php_8_3_plus' => version_compare(PHP_VERSION, '8.3.0', '>='),
+            $requirements = [
+            'php_8_5_plus' => version_compare(PHP_VERSION, '8.5.0', '>='),
             'pdo_mysql' => extension_loaded('pdo_mysql'),
             'mbstring' => extension_loaded('mbstring'),
             'openssl' => extension_loaded('openssl'),

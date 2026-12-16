@@ -19,9 +19,14 @@ class AiContentService
     /**
      * Generate an in-character NPC action or dialogue snippet for a Folio scene.
      */
-    public function generateNpcDialogue(string $sceneContext, string $npcName, array$charactersPresent = []): string
+     public function generateNpcDialogue(string $sceneContext, string $npcName, array $charactersPresent = []): string
     {
-        $charsStr = ! empty($charactersPresent) ? implode(', ', $charactersPresent) : 'General crew';$prompt = "Write a short dialogue snippet or action for NPC '{$npcName}' in the following scene context: '{$sceneContext}'. Characters present: {$charsStr}. Keep the response focused strictly on the NPC's actions and dialogue. Enforce British English spelling.";
+        if (! $this->aiCore->isToolEnabled('ai_tool_npc_dialogue_enabled')) {
+            throw new \RuntimeException('NPC dialogue AI generation is disabled or locked by the site R-S-V policy.');
+        }
+
+        $charsStr = ! empty($charactersPresent) ? implode(', ', $charactersPresent) : 'General crew';
+        $prompt = "Write a short dialogue snippet or action for NPC '{$npcName}' in the following scene context: '{$sceneContext}'. Characters present: {$charsStr}. Keep the response focused strictly on the NPC's actions and dialogue. Enforce British English spelling.";
 
         return $this->aiCore->generate($prompt, ['temperature' => 0.8, 'max_tokens' => 512]);
     }
@@ -39,18 +44,25 @@ class AiContentService
     /**
      * Legacy method name retained for controller compatibility prior to Stage 5 refactor.
      */
-    public function summarizeBookReview(string $bookTitle, string $synopsis, array$chapterSummaries): string
+    public function summariseVolumeReview(string $volumeTitle, string $synopsis, array $folioSummaries): string
     {
-        return $this->summariseVolumeReview($bookTitle, $synopsis,$chapterSummaries);
+        if (! $this->aiCore->isToolEnabled('ai_tool_volume_summary_enabled')) {
+            throw new \RuntimeException('Volume review AI summarisation is disabled or locked by the site R-S-V policy.');
+        }
+
+        $summariesText = implode("\n- ", $folioSummaries);
+        $prompt = "Provide a brief service record citation summary (under 255 characters) for the successful completion of the volume titled '{$volumeTitle}' ({$synopsis}) based on these folios:\n- {$summariesText}\nEnforce British English spelling.";
+
+        return $this->aiCore->generate($prompt, ['temperature' => 0.5, 'max_tokens' => 150]);
     }
 
     /**
      * On-demand lore-aware HTML proofreader for the TipTap authoring suite (<x-tt-tb>).
      * Preserves HTML structure, .woff2 font spans, server-signed dice badges, and .mows-lexicon-tag attributes.
      */
-    public function proofreadContent(string $htmlContent, array$context = []): string
+    public function proofreadContent(string $htmlContent, array $context = []): string
     {
-        if (trim($htmlContent) === '' || !$this->aiCore->isEnabled()) {
+        if (trim($htmlContent) === '' || ! $this->aiCore->isToolEnabled('ai_tool_proofread_enabled')) {
             return $htmlContent;
         }
 

@@ -18,13 +18,17 @@ class AiTranslationService
     /**
      * Translate an associative array of base terms to the target locale using AiCore.
      */
-    public function translate(array $baseTerms, string$targetLocale): array
+     public function translate(array $baseTerms, string $targetLocale): array
     {
-        $prompt =$this->buildPrompt($baseTerms,$targetLocale);
+        if (! $this->aiCore->isToolEnabled('ai_tool_lexicon_translate_enabled')) {
+            throw new \RuntimeException('Lexicon AI translation is disabled or locked by the site R-S-V policy.');
+        }
+
+        $prompt = $this->buildPrompt($baseTerms, $targetLocale);
 
         return $this->aiCore->generateJson($prompt, [
             'temperature' => 0.3,
-            'max_tokens'  => 4096,
+            'max_tokens' => 4096,
         ]);
     }
 
@@ -42,8 +46,8 @@ class AiTranslationService
         $normalisedLocale = strtolower(trim($locale));
         $profile =$this->resolveConlangProfile($normalisedLocale);$vocab = $this->resolveDialectVocabulary($normalisedLocale);
 
-        if (! $this->aiCore->isEnabled()) {
-            return $this->applyDeterministicCipher($cleanText, $normalisedLocale,$profile, $vocab,$register);
+        if (! $this->aiCore->isToolEnabled('ai_tool_conlang_translate_enabled')) {
+            return $this->applyDeterministicCipher($cleanText, $normalisedLocale, $profile, $vocab, $register);
         }
 
         $vocabJson = json_encode($vocab, JSON_UNESCAPED_UNICODE);

@@ -77,7 +77,7 @@ class CompendiumPackagingService
         'rating_language_max',
         'rating_sex_max',
         'rating_violence_max',
-        'ai_rating',
+        'ai_policy_rating',
         'comms_templates',
     ];
 

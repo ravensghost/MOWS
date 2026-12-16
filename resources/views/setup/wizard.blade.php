@@ -3,7 +3,7 @@
 
 @php
     $requirementLabels = [
-        'php_8_3_plus' => lexicon('label_Setup_ReqPhp', 'PHP 8.3 or Higher'),
+        'php_8_5_plus' => lexicon('label_Setup_ReqPhp', 'PHP 8.5 or Higher'),
         'pdo_mysql' => lexicon('label_Setup_ReqPdo', 'PDO MySQL Extension'),
         'mbstring' => lexicon('label_Setup_ReqMbstring', 'Mbstring Extension'),
         'openssl' => lexicon('label_Setup_ReqOpenssl', 'OpenSSL Extension'),
@@ -86,25 +86,25 @@
         <x-tab type="panel"
                :title="lexicon('label_Setup_Step1Title', 'Step 1: Server & PHP Readiness')"
                icon="bi-cpu">
-            <x-table type="admin"
-                     :headers="[
-                         lexicon('col_Setup_Check', 'Requirement'),
-                         lexicon('col_common_Status', 'Status')
-                     ]"
-                     :emptyText="lexicon('msg_Setup_NoChecks', 'No checks available.')">
-                @foreach(($requirements ?? []) as $checkKey => $passed)
-                    <tr class="border-b-table-row">
-                        <td class="p-3 font-bold text-h">
-                            {{ $requirementLabels[$checkKey] ?? str_replace('_', ' ', ucfirst($checkKey)) }}
-                        </td>
-                        <td class="p-3">
-                            <x-badge type="pill" :variant="$passed ? 'success' : 'danger'">
-                                {{ $passed ? lexicon('label_common_Ready', 'Ready') : lexicon('label_common_Missing', 'Missing / Unwritable') }}
-                            </x-badge>
-                        </td>
-                    </tr>
-                @endforeach
-            </x-table>
+               <x-table type="admin"
+               :headers="[
+                   lexicon('col_Setup_Check', 'Requirement'),
+                   lexicon('col_common_Status', 'Status')
+               ]"
+               :emptyText="lexicon('msg_Setup_NoChecks', 'No checks available.')">
+                    @foreach(($requirements ?? []) as $checkKey => $passed)
+                        <x-table type="row">
+                            <td class="p-3 font-bold text-h">
+                                {{ $requirementLabels[$checkKey] ?? str_replace('_', ' ', ucfirst($checkKey)) }}
+                            </td>
+                            <td class="p-3">
+                                <x-badge type="pill" :variant="$passed ? 'success' : 'danger'">
+                                    {{ $passed ? lexicon('label_common_Ready', 'Ready') : lexicon('label_common_Missing', 'Missing / Unwritable') }}
+                                </x-badge>
+                            </td>
+                        </x-table>
+                    @endforeach
+                </x-table>
 
             <div class="flex flex-row justify-end gap-sm pt-2">
                 <x-button type="button"

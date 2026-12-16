@@ -38,7 +38,7 @@ class AiTaskingService
             . "<strong>DATE:</strong> {$worldDate}</p>"
             . "</{$wrapperTag}>";
 
-        if (! $this->aiCore->isEnabled() || empty($params['enhance_with_ai'])) {
+        if (! $this->aiCore->isToolEnabled('ai_tool_gm_tasking_enabled') || empty($params['enhance_with_ai'])) {
             return $skeleton;
         }
 
@@ -56,9 +56,14 @@ class AiTaskingService
     /**
      * Step 2: Generate ONLY the Operational Brief & Intelligence Report for a target location or faction.
      */
-    public function generateOperationalBrief(string $title, string $targetLocation, string$hookHint = ''): string
+     public function generateOperationalBrief(string $title, string $targetLocation, string $hookHint = ''): string
     {
         $formattedLocation = $this->normaliseCompartmentFormat($targetLocation);
+        $fallback = "<p><strong>Operational Brief ({$formattedLocation}):</strong> {$hookHint}</p>";
+
+        if (! $this->aiCore->isToolEnabled('ai_tool_gm_tasking_enabled')) {
+            return $fallback;
+        }
 
         $prompt = "Generate ONLY an in-universe 'Operational Brief & Intelligence Report' (2 concise HTML paragraphs) for tasking order '{$title}' at target location '{$formattedLocation}'. "
             . (! empty($hookHint) ? "Tactical Context: {$hookHint}. " : '')
@@ -66,24 +71,30 @@ class AiTaskingService
 
         return $this->aiCore->generate($prompt, [
             'temperature' => 0.7,
-            'max_tokens'  => 512,
-            'fallback'    => "<p><strong>Operational Brief ({$formattedLocation}):</strong> {$hookHint}</p>",
+            'max_tokens' => 512,
+            'fallback' => $fallback,
         ]);
     }
 
     /**
      * Step 3: Generate ONLY the Terms, Compensation & Logistics clauses.
      */
-    public function generateTermsAndLogistics(string $title, string $patron = 'Command Authority', string$hint = ''): string
+     public function generateTermsAndLogistics(string $title, string $patron = 'Command Authority', string $hint = ''): string
     {
+        $fallback = "<ul><li><strong>Issuing Authority:</strong> {$patron}</li><li><strong>Logistics:</strong> Standard operational allocation.</li></ul>";
+
+        if (! $this->aiCore->isToolEnabled('ai_tool_gm_tasking_enabled')) {
+            return $fallback;
+        }
+
         $prompt = "Generate ONLY the 'Terms, Compensation & Logistics' section (as a concise HTML bulleted list <ul><li>...</li></ul>) for tasking commission '{$title}' issued by '{$patron}'. "
             . (! empty($hint) ? "Parameters: {$hint}. " : '')
             . "Cover logistical support, commendation/resource allocation, and operational contingencies. Enforce British English spelling.";
 
         return $this->aiCore->generate($prompt, [
             'temperature' => 0.6,
-            'max_tokens'  => 384,
-            'fallback'    => "<ul><li><strong>Issuing Authority:</strong> {$patron}</li><li><strong>Logistics:</strong> Standard operational allocation.</li></ul>",
+            'max_tokens' => 384,
+            'fallback' => $fallback,
         ]);
     }
 
@@ -101,7 +112,7 @@ class AiTaskingService
             ],
         ];
 
-        if (! $this->aiCore->isEnabled()) {
+        if (! $this->aiCore->isToolEnabled('ai_tool_gm_tasking_enabled')) {
             return $fallback;
         }
 

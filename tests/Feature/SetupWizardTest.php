@@ -103,8 +103,10 @@ class SetupWizardTest extends TestCase
             $response = $this->get('/setup');
 
             $response->assertOk()
-                ->assertViewHas('requirements', function (array $reqs): bool {
-                    return array_key_exists('env_writable', $reqs)
+            ->assertViewHas('requirements', function (array $reqs): bool {
+                    return array_key_exists('php_8_5_plus', $reqs)
+                        && ! array_key_exists('php_8_3_plus', $reqs)
+                        && array_key_exists('env_writable', $reqs)
                         && array_key_exists('skins_writable', $reqs)
                         && array_key_exists('images_writable', $reqs)
                         && array_key_exists('schema_dump_present', $reqs)

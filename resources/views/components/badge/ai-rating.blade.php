@@ -55,7 +55,7 @@
     </x-tab>
 @else
     @php
-        $activeRating = $rating ?? (function_exists('ai_rating') ? ai_rating() : 'R0-S0-V0');
+        $activeRating = $rating ?? (function_exists('rsv_rating') ? 'R-S-V ' . rsv_rating() : 'R0-S0-V0');
     @endphp
     <span @if($tooltip)
               x-tooltip="'{{ addslashes($tooltip) }}'"

@@ -473,7 +473,11 @@ if (! function_exists('ai_rating')) {
     /**
      * Return the active site-wide Language-Sex-Violence (L-S-V) content rating string (e.g. '2-1-2').
      */
-    function ai_rating(): string
+     if (! function_exists('lsv_rating')) {
+    /**
+     * Return the active site-wide Language-Sex-Violence (L-S-V) content maturity ceiling (e.g. '2-1-2').
+     */
+    function lsv_rating(): string
     {
         try {
             $settings = Cache::rememberForever('global_settings', function () {
@@ -482,14 +486,54 @@ if (! function_exists('ai_rating')) {
                     ->toArray();
             });
 
-            $l = $settings['rating_language_max'] ?? '2';
-            $s = $settings['rating_sex_max'] ?? '1';
-            $v = $settings['rating_violence_max'] ?? '2';
+            $l = max(0, min(3, (int) ($settings['rating_language_max'] ?? 2)));
+            $s = max(0, min(3, (int) ($settings['rating_sex_max'] ?? 1)));
+            $v = max(0, min(3, (int) ($settings['rating_violence_max'] ?? 2)));
 
-            return sprintf('%d-%d-%d', (int) $l, (int) $s, (int) $v);
+            return sprintf('%d-%d-%d', $l, $s, $v);
         } catch (\Throwable) {
             return '2-1-2';
         }
+    }
+}
+
+if (! function_exists('rsv_rating')) {
+    /**
+     * Return the active site-wide Roleplay-Support-Visuals (R-S-V) AI policy rating (e.g. '0-0-0').
+     */
+    function rsv_rating(): string
+    {
+        try {
+            $settings = Cache::rememberForever('global_settings', function () {
+                return Configuration::whereNot('configuration_token', 'like', 'theme_%')
+                    ->pluck('configuration_payload', 'configuration_token')
+                    ->toArray();
+            });
+
+            $raw = trim((string) ($settings['ai_policy_rating'] ?? '0-0-0'));
+            if (preg_match('/^(\d+)-(\d+)-(\d+)$/', $raw, $matches)) {
+                return sprintf(
+                    '%d-%d-%d',
+                    max(0, min(3, (int) $matches[1])),
+                    max(0, min(3, (int) $matches[2])),
+                    max(0, min(3, (int) $matches[3]))
+                );
+            }
+
+            return '0-0-0';
+        } catch (\Throwable) {
+            return '0-0-0';
+        }
+    }
+}
+
+if (! function_exists('ai_rating')) {
+    /**
+     * @deprecated Use lsv_rating() for content maturity or rsv_rating() for AI policy ratings.
+     */
+    function ai_rating(): string
+    {
+        return lsv_rating();
     }
 }
 
