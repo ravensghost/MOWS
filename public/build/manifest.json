@@ -1,0 +1,37 @@
+{
+  "public/skins/default/images/site/banner.png": {
+    "file": "assets/banner-CUu7wrsR.png",
+    "src": "public/skins/default/images/site/banner.png"
+  },
+  "resources/css/app.css": {
+    "file": "assets/app-CWPOBmys.css",
+    "name": "app",
+    "names": [
+      "app.css"
+    ],
+    "src": "resources/css/app.css",
+    "isEntry": true,
+    "assets": [
+      "assets/bootstrap-icons-BtvjY1KL.woff2",
+      "assets/bootstrap-icons-BOrJxbIo.woff",
+      "assets/banner-CUu7wrsR.png"
+    ]
+  },
+  "resources/css/fonts/bootstrap-icons.woff": {
+    "file": "assets/bootstrap-icons-BOrJxbIo.woff",
+    "src": "resources/css/fonts/bootstrap-icons.woff"
+  },
+  "resources/css/fonts/bootstrap-icons.woff2": {
+    "file": "assets/bootstrap-icons-BtvjY1KL.woff2",
+    "src": "resources/css/fonts/bootstrap-icons.woff2"
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-3n-uowrk.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true,
+    "css": [
+      "assets/app-CLVt1bca.css"
+    ]
+  }
+}

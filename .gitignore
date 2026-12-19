@@ -15,16 +15,7 @@
 /auth.json
 /mysql
 /node_modules
-/public/build
-/public/fonts-manifest.dev.json
 /public/hot
-/public/storage
-/storage/app
-/storage/framework
-/storage/logs
-/storage/images
-/bootstrap/cache
-/vendor
 _ide_helper.php
 Homestead.json
 Homestead.yaml
