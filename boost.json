@@ -1,9 +1,9 @@
 {
     "agents": [
-        "claude_code"
+        "copilot"
     ],
     "guidelines": true,
-    "mcp": true,
-    "nightwatch": false,
-    "sail": false
+    "packages": [
+        "spatie/laravel-permission"
+    ]
 }
