@@ -611,7 +611,7 @@ class ConfigurationController extends Controller
         $aiSectionBadge = match (true) {
             $activeAiMode === 'local' => ['label' => lexicon('badge_Config_AiLocal', 'Local / Self-Hosted'), 'variant' => 'info'],
             $activeAiMode === 'cloud' => ['label' => lexicon('badge_Config_AiCloud', 'External / Cloud API'), 'variant' => 'success'],
-            $needsAiSetup => ['label' => lexicon('badge_Config_AiSetup', 'Setup'), 'variant' => 'Danger'],
+            $needsAiSetup => ['label' => lexicon('badge_Config_AiSetup', 'Setup'), 'variant' => 'danger'],
             default => ['label' => lexicon('badge_Config_AiOff', 'Disabled (Off)'), 'variant' => 'muted'],
         };
 
@@ -725,7 +725,8 @@ class ConfigurationController extends Controller
                 ],
             ],
 
-            // [FUTURE: 7.11 | rpg_simming] Extract this section into rpg_simming's ConfigurationSectionProvider.
+            // [FUTURE: Track 2 | rpg_simming] Extract this section via ConfigurationSectionProvider.
+
             [
                 'key' => 'mechanics',
                 'title' => lexicon('heading_settings_Mechanics', 'RPG Mechanics & Thresholds'),
@@ -1012,7 +1013,7 @@ class ConfigurationController extends Controller
             ],
         ];
 
-        // [FUTURE: 7.11 | PackBridgeService] Merge ConfigurationSectionProvider sections registered by active Feature Packs here.
+        // [FUTURE: Track 2 | PackBridgeService] Merge ConfigurationSectionProvider sections and AiToolToggleProvider toggles here.
 
         usort($sections, static fn (array $a, array $b): int => ((int) ($a['sort_order'] ?? 100)) <=> ((int) ($b['sort_order'] ?? 100)));
 

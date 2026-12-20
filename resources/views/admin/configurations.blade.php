@@ -80,26 +80,25 @@
                     </script>
 
                     {{-- Active Site Governance Rating Badges --}}
-                    <div class="bg-panel-sub border-panel border-rounded p-3 bar-between">
+                    <x-tab type="sub" layout="row">
                         <span class="text-xs font-bold text-muted uppercase text-wider">
                             {{ lexicon('label_Config_ActiveSiteRatings', 'Active Site Governance Ratings') }}
                         </span>
                         <div class="cluster-xs">
                             <a href="https://rpgrating.com/" target="_blank" rel="noopener noreferrer" class="no-underline">
                                 <x-badge type="pill" variant="info" icon="bi-shield-check"
-                                         :tooltip="lexicon('tooltip_Config_SiteLsvBadge', 'Site-wide L-S-V content rating ceiling (opens official rating definitions)')">
+                                    :tooltip="lexicon('tooltip_Config_SiteLsvBadge', 'Site-wide L-S-V content rating ceiling (opens official rating definitions)')">
                                     L-S-V {{ $siteLsv }}
                                 </x-badge>
                             </a>
                             <a href="https://www.rpgairating.org/" target="_blank" rel="noopener noreferrer" class="no-underline">
                                 <x-badge type="ai-rating" :rating="'R-S-V ' . $siteRsv" icon="bi-cpu"
-                                         :tooltip="lexicon('tooltip_Config_SiteRsvBadge', 'Site-wide R-S-V AI policy rating (opens official rating definitions at rpgairating.org)')">
+                                    :tooltip="lexicon('tooltip_Config_SiteRsvBadge', 'Site-wide R-S-V AI policy rating (opens official rating definitions at rpgairating.org)')">
                                     R-S-V {{ $siteRsv }}
                                 </x-badge>
                             </a>
                         </div>
-                    </div>
-
+                    </x-tab>
                     @if($minAge < 18 || $hasHighMaturityLsv)
                         <x-alert :type="$minAge < 18 && $hasHighMaturityLsv ? 'danger' : 'warning'"
                                  icon="bi-shield-exclamation"
@@ -127,7 +126,7 @@
                                     <x-tab type="accordion"
                                            :title="$section['title']"
                                            :icon="$section['icon'] ?? 'bi-sliders'"
-                                           :is-open="(bool) ($section['is_open'] ?? true)">
+                                           :is-open="(bool) ($section['is_open'] ?? false)">
                                         @if(! empty($section['badge']))
                                             <x-slot:top>
                                                 <x-badge type="pill" :variant="$section['badge']['variant'] ?? 'muted'">
@@ -149,45 +148,36 @@
                                                 @endphp
 
                                                 @if($isLocked)
-                                                    <x-table type="row"
-                                                             data-search-item
-                                                             data-config-item
-                                                             data-id="{{ $token }}"
-                                                             data-configuration_token="{{ $token }}"
-                                                             data-label="{{ $item['label'] }}"
-                                                             x-show="isItemVisible('{{ $token }}')">
-                                                        <td class="p-4 font-bold text-p">
-                                                            <span class="block"
-                                                                  x-tooltip="'{{ addslashes($token) }}'"
-                                                                  title="{{ $token }}"
-                                                                  aria-label="{{ $token }}">{{ $item['label'] }}</span>
-                                                            @if(! empty($item['hint']))
-                                                                <span class="block text-xs text-muted">{{ $item['hint'] }}</span>
-                                                            @endif
-                                                        </td>
-                                                        <td class="p-4 text-sm text-p">
-                                                            <div class="cluster-xs">
-                                                                @if(! empty($item['rsv_requirement']))
-                                                                    <x-badge type="pill" variant="info">
-                                                                        {{ $item['rsv_requirement'] }}
-                                                                    </x-badge>
-                                                                @endif
-                                                                <span class="text-xs text-muted font-italic">
-                                                                    {{ lexicon('label_common_Disabled', 'Disabled') }}
-                                                                </span>
-                                                            </div>
-                                                        </td>
-                                                        <td class="p-4 text-right">
-                                                            <div class="row-actions">
-                                                                <x-badge type="pill"
-                                                                         variant="muted"
-                                                                         icon="bi-lock"
-                                                                         :tooltip="lexicon('tooltip_Config_LockedByRsv', 'Raise the matching R-S-V pillar in General & Lore Governance to unlock this AI tool')">
-                                                                    {{ $item['locked_badge'] ?? lexicon('badge_Config_LockedByRsv', 'Locked by R-S-V') }}
-                                                                </x-badge>
-                                                            </div>
-                                                        </td>
-                                                    </x-table>
+                                                <x-table type="row"
+                                                    :label="$item['label']"
+                                                    :hint="$item['hint'] ?? null"
+                                                    :tooltip="$token"
+                                                    data-search-item
+                                                    data-config-item
+                                                    data-id="{{ $token }}"
+                                                    data-configuration_token="{{ $token }}"
+                                                    data-label="{{ $item['label'] }}"
+                                                    x-show="isItemVisible('{{ $token }}')">
+                                                    <div class="cluster-xs">
+                                                        @if(! empty($item['rsv_requirement']))
+                                                            <x-badge type="pill" variant="info">
+                                                                {{ $item['rsv_requirement'] }}
+                                                            </x-badge>
+                                                        @endif
+                                                        <span class="text-xs text-muted font-italic">
+                                                            {{ lexicon('label_common_Disabled', 'Disabled') }}
+                                                        </span>
+                                                    </div>
+
+                                                    <x-slot:actions>
+                                                        <x-badge type="pill"
+                                                            variant="muted"
+                                                            icon="bi-lock"
+                                                            :tooltip="lexicon('tooltip_Config_LockedByRsv', 'Raise the matching R-S-V pillar in General & Lore Governance to unlock this AI tool')">
+                                                            {{ $item['locked_badge'] ?? lexicon('badge_Config_LockedByRsv', 'Locked by R-S-V') }}
+                                                        </x-badge>
+                                                    </x-slot:actions>
+                                                </x-table>
                                                 @else
                                                     <x-table type="row"
                                                              :label="$item['label']"
@@ -337,14 +327,14 @@
                         <div class="stack-md">
                             <input type="hidden" name="configuration_payload" :value="composedRsvRating">
 
-                            <div class="bg-panel-sub border-panel border-rounded p-3 bar-between">
+                            <x-tab type="sub" layout="row">
                                 <span class="text-xs font-bold text-muted uppercase text-wider">
                                     {{ lexicon('label_Config_RsvPreview', 'Compiled R-S-V Policy') }}
                                 </span>
                                 <x-badge type="ai-rating" icon="bi-cpu">
                                     <span x-text="'R-S-V ' + composedRsvRating"></span>
                                 </x-badge>
-                            </div>
+                            </x-tab>
 
                             <x-metadata type="select"
                                         name="rsv_r"

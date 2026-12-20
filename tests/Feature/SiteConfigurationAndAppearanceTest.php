@@ -520,7 +520,7 @@ class SiteConfigurationAndAppearanceTest extends TestCase
             ->assertSee('AI Assistant &amp; Generation Engine', false);
 
         $this->assertMatchesRegularExpression(
-            '/bg-badge-danager[^>]*>\s*Setup\s*<\/span>/s',
+            '/bg-badge-danger[^>]*>\s*Setup\s*<\/span>/s',
             (string) $page->getContent()
         );
     }

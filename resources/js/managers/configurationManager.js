@@ -271,6 +271,10 @@ export default function configurationManager(
                         this.$nextTick(() => {
                             this.loadFieldDefinitions();
                             this.initSearch();
+                            if (this.searchQuery.trim() && this.searchHelperInstance) {
+                                const results = this.searchHelperInstance.search(this.searchQuery.trim());
+                                this.filteredIds = results ? results.map((res) => String(res.id ?? res)) : [];
+                            }
                         });
                     }, false);
                 }
