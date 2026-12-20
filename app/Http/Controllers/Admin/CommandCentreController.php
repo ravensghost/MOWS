@@ -1,34 +1,42 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Assignment;
-use App\Models\CandidatePetition;
 use App\Models\Configuration;
-use App\Models\Persona;
 use App\Models\User;
+use App\Services\AuditLogService;
+use App\Services\DatabaseHealthService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
-use App\Services\AuditLogService;
-use App\Models\ContentReport;
-use Illuminate\Support\Facades\Cache;
 
+/**
+ * Renders the Command Centre overview including LOA tracking, inactivity audits,
+ * monthly writing metrics, and cached shared-hosting database health telemetry.
+ */
 class CommandCentreController extends Controller
 {
-    public function index(Request $request, AuditLogService $auditLogService): View|JsonResponse
-    {
+    public function index(
+        Request $request,
+        AuditLogService $auditLogService,
+        DatabaseHealthService $databaseHealthService
+    ): View|JsonResponse {
         $this->authoriseAccess(
             ['access_admin', 'access-admin'],
             'msg_CommandCentre_Unauthorised',
             'Unauthorised access to the Command Centre.'
         );
 
-        // Zero-cron 28-day rolling private archive check (cached 24 hours)
+        // Zero-cron 24-hour maintenance checks (cached 24 hours)
         $auditLogService->maybeRotateAndPrune();
+        $databaseHealthService->maybeRunDailyPruning();
 
         $systemBook = $this->loadSystemBook('/admin/command-centre');
 
@@ -43,7 +51,7 @@ class CommandCentreController extends Controller
         });
 
         // Configurable inactivity threshold in days (defaults to 30 days, read from cached global_settings)
-        $cachedSettings = Cache::rememberForever('global_settings', function () {
+        $cachedSettings = Cache::rememberForever('global_settings', function (): array {
             return Configuration::whereNot('configuration_token', 'like', 'theme_%')
                 ->pluck('configuration_payload', 'configuration_token')
                 ->toArray();
@@ -149,6 +157,8 @@ class CommandCentreController extends Controller
                 (SELECT COUNT(*) FROM content_reports WHERE report_status IN ('open', 'reviewing')) AS open_reports"
         );
 
+        $databaseHealth = $databaseHealthService->getHealthReport();
+
         $payload = [
             'systemBook' => $systemBook,
             'pendingApps' => (int) ($summaryCounts->pending_apps ?? 0),
@@ -162,6 +172,7 @@ class CommandCentreController extends Controller
             'inactivityThresholdDays' => $inactivityThresholdDays,
             'currentMonthMetrics' => $currentMonthMetrics,
             'openReportsCount' => (int) ($summaryCounts->open_reports ?? 0),
+            'databaseHealth' => $databaseHealth,
         ];
 
         if ($request->wantsJson()) {

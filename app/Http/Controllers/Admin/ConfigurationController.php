@@ -10,6 +10,7 @@ use App\Models\ChronologicalEngine;
 use App\Models\Configuration;
 use App\Services\AiCore;
 use App\Services\AuditLogService;
+use App\Services\DatabaseHealthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
@@ -20,7 +21,8 @@ use Throwable;
 
 /**
  * Manages Global Configurations, declarative pack-ready configuration sections,
- * 3-mode AI hosting & R-S-V tool gating, and mail transport diagnostics.
+ * 3-mode AI hosting & R-S-V tool gating, shared-hosting DB health caps,
+ * and mail transport diagnostics.
  */
 class ConfigurationController extends Controller
 {
@@ -349,9 +351,21 @@ class ConfigurationController extends Controller
             }
         }
 
-        // 4. Security, Notifications & Mail Normalisation
+        // 4. Security, Diagnostics, Pruning, Notifications & Mail Normalisation
         if (array_key_exists('antibot_min_seconds', $settings)) {
             $settings['antibot_min_seconds'] = (string) max(1, min(30, (int) $settings['antibot_min_seconds']));
+        }
+
+        if (array_key_exists('db_space_cap_mb', $settings)) {
+            $settings['db_space_cap_mb'] = (string) max(50, min(102400, (int) $settings['db_space_cap_mb']));
+        }
+
+        if (array_key_exists('folio_revisions_max_per_folio', $settings)) {
+            $settings['folio_revisions_max_per_folio'] = (string) max(0, min(500, (int) $settings['folio_revisions_max_per_folio']));
+        }
+
+        if (array_key_exists('agent_conversations_retention_days', $settings)) {
+            $settings['agent_conversations_retention_days'] = (string) max(0, min(3650, (int) $settings['agent_conversations_retention_days']));
         }
 
         $booleanToggleTokens = [
@@ -403,6 +417,7 @@ class ConfigurationController extends Controller
             'chronology_active',
             'mows_lexicon',
             'lexicon_codex',
+            DatabaseHealthService::HEALTH_CACHE_KEY,
         ]);
 
         $updatedKeys = array_keys($updatedConfigurations);
@@ -988,7 +1003,7 @@ class ConfigurationController extends Controller
 
             [
                 'key' => 'diagnostics',
-                'title' => lexicon('heading_settings_Diagnostics', 'Error Diagnostics & Telemetry'),
+                'title' => lexicon('heading_settings_Diagnostics', 'Error Diagnostics, Database Health & Pruning'),
                 'icon' => 'bi-bug',
                 'sort_order' => 50,
                 'is_open' => true,
@@ -1008,6 +1023,27 @@ class ConfigurationController extends Controller
                         'input_type' => 'toggle',
                         'default' => '0',
                         'options' => $toggleOptions,
+                    ],
+                    [
+                        'token' => 'db_space_cap_mb',
+                        'label' => lexicon('label_setting_DbSpaceCapMb', 'Shared-Hosting Database Space Cap (MB)'),
+                        'hint' => lexicon('hint_setting_DbSpaceCapMb', 'Soft database size ceiling in megabytes used by the Command Centre health meter (80% warning, 90% critical).'),
+                        'input_type' => 'number',
+                        'default' => (string) DatabaseHealthService::DEFAULT_CAP_MB,
+                    ],
+                    [
+                        'token' => 'folio_revisions_max_per_folio',
+                        'label' => lexicon('label_setting_FolioRevisionsMax', 'Max Retained Revisions per Folio'),
+                        'hint' => lexicon('hint_setting_FolioRevisionsMax', 'Maximum revision snapshots kept per Folio during daily pruning (0 disables pruning).'),
+                        'input_type' => 'number',
+                        'default' => (string) DatabaseHealthService::DEFAULT_FOLIO_REVISIONS_MAX,
+                    ],
+                    [
+                        'token' => 'agent_conversations_retention_days',
+                        'label' => lexicon('label_setting_AgentConversationsRetentionDays', 'AI Conversation Retention (Days)'),
+                        'hint' => lexicon('hint_setting_AgentConversationsRetentionDays', 'Days to retain stored AI conversation logs and messages before daily pruning (0 disables pruning).'),
+                        'input_type' => 'number',
+                        'default' => (string) DatabaseHealthService::DEFAULT_AGENT_CONVERSATIONS_DAYS,
                     ],
                 ],
             ],

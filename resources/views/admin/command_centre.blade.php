@@ -30,10 +30,10 @@
                     </x-badge>
                     @canany(['manage_content_reports', 'access_admin'])
                         <x-button href="{{ route('admin.content_reports.index') }}"
-                            :variant="($openReportsCount ?? 0) > 0 ? 'warning' : 'secondary'"
-                            size="sm"
-                            icon="bi-flag"
-                            :tooltip="lexicon('tooltip_CommandCentre_ContentReports', 'Review flagged content and safety reports')">
+                                  :variant="($openReportsCount ?? 0) > 0 ? 'warning' : 'secondary'"
+                                  size="sm"
+                                  icon="bi-flag"
+                                  :tooltip="lexicon('tooltip_CommandCentre_ContentReports', 'Review flagged content and safety reports')">
                             {{ lexicon('btn_CommandCentre_ContentReports', 'Reports') }} ({{ $openReportsCount ?? 0 }})
                         </x-button>
                     @endcanany
@@ -121,12 +121,12 @@
                              :emptyText="lexicon('msg_AdminDashboard_NoActiveLoa', 'No players are currently on Leave of Absence.')">
                         @foreach($loaPlayers ?? [] as $loaUser)
                             <x-table type="row"
-                                data-search-item
-                                data-loa-user-item
-                                data-id="{{ $loaUser->id }}"
-                                data-name="{{ $loaUser->name }}"
-                                data-username="{{ $loaUser->name }}"
-                                x-show="isItemVisible({{ $loaUser->id }})">
+                                     data-search-item
+                                     data-loa-user-item
+                                     data-id="{{ $loaUser->id }}"
+                                     data-name="{{ $loaUser->name }}"
+                                     data-username="{{ $loaUser->name }}"
+                                     x-show="isItemVisible({{ $loaUser->id }})">
                                 <td class="font-bold text-h">{{ $loaUser->name }}</td>
                                 <td class="text-muted">{{ $loaUser->persona_names }}</td>
                                 <td>
@@ -177,7 +177,6 @@
                                               @click="sendPlayerPing({{ $loaUser->id }}, '{{ addslashes($loaUser->name) }}', 'loa')">
                                         {{ lexicon('btn_AdminDashboard_PingPlayer', 'Ping Player') }}
                                     </x-button>
-
                                 </x-slot:actions>
                             </x-table>
                         @endforeach
@@ -207,12 +206,12 @@
                              :emptyText="lexicon('msg_AdminDashboard_NoPlayers', 'No registered players found.')">
                         @foreach($playerActivity ?? [] as $player)
                             <x-table type="row"
-                                data-search-item
-                                data-loa-user-item
-                                data-id="{{ $player->id }}"
-                                data-name="{{ $player->name }}"
-                                data-username="{{ $player->name }}"
-                                x-show="isItemVisible({{ $player->id }})">
+                                     data-search-item
+                                     data-loa-user-item
+                                     data-id="{{ $player->id }}"
+                                     data-name="{{ $player->name }}"
+                                     data-username="{{ $player->name }}"
+                                     x-show="isItemVisible({{ $player->id }})">
                                 <td>
                                     <div class="cluster-xs">
                                         <span class="font-bold text-h">{{ $player->name }}</span>
@@ -258,7 +257,6 @@
                                               @click="sendPlayerPing({{ $player->id }}, '{{ addslashes($player->name) }}', 'inactivity')">
                                         {{ lexicon('btn_AdminDashboard_PingPlayer', 'Ping Player') }}
                                     </x-button>
-
                                 </x-slot:actions>
                             </x-table>
                         @endforeach
@@ -289,6 +287,82 @@
                             </x-table>
                         @endforeach
                     </x-table>
+                </x-tab>
+
+                {{-- PANEL 4: DATABASE SPACE & TABLE HEALTH (CACHED DAILY) --}}
+                @php
+                    $dbHealth = $databaseHealth ?? [];
+                    $dbAvailable = (bool) ($dbHealth['available'] ?? false);
+                    $dbStatus = (string) ($dbHealth['status'] ?? 'healthy');
+                    $dbVariant = (string) ($dbHealth['badge_variant'] ?? 'success');
+                    $dbUsedMb = number_format((float) ($dbHealth['used_mb'] ?? 0), 2);
+                    $dbCapMb = (int) ($dbHealth['cap_mb'] ?? 512);
+                    $dbPercent = number_format((float) ($dbHealth['usage_percent'] ?? 0), 1);
+                @endphp
+                <x-tab type="accordion"
+                       :title="lexicon('label_AdminDashboard_DatabaseHealth', 'Database Space & Table Health')"
+                       icon="bi-database-check"
+                       :open="$dbStatus !== 'healthy'">
+                    <x-slot:top>
+                        <x-badge type="pill" :variant="$dbAvailable ? $dbVariant : 'muted'" icon="bi-hdd">
+                            @if($dbAvailable)
+                                {{ $dbUsedMb }} MB / {{ $dbCapMb }} MB ({{ $dbPercent }}%)
+                            @else
+                                {{ lexicon('label_AdminDashboard_DbHealthUnavailable', 'Metrics Unavailable') }}
+                            @endif
+                        </x-badge>
+                    </x-slot:top>
+
+                    <div class="stack-md">
+                        @if($dbAvailable && $dbStatus === 'critical')
+                            <x-alert type="danger"
+                                     icon="bi-exclamation-octagon"
+                                     :title="lexicon('label_AdminDashboard_DbCriticalTitle', 'Database Space Critical (90%+ of Cap)')">
+                                {{ lexicon('msg_AdminDashboard_DbCriticalBody', 'Your database has reached 90% or more of its configured shared-hosting cap. Review pruning caps in Global Configurations or export and archive older records.') }}
+                            </x-alert>
+                        @elseif($dbAvailable && $dbStatus === 'warning')
+                            <x-alert type="warning"
+                                     icon="bi-exclamation-triangle"
+                                     :title="lexicon('label_AdminDashboard_DbWarningTitle', 'Database Space Warning (80%+ of Cap)')">
+                                {{ lexicon('msg_AdminDashboard_DbWarningBody', 'Your database has exceeded 80% of its configured shared-hosting cap. Consider tightening revision or AI conversation retention caps in Global Configurations.') }}
+                            </x-alert>
+                        @endif
+
+                        <x-tab type="sub" layout="row">
+                            <span class="text-xs font-bold text-muted uppercase text-wider">
+                                {{ lexicon('label_AdminDashboard_RuntimeDrivers', 'Active Storage Drivers') }}
+                            </span>
+                            <div class="cluster-xs">
+                                <x-badge type="pill" variant="info" icon="bi-database">
+                                    DB: {{ strtoupper((string) ($dbHealth['driver'] ?? 'mysql')) }} ({{ (int) ($dbHealth['table_count'] ?? 0) }} {{ lexicon('label_AdminDashboard_Tables', 'tables') }})
+                                </x-badge>
+                                <x-badge type="pill" variant="muted" icon="bi-lightning">
+                                    Cache: {{ strtoupper((string) ($dbHealth['cache_driver'] ?? 'database')) }}
+                                </x-badge>
+                                <x-badge type="pill" variant="muted" icon="bi-person-vcard">
+                                    Sessions: {{ strtoupper((string) ($dbHealth['session_driver'] ?? 'database')) }}
+                                </x-badge>
+                            </div>
+                        </x-tab>
+
+                        @if($dbAvailable)
+                            <x-table type="admin"
+                                     :headers="[
+                                         lexicon('col_DbHealth_TableName', 'Table Name'),
+                                         lexicon('col_DbHealth_RowEstimate', 'Estimated Rows'),
+                                         lexicon('col_DbHealth_SizeMb', 'Size (MB)')
+                                     ]"
+                                     :emptyText="lexicon('msg_DbHealth_NoTables', 'No database tables reported.')">
+                                @foreach($dbHealth['top_tables'] ?? [] as $tableRow)
+                                    <x-table type="row">
+                                        <td class="font-mono text-xs text-accent">{{ $tableRow['table_name'] }}</td>
+                                        <td class="text-sm text-p">{{ number_format((int) ($tableRow['row_estimate'] ?? 0)) }}</td>
+                                        <td class="text-right font-mono text-xs text-h">{{ number_format((float) ($tableRow['size_mb'] ?? 0), 2) }} MB</td>
+                                    </x-table>
+                                @endforeach
+                            </x-table>
+                        @endif
+                    </div>
                 </x-tab>
             </div>
         </x-slot:bottom>
