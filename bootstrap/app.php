@@ -27,6 +27,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustProxies(at: [
+            '127.0.0.1',
+            '192.168.1.200',
+        ]);
+
         $middleware->encryptCookies(except: [
             ErrorDiagnosticsService::COOKIE_NAME,
         ]);
@@ -38,17 +43,11 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsurePasswordChanged::class,
             SyncAdminDiagnosticsCookie::class,
         ]);
-        
+
         $middleware->alias([
             'admin.access' => EnsureAdminAccess::class,
         ]);
     })
-    ->withMiddleware(function (Middleware $middleware): void {
-    $middleware->trustProxies(at: [
-        '127.0.0.1',
-        '192.168.1.200',
-    ]);
-})
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (\Throwable $e, Request $request) {
             // 0. Pass pre-built HttpResponseException responses (e.g. custom 429 RateLimiter JSON) straight through

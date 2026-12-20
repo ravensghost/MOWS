@@ -104,16 +104,16 @@ class AppServiceProvider extends ServiceProvider
             try {
                 // Single batched cache read for all shell globals (1 SQL query instead of 5 under CACHE_STORE=database)
                 $batched = Cache::many([
-                    'global_settings',
+                    'configurations_global',
                     'skin_settings',
                     'active_skin_default_array',
                     'table_of_contents_all_array',
                     'toc_group_parameter_labels',
                 ]);
 
-                $globalSettings = is_array($batched['global_settings'] ?? null)
-                    ? $batched['global_settings']
-                    : Cache::rememberForever('global_settings', function () {
+                $globalSettings = is_array($batched['configurations_global'] ?? null)
+                    ? $batched['configurations_global']
+                    : Cache::rememberForever('configurations_global', function () {
                         return Configuration::whereNot('configuration_token', 'like', 'theme_%')
                             ->pluck('configuration_payload', 'configuration_token')
                             ->toArray();

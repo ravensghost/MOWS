@@ -160,7 +160,7 @@ class VerifyAntiBotGuard
     protected static function loadSettings(): array
     {
         try {
-            return Cache::rememberForever('global_settings', static function (): array {
+            return Cache::rememberForever('configurations_global', static function (): array {
                 return Configuration::whereNot('configuration_token', 'like', 'theme_%')
                     ->pluck('configuration_payload', 'configuration_token')
                     ->toArray();

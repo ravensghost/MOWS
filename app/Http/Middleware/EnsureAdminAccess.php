@@ -152,7 +152,7 @@ class EnsureAdminAccess
 
     /**
      * Determine whether the authenticated user is suspended, banned, or blocked by IP/email.
-     * Reads ban lists from the cached `global_settings` array to avoid extra SQL queries.
+     * Reads ban lists from the cached `configurations_global` array to avoid extra SQL queries.
      */
     private function isAccountRestricted(Request $request, object $user): bool
     {
@@ -170,7 +170,7 @@ class EnsureAdminAccess
         }
 
         try {
-            $globalSettings = Cache::rememberForever('global_settings', function () {
+            $globalSettings = Cache::rememberForever('configurations_global', function () {
                 return Configuration::whereNot('configuration_token', 'like', 'theme_%')
                     ->pluck('configuration_payload', 'configuration_token')
                     ->toArray();

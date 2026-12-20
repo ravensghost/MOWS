@@ -20,14 +20,14 @@ class HelpersTest extends TestCase
         parent::setUp();
 
         Cache::forget('lexicon_codex');
-        Cache::forget('global_settings');
+        Cache::forget('configurations_global');
         App::setLocale('gb');
     }
 
     protected function tearDown(): void
     {
         Cache::forget('lexicon_codex');
-        Cache::forget('global_settings');
+        Cache::forget('configurations_global');
         App::setLocale('gb');
 
         parent::tearDown();
@@ -119,7 +119,7 @@ class HelpersTest extends TestCase
     #[Test]
     public function lsv_rating_reads_and_clamps_maturity_ceilings_independently_of_rsv(): void
     {
-        Cache::forever('global_settings', [
+        Cache::forever('configurations_global', [
             'rating_language_max' => '9',
             'rating_sex_max' => '-2',
             'rating_violence_max' => '2',
@@ -129,30 +129,30 @@ class HelpersTest extends TestCase
         $this->assertSame('3-0-2', lsv_rating());
         $this->assertSame('3-0-2', ai_rating());
 
-        Cache::forever('global_settings', []);
+        Cache::forever('configurations_global', []);
         $this->assertSame('2-1-2', lsv_rating());
     }
 
     #[Test]
     public function rsv_rating_reads_clamps_and_normalises_ai_policy_ratings(): void
     {
-        Cache::forever('global_settings', [
+        Cache::forever('configurations_global', [
             'ai_policy_rating' => '1-2-3',
             'rating_language_max' => '3',
         ]);
         $this->assertSame('1-2-3', rsv_rating());
 
-        Cache::forever('global_settings', [
+        Cache::forever('configurations_global', [
             'ai_policy_rating' => '5-9-1',
         ]);
         $this->assertSame('3-3-1', rsv_rating());
 
-        Cache::forever('global_settings', [
+        Cache::forever('configurations_global', [
             'ai_policy_rating' => 'malformed-rating',
         ]);
         $this->assertSame('0-0-0', rsv_rating());
 
-        Cache::forever('global_settings', []);
+        Cache::forever('configurations_global', []);
         $this->assertSame('0-0-0', rsv_rating());
     }
 
