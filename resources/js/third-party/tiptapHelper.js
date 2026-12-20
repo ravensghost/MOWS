@@ -21,6 +21,14 @@ window.TiptapHelper = {
             this.instances[key].destroy();
         }
 
+        const {
+            onUpdate: userOnUpdate,
+            extensions: userExtensions,
+            placeholder: userPlaceholder,
+            content: userContent,
+            ...restOptions
+        } = options;
+
         const defaultOptions = {
             element: el,
             editorProps: {
@@ -39,17 +47,17 @@ window.TiptapHelper = {
                     types: ['heading', 'paragraph']
                 }),
                 Placeholder.configure({
-                    placeholder: options.placeholder || 'Write your content here...'
+                    placeholder: userPlaceholder || 'Write your content here...'
                 }),
-                ...(options.extensions || [])
+                ...(userExtensions || [])
             ],
-            content: options.content || '',
+            content: userContent || '',
+            ...restOptions,
             onUpdate: ({ editor }) => {
-                if (typeof options.onUpdate === 'function') {
-                    options.onUpdate(editor.getHTML(), editor);
+                if (typeof userOnUpdate === 'function') {
+                    userOnUpdate(editor.getHTML(), editor);
                 }
-            },
-            ...options
+            }
         };
 
         const editorInstance = new Editor(defaultOptions);

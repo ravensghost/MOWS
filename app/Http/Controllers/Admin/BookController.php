@@ -297,6 +297,70 @@ class BookController extends Controller
     }
 
     /**
+     * Directly update an attached module's book_config payload for a Book.
+     */
+    public function updateModuleConfig(
+        Request $request,
+        Book $book,
+        Module $module,
+        AuditLogService $auditLogService
+    ): JsonResponse {
+        $this->authoriseAccess(
+            ['manage_books', 'manage_pages', 'access_admin'],
+            'msg_Book_Unauthorised',
+            'Unauthorised access to Book Management.'
+        );
+
+        $rawConfig = $request->input('book_config', []);
+        $payloads = [];
+
+        if (is_array($rawConfig)) {
+            foreach ($rawConfig as $key => $value) {
+                if (is_scalar($value) || $value === null) {
+                    $stringVal = (string) ($value ?? '');
+                    if ($key === 'content') {
+                        $stringVal = function_exists('purify_html')
+                            ? purify_html($stringVal)
+                            : Purify::clean($stringVal);
+                    }
+                    $payloads[(string) $key] = $stringVal;
+                }
+            }
+        }
+
+        $encoded = empty($payloads) ? null : json_encode($payloads);
+
+        if ($book->modules()->where('modules.id', $module->id)->exists()) {
+            $book->modules()->updateExistingPivot($module->id, [
+                'book_config' => $encoded,
+            ]);
+        } else {
+            $defaultCellId = $book->grid?->gridModules()->orderBy('id')->value('id');
+            $book->modules()->attach($module->id, [
+                'grid_module_id' => $defaultCellId,
+                'module_sort_order' => 0,
+                'book_config' => $encoded,
+                'is_visible' => true,
+            ]);
+        }
+
+        $auditLogService->record(
+            $request->user(),
+            'book.module_config_updated',
+            $book,
+            "Updated module '{$module->module_title}' content on book '{$book->book_title}' ({$book->book_url})."
+        );
+
+        return $this->jsonSuccess(
+            lexicon('msg_Book_ModuleConfigUpdated', 'Module content saved successfully.'),
+            [
+                'module_id' => $module->id,
+                'book_config' => $payloads,
+            ]
+        );
+    }
+
+    /**
      * Normalise a raw book path or title into a clean leading-slash URL slug.
      */
     private function normaliseBookUrl(string $rawUrl): string

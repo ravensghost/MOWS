@@ -1,5 +1,10 @@
 // resources/js/managers/bookBuilderManager.js
-export default function bookBuilderManager(initialGrids = [], availableModules = [], moduleRegistry = {}) {
+export default function bookBuilderManager(
+    initialGrids = [],
+    availableModules = [],
+    moduleRegistry = {},
+    builderConfig = {}
+) {
     return {
         // 1. State Properties Upfront (Unified Modals & State Contract)
         modals: {
@@ -40,14 +45,31 @@ export default function bookBuilderManager(initialGrids = [], availableModules =
                 book_config: {},
                 action: '/admin/modules',
                 method: 'PUT'
+            },
+            moduleContent: {
+                isOpen: false,
+                moduleId: null,
+                moduleTitle: '',
+                moduleToken: '',
+                fields: [],
+                values: {},
             }
         },
         availableGrids: initialGrids || [],
+        bookId: builderConfig.bookId ?? null,
         moduleData: Object.keys(moduleRegistry || {}).length > 0 ? moduleRegistry : (availableModules || {}),
+        selectedGridId: String(builderConfig.selectedGridId ?? ''),
+        gridCellMap: builderConfig.gridCellMap || {},
+        moduleConfigs: builderConfig.moduleConfigs || {},
+        moduleManifests: builderConfig.moduleManifests || {},
         isSyncing: false,
         searchQuery: '',
         searchHelperInstance: null,
         filteredIds: null,
+
+        get activeGridCells() {
+            return this.gridCellMap[String(this.selectedGridId)] || [];
+        },
 
         // 2. Lifecycle Hook
         init() {
@@ -111,6 +133,95 @@ export default function bookBuilderManager(initialGrids = [], availableModules =
         },
 
         // 5. Modal & Action Handlers (Using window.Modal & window.Fetch)
+        openModuleContentModal(moduleId, moduleTitle, moduleToken) {
+            const key = String(moduleId);
+            const manifestFields = this.moduleManifests[moduleToken] || {};
+            const currentValues = this.moduleConfigs[key] || {};
+
+            const fields = Object.entries(manifestFields).map(([fieldKey, def]) => ({
+                key: fieldKey,
+                type: def.type || 'text',
+                label: def.label || fieldKey,
+                defaultValue: def.default ?? '',
+            }));
+
+            const values = {};
+            fields.forEach((f) => {
+                values[f.key] = currentValues[f.key] !== undefined ? currentValues[f.key] : f.defaultValue;
+            });
+
+            this.modals.moduleContent.moduleId = key;
+            this.modals.moduleContent.moduleTitle = moduleTitle;
+            this.modals.moduleContent.moduleToken = moduleToken;
+            this.modals.moduleContent.fields = fields;
+            this.modals.moduleContent.values = values;
+            this.modals.moduleContent.isOpen = true;
+
+            const richField = fields.find((f) => f.type === 'richtext');
+            if (richField) {
+                this.$nextTick(() => {
+                    window.dispatchEvent(new CustomEvent('set-editor-content', {
+                        detail: { content: String(values[richField.key] ?? '') }
+                    }));
+                });
+            }
+        },
+
+        async saveModuleContent() {
+            const key = String(this.modals.moduleContent.moduleId || '');
+            if (!key) return;
+
+            // Read live HTML directly from <x-tt-tb>'s hidden input (modal teleports to <body>)
+            const richField = (this.modals.moduleContent.fields || []).find((f) => f.type === 'richtext');
+            if (richField) {
+                const hiddenInput = document.querySelector('input[name="module_richtext_content"]');
+                if (hiddenInput) {
+                    this.modals.moduleContent.values[richField.key] = hiddenInput.value;
+                }
+            }
+
+            // Ensure every field value is a clean string
+            const cleanValues = {};
+            Object.entries(this.modals.moduleContent.values || {}).forEach(([k, v]) => {
+                cleanValues[k] = typeof v === 'string' || typeof v === 'number' ? String(v) : '';
+            });
+
+            this.moduleConfigs[key] = cleanValues;
+
+            // If editing an existing Book, save directly to the database via AJAX
+            if (this.bookId) {
+                try {
+                    const { ok, data } = await window.Fetch.put(
+                        `/admin/books/${this.bookId}/modules/${key}/config`,
+                        { book_config: cleanValues },
+                        {
+                            loading: true,
+                            loadingTitle: 'Saving Module Content...',
+                            loadingHtml: 'Updating module configuration in the database...',
+                        }
+                    );
+
+                    if (ok) {
+                        this.modals.moduleContent.isOpen = false;
+                        if (window.Swal && typeof window.Swal.toast === 'function') {
+                            window.Swal.toast('success', data?.message || 'Module content saved successfully.');
+                        }
+                    } else if (window.Swal && typeof window.Swal.error === 'function') {
+                        window.Swal.error('Error', data?.message || 'Failed to save module content.');
+                    }
+                } catch (err) {
+                    console.error('[BookBuilderManager] Failed to save module config:', err);
+                }
+                return;
+            }
+
+            // New unsaved book fallback: stage in memory until Create Book is clicked
+            this.modals.moduleContent.isOpen = false;
+            if (window.Swal && typeof window.Swal.toast === 'function') {
+                window.Swal.toast('info', 'Module content staged. Click Create Book to save.');
+            }
+        },
+
         openModal(mode = 'create', data = {}, target = 'grid') {
             if (target === 'book') {
                 const baseUrl = '/admin/books';
