@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Spatie\Honeypot\ProtectAgainstSpam;
 use Tests\TestCase;
+use App\Models\Volume;
 
 class SecuritySwapsAndModerationSafeguardsTest extends TestCase
 {
@@ -21,7 +22,7 @@ class SecuritySwapsAndModerationSafeguardsTest extends TestCase
     public function test_write_time_html_sanitizer_strips_scripts_and_keeps_safe_markup(): void
     {
         $dirty = '<p>Safe <strong>text</strong></p><script>alert(1)</script><img src="x" onerror="alert(2)">';
-        $cleaned = clean_html($dirty);
+        $cleaned = purify_html($dirty);
 
         $this->assertStringContainsString('<p>Safe <strong>text</strong></p>', $cleaned);
         $this->assertStringNotContainsString('<script', strtolower($cleaned));
@@ -76,15 +77,23 @@ class SecuritySwapsAndModerationSafeguardsTest extends TestCase
         $staff = User::factory()->create(['name' => 'Moderator Talia']);
         $staff->givePermissionTo('manage_content_reports');
 
+        $volume = Volume::create([
+            'volume_title' => 'Test Volume',
+        ]);
+
         $folio = Folio::create([
+            'volume_id' => $volume->id,
             'user_id' => $author->id,
+            'folio_mode' => 'mission',
+            'ic_day' => 1,
+            'ic_time' => '0800',
             'folio_title' => 'Disputed Briefing',
             'folio_text' => '<p>Original flagged prose.</p>',
             'folio_status' => 'published',
         ]);
 
         $this->actingAs($reporter)
-            ->postJson('/content-reports', [
+            ->postJson(route('reports.store'), [
                 'reportable_type' => 'folio',
                 'reportable_id' => $folio->id,
                 'reason_category' => 'harassment',
@@ -102,14 +111,14 @@ class SecuritySwapsAndModerationSafeguardsTest extends TestCase
         $folio->delete();
 
         $this->actingAs($staff)
-            ->getJson("/admin/content-reports/{$report->id}")
+            ->getJson(route('admin.content-reports.show', $report->id))
             ->assertOk()
             ->assertJsonPath('data.scoped_preview.from_frozen_snapshot', true)
             ->assertJsonPath('data.evidence_snapshot.title', 'Disputed Briefing');
 
         // Verify staff can still apply a timed Temporary Mute using the snapshot's author_user_id
         $this->actingAs($staff)
-            ->postJson("/admin/content-reports/{$report->id}/moderate", [
+            ->postJson(route('admin.content-reports.moderate', $report->id), [
                 'action' => 'mute_user',
                 'mute_hours' => 24,
                 'resolution_notes' => 'Temporary cooldown.',
