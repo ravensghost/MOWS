@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Http\Middleware\EnsureNotMuted;
 use App\Http\Middleware\VerifyAntiBotGuard;
 use App\Mail\Transport\PhpMailTransport;
 use App\Models\Bulletin;
@@ -39,9 +40,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // 1. Register native PHP mail() custom transport driver & reusable Anti-Bot middleware alias
+        // 1. Register native PHP mail() custom transport driver & reusable security/moderation middleware aliases
         Mail::extend('phpmail', fn () => new PhpMailTransport);
         Route::aliasMiddleware('antibot', VerifyAntiBotGuard::class);
+        Route::aliasMiddleware('not.muted', EnsureNotMuted::class);
 
         // Register named shared-hosting RateLimiter profiles (Priority 4 — Section 5.2B)
         $this->configureRateLimiters();

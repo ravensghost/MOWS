@@ -66,13 +66,15 @@ class User extends Authenticatable
     ];
 
     /**
-     * Internal security attribute keys blocked from UI/AJAX attribute writers and GDPR exports.
+     * Internal security and moderation attribute keys blocked from UI/AJAX attribute writers and GDPR exports.
      *
      * @var array<int, string>
      */
     public const PROTECTED_ATTRIBUTE_KEYS = [
         'emergency_webmaster_bypass',
         'force_password_change',
+        'muted_until',
+        'mute_reason',
     ];
 
     /**
@@ -94,7 +96,7 @@ class User extends Authenticatable
     {
         return in_array(strtolower(trim($key)), self::PROTECTED_ATTRIBUTE_KEYS, true);
     }
-    
+
     /**
      * Determine whether the member must change a staff-issued temporary password.
      */
@@ -108,17 +110,7 @@ class User extends Authenticatable
      */
     public function markForcePasswordChange(): void
     {
-        $record = $this->attributes()->updateOrCreate(
-            ['attribute_key' => 'force_password_change'],
-            ['attribute_value' => '1']
-        );
-
-        if ($this->relationLoaded('attributes')) {
-            $collection = $this->getRelation('attributes')
-                ->reject(fn ($item): bool => $item->attribute_key === 'force_password_change');
-            $collection->push($record);
-            $this->setRelation('attributes', $collection);
-        }
+        $this->writeProtectedAttribute('force_password_change', '1');
     }
 
     /**
@@ -126,14 +118,83 @@ class User extends Authenticatable
      */
     public function clearForcePasswordChange(): void
     {
+        $this->writeProtectedAttribute('force_password_change', '0');
+    }
+
+    /**
+     * Return the Carbon expiry timestamp of an active Temporary Mute (Read-Only Suspension), or null.
+     */
+    public function mutedUntil(): ?Carbon
+    {
+        $raw = trim((string) ($this->getAttr('muted_until') ?? ''));
+
+        if ($raw === '') {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($raw);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Determine whether this account is currently under an active timed Temporary Mute.
+     */
+    public function isMuted(): bool
+    {
+        $until = $this->mutedUntil();
+
+        return $until !== null && $until->isFuture();
+    }
+
+    /**
+     * Return the optional staff-recorded reason for an active Temporary Mute.
+     */
+    public function muteReason(): ?string
+    {
+        $reason = trim((string) ($this->getAttr('mute_reason') ?? ''));
+
+        return $reason !== '' ? $reason : null;
+    }
+
+    /**
+     * Place this account under a timed Temporary Mute (Read-Only Suspension).
+     */
+    public function applyTemporaryMute(int $hours, ?string $reason = null): Carbon
+    {
+        $clampedHours = max(1, min(720, $hours));
+        $expiresAt = now()->addHours($clampedHours);
+
+        $this->writeProtectedAttribute('muted_until', $expiresAt->toIso8601String());
+        $this->writeProtectedAttribute('mute_reason', $reason !== null ? trim($reason) : '');
+
+        return $expiresAt;
+    }
+
+    /**
+     * Lift an active Temporary Mute immediately.
+     */
+    public function clearTemporaryMute(): void
+    {
+        $this->writeProtectedAttribute('muted_until', '');
+        $this->writeProtectedAttribute('mute_reason', '');
+    }
+
+    /**
+     * Persist a protected internal attribute key and keep the in-memory relation in sync.
+     */
+    protected function writeProtectedAttribute(string $key, string $value): void
+    {
         $record = $this->attributes()->updateOrCreate(
-            ['attribute_key' => 'force_password_change'],
-            ['attribute_value' => '0']
+            ['attribute_key' => $key],
+            ['attribute_value' => $value]
         );
 
         if ($this->relationLoaded('attributes')) {
             $collection = $this->getRelation('attributes')
-                ->reject(fn ($item): bool => $item->attribute_key === 'force_password_change');
+                ->reject(static fn ($item): bool => $item->attribute_key === $key);
             $collection->push($record);
             $this->setRelation('attributes', $collection);
         }
@@ -263,7 +324,7 @@ class User extends Authenticatable
 
     /**
      * Persist a normalised user attribute into `user_attributes` and refresh the in-memory relation.
-     * Protected security keys (such as `emergency_webmaster_bypass`) are strictly blocked here.
+     * Protected security keys (such as `emergency_webmaster_bypass` and `muted_until`) are strictly blocked here.
      */
     public function setAttr(string $key, mixed $value): void
     {

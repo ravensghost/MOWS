@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -83,7 +85,8 @@ class ContentReportController extends Controller
     }
 
     /**
-     * Return a scoped, privacy-preserving inspection payload for a single ContentReport.
+     * Return a scoped, privacy-preserving inspection payload for a single ContentReport,
+     * including its immutable Frozen Evidence Snapshot.
      */
     public function show(Request $request, ContentReport $contentReport, AuditLogService $auditLogService): JsonResponse
     {
@@ -102,7 +105,7 @@ class ContentReportController extends Controller
                 'thread_mode' => $target->thread?->thread_mode ?? 'OOC',
                 'author_name' => $target->persona?->persona_name ?? $target->user?->name ?? 'Unknown',
                 'excerpt' => (string) $target->correspondence_text,
-                'sent_at' => $target->created_at?->format('d M Y H:i'),
+                'sent_at' => $target->created_at?->toIso8601String(),
             ];
 
             $auditLogService->record(
@@ -121,7 +124,7 @@ class ContentReportController extends Controller
                     'id' => $entry->id,
                     'author_name' => $entry->persona?->persona_name ?? $entry->user?->name ?? 'Unknown',
                     'text' => (string) $entry->correspondence_text,
-                    'sent_at' => $entry->created_at?->format('d M Y H:i'),
+                    'sent_at' => $entry->created_at?->toIso8601String(),
                 ])->values()->all(),
             ];
 
@@ -158,6 +161,20 @@ class ContentReportController extends Controller
                 'author_name' => $target->author?->name ?? 'Staff',
                 'excerpt' => strip_tags((string) $target->article_text),
             ];
+        } elseif ($contentReport->hasEvidenceSnapshot()) {
+            $scopedPreview = array_merge(
+                (array) $contentReport->evidence_snapshot,
+                ['from_frozen_snapshot' => true]
+            );
+
+            if ($contentReport->isCorrespondenceTarget()) {
+                $auditLogService->record(
+                    $request->user(),
+                    'content_report.correspondence_viewed',
+                    $contentReport,
+                    "Viewed frozen correspondence evidence snapshot via ContentReport #{$contentReport->id}."
+                );
+            }
         }
 
         return $this->jsonSuccess(
@@ -166,6 +183,8 @@ class ContentReportController extends Controller
                 'report' => $contentReport,
                 'target_type_label' => $contentReport->targetTypeLabel(),
                 'scoped_preview' => $scopedPreview,
+                'evidence_snapshot' => $contentReport->evidence_snapshot,
+                'evidence_captured_at' => $contentReport->evidence_captured_at?->toIso8601String(),
             ]
         );
     }
@@ -181,12 +200,14 @@ class ContentReportController extends Controller
         $this->authoriseModeration();
 
         $validated = $request->validate([
-            'action' => 'required|in:mark_reviewing,dismiss,quarantine,delete_content,lock_persona,suspend_user',
+            'action' => 'required|in:mark_reviewing,dismiss,quarantine,delete_content,lock_persona,mute_user,suspend_user',
+            'mute_hours' => 'nullable|integer|min:1|max:720',
             'resolution_notes' => 'nullable|string|max:2000',
             'notify_reporter' => 'nullable|boolean',
         ]);
 
         $action = $validated['action'];
+        $muteHours = (int) ($validated['mute_hours'] ?? 24);
         $notes = isset($validated['resolution_notes']) && trim($validated['resolution_notes']) !== ''
             ? trim($validated['resolution_notes'])
             : null;
@@ -197,13 +218,14 @@ class ContentReportController extends Controller
         $target = $contentReport->reportable;
 
         // Validate action compatibility before mutating anything
-        $errorResponse = $this->validateActionForTarget($action, $target, $staffUser);
+        $errorResponse = $this->validateActionForTarget($action, $target, $contentReport, $staffUser);
         if ($errorResponse !== null) {
             return $errorResponse;
         }
 
         $outcomeSummary = DB::transaction(function () use (
             $action,
+            $muteHours,
             $notes,
             $notifyReporter,
             $staffUser,
@@ -216,6 +238,7 @@ class ContentReportController extends Controller
                 'quarantine' => $this->applyQuarantine($contentReport, $target, $notes, $staffUser),
                 'delete_content' => $this->applyDeleteContent($contentReport, $target, $notes, $staffUser),
                 'lock_persona' => $this->applyLockPersona($contentReport, $target, $notes, $staffUser),
+                'mute_user' => $this->applyMuteUser($contentReport, $target, $muteHours, $notes, $staffUser),
                 'suspend_user' => $this->applySuspendUser($contentReport, $target, $notes, $staffUser),
             };
 
@@ -239,9 +262,47 @@ class ContentReportController extends Controller
         );
     }
 
-    private function validateActionForTarget(string $action, mixed $target, ?User $staffUser): ?JsonResponse
-    {
+    private function validateActionForTarget(
+        string $action,
+        mixed $target,
+        ContentReport $contentReport,
+        ?User $staffUser
+    ): ?JsonResponse {
         if (in_array($action, ['mark_reviewing', 'dismiss'], true)) {
+            return null;
+        }
+
+        if (in_array($action, ['mute_user', 'suspend_user'], true)) {
+            $offendingUser = $this->resolveOffendingUser($target, $contentReport);
+            if (! $offendingUser) {
+                return $this->jsonError(
+                    lexicon('msg_Reports_NoOwningUser', 'No owning user account is associated with this reported item.'),
+                    422
+                );
+            }
+
+            if ($staffUser && (int) $offendingUser->id === (int) $staffUser->id) {
+                $msgKey = $action === 'mute_user'
+                    ? 'msg_Reports_CannotMuteSelf'
+                    : 'msg_Reports_CannotSuspendSelf';
+                $fallback = $action === 'mute_user'
+                    ? 'You cannot mute your own account.'
+                    : 'You cannot suspend your own account.';
+
+                return $this->jsonError(lexicon($msgKey, $fallback), 422);
+            }
+
+            if ($offendingUser->role === 'webmaster' || (method_exists($offendingUser, 'hasRole') && $offendingUser->hasRole('webmaster'))) {
+                $msgKey = $action === 'mute_user'
+                    ? 'msg_Reports_CannotMuteWebmaster'
+                    : 'msg_Reports_CannotSuspendWebmaster';
+                $fallback = $action === 'mute_user'
+                    ? 'Webmaster accounts cannot be muted via content moderation.'
+                    : 'Webmaster accounts cannot be suspended via content moderation.';
+
+                return $this->jsonError(lexicon($msgKey, $fallback), 422);
+            }
+
             return null;
         }
 
@@ -271,30 +332,6 @@ class ContentReportController extends Controller
                 lexicon('msg_Reports_LockPersonaOnly', 'Persona lock applies only to flagged Personae.'),
                 422
             );
-        }
-
-        if ($action === 'suspend_user') {
-            $offendingUser = $this->resolveOffendingUser($target);
-            if (! $offendingUser) {
-                return $this->jsonError(
-                    lexicon('msg_Reports_NoOwningUser', 'No owning user account is associated with this reported item.'),
-                    422
-                );
-            }
-
-            if ($staffUser && (int) $offendingUser->id === (int) $staffUser->id) {
-                return $this->jsonError(
-                    lexicon('msg_Reports_CannotSuspendSelf', 'You cannot suspend your own account.'),
-                    422
-                );
-            }
-
-            if ($offendingUser->role === 'webmaster' || (method_exists($offendingUser, 'hasRole') && $offendingUser->hasRole('webmaster'))) {
-                return $this->jsonError(
-                    lexicon('msg_Reports_CannotSuspendWebmaster', 'Webmaster accounts cannot be suspended via content moderation.'),
-                    422
-                );
-            }
         }
 
         return null;
@@ -382,9 +419,33 @@ class ContentReportController extends Controller
         return "Locked and hid Persona #{$persona->id} ('{$persona->persona_name}') via ContentReport #{$report->id}.";
     }
 
+    private function applyMuteUser(
+        ContentReport $report,
+        mixed $target,
+        int $muteHours,
+        ?string $notes,
+        ?User $staffUser
+    ): string {
+        $offendingUser = $this->resolveOffendingUser($target, $report);
+        $expiresAt = $offendingUser?->applyTemporaryMute($muteHours, $notes);
+
+        $report->update([
+            'report_status' => ContentReport::STATUS_RESOLVED,
+            'resolved_by_user_id' => $staffUser?->id,
+            'resolution_action' => 'mute_user',
+            'resolution_notes' => $notes,
+            'resolved_at' => now(),
+        ]);
+
+        $userLabel = $offendingUser ? "User #{$offendingUser->id} ({$offendingUser->name})" : 'Unknown User';
+        $untilLabel = $expiresAt ? $expiresAt->toIso8601String() : 'unspecified';
+
+        return "Temporarily muted {$userLabel} for {$muteHours} hour(s) (until {$untilLabel}) via ContentReport #{$report->id}.";
+    }
+
     private function applySuspendUser(ContentReport $report, mixed $target, ?string $notes, ?User $staffUser): string
     {
-        $offendingUser = $this->resolveOffendingUser($target);
+        $offendingUser = $this->resolveOffendingUser($target, $report);
         if ($offendingUser) {
             $offendingUser->setAttr('account_status', 'suspended');
             $offendingUser->setAttr('is_suspended', '1');
@@ -403,7 +464,7 @@ class ContentReportController extends Controller
         return "Suspended {$userLabel} via ContentReport #{$report->id}.";
     }
 
-    private function resolveOffendingUser(mixed $target): ?User
+    private function resolveOffendingUser(mixed $target, ?ContentReport $report = null): ?User
     {
         $userId = match (true) {
             $target instanceof Folio => $target->user_id,
@@ -412,6 +473,11 @@ class ContentReportController extends Controller
             $target instanceof EncyclopediaCodex => $target->created_by_user_id,
             default => null,
         };
+
+        if (! $userId && $report?->hasEvidenceSnapshot()) {
+            $snapshot = (array) $report->evidence_snapshot;
+            $userId = $snapshot['author_user_id'] ?? $snapshot['owner_user_id'] ?? null;
+        }
 
         return $userId ? User::find($userId) : null;
     }

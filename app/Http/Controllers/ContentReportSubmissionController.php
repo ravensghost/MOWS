@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Models\ContentReport;
@@ -14,7 +16,8 @@ use Illuminate\Validation\Rule;
 class ContentReportSubmissionController extends Controller
 {
     /**
-     * Store a player-submitted content or safety report against a supported record.
+     * Store a player-submitted content or safety report against a supported record,
+     * capturing an immutable Frozen Evidence Snapshot at submission time.
      */
     public function store(Request $request): JsonResponse|RedirectResponse
     {
@@ -88,6 +91,8 @@ class ContentReportSubmissionController extends Controller
             'reporter_notes' => isset($validated['reporter_notes']) && trim($validated['reporter_notes']) !== ''
                 ? trim($validated['reporter_notes'])
                 : null,
+            'evidence_snapshot' => ContentReport::captureEvidenceSnapshot($target),
+            'evidence_captured_at' => now(),
             'report_status' => ContentReport::STATUS_OPEN,
         ]);
 
