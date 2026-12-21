@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -8,7 +10,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
-use Stevebauman\Purify\Facades\Purify;
 
 class EncyclopediaCodexController extends Controller
 {
@@ -20,7 +21,7 @@ class EncyclopediaCodexController extends Controller
             'Unauthorised access to the Encyclopedia Codex.'
         );
 
-        $systemBook =$this->loadSystemBook('/admin/encyclopedia-codex');
+        $systemBook = $this->loadSystemBook('/admin/encyclopedia-codex');
 
         $articles = EncyclopediaCodex::orderBy('article_category')
             ->orderBy('article_title')
@@ -37,19 +38,17 @@ class EncyclopediaCodexController extends Controller
             'Unauthorised access to the Encyclopedia Codex.'
         );
 
-        $validated =$request->validate([
+        $validated = $request->validate([
             'article_title' => 'required|string|max:255',
             'article_category' => 'required|string|max:255',
             'article_text' => 'required|string',
             'is_visible' => 'nullable|boolean',
         ]);
 
-        $validated['article_text'] = function_exists('purify_html')
-            ? purify_html($validated['article_text'])
-            : Purify::clean($validated['article_text']);
+        $validated['article_text'] = purify_html($validated['article_text']);
         $validated['article_url'] = Str::slug($validated['article_title']);
-        $validated['is_visible'] =$request->boolean('is_visible', true);
-        $validated['created_by_user_id'] =$request->user()?->id ?? auth()->id();
+        $validated['is_visible'] = $request->boolean('is_visible', true);
+        $validated['created_by_user_id'] = $request->user()?->id ?? auth()->id();
 
         $article = EncyclopediaCodex::create($validated);
 
@@ -59,7 +58,7 @@ class EncyclopediaCodexController extends Controller
         );
     }
 
-    public function update(Request $request, EncyclopediaCodex$encyclopediaCodex): JsonResponse
+    public function update(Request $request, EncyclopediaCodex $encyclopediaCodex): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_encyclopedia_codex', 'manage_wiki', 'access_admin', 'access-admin'],
@@ -67,18 +66,16 @@ class EncyclopediaCodexController extends Controller
             'Unauthorised access to the Encyclopedia Codex.'
         );
 
-        $validated =$request->validate([
+        $validated = $request->validate([
             'article_title' => 'required|string|max:255',
             'article_category' => 'required|string|max:255',
             'article_text' => 'required|string',
             'is_visible' => 'nullable|boolean',
         ]);
 
-        $validated['article_text'] = function_exists('purify_html')
-            ? purify_html($validated['article_text'])
-            : Purify::clean($validated['article_text']);
+        $validated['article_text'] = purify_html($validated['article_text']);
         $validated['article_url'] = Str::slug($validated['article_title']);
-        $validated['is_visible'] =$request->has('is_visible')
+        $validated['is_visible'] = $request->has('is_visible')
             ? $request->boolean('is_visible')
             : (bool) $encyclopediaCodex->is_visible;
 

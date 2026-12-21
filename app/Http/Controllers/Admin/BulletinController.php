@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -8,7 +10,6 @@ use App\Services\MultiChannelNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use Stevebauman\Purify\Facades\Purify;
 
 class BulletinController extends Controller
 {
@@ -20,7 +21,8 @@ class BulletinController extends Controller
             'Unauthorised access to Bulletin Management.'
         );
 
-        $systemBook = $this->loadSystemBook('/admin/bulletins');$news = Bulletin::orderBy('created_at', 'desc')->get();
+        $systemBook = $this->loadSystemBook('/admin/bulletins');
+        $news = Bulletin::orderBy('created_at', 'desc')->get();
 
         return view('admin.bulletins', compact('systemBook', 'news'));
     }
@@ -33,14 +35,12 @@ class BulletinController extends Controller
             'Unauthorised access to Bulletin Management.'
         );
 
-        $validated =$request->validate([
+        $validated = $request->validate([
             'bulletin_title' => 'required|string|max:255',
             'bulletin_text' => 'required|string',
         ]);
 
-        $cleanHtml = function_exists('purify_html')
-            ? purify_html($validated['bulletin_text'])
-            : Purify::clean($validated['bulletin_text']);
+        $cleanHtml = purify_html($validated['bulletin_text']);
 
         $model = Bulletin::create([
             'bulletin_title' => $validated['bulletin_title'],
@@ -49,7 +49,8 @@ class BulletinController extends Controller
             'published_at' => now(),
         ]);
 
-        $heading = lexicon('msg_Bulletins_DiscordHeading', 'New Bulletin Published!');$footer = lexicon('msg_Bulletins_DiscordFooter', 'Read the latest announcement on the portal.');
+        $heading = lexicon('msg_Bulletins_DiscordHeading', 'New Bulletin Published!');
+        $footer = lexicon('msg_Bulletins_DiscordFooter', 'Read the latest announcement on the portal.');
 
         MultiChannelNotificationService::sendDiscord(
             'bulletins',
@@ -62,7 +63,7 @@ class BulletinController extends Controller
         );
     }
 
-    public function update(Request $request, int|string$id): JsonResponse
+    public function update(Request $request, int|string $id): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_bulletins', 'publish_bulletins', 'manage_news', 'access_admin'],
@@ -70,14 +71,12 @@ class BulletinController extends Controller
             'Unauthorised access to Bulletin Management.'
         );
 
-        $validated =$request->validate([
+        $validated = $request->validate([
             'bulletin_title' => 'required|string|max:255',
             'bulletin_text' => 'required|string',
         ]);
 
-        $validated['bulletin_text'] = function_exists('purify_html')
-            ? purify_html($validated['bulletin_text'])
-            : Purify::clean($validated['bulletin_text']);
+        $validated['bulletin_text'] = purify_html($validated['bulletin_text']);
 
         $model = Bulletin::findOrFail($id);
         $model->update($validated);
@@ -96,7 +95,8 @@ class BulletinController extends Controller
             'Unauthorised access to Bulletin Management.'
         );
 
-        $model = Bulletin::findOrFail($id);$model->delete();
+        $model = Bulletin::findOrFail($id);
+        $model->delete();
 
         return $this->jsonSuccess(
             lexicon('msg_Bulletins_Deleted', 'Bulletin deleted successfully.'),

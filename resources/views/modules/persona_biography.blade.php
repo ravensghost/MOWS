@@ -51,7 +51,7 @@
         );
         $metadataMap = collect($metadataArray)->map(static fn (array $row): object => (object) $row);
     }
-        
+
     $entriesByKey = $entriesCollection->keyBy(function ($item) use ($metadataMap) {
         $meta = ($item->relationLoaded('metadata') ? $item->metadata : null)
             ?? $metadataMap->get($item->metadata_id);
@@ -91,7 +91,7 @@
        :open="true">
     @if(filled($biographyContent))
         <div class="p-4 bg-panel-sub border-panel border-rounded text-sm text-p leading-relaxed whitespace-pre-wrap tiptap-content">
-            {!! \Stevebauman\Purify\Facades\Purify::clean((string) $biographyContent) !!}
+            {!! (string) $biographyContent !!}
         </div>
     @else
         <div class="bg-panel-sub border-dashed-panel border-rounded p-panel-body text-center flex flex-col items-center justify-center gap-xs">

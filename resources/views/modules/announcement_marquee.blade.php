@@ -26,7 +26,7 @@
 
             @if($messageBody !== '')
                 <div class="text-sm text-p flex-grow overflow-x-auto whitespace-nowrap">
-                    {!! \Stevebauman\Purify\Facades\Purify::clean($messageBody) !!}
+                    {!! $messageBody !!}
                 </div>
             @endif
         </div>

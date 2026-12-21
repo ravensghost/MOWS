@@ -1,12 +1,12 @@
 {{-- resources/views/modules/document.blade.php --}}
 {{-- @ModuleManifest({ "name": "Rich Text Document", "description": "A standard formatted text block.", "icon": "bi-file-text", "fields": { "title": { "type": "text", "label": "Document Title (Leave blank to hide header)", "default": "" }, "content": { "type": "richtext", "label": "Document Content", "default": "<p>Start typing here...</p>" } } }) --}}
 @php
-    $rawOptions =$moduleSettings
+    $rawOptions = $moduleSettings
         ?? $module?->pivot?->book_config
         ?? $module?->pivot?->instance_options
         ?? $widget?->pivot?->instance_options
         ?? [];
-    $options = is_string($rawOptions) ? (json_decode($rawOptions, true) ?: []) : (is_array($rawOptions) ?$rawOptions : []);
+    $options = is_string($rawOptions) ? (json_decode($rawOptions, true) ?: []) : (is_array($rawOptions) ? $rawOptions : []);
 
     $title = trim($options['title'] ?? '');
     $content = trim($options['content'] ?? '');
@@ -18,7 +18,7 @@
        :open="true">
     @if($content !== '')
         <div class="text-sm text-p leading-relaxed tiptap-content">
-            {!! \Stevebauman\Purify\Facades\Purify::clean($content) !!}
+            {!! $content !!}
         </div>
     @else
         <div class="bg-panel-sub border-dashed-panel border-rounded p-panel-body text-center">

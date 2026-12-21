@@ -53,7 +53,7 @@
             </span>
 
             <div class="text-sm text-p tiptap-content">
-                {!! \Stevebauman\Purify\Facades\Purify::clean($bulletin->bulletin_text) !!}
+                {!! $bulletin->bulletin_text !!}
             </div>
         </x-tab>
     @empty
