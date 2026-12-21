@@ -8,12 +8,19 @@ import { FontFamily } from '@tiptap/extension-font-family';
 
 /**
  * Global TipTap Helper Wrapper for Rich Text Editors
+ *
+ * Enforces safe option destructuring so custom `onUpdate` callbacks always
+ * receive the serialised HTML string rather than a raw TipTap event object,
+ * and preserves native browser spellcheck without hardcoding `lang`.
  */
 window.TiptapHelper = {
     instances: {},
 
     create(elementOrSelector, options = {}) {
-        const el = typeof elementOrSelector === 'string' ? document.querySelector(elementOrSelector) : elementOrSelector;
+        const el = typeof elementOrSelector === 'string'
+            ? document.querySelector(elementOrSelector)
+            : elementOrSelector;
+
         if (!el) return null;
 
         const key = el.id || elementOrSelector;
@@ -34,22 +41,22 @@ window.TiptapHelper = {
             editorProps: {
                 attributes: {
                     spellcheck: 'true',
-                    class: 'ProseMirror outline-none min-h-48'
-                }
+                    class: 'ProseMirror outline-none min-h-48',
+                },
             },
             extensions: [
                 StarterKit,
                 TextStyle,
                 FontFamily.configure({
-                    types: ['textStyle']
+                    types: ['textStyle'],
                 }),
                 TextAlign.configure({
-                    types: ['heading', 'paragraph']
+                    types: ['heading', 'paragraph'],
                 }),
                 Placeholder.configure({
-                    placeholder: userPlaceholder || 'Write your content here...'
+                    placeholder: userPlaceholder || 'Write your content here...',
                 }),
-                ...(userExtensions || [])
+                ...(userExtensions || []),
             ],
             content: userContent || '',
             ...restOptions,
@@ -57,7 +64,7 @@ window.TiptapHelper = {
                 if (typeof userOnUpdate === 'function') {
                     userOnUpdate(editor.getHTML(), editor);
                 }
-            }
+            },
         };
 
         const editorInstance = new Editor(defaultOptions);
@@ -70,20 +77,26 @@ window.TiptapHelper = {
     },
 
     destroy(elementOrSelector) {
-        const el = typeof elementOrSelector === 'string' ? document.querySelector(elementOrSelector) : elementOrSelector;
+        const el = typeof elementOrSelector === 'string'
+            ? document.querySelector(elementOrSelector)
+            : elementOrSelector;
+
         const key = el && el.id ? el.id : elementOrSelector;
 
         if (typeof key === 'string' && this.instances[key]) {
             this.instances[key].destroy();
             delete this.instances[key];
         }
-    }
+    },
 };
 
 window.Editor = Editor;
 
 /**
- * Canonical Alpine.js x-data="tiptapHelper(...)" Component Factory
+ * Canonical Alpine.js `x-data="tiptapHelper(...)"` Component Factory
+ *
+ * Always unwraps `this.editor` via `window.Alpine.raw()` before calling TipTap
+ * commands, and listens strictly to the canonical `set-editor-content` event.
  */
 export default function tiptapHelper(initialContent = '', placeholder = '') {
     return {
@@ -91,6 +104,7 @@ export default function tiptapHelper(initialContent = '', placeholder = '') {
         content: initialContent || '',
         selectedFont: '',
         updatedAt: Date.now(),
+        _syncContentListener: null,
 
         init() {
             this.$nextTick(() => {
@@ -110,20 +124,23 @@ export default function tiptapHelper(initialContent = '', placeholder = '') {
                     },
                     onTransaction: () => {
                         this.updatedAt = Date.now();
-                    }
+                    },
                 });
             });
 
-            const syncContentListener = (event) => {
-                const newContent = event.detail?.content ?? '';
+            this._syncContentListener = (event) => {
+                const newContent = typeof event.detail?.content === 'string'
+                    ? event.detail.content
+                    : '';
+
                 this.content = newContent;
+
                 if (this.editor) {
                     window.Alpine.raw(this.editor).commands.setContent(newContent, false);
                 }
             };
 
-            window.addEventListener('set-editor-content', syncContentListener);
-            window.addEventListener('set-chapter-editor-content', syncContentListener);
+            window.addEventListener('set-editor-content', this._syncContentListener);
         },
 
         checkActive(type, attrs = {}) {
@@ -142,6 +159,7 @@ export default function tiptapHelper(initialContent = '', placeholder = '') {
             }
         },
 
+        // [FUTURE: Track 2 | Editor Add-Ons & PackBridgeService] Delegate optional comms, dialect, dice, and AI proofread toolbar actions to registered Package add-ons.
         openCommsTemplate() {
             if (!this.editor) return;
             const rawEditor = window.Alpine.raw(this.editor);
@@ -161,6 +179,7 @@ export default function tiptapHelper(initialContent = '', placeholder = '') {
                 }
                 return;
             }
+            // [FUTURE: Track 1 | Cross-Stack Naming] Rename .mows-lexicon-tag to .lexicon-tag alongside CSS & purifyHelper pass.
             rawEditor.chain().focus().insertContent(
                 `<span class="mows-lexicon-tag" data-lexicon-lang="dialect" data-lexicon-register="standard">${selectedText}</span>`
             ).run();
@@ -180,11 +199,11 @@ export default function tiptapHelper(initialContent = '', placeholder = '') {
             try {
                 const { ok, data } = await window.Fetch.post('/admin/folios/ai-generate', {
                     mode: 'proofread',
-                    content: this.content
+                    content: this.content,
                 }, {
                     loading: true,
                     loadingTitle: 'AI Proofreader',
-                    loadingHtml: 'Checking spelling, grammar, and lore consistency...'
+                    loadingHtml: 'Checking spelling, grammar, and lore consistency...',
                 });
 
                 if (ok && data?.content) {
@@ -198,10 +217,15 @@ export default function tiptapHelper(initialContent = '', placeholder = '') {
         },
 
         destroy() {
+            if (this._syncContentListener) {
+                window.removeEventListener('set-editor-content', this._syncContentListener);
+                this._syncContentListener = null;
+            }
+
             if (this.editor) {
                 window.Alpine.raw(this.editor).destroy();
                 this.editor = null;
             }
-        }
+        },
     };
 }
