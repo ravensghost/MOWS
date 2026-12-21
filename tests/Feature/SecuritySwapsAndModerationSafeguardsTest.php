@@ -111,14 +111,14 @@ class SecuritySwapsAndModerationSafeguardsTest extends TestCase
         $folio->delete();
 
         $this->actingAs($staff)
-            ->getJson(route('admin.content-reports.show', $report->id))
+            ->getJson(route('admin.content_reports.show', $report->id))
             ->assertOk()
             ->assertJsonPath('data.scoped_preview.from_frozen_snapshot', true)
             ->assertJsonPath('data.evidence_snapshot.title', 'Disputed Briefing');
 
         // Verify staff can still apply a timed Temporary Mute using the snapshot's author_user_id
         $this->actingAs($staff)
-            ->postJson(route('admin.content-reports.moderate', $report->id), [
+            ->postJson(route('admin.content_reports.moderate', $report->id), [
                 'action' => 'mute_user',
                 'mute_hours' => 24,
                 'resolution_notes' => 'Temporary cooldown.',
