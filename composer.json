@@ -15,8 +15,9 @@
         "league/commonmark": "^2.10",
         "socialiteproviders/discord": "^4.2",
         "socialiteproviders/patreon": "^5.0",
+        "spatie/laravel-honeypot": "^4.7",
         "spatie/laravel-permission": "^8.3",
-        "stevebauman/purify": "^6.3"
+        "symfony/html-sanitizer": "^8.2"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

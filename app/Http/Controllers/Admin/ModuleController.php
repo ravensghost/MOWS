@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -13,7 +15,6 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Stevebauman\Purify\Facades\Purify;
 
 class ModuleController extends Controller
 {
@@ -132,7 +133,7 @@ class ModuleController extends Controller
         $settings = (array) ($validated['module_default_settings'] ?? []);
 
         if (isset($settings['content']) && is_string($settings['content'])) {
-            $settings['content'] = Purify::clean($settings['content']);
+            $settings['content'] = purify_html($settings['content']);
         }
 
         $module = Module::create([
@@ -173,7 +174,7 @@ class ModuleController extends Controller
         $settings = (array) ($validated['module_default_settings'] ?? []);
 
         if (isset($settings['content']) && is_string($settings['content'])) {
-            $settings['content'] = Purify::clean($settings['content']);
+            $settings['content'] = purify_html($settings['content']);
         }
 
         $module->update([

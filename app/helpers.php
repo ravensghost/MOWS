@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Models\ChronologicalEngine;
 use App\Models\Configuration;
 use App\Models\LexiconCodex;
@@ -8,15 +10,17 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use League\CommonMark\GithubFlavoredMarkdownConverter;
-use Stevebauman\Purify\Facades\Purify;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 if (! function_exists('lexicon')) {
     /**
      * Resolve a semantic token into its localised translation string, auto-seeding missing tokens.
      */
-     function lexicon(string $semanticToken, ?string $default = ''): string
+    function lexicon(string $semanticToken, ?string $default = ''): string
     {
         static $memoryCache = null;
         static $lowerTokenMap = null;
@@ -112,7 +116,7 @@ if (! function_exists('lexicon')) {
                 );
                 $persisted = true;
             } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning("Lexicon auto-discover failed for [{$semanticToken}]: {$e->getMessage()}");
+                Log::warning("Lexicon auto-discover failed for [{$semanticToken}]: {$e->getMessage()}");
             }
 
             // Only update memory & persistent cache if the DB write actually succeeded
@@ -160,7 +164,8 @@ if (! function_exists('lexicon')) {
 
 if (! function_exists('purify_html')) {
     /**
-     * Execute the unified backend HTML sanitisation pass while preserving safe MOWS authoring spans and attributes.
+     * Execute the unified backend HTML sanitisation pass via symfony/html-sanitizer,
+     * preserving safe authoring spans, dialect tags, roll badges, and TipTap formatting.
      */
     function purify_html(?string $dirtyHtml): string
     {
@@ -168,37 +173,98 @@ if (! function_exists('purify_html')) {
             return '';
         }
 
-        // Temporarily stash custom MOWS authoring attributes that HTMLPurifier might strip if unconfigured
-        $stashedTokens = [];
-        $protectedHtml = (string) preg_replace_callback(
-            '/<(span|blockquote|div)\b([^>]*?(?:data-lexicon-|data-roll-|folio-transmission-|folio-parchment|font-family:)[^>]*)>/is',
-            function (array $matches) use (&$stashedTokens) {
-                $tag = strtolower($matches[1]);
-                $rawAttrs = $matches[2];
+        static $sanitizer = null;
 
-                // Block any inline event handlers or javascript: URIs inside preserved attributes
-                if (preg_match('/\bon[a-z]+\s*=|javascript\s*:/i', $rawAttrs)) {
-                    return '<' . $tag . '>';
-                }
+        if ($sanitizer === null) {
+            $config = (new HtmlSanitizerConfig())
+                ->allowSafeElements()
+                ->allowRelativeLinks()
+                ->allowRelativeMedias()
+                ->allowAttribute('class', '*')
+                ->allowAttribute('style', ['p', 'span', 'div', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
+                ->allowAttribute('data-lexicon-lang', ['span', 'div', 'blockquote'])
+                ->allowAttribute('data-lexicon-register', ['span', 'div', 'blockquote'])
+                ->allowAttribute('data-lexicon-translated', ['span', 'div', 'blockquote'])
+                ->allowAttribute('data-lexicon-font', ['span', 'div', 'blockquote'])
+                ->allowAttribute('data-roll-id', ['span', 'div'])
+                ->allowAttribute('data-roll-formula', ['span', 'div'])
+                ->allowAttribute('data-roll-result', ['span', 'div'])
+                ->allowAttribute('data-roll-total', ['span', 'div'])
+                ->allowAttribute('data-roll-signature', ['span', 'div'])
+                ->dropElement('script')
+                ->dropElement('style')
+                ->dropElement('iframe')
+                ->dropElement('object')
+                ->dropElement('embed')
+                ->dropElement('form')
+                ->dropElement('input')
+                ->dropElement('button')
+                ->dropElement('textarea')
+                ->dropElement('select');
 
-                $token = 'data-mows-stash-' . count($stashedTokens);
-                $stashedTokens[$token] = $rawAttrs;
-
-                return '<' . $tag . ' ' . $token . '="1">';
-            },
-            $dirtyHtml
-        );
+            $sanitizer = new HtmlSanitizer($config);
+        }
 
         try {
-            $cleanHtml = (string) Purify::clean($protectedHtml);
+            $cleanHtml = $sanitizer->sanitize($dirtyHtml);
         } catch (\Throwable) {
-            $cleanHtml = strip_tags($protectedHtml, '<p><br><strong><b><em><i><u><s><span><blockquote><div><ul><ol><li><h1><h2><h3><h4><a><hr><code><pre>');
+            $cleanHtml = strip_tags(
+                $dirtyHtml,
+                '<p><br><strong><b><em><i><u><s><del><span><blockquote><div><ul><ol><li><h1><h2><h3><h4><h5><h6><a><hr><code><pre><img>'
+            );
         }
 
-        foreach ($stashedTokens as $token => $rawAttrs) {
-            $cleanHtml = str_replace(' ' . $token . '="1"', $rawAttrs, $cleanHtml);
-            $cleanHtml = str_replace($token . '="1"', ltrim($rawAttrs), $cleanHtml);
-        }
+        // Enforce strict allowlist on permitted TipTap inline style properties (blocking url(), expression(), javascript:)
+        $allowedCssProps = [
+            'font',
+            'font-size',
+            'font-weight',
+            'font-style',
+            'font-family',
+            'text-decoration',
+            'padding-left',
+            'color',
+            'background-color',
+            'text-align',
+        ];
+
+        $cleanHtml = (string) preg_replace_callback(
+            '/\sstyle="([^"]*)"/i',
+            static function (array $matches) use ($allowedCssProps): string {
+                $rawStyle = html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $declarations = explode(';', $rawStyle);
+                $safeDeclarations = [];
+
+                foreach ($declarations as $declaration) {
+                    $declaration = trim($declaration);
+                    if ($declaration === '' || ! str_contains($declaration, ':')) {
+                        continue;
+                    }
+
+                    [$prop, $value] = explode(':', $declaration, 2);
+                    $prop = strtolower(trim($prop));
+                    $value = trim($value);
+
+                    if (! in_array($prop, $allowedCssProps, true) || $value === '') {
+                        continue;
+                    }
+
+                    // Block dangerous CSS functions or protocol references
+                    if (preg_match('/url\s*\(|expression\s*\(|javascript\s*:|@import|behavior\s*:/i', $value)) {
+                        continue;
+                    }
+
+                    $safeDeclarations[] = $prop . ': ' . $value;
+                }
+
+                if ($safeDeclarations === []) {
+                    return '';
+                }
+
+                return ' style="' . htmlspecialchars(implode('; ', $safeDeclarations), ENT_QUOTES | ENT_HTML5, 'UTF-8') . '"';
+            },
+            $cleanHtml
+        );
 
         return $cleanHtml;
     }
@@ -215,7 +281,7 @@ if (! function_exists('markdown')) {
         }
 
         $converter = new GithubFlavoredMarkdownConverter([
-            'html_input'         => 'allow',
+            'html_input' => 'allow',
             'allow_unsafe_links' => false,
         ]);
 
@@ -321,7 +387,7 @@ if (! function_exists('get_module_manifest')) {
                             Module::updateOrCreate(
                                 ['module_token' => $moduleToken],
                                 [
-                                    'module_title'            => $manifest['module_title'] ?? $manifest['name'] ?? Str::title(str_replace('_', ' ', $moduleToken)),
+                                    'module_title' => $manifest['module_title'] ?? $manifest['name'] ?? Str::title(str_replace('_', ' ', $moduleToken)),
                                     'module_default_settings' => $defaultConfigurations,
                                 ]
                             );

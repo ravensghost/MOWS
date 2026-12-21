@@ -15,7 +15,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Permission;
-use Stevebauman\Purify\Facades\Purify;
 
 /**
  * Manages database-driven Books (pages) and their attached Grid modules
@@ -319,9 +318,7 @@ class BookController extends Controller
                 if (is_scalar($value) || $value === null) {
                     $stringVal = (string) ($value ?? '');
                     if ($key === 'content') {
-                        $stringVal = function_exists('purify_html')
-                            ? purify_html($stringVal)
-                            : Purify::clean($stringVal);
+                        $stringVal = purify_html($stringVal);
                     }
                     $payloads[(string) $key] = $stringVal;
                 }
@@ -387,9 +384,7 @@ class BookController extends Controller
                     $payloads = $data['book_config'] ?? [];
 
                     if (isset($payloads['content']) && is_string($payloads['content'])) {
-                        $payloads['content'] = function_exists('purify_html')
-                            ? purify_html($payloads['content'])
-                            : Purify::clean($payloads['content']);
+                        $payloads['content'] = purify_html($payloads['content']);
                     }
 
                     $syncData[$moduleId] = [
