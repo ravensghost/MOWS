@@ -1,23 +1,59 @@
 // resources/js/third-party/clipboard.js
 
 /**
- * Global Clipboard Helper Wrapper
+ * Resolve a localised fallback error message from <body> data-i18n-error.
  */
-window.copyToClipboard = async function (text, successMessage = 'Copied to clipboard!') {
+function resolveClipboardErrorMessage() {
+    const bodyError = document.body?.dataset?.i18nError;
+    if (typeof bodyError === 'string' && bodyError.trim() !== '') {
+        return bodyError.trim();
+    }
+
+    return 'Failed to copy to clipboard.';
+}
+
+/**
+ * Fallback copy helper for browsers or contexts without async Clipboard API support.
+ */
+function fallbackCopyText(text) {
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    textArea.setAttribute('readonly', '');
+    textArea.style.position = 'fixed';
+    textArea.style.opacity = '0';
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    document.execCommand('copy');
+    document.body.removeChild(textArea);
+}
+
+/**
+ * Safari-safe Clipboard Helper Wrapper.
+ * Accepts either a plain string or a Promise resolving to a string so callers
+ * can invoke it synchronously inside a user-click gesture.
+ */
+window.copyToClipboard = async function (textOrPromise, successMessage = 'Copied to clipboard!') {
     try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(text);
+        const isPromise = textOrPromise !== null
+            && (typeof textOrPromise === 'object' || typeof textOrPromise === 'function')
+            && typeof textOrPromise.then === 'function';
+
+        if (isPromise && navigator.clipboard && typeof navigator.clipboard.write === 'function' && typeof ClipboardItem === 'function') {
+            const blobPromise = Promise.resolve(textOrPromise).then(
+                (resolved) => new Blob([String(resolved ?? '')], { type: 'text/plain' })
+            );
+            await navigator.clipboard.write([
+                new ClipboardItem({ 'text/plain': blobPromise }),
+            ]);
         } else {
-            // Legacy fallback for unsupported contexts
-            const textArea = document.createElement('textarea');
-            textArea.value = text;
-            textArea.style.position = 'fixed';
-            textArea.style.opacity = '0';
-            document.body.appendChild(textArea);
-            textArea.focus();
-            textArea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textArea);
+            const text = isPromise ? String((await textOrPromise) ?? '') : String(textOrPromise ?? '');
+
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                await navigator.clipboard.writeText(text);
+            } else {
+                fallbackCopyText(text);
+            }
         }
 
         if (window.Swal && typeof window.Swal.toast === 'function') {
@@ -26,7 +62,7 @@ window.copyToClipboard = async function (text, successMessage = 'Copied to clipb
     } catch (err) {
         console.error('[Clipboard] Failed to copy text: ', err);
         if (window.Swal && typeof window.Swal.error === 'function') {
-            window.Swal.error('Error', 'Failed to copy to clipboard.');
+            window.Swal.error('Error', resolveClipboardErrorMessage());
         }
     }
 };

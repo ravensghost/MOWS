@@ -359,6 +359,7 @@
 
 .h-50vh {
     height: var(--theme-height-50vh, 50vh);
+    height: var(--theme-height-50vh, 50dvh);
 }
 
 .h-input {
@@ -367,10 +368,12 @@
 
 .min-h-screen {
     min-height: 100vh;
+    min-height: 100dvh;
 }
 
 .min-h-auth {
     min-height: var(--theme-height-auth-min, 100vh);
+    min-height: var(--theme-height-auth-min, 100dvh);
 }
 
 .min-h-48 {
@@ -387,8 +390,10 @@
 
 .max-h-50vh {
     max-height: var(--theme-height-max-50vh, 50vh);
+    max-height: var(--theme-height-max-50vh, 50dvh);
 }
 
 .max-h-90vh {
     max-height: var(--theme-height-max-90vh, 90vh);
+    max-height: var(--theme-height-max-90vh, 90dvh);
 }

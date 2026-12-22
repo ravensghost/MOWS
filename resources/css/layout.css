@@ -8,3 +8,33 @@
 @import url('layout/_positioning.css');
 @import url('layout/_transitions.css');
 @import url('layout/_primitives.css');
+
+/* ==========================================================================
+   CROSS-OS & SAFARI / WEBKIT PARITY GUARDRAILS
+   ========================================================================== */
+
+/* Prevent horizontal layout shift on Windows when modals lock body scrolling */
+html {
+   scrollbar-gutter: stable;
+}
+
+/* Full-viewport mobile modal sheet parity (100vh fallback + 100dvh for iOS Safari) */
+.modal-sheet-mobile {
+   height: 100vh;
+   height: 100dvh;
+   max-height: 100vh;
+   max-height: 100dvh;
+   padding-top: env(safe-area-inset-top, 0px);
+   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Prevent iOS Safari automatic zoom on input/editor focus below tablet breakpoint */
+@media (max-width: 767px) {
+
+   input,
+   textarea,
+   select,
+   .ProseMirror {
+      font-size: 1rem;
+   }
+}
