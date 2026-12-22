@@ -3,8 +3,20 @@
     'backdropClass' => '',
 ])
 
-<div x-data="{ open: false, view: 'login' }"
-     @open-auth.window="open = true; view = $event.detail?.view || 'login'"
+@php
+    $registrationLocked = in_array(
+        strtolower(trim((string) ($globalSettings['registration_locked'] ?? '0'))),
+        ['1', 'true', 'yes', 'enabled', 'on'],
+        true
+    );
+@endphp
+
+<div x-data="{ open: false, view: 'login', registrationLocked: {{ $registrationLocked ? 'true' : 'false' }} }"
+     @open-auth.window="
+        open = true;
+        const requestedView = $event.detail?.view || 'login';
+        view = (requestedView === 'register' && registrationLocked) ? 'login' : requestedView;
+     "
      @close-auth.window="open = false"
      data-global-sync="auth-modal"
      class="relative">

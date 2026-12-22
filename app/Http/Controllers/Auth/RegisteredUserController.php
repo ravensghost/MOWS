@@ -18,18 +18,48 @@ use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
 
 /**
- * Handles new member registration with zero-retention age-gate enforcement
- * and automatic Spatie 'user' role assignment.
+ * Handles new member registration with permission-gated registration lock
+ * enforcement, zero-retention age-gate validation, and automatic Spatie
+ * 'user' role assignment.
  */
 class RegisteredUserController extends Controller
 {
     /**
-     * Handle an incoming registration request with zero-retention age-gate enforcement.
+     * Handle GET /register, enforcing the registration lock before opening the auth modal.
+     */
+    public function create(Request $request): RedirectResponse|JsonResponse
+    {
+        if ($this->isRegistrationLocked()) {
+            $lockedMessage = $this->registrationLockedMessage();
+
+            if ($request->expectsJson() || $request->ajax()) {
+                return $this->jsonError($lockedMessage, 403);
+            }
+
+            return redirect('/')->with('error', $lockedMessage);
+        }
+
+        return redirect('/')->with('open_auth_modal', 'register');
+    }
+
+    /**
+     * Handle an incoming registration request with registration-lock and
+     * zero-retention age-gate enforcement.
      *
      * @throws ValidationException
      */
     public function store(Request $request): RedirectResponse|JsonResponse
     {
+        if ($this->isRegistrationLocked()) {
+            $lockedMessage = $this->registrationLockedMessage();
+
+            if ($request->expectsJson() || $request->ajax()) {
+                return $this->jsonError($lockedMessage, 403);
+            }
+
+            return redirect('/')->with('error', $lockedMessage);
+        }
+
         $minimumAge = max(13, (int) (Configuration::where('configuration_token', 'minimum_joining_age')
             ->value('configuration_payload') ?? 13));
 
@@ -86,5 +116,27 @@ class RegisteredUserController extends Controller
         }
 
         return redirect($redirectUrl);
+    }
+
+    /**
+     * Determine whether public account registration is currently locked.
+     */
+    protected function isRegistrationLocked(): bool
+    {
+        $raw = (string) (Configuration::where('configuration_token', 'registration_locked')
+            ->value('configuration_payload') ?? '0');
+
+        return in_array(strtolower(trim($raw)), ['1', 'true', 'yes', 'enabled', 'on'], true);
+    }
+
+    /**
+     * Return the localised error message shown when public registration is locked.
+     */
+    protected function registrationLockedMessage(): string
+    {
+        return lexicon(
+            'msg_Auth_RegistrationLocked',
+            'Public account registration is currently closed.'
+        );
     }
 }

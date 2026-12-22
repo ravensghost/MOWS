@@ -8,9 +8,11 @@ use App\Http\Controllers\Controller;
 use App\Mail\MowsNotificationMail;
 use App\Models\ChronologicalEngine;
 use App\Models\Configuration;
+use App\Models\User;
 use App\Services\AiCore;
 use App\Services\AuditLogService;
 use App\Services\DatabaseHealthService;
+use App\Services\EditLockService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
@@ -18,12 +20,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 use Throwable;
-use App\Services\EditLockService;
 
 /**
  * Manages Global Configurations, declarative pack-ready configuration sections,
- * 3-mode AI hosting & R-S-V tool gating, shared-hosting DB health caps,
- * and mail transport diagnostics.
+ * permission-gated registration locking, 3-mode AI hosting & R-S-V tool gating,
+ * shared-hosting DB health caps, and mail transport diagnostics.
  */
 class ConfigurationController extends Controller
 {
@@ -49,7 +50,7 @@ class ConfigurationController extends Controller
         'ai_local_api_key',
     ];
 
-    public function index(AiCore $aiCore): View
+    public function index(Request $request, AiCore $aiCore): View
     {
         $this->authoriseAccess(
             ['manage_configurations', 'manage_settings', 'access_admin', 'access-admin'],
@@ -91,7 +92,8 @@ class ConfigurationController extends Controller
             $timeSystems,
             $customLanguages,
             $aiCore,
-            $rsvLevels
+            $rsvLevels,
+            $request->user()
         );
 
         return view('admin.configurations', [
@@ -139,6 +141,29 @@ class ConfigurationController extends Controller
             $settings = [$token => $payload];
         } elseif (empty($settings) && ! $request->has('settings')) {
             $settings = $request->except(['_token', '_method', 'clear_secret', 'rsv_r', 'rsv_s', 'rsv_v']);
+        }
+
+        // 0. Permission-Gated Registration Lock Clearance Check
+        $previousRegistrationLocked = null;
+        if (array_key_exists('registration_locked', $settings)) {
+            $actor = $request->user();
+            if (! $actor instanceof User || ! $actor->can('manage_registration_lock')) {
+                return $this->jsonError(
+                    lexicon(
+                        'msg_Config_RegistrationLockUnauthorised',
+                        'You do not have clearance to lock or unlock public account registration.'
+                    ),
+                    403
+                );
+            }
+
+            $storedLockRaw = (string) (Configuration::where('configuration_token', 'registration_locked')
+                ->value('configuration_payload') ?? '0');
+            $previousRegistrationLocked = in_array(
+                strtolower(trim($storedLockRaw)),
+                ['1', 'true', 'yes', 'enabled', 'on'],
+                true
+            );
         }
 
         // Snapshot current AI & R-S-V state before mutations so 0-0-0 -> #-#-# transitions can be detected
@@ -377,6 +402,7 @@ class ConfigurationController extends Controller
         }
 
         $booleanToggleTokens = [
+            'registration_locked',
             'discord_password_recovery_enabled',
             'critical_error_alerts_enabled',
             'client_error_reporting_enabled',
@@ -427,6 +453,22 @@ class ConfigurationController extends Controller
             'lexicon_codex',
             DatabaseHealthService::HEALTH_CACHE_KEY,
         ]);
+
+        // Dedicated security audit entry when public registration lock state changes
+        if (array_key_exists('registration_locked', $updatedConfigurations)) {
+            $isNowLocked = (string) $updatedConfigurations['registration_locked']->configuration_payload === '1';
+            if ($previousRegistrationLocked !== $isNowLocked) {
+                $auditLogService->record(
+                    $request->user(),
+                    $isNowLocked ? 'registration.locked' : 'registration.unlocked',
+                    $updatedConfigurations['registration_locked'],
+                    $isNowLocked
+                        ? 'Locked public account registration.'
+                        : 'Unlocked public account registration.',
+                    $request->ip()
+                );
+            }
+        }
 
         $updatedKeys = array_keys($updatedConfigurations);
         if (! empty($updatedKeys)) {
@@ -569,10 +611,10 @@ class ConfigurationController extends Controller
     /**
      * Build the declarative Global Configurations sections rendered as accordions/tables.
      *
-     * @param  array<string, mixed>  $settings
-     * @param  iterable<int, ChronologicalEngine>  $timeSystems
-     * @param  array<string, string>  $customLanguages
-     * @param  array{R: int, S: int, V: int}  $rsvLevels
+     * @param array<string, mixed> $settings
+     * @param iterable<int, ChronologicalEngine> $timeSystems
+     * @param array<string, string> $customLanguages
+     * @param array{R: int, S: int, V: int} $rsvLevels
      * @return array<int, array<string, mixed>>
      */
     protected function buildConfigurationSections(
@@ -580,9 +622,11 @@ class ConfigurationController extends Controller
         iterable $timeSystems,
         array $customLanguages,
         AiCore $aiCore,
-        array $rsvLevels
+        array $rsvLevels,
+        ?User $actor = null
     ): array {
         $notConfiguredText = lexicon('msg_setting_NotConfigured', 'Not Configured');
+        $canManageRegistrationLock = $actor instanceof User && $actor->can('manage_registration_lock');
 
         $langOptions = [
             ['value' => 'auto', 'label' => lexicon('label_setting_OptLangAuto', 'Auto-Detect (Browser Default)')],
@@ -657,6 +701,18 @@ class ConfigurationController extends Controller
                         'label' => lexicon('label_setting_LoreContext', 'Lore & Era Context'),
                         'hint' => lexicon('hint_setting_LoreContext', 'Canonical era, year, or campaign summary injected into lore-aware tools.'),
                         'input_type' => 'text',
+                    ],
+                    [
+                        'token' => 'registration_locked',
+                        'label' => lexicon('label_setting_RegistrationLocked', 'Lock Public Account Registration'),
+                        'hint' => lexicon('hint_setting_RegistrationLocked', 'When enabled, public registration across /register and the authentication modal is closed to new visitors. Requires manage_registration_lock clearance.'),
+                        'input_type' => 'toggle',
+                        'default' => '0',
+                        'options' => $toggleOptions,
+                        'locked' => ! $canManageRegistrationLock,
+                        'locked_badge' => ! $canManageRegistrationLock
+                            ? lexicon('badge_Config_RequiresClearance', 'Requires manage_registration_lock')
+                            : null,
                     ],
                     [
                         'token' => 'approval_review_mode',
@@ -806,11 +862,11 @@ class ConfigurationController extends Controller
                         'default' => '30000',
                     ],
                     [
-                        'token'      => EditLockService::CONFIG_TOKEN_TTL,
-                        'label'      => lexicon('label_setting_EditLockTtlMinutes', 'Edit Lock Inactivity Timeout (Minutes)'),
-                        'hint'       => lexicon('hint_setting_EditLockTtlMinutes', 'Minutes of inactivity before an active Folio or Encyclopedia Codex edit lock automatically expires (1–120 minutes).'),
+                        'token' => EditLockService::CONFIG_TOKEN_TTL,
+                        'label' => lexicon('label_setting_EditLockTtlMinutes', 'Edit Lock Inactivity Timeout (Minutes)'),
+                        'hint' => lexicon('hint_setting_EditLockTtlMinutes', 'Minutes of inactivity before an active Folio or Encyclopedia Codex edit lock automatically expires (1–120 minutes).'),
                         'input_type' => 'number',
-                        'default'    => (string) EditLockService::DEFAULT_TTL_MINUTES,
+                        'default' => (string) EditLockService::DEFAULT_TTL_MINUTES,
                     ],
                     [
                         'token' => 'inactivity_threshold_days',
@@ -1104,10 +1160,17 @@ class ConfigurationController extends Controller
 
                     if ($inputType === 'toggle') {
                         $isOn = in_array(strtolower($effectiveVal), ['1', 'true', 'yes', 'enabled', 'on'], true);
-                        $displayVal = $isOn
-                            ? lexicon('label_common_Enabled', 'Enabled')
-                            : lexicon('label_common_Disabled', 'Disabled');
-                        $displayVariant = $isOn ? 'success' : 'muted';
+                        if ($token === 'registration_locked') {
+                            $displayVal = $isOn
+                                ? lexicon('label_Config_RegistrationLocked', 'Locked')
+                                : lexicon('label_Config_RegistrationOpen', 'Open');
+                            $displayVariant = $isOn ? 'danger' : 'success';
+                        } else {
+                            $displayVal = $isOn
+                                ? lexicon('label_common_Enabled', 'Enabled')
+                                : lexicon('label_common_Disabled', 'Disabled');
+                            $displayVariant = $isOn ? 'success' : 'muted';
+                        }
                     } elseif ($inputType === 'rsv_select') {
                         $displayVal = 'R-S-V ' . ($effectiveVal !== '' ? $effectiveVal : '0-0-0');
                         $displayVariant = 'info';
@@ -1132,8 +1195,8 @@ class ConfigurationController extends Controller
     /**
      * Convert AiCore's registered AI tools into declarative configuration rows with R-S-V lock metadata.
      *
-     * @param  array{R: int, S: int, V: int}  $rsvLevels
-     * @param  array<int, array{value: string, label: string}>  $toggleOptions
+     * @param array{R: int, S: int, V: int} $rsvLevels
+     * @param array<int, array{value: string, label: string}> $toggleOptions
      * @return array<int, array<string, mixed>>
      */
     protected function buildAiToolItems(AiCore $aiCore, array $rsvLevels, array $toggleOptions): array
@@ -1167,7 +1230,7 @@ class ConfigurationController extends Controller
     /**
      * Determine whether Local / Self-Hosted AI connection settings exist in the database.
      *
-     * @param  array<string, mixed>  $settings
+     * @param array<string, mixed> $settings
      */
     protected function hasLocalAiConfigured(array $settings): bool
     {
@@ -1178,7 +1241,7 @@ class ConfigurationController extends Controller
     /**
      * Determine whether External / Cloud API credentials exist in the database.
      *
-     * @param  array<string, mixed>  $settings
+     * @param array<string, mixed> $settings
      */
     protected function hasCloudAiConfigured(array $settings): bool
     {
@@ -1189,7 +1252,7 @@ class ConfigurationController extends Controller
      * Resolve which saved AI hosting mode ('local' or 'cloud') should be auto-restored
      * when R-S-V transitions from 0-0-0 to a non-zero rating, or null if neither is configured.
      *
-     * @param  array<string, mixed>  $settings
+     * @param array<string, mixed> $settings
      */
     protected function resolveSavedAiHostingMode(array $settings): ?string
     {
@@ -1214,8 +1277,8 @@ class ConfigurationController extends Controller
     /**
      * Evaluate a declarative `visible_when` rule against the current settings array.
      *
-     * @param  array<string, mixed>|null  $rule
-     * @param  array<string, mixed>  $settings
+     * @param array<string, mixed>|null $rule
+     * @param array<string, mixed> $settings
      */
     protected function evaluateVisibilityCondition(?array $rule, array $settings): bool
     {

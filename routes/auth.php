@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
@@ -11,9 +10,9 @@ use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\AuthController;
 use App\Http\Middleware\CheckBannedIpOrEmail;
 use Illuminate\Support\Facades\Route;
-use App\Http\Middleware\EnsurePasswordChanged;
 
 /*
 |--------------------------------------------------------------------------
@@ -22,7 +21,7 @@ use App\Http\Middleware\EnsurePasswordChanged;
 |
 | Guest GET routes redirect back to the landing page with a flashed session
 | token so the unified authentication modal opens automatically on the
-| requested tab.
+| requested tab (enforcing the permission-gated registration lock on /register).
 |
 */
 
@@ -30,7 +29,7 @@ Route::middleware('guest')->group(function (): void {
     Route::get('login', fn () => redirect('/')->with('open_auth_modal', 'login'))
         ->name('login');
 
-    Route::get('register', fn () => redirect('/')->with('open_auth_modal', 'register'))
+    Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
 
     Route::get('forgot-password', fn () => redirect('/')->with('open_auth_modal', 'forgot'))
