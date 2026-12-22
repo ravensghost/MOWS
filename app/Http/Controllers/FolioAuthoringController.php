@@ -1,28 +1,34 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
-use App\Mail\LockPingMail;
 use App\Models\AuthorLedger;
 use App\Models\ContentTier;
 use App\Models\Folio;
 use App\Models\FolioRevision;
 use App\Models\Persona;
-use App\Models\User;
 use App\Models\UserAttribute;
 use App\Models\Volume;
 use App\Services\AiTranslationService;
+use App\Services\EditLockService;
 use App\Services\MultiChannelNotificationService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Throwable;
 
+/**
+ * Handles Folio authoring, debounced draft auto-saving, shared edit locks
+ * (via EditLockService), and co-writer lock pings.
+ */
 class FolioAuthoringController extends Controller
 {
-    public function createFolio(Request $request)
+    public function createFolio(Request $request): JsonResponse|RedirectResponse
     {
-        $activeBooks = Volume::whereHas('publicationState', function ($q) {
+        $activeBooks = Volume::whereHas('publicationState', function ($q): void {
             $q->where('state_token', 'active');
         })->with('shelf')->orderBy('volume_sort_order')->get();
 
@@ -32,31 +38,29 @@ class FolioAuthoringController extends Controller
         $violenceRatings = ContentTier::where('tier_category', 'Violence')->orderBy('tier_sort_order')->get();
 
         if ($request->wantsJson()) {
-            return response()->json([
-                'status'   => 'success',
-                'message'  => lexicon('msg_Folio_FormLoaded', 'Folio authoring payload loaded.'),
-                'data'     => [
+            return $this->jsonSuccess(
+                lexicon('msg_Folio_FormLoaded', 'Folio authoring payload loaded.'),
+                [
                     'activeBooks'     => $activeBooks,
                     'allCharacters'   => $allCharacters,
                     'languageRatings' => $languageRatings,
                     'sexRatings'      => $sexRatings,
                     'violenceRatings' => $violenceRatings,
-                ],
-                'redirect' => null,
-            ], 200);
+                ]
+            );
         }
 
         return redirect()->route('dashboard');
     }
 
-    public function editFolio(Folio $folio)
+    public function editFolio(Folio $folio): JsonResponse
     {
         if (! $folio->isAccessibleBy(auth()->user())) {
             abort(403, lexicon('msg_Folio_Unauthorised', 'Unauthorised access to this draft folio.'));
         }
 
         $folio->load('personae:id,persona_name');
-        $characterIds = $folio->personae->pluck('id')->map(fn ($id) => (string) $id)->values();
+        $characterIds = $folio->personae->pluck('id')->map(fn ($id): string => (string) $id)->values();
 
         $payload = [
             'id'                => $folio->id,
@@ -72,6 +76,7 @@ class FolioAuthoringController extends Controller
             'folio_text'        => $folio->folio_text,
             'folio_status'      => $folio->folio_status,
             'character_ids'     => $characterIds,
+            'edit_lock'         => $folio->editLockPayload(),
         ];
 
         return response()->json(array_merge([
@@ -82,7 +87,7 @@ class FolioAuthoringController extends Controller
         ], $payload), 200);
     }
 
-    public function storeFolio(Request $request)
+    public function storeFolio(Request $request, EditLockService $editLockService): JsonResponse
     {
         $validated = $request->validate([
             'folio_id'          => 'nullable|exists:folios,id',
@@ -101,6 +106,18 @@ class FolioAuthoringController extends Controller
             'folio_status'      => 'required|in:draft,pending_approval,published',
         ]);
 
+        $folioId = $validated['folio_id'] ?? null;
+        if ($folioId) {
+            $existingFolio = Folio::findOrFail($folioId);
+            if ($existingFolio->isEditLockedByAnother($request->user())) {
+                return $this->jsonError(
+                    lexicon('msg_Folio_Locked', 'This folio is currently locked by another writer.'),
+                    423,
+                    $existingFolio->editLockPayload()
+                );
+            }
+        }
+
         $rawHtml = $validated['folio_text'];
         if (str_contains($rawHtml, 'mows-lexicon-tag') && class_exists(AiTranslationService::class)) {
             try {
@@ -113,15 +130,15 @@ class FolioAuthoringController extends Controller
         $cleanText = function_exists('purify_html') ? purify_html($rawHtml) : $rawHtml;
 
         $rawCharacterIds = $validated['character_ids'] ?? [];
-        $folioId = $validated['folio_id'] ?? null;
         unset($validated['character_ids'], $validated['folio_id']);
 
-        $userId = auth()->id();
+        $user = $request->user();
+        $userId = $user?->id;
         $resolvedCharacterIds = $this->resolveCharacterIds($rawCharacterIds);
 
         // Consolidate scene-splitting logic (<hr> breaks split into sequential folios)
         $scenes = preg_split('/<hr\s*\/?>/i', $cleanText) ?: [];
-        $scenes = array_values(array_filter(array_map('trim', $scenes), fn ($scene) => trim(strip_tags($scene)) !== ''));
+        $scenes = array_values(array_filter(array_map('trim', $scenes), fn (string $scene): bool => trim(strip_tags($scene)) !== ''));
 
         if (empty($scenes)) {
             $scenes = [$cleanText];
@@ -134,11 +151,13 @@ class FolioAuthoringController extends Controller
             $scenes,
             $validated,
             $folioId,
+            $user,
             $userId,
             $resolvedCharacterIds,
+            $editLockService,
             &$primaryFolio,
             &$attachedCharacterIds
-        ) {
+        ): void {
             foreach ($scenes as $index => $sceneHtml) {
                 $payload = $validated;
                 $payload['folio_text'] = $sceneHtml;
@@ -157,9 +176,10 @@ class FolioAuthoringController extends Controller
                         ]);
                     }
 
-                    $payload['locked_by_user_id'] = null;
-                    $payload['locked_at'] = null;
                     $folio->update($payload);
+                    if ($user) {
+                        $editLockService->release($folio, $user);
+                    }
                 } else {
                     $maxSortOrder = Folio::where('volume_id', $payload['volume_id'])->max('folio_sort_order') ?? 0;
                     $payload['user_id'] = $userId;
@@ -186,7 +206,7 @@ class FolioAuthoringController extends Controller
 
         if (! empty($attachedCharacterIds) && $primaryFolio) {
             $taggedCharacters = Persona::whereIn('id', $attachedCharacterIds)->with('user')->get();
-            $authorHandle = (string) (auth()->user()?->name ?? 'Another writer');
+            $authorHandle = (string) ($user?->name ?? 'Another writer');
 
             foreach ($taggedCharacters as $char) {
                 if ($char->user_id && (int) $char->user_id !== (int) $userId && $char->user) {
@@ -224,15 +244,14 @@ class FolioAuthoringController extends Controller
             );
         }
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Folio_SavedSuccess', 'Folio successfully saved!'),
-            'data'     => $primaryFolio,
-            'redirect' => '/dashboard',
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Folio_SavedSuccess', 'Folio successfully saved!'),
+            $primaryFolio,
+            '/dashboard'
+        );
     }
 
-    public function autoSave(Request $request, ?Folio $folio = null)
+    public function autoSave(Request $request, EditLockService $editLockService, ?Folio $folio = null): JsonResponse
     {
         $validated = $request->validate([
             'folio_id'          => 'nullable|exists:folios,id',
@@ -274,37 +293,57 @@ class FolioAuthoringController extends Controller
         $validated['content_tier_s'] = $validated['content_tier_s'] ?? 0;
         $validated['content_tier_v'] = $validated['content_tier_v'] ?? 0;
 
+        $user = $request->user();
+
         if ($folioId) {
             $existingFolio = Folio::find($folioId);
-            if ($existingFolio && ! $existingFolio->isAccessibleBy(auth()->user())) {
-                return response()->json([
-                    'status'   => 'unauthorised',
-                    'message'  => lexicon('msg_Folio_Unauthorised', 'Unauthorised access to this draft folio.'),
-                    'data'     => null,
-                    'redirect' => null,
-                ], 403);
+            if ($existingFolio && ! $existingFolio->isAccessibleBy($user)) {
+                return $this->jsonError(
+                    lexicon('msg_Folio_Unauthorised', 'Unauthorised access to this draft folio.'),
+                    403
+                );
             }
-            $folio = $existingFolio;
-            $folio->update($validated);
+
+            if ($existingFolio) {
+                $heartbeat = $editLockService->heartbeat($existingFolio, $user);
+                if (! $heartbeat['refreshed']) {
+                    return $this->jsonError(
+                        lexicon('msg_Folio_Locked', 'This folio is currently locked by another writer.'),
+                        423,
+                        $heartbeat['lock']
+                    );
+                }
+
+                $folio = $existingFolio;
+                $folio->update($validated);
+            }
         } else {
-            $validated['user_id'] = auth()->id();
+            $validated['user_id'] = $user?->id;
             $validated['folio_status'] = 'draft';
             $folio = Folio::create($validated);
+
+            if ($user) {
+                $editLockService->acquire($folio, $user);
+            }
         }
 
-        if (! empty($rawCharacterIds)) {
+        if ($folio && ! empty($rawCharacterIds)) {
             $resolvedCharacterIds = $this->resolveCharacterIds($rawCharacterIds);
             $folio->personae()->sync($resolvedCharacterIds);
         }
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Folio_AutoSaved', 'Draft auto-saved successfully.'),
-            'data'     => $folio,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Folio_AutoSaved', 'Draft auto-saved successfully.'),
+            $folio
+        );
     }
 
+    /**
+     * Resolve submitted character IDs or create new unowned NPC records for free-text names.
+     *
+     * @param  array<int, string|int>  $rawCharacterIds
+     * @return array<int, int>
+     */
     protected function resolveCharacterIds(array $rawCharacterIds): array
     {
         $resolved = [];
@@ -323,93 +362,117 @@ class FolioAuthoringController extends Controller
         return $resolved;
     }
 
-    public function acquireLock(Folio $folio)
+    /**
+     * Acquire or renew the shared edit lock on a Folio.
+     */
+    public function acquireLock(Request $request, Folio $folio, EditLockService $editLockService): JsonResponse
     {
-        $userId = auth()->id();
-
-        $coAuthorUserIds = $folio->personae()
-            ->whereNotNull('user_id')
-            ->pluck('user_id')
-            ->map(fn ($id) => (int) $id)
-            ->toArray();
-
-        $isCoAuthor = in_array((int) $userId, $coAuthorUserIds, true) || (int) $folio->user_id === (int) $userId;
-
-        if ($folio->locked_by_user_id && (int) $folio->locked_by_user_id !== (int) $userId && ! $isCoAuthor) {
-            if ($folio->locked_at && $folio->locked_at->diffInMinutes(now()) < 10) {
-                $lockedUser = $folio->lockedBy;
-                $lockedHandle = (string) ($lockedUser?->name ?? 'Another writer');
-
-                return response()->json([
-                    'status'    => 'locked',
-                    'message'   => lexicon('msg_Folio_Locked', 'This folio is currently locked.'),
-                    'data'      => null,
-                    'redirect'  => null,
-                    'locked_by' => $lockedHandle,
-                ], 423);
-            }
+        if (! $folio->isAccessibleBy($request->user())) {
+            return $this->jsonError(
+                lexicon('msg_Folio_Unauthorised', 'Unauthorised access to this draft folio.'),
+                403
+            );
         }
 
-        $folio->update(['locked_by_user_id' => $userId, 'locked_at' => now()]);
+        $result = $editLockService->acquire($folio, $request->user());
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Folio_LockAcquired', 'Folio lock acquired.'),
-            'data'     => $folio,
-            'redirect' => null,
-        ], 200);
+        if (! $result['acquired']) {
+            return $this->jsonError(
+                lexicon('msg_Folio_Locked', 'This folio is currently locked by another writer.'),
+                423,
+                $result['lock']
+            );
+        }
+
+        return $this->jsonSuccess(
+            lexicon('msg_Folio_LockAcquired', 'Folio lock acquired.'),
+            $result['lock']
+        );
     }
 
     /**
-     * Ping the writer currently holding the co-writing lock on a Folio.
+     * Release the shared edit lock on a Folio if held by the requesting user.
      */
-    public function pingLockWriter(Request $request, Folio $folio)
+    public function releaseLock(Request $request, Folio $folio, EditLockService $editLockService): JsonResponse
     {
-        $requester = auth()->user();
-        $lockHolder = $folio->lockedBy ?? ($folio->turnUser ?? $folio->author);
-
-        if (! $lockHolder) {
-            return response()->json([
-                'status'   => 'error',
-                'message'  => lexicon('msg_Folio_NoLockHolder', 'No active lock holder found for this folio.'),
-                'data'     => null,
-                'redirect' => null,
-            ], 404);
+        if (! $folio->isAccessibleBy($request->user())) {
+            return $this->jsonError(
+                lexicon('msg_Folio_Unauthorised', 'Unauthorised access to this draft folio.'),
+                403
+            );
         }
 
-        $requesterName = $requester?->name ?? 'A co-writer';
-        $location = $folio->scene_location ?: "Folio #{$folio->id}";
+        $released = $editLockService->release($folio, $request->user());
 
-        MultiChannelNotificationService::sendPm(
-            $requester,
-            [$lockHolder],
-            "{$requesterName} sent a co-writing lock ping requesting access or a turn update on Folio #{$folio->id} ({$location}).",
-            "Co-Writing Lock Ping: Folio #{$folio->id}"
-        );
-
-        if (! empty($lockHolder->email) && MultiChannelNotificationService::isChannelEnabled('email')) {
-            try {
-                Mail::to($lockHolder->email)->send(new LockPingMail($folio, $requester));
-            } catch (Throwable) {
-                // Fail gracefully if SMTP is unreachable
-            }
+        if (! $released) {
+            return $this->jsonError(
+                lexicon('msg_Folio_CannotUnlockOthers', 'You cannot release an edit lock held by another writer.'),
+                423,
+                $folio->editLockPayload()
+            );
         }
 
-        $discordId = UserAttribute::where('user_id', $lockHolder->id)
-            ->where('attribute_key', 'discord_id')
-            ->value('attribute_value');
-        $mention = ! empty($discordId) ? "<@{$discordId}>" : $lockHolder->name;
+        return $this->jsonSuccess(
+            lexicon('msg_Folio_LockReleased', 'Folio edit lock released.'),
+            $folio->editLockPayload()
+        );
+    }
 
-        MultiChannelNotificationService::sendDiscord(
-            'alerts',
-            "🔔 **Co-Writing Lock Ping:** {$mention}, **{$requesterName}** is ready to write on **Folio #{$folio->id}** (*{$location}*)."
+    /**
+     * Forcefully clear an active Folio edit lock as an authorised staff member (audited).
+     */
+    public function forceUnlock(Request $request, Folio $folio, EditLockService $editLockService): JsonResponse
+    {
+        $this->authoriseAccess(
+            ['manage_publications', 'manage_stories', 'access_admin', 'access-admin'],
+            'msg_Folio_ForceUnlockUnauthorised',
+            'Unauthorised to force-unlock this folio.'
         );
 
-        return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Folio_PingSent', 'Co-writer lock ping dispatched successfully.'),
-            'data'     => ['notified_user_id' => $lockHolder->id],
-            'redirect' => null,
-        ], 200);
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $result = $editLockService->forceUnlock(
+            $folio,
+            $request->user(),
+            $validated['reason'] ?? null
+        );
+
+        return $this->jsonSuccess(
+            lexicon('msg_Folio_ForceUnlocked', 'Folio edit lock has been forcefully cleared and logged.'),
+            $result
+        );
+    }
+
+    /**
+     * Ping the writer currently holding the edit lock on a Folio.
+     */
+    public function pingLockWriter(Request $request, Folio $folio, EditLockService $editLockService): JsonResponse
+    {
+        if (! $folio->isAccessibleBy($request->user())) {
+            return $this->jsonError(
+                lexicon('msg_Folio_Unauthorised', 'Unauthorised access to this draft folio.'),
+                403
+            );
+        }
+
+        $result = $editLockService->pingHolder(
+            $folio,
+            $request->user(),
+            $folio->turnUser ?? $folio->author
+        );
+
+        if (! $result['sent']) {
+            return $this->jsonError(
+                lexicon('msg_Folio_NoLockHolder', 'No active lock holder found for this folio.'),
+                404
+            );
+        }
+
+        return $this->jsonSuccess(
+            lexicon('msg_Folio_PingSent', 'Co-writer lock ping dispatched successfully.'),
+            ['notified_user_id' => $result['notified_user_id']]
+        );
     }
 }

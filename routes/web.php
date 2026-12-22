@@ -37,6 +37,8 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/folios/{folio}/autosave', [FolioAuthoringController::class, 'autoSave'])->name('folios.autosave');
     Route::post('/folios/{folio}/lock', [FolioAuthoringController::class, 'acquireLock'])->name('folios.lock');
     Route::post('/folios/{folio}/ping', [FolioAuthoringController::class, 'pingLockWriter'])->name('folios.ping');
+    Route::post('/folios/{folio}/unlock', [FolioAuthoringController::class, 'releaseLock'])->name('folios.unlock');
+    Route::post('/folios/{folio}/force-unlock', [FolioAuthoringController::class, 'forceUnlock'])->name('folios.force_unlock');
 
     // Correspondence Engine (Private Messaging)
     Route::get('/correspondence/{threadId?}', [CorrespondenceController::class, 'index'])->name('correspondence.index');

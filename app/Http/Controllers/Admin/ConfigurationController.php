@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 use Throwable;
+use App\Services\EditLockService;
 
 /**
  * Manages Global Configurations, declarative pack-ready configuration sections,
@@ -354,6 +355,13 @@ class ConfigurationController extends Controller
         // 4. Security, Diagnostics, Pruning, Notifications & Mail Normalisation
         if (array_key_exists('antibot_min_seconds', $settings)) {
             $settings['antibot_min_seconds'] = (string) max(1, min(30, (int) $settings['antibot_min_seconds']));
+        }
+
+        if (array_key_exists(EditLockService::CONFIG_TOKEN_TTL, $settings)) {
+            $settings[EditLockService::CONFIG_TOKEN_TTL] = (string) max(
+                EditLockService::MIN_TTL_MINUTES,
+                min(EditLockService::MAX_TTL_MINUTES, (int) $settings[EditLockService::CONFIG_TOKEN_TTL])
+            );
         }
 
         if (array_key_exists('db_space_cap_mb', $settings)) {
@@ -796,6 +804,13 @@ class ConfigurationController extends Controller
                         'hint' => lexicon('hint_setting_DraftAutoSaveInterval', 'Millisecond interval between automatic folio draft saves.'),
                         'input_type' => 'number',
                         'default' => '30000',
+                    ],
+                    [
+                        'token'      => EditLockService::CONFIG_TOKEN_TTL,
+                        'label'      => lexicon('label_setting_EditLockTtlMinutes', 'Edit Lock Inactivity Timeout (Minutes)'),
+                        'hint'       => lexicon('hint_setting_EditLockTtlMinutes', 'Minutes of inactivity before an active Folio or Encyclopedia Codex edit lock automatically expires (1–120 minutes).'),
+                        'input_type' => 'number',
+                        'default'    => (string) EditLockService::DEFAULT_TTL_MINUTES,
                     ],
                     [
                         'token' => 'inactivity_threshold_days',

@@ -1,25 +1,38 @@
 <?php
-// === app/Models/Folio.php ===
+
+declare(strict_types=1);
 
 namespace App\Models;
 
 use App\Models\Traits\HasChronologicalTime;
+use App\Models\Traits\HasEditLock;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Represents a narrative Folio within a Volume.
+ */
 class Folio extends Model
 {
     use HasChronologicalTime;
+    use HasEditLock;
 
     protected $table = 'folios';
 
     protected $guarded = [];
 
-    protected $casts = [
-        'locked_at' => 'datetime',
-    ];
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'locked_by_user_id' => 'integer',
+            'locked_at'         => 'datetime',
+        ];
+    }
 
     public function volume(): BelongsTo
     {
@@ -46,11 +59,6 @@ class Folio extends Model
         return $this->belongsToMany(Persona::class, 'folio_personae', 'folio_id', 'persona_id');
     }
 
-    public function lockedBy(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'locked_by_user_id');
-    }
-
     public function revisions(): HasMany
     {
         return $this->hasMany(FolioRevision::class, 'folio_id')->orderBy('created_at', 'desc');
@@ -67,12 +75,27 @@ class Folio extends Model
             ->withPivot('contribution_word_count');
     }
 
+    public function editLockDisplayLabel(): string
+    {
+        $location = trim((string) ($this->scene_location ?? ''));
+
+        return $location !== ''
+            ? "Folio #{$this->id} ({$location})"
+            : "Folio #{$this->id}";
+    }
+
+    public function editLockResourceType(): string
+    {
+        return 'Folio';
+    }
+
     public function isAccessibleBy(?User $user): bool
     {
         if ($this->folio_status === 'published') {
             if ($this->volume && ($this->volume->is_confidential || $this->volume->shelf?->is_confidential)) {
-                return $user !== null && $user->can('manage_stories');
+                return $user !== null && ($user->can('manage_publications') || $user->can('manage_stories'));
             }
+
             return true;
         }
 
@@ -80,7 +103,7 @@ class Folio extends Model
             return false;
         }
 
-        if ($user->can('edit_chapter') || $user->can('manage_stories')) {
+        if ($user->can('edit_folio') || $user->can('edit_chapter') || $user->can('manage_publications') || $user->can('manage_stories')) {
             return true;
         }
 
