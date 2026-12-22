@@ -8,6 +8,10 @@ use Pest\Plugins\Parallel\Paratest\WrapperRunner;
 use PHPUnit\Event\Code\TestMethod;
 use PHPUnit\Event\Code\Throwable;
 use PHPUnit\Event\Facade as EventFacade;
+use PHPUnit\Event\Test\AfterLastTestMethodErrored;
+use PHPUnit\Event\Test\AfterLastTestMethodFailed;
+use PHPUnit\Event\Test\BeforeFirstTestMethodErrored;
+use PHPUnit\Event\Test\BeforeFirstTestMethodFailed;
 use PHPUnit\Event\Test\Errored;
 use PHPUnit\Event\Test\Failed;
 use PHPUnit\Event\Test\Finished;
@@ -22,6 +26,7 @@ use PHPUnit\TestRunner\TestResult\Facade as TestResultFacade;
 use PHPUnit\TestRunner\TestResult\Issues\Issue;
 use PHPUnit\TestRunner\TestResult\TestResult;
 use PHPUnit\TextUI\Configuration\Registry as ConfigurationRegistry;
+use PHPUnit\TextUI\ShellExitCodeCalculator;
 
 /**
  * @internal
@@ -163,8 +168,6 @@ trait TestResultParsable
         $notices = $testResult->numberOfNotices();
         $risky = $testResult->numberOfTestsWithTestConsideredRiskyEvents();
         $ignoredByBaseline = $testResult->numberOfIssuesIgnoredByBaseline();
-        $hasNoTests = $tests === 0;
-        $noTestsFoundAndFailsOnEmpty = $hasNoTests && $this->failsOnEmptyTestSuite();
 
         $durationMs = ProfileCollector::durationMs();
 
@@ -172,71 +175,26 @@ trait TestResultParsable
         $failureDetails = [];
 
         foreach ($testResult->testFailedEvents() as $event) {
-            $throwable = $event->throwable();
-            $message = trim($throwable->description());
-
-            if ($event instanceof Failed) {
-                $test = $event->test();
-                $file = $test->file();
-                $line = $test instanceof TestMethod ? $test->line() : 0;
-
-                [$file, $line] = $this->resolveTestLocation($file, $line, $throwable);
-
-                $failureDetails[] = $this->buildTestDetail(
-                    $test instanceof TestMethod ? $test->nameWithClass() : $test->id(),
-                    $file,
-                    $line,
-                    $message,
-                    $throwable,
-                );
-
-                continue;
-            }
-
-            [$file, $line] = $this->resolveTestLocation('', 0, $throwable);
-
-            $failureDetails[] = $this->buildTestDetail(
-                $event->testClassName().'::'.$event->calledMethod()->methodName(),
-                $file,
-                $line,
-                $message,
-                $throwable,
-            );
+            $failureDetails[] = $this->eventDetail($event, trim($event->throwable()->description()));
         }
 
         /** @var list<array{test: string, file: string, line: int, message: string, trace?: list<string>}> $errorDetails */
         $errorDetails = [];
 
         foreach ($testResult->testErroredEvents() as $event) {
-            if ($event instanceof Errored) {
-                $test = $event->test();
-                $throwable = $event->throwable();
-                $message = trim($throwable->message());
-                $file = $test->file();
-                $line = $test instanceof TestMethod ? $test->line() : 0;
-
-                [$file, $line] = $this->resolveTestLocation($file, $line, $throwable);
-
-                $errorDetails[] = $this->buildTestDetail(
-                    $test instanceof TestMethod ? $test->nameWithClass() : $test->id(),
-                    $file,
-                    $line,
-                    $message,
-                    $throwable,
-                );
-            }
+            $errorDetails[] = $this->eventDetail($event, trim($event->throwable()->message()));
         }
 
         /** @var array<string, mixed> $result */
         $result = [
-            'result' => $testResult->wasSuccessful() && ! $noTestsFoundAndFailsOnEmpty ? 'passed' : 'failed',
+            'result' => $this->passed($testResult) ? 'passed' : 'failed',
             'tests' => $tests,
             'passed' => $tests - $failedCount - $erroredCount - $skipped,
             'assertions' => $assertions,
             'duration_ms' => $durationMs,
         ];
 
-        if ($hasNoTests) {
+        if ($tests === 0) {
             $result['raw'] = ['No tests found.'];
         }
 
@@ -307,6 +265,29 @@ trait TestResultParsable
     /**
      * @return array{test: string, file: string, line: int, message: string, trace?: list<string>}
      */
+    private function eventDetail(AfterLastTestMethodErrored|AfterLastTestMethodFailed|BeforeFirstTestMethodErrored|BeforeFirstTestMethodFailed|Errored|Failed $event, string $message): array
+    {
+        $throwable = $event->throwable();
+
+        if ($event instanceof Failed || $event instanceof Errored) {
+            $test = $event->test();
+            $name = $test instanceof TestMethod ? $test->nameWithClass() : $test->id();
+            $file = $test->file();
+            $line = $test instanceof TestMethod ? $test->line() : 0;
+        } else {
+            $name = $event->testClassName().'::'.$event->calledMethod()->methodName();
+            $file = '';
+            $line = 0;
+        }
+
+        [$file, $line] = $this->resolveTestLocation($file, $line, $throwable);
+
+        return $this->buildTestDetail($name, $file, $line, $message, $throwable);
+    }
+
+    /**
+     * @return array{test: string, file: string, line: int, message: string, trace?: list<string>}
+     */
     private function buildTestDetail(string $test, string $file, int $line, string $message, Throwable $throwable): array
     {
         $trace = $this->stackTraceFrames($throwable);
@@ -357,12 +338,15 @@ trait TestResultParsable
         return str_contains($frame, '/vendor/') || str_contains($frame, '\\vendor\\');
     }
 
-    private function failsOnEmptyTestSuite(): bool
+    private function passed(TestResult $testResult): bool
     {
         try {
-            return ConfigurationRegistry::get()->failOnEmptyTestSuite();
+            $calculate = new \ReflectionMethod(ShellExitCodeCalculator::class, 'calculate');
+            $arguments = [ConfigurationRegistry::get(), $testResult, false];
+
+            return $calculate->invokeArgs(new ShellExitCodeCalculator, array_slice($arguments, 0, $calculate->getNumberOfParameters())) === 0;
         } catch (\Throwable) {
-            return true;
+            return $testResult->numberOfTestsRun() > 0 && $testResult->wasSuccessful();
         }
     }
 
