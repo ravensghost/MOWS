@@ -6,7 +6,6 @@
 @section('content')
 <div x-data="tableOfContentsManager()"
      @ajax-success.window="refreshDOM()"
-     x-ref="navigationTableContent"
      class="stack-lg">
 
     <x-grid-wrapper :book="$systemBook">
@@ -49,7 +48,7 @@
                    :title="lexicon('heading_TableOfContents_MenuTree', 'Configured Table of Contents Entries')"
                    icon="bi-signpost-2"
                    :open="true">
-                <div x-ref="navigationTreeWrapper">
+                <div x-ref="tableOfContentsContent">
                     <x-table type="admin"
                              :headers="[
                                  lexicon('label_common_SortOrder', 'Sort Order'),
@@ -64,21 +63,21 @@
                         @foreach($entries ?? [] as $entry)
                             {{-- TOP LEVEL PARENT ROW --}}
                             <x-table type="row" id="entry-row-{{ $entry->id }}"
-                                data-search-item
-                                data-navigation-item
-                                data-id="{{ $entry->id }}"
-                                data-translation_code_key="{{ $entry->translation_code_key }}"
-                                data-destination_url="{{ $entry->destination_url }}"
-                                data-group_title="{{ $entry->group_title ?? '' }}"
-                                x-show="isItemVisible({{ $entry->id }})"
-                                class="bg-panel-sub">
+                                     data-search-item
+                                     data-navigation-item
+                                     data-id="{{ $entry->id }}"
+                                     data-translation_code_key="{{ $entry->translation_code_key }}"
+                                     data-destination_url="{{ $entry->destination_url }}"
+                                     data-group_title="{{ $entry->group_title ?? '' }}"
+                                     x-show="isItemVisible({{ $entry->id }})"
+                                     class="bg-panel-sub">
                                 <td class="font-bold text-h">{{ $entry->entry_sort_order }}</td>
                                 <td class="font-bold text-p">{{ $entry->group_title ?: '—' }}</td>
                                 <td class="font-mono text-xs text-muted">{{ $entry->group_sort_order }}</td>
                                 <td class="font-bold text-h">
                                     <div class="cluster-xs">
                                         <span class="font-mono text-xs text-accent">{{ $entry->translation_code_key }}</span>
-                                        @if(!$entry->is_visible)
+                                        @if(! $entry->is_visible)
                                             <x-badge type="pill"
                                                      variant="danger"
                                                      icon="bi-eye-slash"
@@ -116,38 +115,38 @@
                                 </td>
                                 <x-slot:actions>
                                     @can('manage_table_of_contents')
-                                                                                <x-button type="button"
-                                                                                          variant="ghost"
-                                                                                          size="sm"
-                                                                                          icon="bi-pencil"
-                                                                                          :tooltip="lexicon('tooltip_TableOfContents_EditLink', 'Edit this menu item')"
-                                                                                          @click="openModal('edit', {{ Js::from([
-                                                                                              'id' => $entry->id,
-                                                                                              'parent_entry_id' => '',
-                                                                                              'group_title' => $entry->group_title ?? '',
-                                                                                              'translation_code_key' => $entry->translation_code_key,
-                                                                                              'destination_url' => $entry->destination_url,
-                                                                                              'display_location' => $entry->display_location,
-                                                                                              'access_clearance' => $entry->access_clearance,
-                                                                                              'required_permission' => $entry->required_permission ?? '',
-                                                                                              'window_target' => $entry->window_target,
-                                                                                              'entry_sort_order' => $entry->entry_sort_order,
-                                                                                              'group_sort_order' => $entry->group_sort_order ?? 0,
-                                                                                              'is_visible' => (bool) $entry->is_visible,
-                                                                                          ]) }})">
-                                                                                    {{ lexicon('btn_common_Edit', 'Edit') }}
-                                                                                </x-button>
+                                        <x-button type="button"
+                                                  variant="ghost"
+                                                  size="sm"
+                                                  icon="bi-pencil"
+                                                  :tooltip="lexicon('tooltip_TableOfContents_EditLink', 'Edit this menu item')"
+                                                  @click="openModal('edit', {{ Js::from([
+                                                      'id'                   => $entry->id,
+                                                      'parent_entry_id'      => '',
+                                                      'group_title'          => $entry->group_title ?? '',
+                                                      'translation_code_key' => $entry->translation_code_key,
+                                                      'destination_url'      => $entry->destination_url,
+                                                      'display_location'     => $entry->display_location,
+                                                      'access_clearance'     => $entry->access_clearance,
+                                                      'required_permission'  => $entry->required_permission ?? '',
+                                                      'window_target'        => $entry->window_target,
+                                                      'entry_sort_order'     => $entry->entry_sort_order,
+                                                      'group_sort_order'     => $entry->group_sort_order ?? 0,
+                                                      'is_visible'           => (bool) $entry->is_visible,
+                                                      'expected_updated_at'  => $entry->updated_at?->toIso8601String() ?? '',
+                                                  ]) }})">
+                                            {{ lexicon('btn_common_Edit', 'Edit') }}
+                                        </x-button>
 
-                                                                                <x-button type="button"
-                                                                                          variant="danger"
-                                                                                          size="sm"
-                                                                                          icon="bi-trash"
-                                                                                          :tooltip="lexicon('tooltip_TableOfContents_DeleteLink', 'Delete this menu item')"
-                                                                                          x-data="deleteAction('/admin/table-of-contents/{{ $entry->id }}', 'DELETE', '{{ addslashes($entry->translation_code_key) }}', '{{ addslashes(lexicon('msg_TableOfContents_ConfirmDelete', 'Are you sure you want to remove this menu item?')) }}')"
-                                                                                          @click="confirmDelete()">
-                                                                                    {{ lexicon('btn_common_Delete', 'Delete') }}
-                                                                                </x-button>
-
+                                        <x-button type="button"
+                                                  variant="danger"
+                                                  size="sm"
+                                                  icon="bi-trash"
+                                                  :tooltip="lexicon('tooltip_TableOfContents_DeleteLink', 'Delete this menu item')"
+                                                  x-data="deleteAction('/admin/table-of-contents/{{ $entry->id }}', 'DELETE', '{{ addslashes($entry->translation_code_key) }}', '{{ addslashes(lexicon('msg_TableOfContents_ConfirmDelete', 'Are you sure you want to remove this menu item?')) }}')"
+                                                  @click="confirmDelete()">
+                                            {{ lexicon('btn_common_Delete', 'Delete') }}
+                                        </x-button>
                                     @endcan
                                 </x-slot:actions>
                             </x-table>
@@ -155,21 +154,21 @@
                             {{-- NESTED CHILD ROWS --}}
                             @foreach($entry->children as $child)
                                 <x-table type="row" id="entry-row-{{ $child->id }}"
-                                    data-search-item
-                                    data-navigation-item
-                                    data-id="{{ $child->id }}"
-                                    data-parent_entry_id="{{ $entry->id }}"
-                                    data-translation_code_key="{{ $child->translation_code_key }}"
-                                    data-destination_url="{{ $child->destination_url }}"
-                                    data-group_title="{{ $child->group_title ?? '' }}"
-                                    x-show="isItemVisible({{ $child->id }})">
+                                         data-search-item
+                                         data-navigation-item
+                                         data-id="{{ $child->id }}"
+                                         data-parent_entry_id="{{ $entry->id }}"
+                                         data-translation_code_key="{{ $child->translation_code_key }}"
+                                         data-destination_url="{{ $child->destination_url }}"
+                                         data-group_title="{{ $child->group_title ?? '' }}"
+                                         x-show="isItemVisible({{ $child->id }})">
                                     <td class="text-muted">↳ {{ $child->entry_sort_order }}</td>
                                     <td class="text-muted">{{ $child->group_title ?: '—' }}</td>
                                     <td class="font-mono text-xs text-muted">{{ $child->group_sort_order }}</td>
                                     <td>
                                         <div class="cluster-xs">
                                             <span class="font-mono text-xs text-accent">{{ $child->translation_code_key }}</span>
-                                            @if(!$child->is_visible)
+                                            @if(! $child->is_visible)
                                                 <x-badge type="pill"
                                                          variant="danger"
                                                          icon="bi-eye-slash"
@@ -207,38 +206,38 @@
                                     </td>
                                     <x-slot:actions>
                                         @can('manage_table_of_contents')
-                                                                                        <x-button type="button"
-                                                                                                  variant="ghost"
-                                                                                                  size="sm"
-                                                                                                  icon="bi-pencil"
-                                                                                                  :tooltip="lexicon('tooltip_TableOfContents_EditLink', 'Edit this menu item')"
-                                                                                                  @click="openModal('edit', {{ Js::from([
-                                                                                                      'id' => $child->id,
-                                                                                                      'parent_entry_id' => (string) $child->parent_entry_id,
-                                                                                                      'group_title' => $child->group_title ?? '',
-                                                                                                      'translation_code_key' => $child->translation_code_key,
-                                                                                                      'destination_url' => $child->destination_url,
-                                                                                                      'display_location' => $child->display_location,
-                                                                                                      'access_clearance' => $child->access_clearance,
-                                                                                                      'required_permission' => $child->required_permission ?? '',
-                                                                                                      'window_target' => $child->window_target,
-                                                                                                      'entry_sort_order' => $child->entry_sort_order,
-                                                                                                      'group_sort_order' => $child->group_sort_order ?? 0,
-                                                                                                      'is_visible' => (bool) $child->is_visible,
-                                                                                                  ]) }})">
-                                                                                            {{ lexicon('btn_common_Edit', 'Edit') }}
-                                                                                        </x-button>
+                                            <x-button type="button"
+                                                      variant="ghost"
+                                                      size="sm"
+                                                      icon="bi-pencil"
+                                                      :tooltip="lexicon('tooltip_TableOfContents_EditLink', 'Edit this menu item')"
+                                                      @click="openModal('edit', {{ Js::from([
+                                                          'id'                   => $child->id,
+                                                          'parent_entry_id'      => (string) $child->parent_entry_id,
+                                                          'group_title'          => $child->group_title ?? '',
+                                                          'translation_code_key' => $child->translation_code_key,
+                                                          'destination_url'      => $child->destination_url,
+                                                          'display_location'     => $child->display_location,
+                                                          'access_clearance'     => $child->access_clearance,
+                                                          'required_permission'  => $child->required_permission ?? '',
+                                                          'window_target'        => $child->window_target,
+                                                          'entry_sort_order'     => $child->entry_sort_order,
+                                                          'group_sort_order'     => $child->group_sort_order ?? 0,
+                                                          'is_visible'           => (bool) $child->is_visible,
+                                                          'expected_updated_at'  => $child->updated_at?->toIso8601String() ?? '',
+                                                      ]) }})">
+                                                {{ lexicon('btn_common_Edit', 'Edit') }}
+                                            </x-button>
 
-                                                                                        <x-button type="button"
-                                                                                                  variant="danger"
-                                                                                                  size="sm"
-                                                                                                  icon="bi-trash"
-                                                                                                  :tooltip="lexicon('tooltip_TableOfContents_DeleteLink', 'Delete this menu item')"
-                                                                                                  x-data="deleteAction('/admin/table-of-contents/{{ $child->id }}', 'DELETE', '{{ addslashes($child->translation_code_key) }}', '{{ addslashes(lexicon('msg_TableOfContents_ConfirmDelete', 'Are you sure you want to remove this menu item?')) }}')"
-                                                                                                  @click="confirmDelete()">
-                                                                                            {{ lexicon('btn_common_Delete', 'Delete') }}
-                                                                                        </x-button>
-
+                                            <x-button type="button"
+                                                      variant="danger"
+                                                      size="sm"
+                                                      icon="bi-trash"
+                                                      :tooltip="lexicon('tooltip_TableOfContents_DeleteLink', 'Delete this menu item')"
+                                                      x-data="deleteAction('/admin/table-of-contents/{{ $child->id }}', 'DELETE', '{{ addslashes($child->translation_code_key) }}', '{{ addslashes(lexicon('msg_TableOfContents_ConfirmDelete', 'Are you sure you want to remove this menu item?')) }}')"
+                                                      @click="confirmDelete()">
+                                                {{ lexicon('btn_common_Delete', 'Delete') }}
+                                            </x-button>
                                         @endcan
                                     </x-slot:actions>
                                 </x-table>
@@ -250,7 +249,7 @@
 
             {{-- MODAL: CREATE / EDIT MENU ENTRY --}}
             @can('manage_table_of_contents')
-                <x-modal show="modals.entry.open" onClose="closeModal()" maxWidth="4xl">
+                <x-modal show="modals.entry.isOpen" onClose="closeModal()" maxWidth="4xl">
                     <x-slot:top>
                         <span x-text="modals.entry.mode === 'create'
                             ? '{{ addslashes(lexicon('label_TableOfContents_CreateEntry', 'Add Menu Item')) }}'
@@ -258,6 +257,10 @@
                     </x-slot:top>
 
                     <x-meta type="modal" xAction="modals.entry.action" xMethod="modals.entry.method">
+                        <x-metadata type="hidden"
+                                    name="expected_updated_at"
+                                    x-bind:value="modals.entry.expected_updated_at || ''" />
+
                         <input type="hidden" name="is_visible" value="0">
                         <x-metadata type="checkbox"
                                     id="modal_is_visible"
@@ -277,7 +280,7 @@
                                                 :tooltip="lexicon('tooltip_TableOfContents_ParentLink', 'Assign under a top-level main nav link to create a dropdown item')">
                                         <option value="">— {{ lexicon('label_common_None', 'Top Level') }} —</option>
                                         @foreach($parentOptions ?? [] as $parent)
-                                            <option value="{{ $parent->id }}">{{ lexicon($parent->translation_code_key, \Illuminate\Support\Str::headline(str_replace('nav_link_', '',$parent->translation_code_key))) }}</option>
+                                            <option value="{{ $parent->id }}">{{ lexicon($parent->translation_code_key, \Illuminate\Support\Str::headline(str_replace('nav_link_', '', $parent->translation_code_key))) }}</option>
                                         @endforeach
                                     </x-metadata>
 
@@ -295,7 +298,7 @@
                                                 ">
                                         <option value="">— {{ lexicon('label_common_None', 'None') }} —</option>
                                         @foreach($groupOptions ?? [] as $opt)
-                                            <option value="{{ $opt->parameter_value }}" data-sort-order="{{ $opt->parameter_sort_order }}">{{ lexicon($opt->parameter_label,$opt->parameter_value) }}</option>
+                                            <option value="{{ $opt->parameter_value }}" data-sort-order="{{ $opt->parameter_sort_order }}">{{ lexicon($opt->parameter_label, $opt->parameter_value) }}</option>
                                         @endforeach
                                     </x-metadata>
 
@@ -341,7 +344,7 @@
                                                 :label="lexicon('label_TableOfContents_Location', 'Display Location')"
                                                 :tooltip="lexicon('tooltip_TableOfContents_Location', 'Display in the Main Nav bar or Context Drawer')">
                                         @foreach($locationOptions ?? [] as $opt)
-                                            <option value="{{ $opt->parameter_value }}">{{ lexicon($opt->parameter_label,$opt->parameter_value) }}</option>
+                                            <option value="{{ $opt->parameter_value }}">{{ lexicon($opt->parameter_label, $opt->parameter_value) }}</option>
                                         @endforeach
                                     </x-metadata>
 
@@ -352,7 +355,7 @@
                                                 :label="lexicon('label_vis_title', 'Access Clearance')"
                                                 :tooltip="lexicon('tooltip_TableOfContents_Visibility', 'Minimum user access clearance required to view this link')">
                                         @foreach($visibilityOptions ?? [] as $opt)
-                                            <option value="{{ $opt->parameter_value }}">{{ lexicon($opt->parameter_label,$opt->parameter_value) }}</option>
+                                            <option value="{{ $opt->parameter_value }}">{{ lexicon($opt->parameter_label, $opt->parameter_value) }}</option>
                                         @endforeach
                                     </x-metadata>
 
@@ -383,16 +386,16 @@
 
                         <x-slot:bottom>
                             <x-button type="button"
-                                    variant="secondary"
-                                    :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
-                                    @click="closeModal()">
+                                      variant="secondary"
+                                      :tooltip="lexicon('tooltip_common_Cancel', 'Cancel and close modal')"
+                                      @click="closeModal()">
                                 {{ lexicon('btn_common_Cancel', 'Cancel') }}
                             </x-button>
 
                             <x-button type="submit"
-                                    variant="primary"
-                                    icon="bi-save"
-                                    :tooltip="lexicon('tooltip_TableOfContents_SaveLink', 'Save navigation menu item')">
+                                      variant="primary"
+                                      icon="bi-save"
+                                      :tooltip="lexicon('tooltip_TableOfContents_SaveLink', 'Save navigation menu item')">
                                 <span x-text="modals.entry.mode === 'create'
                                     ? '{{ addslashes(lexicon('btn_nav_SaveLink', 'Save Menu Item')) }}'
                                     : '{{ addslashes(lexicon('btn_nav_UpdateLink', 'Update Menu Item')) }}'"></span>

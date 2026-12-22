@@ -6,7 +6,7 @@
 @section('content')
 <div x-data="accessClearanceRoleManager()"
      @ajax-success.window="refreshDOM()"
-     x-ref="tableWrapper"
+     x-ref="accessClearanceRolesContent"
      class="stack-lg">
 
     <x-grid-wrapper :book="$systemBook">
@@ -104,10 +104,10 @@
                                      :emptyText="lexicon('msg_AccessClearanceRoles_NoPermissionsFound', 'No permissions registered.')">
                                 @foreach($allPermissions ?? [] as $perm)
                                     <x-table type="row"
-                                        data-permission-row
-                                        data-id="{{ $perm->id }}"
-                                        data-name="{{ $perm->name }}"
-                                        x-show="isItemVisible({{ $perm->id }}, 'permission')">
+                                             data-permission-row
+                                             data-id="{{ $perm->id }}"
+                                             data-name="{{ $perm->name }}"
+                                             x-show="isItemVisible({{ $perm->id }}, 'permission')">
                                         <td class="font-mono text-xs text-accent">
                                             <div class="cluster-xs">
                                                 <span>{{ $perm->name }}</span>
@@ -121,14 +121,14 @@
                                         </td>
                                         <x-slot:actions>
                                             <x-button type="button"
-                                                                                                  variant="danger"
-                                                                                                  size="sm"
-                                                                                                  icon="bi-trash"
-                                                                                                  :tooltip="lexicon('tooltip_common_DeletePermission', 'Delete this permission')"
-                                                                                                  x-data="deleteAction('{{ route('admin.access_clearance_roles.permissions.destroy', $perm->id) }}', 'DELETE', '{{ addslashes($perm->name) }}')"
-                                                                                                  @click="confirmDelete()">
-                                                                                            {{ lexicon('btn_common_Delete', 'Delete') }}
-                                                                                        </x-button>
+                                                      variant="danger"
+                                                      size="sm"
+                                                      icon="bi-trash"
+                                                      :tooltip="lexicon('tooltip_common_DeletePermission', 'Delete this permission')"
+                                                      x-data="deleteAction('{{ route('admin.access_clearance_roles.permissions.destroy', $perm->id) }}', 'DELETE', '{{ addslashes($perm->name) }}')"
+                                                      @click="confirmDelete()">
+                                                {{ lexicon('btn_common_Delete', 'Delete') }}
+                                            </x-button>
                                         </x-slot:actions>
                                     </x-table>
                                 @endforeach
@@ -175,11 +175,11 @@
                                 $rolePermNames = $role->permissions->pluck('name')->implode(' ');
                             @endphp
                             <x-table type="row"
-                                data-role-row
-                                data-id="{{ $role->id }}"
-                                data-name="{{ $role->name }}"
-                                data-permissions="{{ $rolePermNames }}"
-                                x-show="isItemVisible({{ $role->id }}, 'role')">
+                                     data-role-row
+                                     data-id="{{ $role->id }}"
+                                     data-name="{{ $role->name }}"
+                                     data-permissions="{{ $rolePermNames }}"
+                                     x-show="isItemVisible({{ $role->id }}, 'role')">
                                 <td class="font-bold text-h">{{ ucfirst($role->name) }}</td>
                                 <td>
                                     <div class="cluster-xs">
@@ -205,27 +205,26 @@
                                 </td>
                                 <x-slot:actions>
                                     @can('manage_access_clearance_roles')
-                                                                                <x-button type="button"
-                                                                                          variant="secondary"
-                                                                                          size="sm"
-                                                                                          icon="bi-pencil-square"
-                                                                                          :tooltip="lexicon('tooltip_common_EditRole', 'Edit assigned role permissions')"
-                                                                                          @click="openModal({{ $role->id }}, '{{ addslashes($role->name) }}', {{ Js::from($rolePermIds) }})">
-                                                                                    {{ lexicon('btn_common_Edit', 'Edit') }}
-                                                                                </x-button>
+                                        <x-button type="button"
+                                                  variant="secondary"
+                                                  size="sm"
+                                                  icon="bi-pencil-square"
+                                                  :tooltip="lexicon('tooltip_common_EditRole', 'Edit assigned role permissions')"
+                                                  @click="openModal({{ $role->id }}, '{{ addslashes($role->name) }}', {{ Js::from($rolePermIds) }})">
+                                            {{ lexicon('btn_common_Edit', 'Edit') }}
+                                        </x-button>
 
-                                                                                @if($role->name !== 'webmaster')
-                                                                                    <x-button type="button"
-                                                                                              variant="danger"
-                                                                                              size="sm"
-                                                                                              icon="bi-trash"
-                                                                                              :tooltip="lexicon('tooltip_common_DeleteRole', 'Delete this role')"
-                                                                                              x-data="deleteAction('{{ route('admin.access_clearance_roles.destroy', $role->id) }}', 'DELETE', '{{ addslashes($role->name) }}')"
-                                                                                              @click="confirmDelete()">
-                                                                                        {{ lexicon('btn_common_Delete', 'Delete') }}
-                                                                                    </x-button>
-                                                                                @endif
-
+                                        @if($role->name !== 'webmaster')
+                                            <x-button type="button"
+                                                      variant="danger"
+                                                      size="sm"
+                                                      icon="bi-trash"
+                                                      :tooltip="lexicon('tooltip_common_DeleteRole', 'Delete this role')"
+                                                      x-data="deleteAction('{{ route('admin.access_clearance_roles.destroy', $role->id) }}', 'DELETE', '{{ addslashes($role->name) }}')"
+                                                      @click="confirmDelete()">
+                                                {{ lexicon('btn_common_Delete', 'Delete') }}
+                                            </x-button>
+                                        @endif
                                     @endcan
                                 </x-slot:actions>
                             </x-table>
@@ -272,14 +271,14 @@
                                 $navPerm = $navLink->required_permission ?? '';
                             @endphp
                             <x-table type="row"
-                                data-audit-row
-                                data-id="{{ $navLink->id }}"
-                                data-key="{{ $navKey }}"
-                                data-url="{{ $navUrl }}"
-                                data-location="{{ $navLoc }}"
-                                data-visibility="{{ $navVis }}"
-                                data-perm="{{ $navPerm }}"
-                                x-show="isItemVisible({{ $navLink->id }}, 'audit')">
+                                     data-audit-row
+                                     data-id="{{ $navLink->id }}"
+                                     data-key="{{ $navKey }}"
+                                     data-url="{{ $navUrl }}"
+                                     data-location="{{ $navLoc }}"
+                                     data-visibility="{{ $navVis }}"
+                                     data-perm="{{ $navPerm }}"
+                                     x-show="isItemVisible({{ $navLink->id }}, 'audit')">
                                 <td class="font-mono text-xs text-h">
                                     <div class="cluster-xs">
                                         <span>{{ $navKey }}</span>
@@ -315,7 +314,7 @@
 
     {{-- MODAL: EDIT ROLE & PERMISSIONS --}}
     @can('manage_access_clearance_roles')
-        <x-modal show="modals.role.open" onClose="closeModal()" maxWidth="max-w-lg">
+        <x-modal show="modals.role.isOpen" onClose="closeModal()" maxWidth="max-w-lg">
             <x-slot:top>
                 <span>{{ lexicon('label_AccessClearanceRoles_EditRoleTitle', 'Edit Role & Permissions') }}</span>
             </x-slot:top>

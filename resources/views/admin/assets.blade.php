@@ -42,7 +42,7 @@
                        icon="bi-collection"
                        :open="true">
 
-                    <div x-ref="assetsTableContent" class="w-full stack-md">
+                    <div x-ref="assetsContent" class="w-full stack-md">
 
                         {{-- Loading State --}}
                         <template x-if="isLoading">
@@ -128,7 +128,7 @@
     </x-grid-wrapper>
 
     {{-- Upload Asset Modal --}}
-    <x-modal show="modals.upload.open" onClose="closeUploadModal()" maxWidth="lg">
+    <x-modal show="modals.upload.isOpen" onClose="closeUploadModal()" maxWidth="lg">
         <x-slot:top>
             <i class="bi bi-cloud-arrow-up text-accent" aria-hidden="true"></i>
             <span>{{ lexicon('label_Assets_UploadModalTitle', 'Upload Site Asset') }}</span>

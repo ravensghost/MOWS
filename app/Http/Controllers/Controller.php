@@ -7,14 +7,19 @@ namespace App\Http\Controllers;
 use App\Models\Book;
 use App\Models\Grid;
 use App\Models\GridModule;
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Base application controller providing standardised authorisation,
- * 4-key AJAX JSON responses, core recovery allowlists, self-healing
- * system Book loading, and cache invalidation helpers.
+ * 4-key AJAX JSON responses, optimistic concurrency guards, core recovery
+ * allowlists, self-healing system Book loading, and cache invalidation helpers.
  */
 abstract class Controller
 {
@@ -76,7 +81,7 @@ abstract class Controller
     {
         $normalised = strtolower(Book::normaliseUrl($url));
 
-        // [FUTURE: 7.11 | Feature Pack Lifecycle] Query PackBridgeService for active pack-owned /admin/* routes (locked while active, hidden on non-destructive uninstall, removable on Purge Data).
+        // [FUTURE: Track 1 | Feature Pack Loader] Query PackBridgeService for active pack-owned /admin/* routes (locked while active, hidden on non-destructive uninstall, removable on Purge Data).
         return in_array($normalised, self::CORE_RECOVERY_BOOK_URLS, true);
     }
 
@@ -98,6 +103,8 @@ abstract class Controller
 
     /**
      * Verify that the authenticated user holds at least one of the required Spatie permissions.
+     *
+     * @param  string|array<int, string>  $permissions
      */
     protected function authoriseAccess(
         string|array $permissions,
@@ -114,7 +121,67 @@ abstract class Controller
     }
 
     /**
-     * Return a standardised 4-key MOWS AJAX JSON success response.
+     * Enforce a lightweight `updated_at` optimistic concurrency check on Admin Builder
+     * mutations so concurrent staff edits cannot silently overwrite newer changes.
+     *
+     * Returns an HTTP 409 Conflict JSON response when the submitted timestamp is stale,
+     * or `null` when the request may proceed.
+     */
+    // [FUTURE: Track 1 | Form Requests Extraction] Mirror this timestamp guard inside app/Rules/OptimisticConcurrency.php once dedicated Form Requests are extracted.
+    protected function checkOptimisticConcurrency(
+        Request $request,
+        Model $model,
+        string $field = 'expected_updated_at',
+        string $lexiconKey = 'msg_common_ConcurrencyConflict',
+        string $fallbackMessage = 'This record was modified by another administrator since you opened it. Please refresh the page and try again.'
+    ): ?JsonResponse {
+        $expectedRaw = trim((string) $request->input($field, ''));
+        if ($expectedRaw === '') {
+            return null;
+        }
+
+        $currentRaw = $model->getAttribute('updated_at');
+        if ($currentRaw === null || $currentRaw === '') {
+            return null;
+        }
+
+        try {
+            $current = $currentRaw instanceof DateTimeInterface
+                ? Carbon::instance($currentRaw)
+                : Carbon::parse((string) $currentRaw);
+        } catch (Throwable) {
+            return null;
+        }
+
+        try {
+            $expected = Carbon::parse($expectedRaw);
+        } catch (Throwable) {
+            return $this->jsonError(
+                lexicon($lexiconKey, $fallbackMessage),
+                409,
+                [
+                    'conflict'           => true,
+                    'current_updated_at' => $current->toIso8601String(),
+                ]
+            );
+        }
+
+        if ($expected->getTimestamp() !== $current->getTimestamp()) {
+            return $this->jsonError(
+                lexicon($lexiconKey, $fallbackMessage),
+                409,
+                [
+                    'conflict'           => true,
+                    'current_updated_at' => $current->toIso8601String(),
+                ]
+            );
+        }
+
+        return null;
+    }
+
+    /**
+     * Return a standardised 4-key AJAX JSON success response.
      */
     protected function jsonSuccess(
         string $message,
@@ -123,15 +190,15 @@ abstract class Controller
         int $statusCode = 200
     ): JsonResponse {
         return response()->json([
-            'status' => 'success',
-            'message' => $message,
-            'data' => $data,
+            'status'   => 'success',
+            'message'  => $message,
+            'data'     => $data,
             'redirect' => $redirect,
         ], $statusCode);
     }
 
     /**
-     * Return a standardised 4-key MOWS AJAX JSON error response.
+     * Return a standardised 4-key AJAX JSON error response.
      */
     protected function jsonError(
         string $message,
@@ -140,9 +207,9 @@ abstract class Controller
         ?string $redirect = null
     ): JsonResponse {
         return response()->json([
-            'status' => 'error',
-            'message' => $message,
-            'data' => $data,
+            'status'   => 'error',
+            'message'  => $message,
+            'data'     => $data,
             'redirect' => $redirect,
         ], $statusCode);
     }
@@ -152,6 +219,8 @@ abstract class Controller
      *
      * Self-heals with an in-memory fallback Book and 12-column Grid if the database record
      * or its assigned Grid was accidentally removed or unpublished, preventing Command Centre lockouts.
+     *
+     * @param  string|array<int, string>  $urls
      */
     protected function loadSystemBook(string|array $urls): Book
     {
@@ -170,7 +239,7 @@ abstract class Controller
         Log::warning("System Book self-healing fallback activated for [{$primaryUrl}].");
 
         $fallbackGrid = new Grid([
-            'grid_title' => 'System Recovery Fallback Grid',
+            'grid_title'    => 'System Recovery Fallback Grid',
             'grid_synopsis' => 'In-memory fallback grid preventing administrative lockout.',
         ]);
 
@@ -190,8 +259,8 @@ abstract class Controller
         }
 
         $fallbackBook = new Book([
-            'book_title' => 'System Recovery',
-            'book_url' => $primaryUrl,
+            'book_title'   => 'System Recovery',
+            'book_url'     => $primaryUrl,
             'is_published' => true,
         ]);
         $fallbackBook->setRelation('grid', $fallbackGrid);
@@ -202,6 +271,8 @@ abstract class Controller
 
     /**
      * Flush one or more application cache keys, signalling in-memory lexicon resets when needed.
+     *
+     * @param  string|array<int, string>  $keys
      */
     protected function forgetCaches(string|array $keys): void
     {

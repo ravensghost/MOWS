@@ -18,7 +18,8 @@ use Spatie\Permission\Models\Permission;
 
 /**
  * Manages database-driven Books (pages) and their attached Grid modules
- * with codeless-first ownership guardrails and audit trail logging.
+ * with codeless-first ownership guardrails, optimistic concurrency checks,
+ * and audit trail logging.
  */
 class BookController extends Controller
 {
@@ -53,6 +54,9 @@ class BookController extends Controller
         ));
     }
 
+    /**
+     * Display the visual Book & Grid Builder for creating a new Book.
+     */
     public function create(): View
     {
         $this->authoriseAccess(
@@ -81,6 +85,9 @@ class BookController extends Controller
         ));
     }
 
+    /**
+     * Display the visual Book & Grid Builder for editing an existing Book.
+     */
     public function edit(Book $book): View
     {
         $this->authoriseAccess(
@@ -121,9 +128,9 @@ class BookController extends Controller
         );
 
         $validated = $request->validate([
-            'book_title' => 'required|string|max:255',
-            'book_url' => 'nullable|string|max:255',
-            'grid_id' => 'nullable|exists:grids,id',
+            'book_title'   => 'required|string|max:255',
+            'book_url'     => 'nullable|string|max:255',
+            'grid_id'      => 'nullable|exists:grids,id',
             'is_published' => 'nullable|boolean',
         ]);
 
@@ -149,10 +156,10 @@ class BookController extends Controller
         }
 
         $book = Book::create([
-            'book_title' => $validated['book_title'],
-            'book_url' => $bookUrl,
+            'book_title'   => $validated['book_title'],
+            'book_url'     => $bookUrl,
             'is_published' => $request->boolean('is_published', false),
-            'grid_id' => $validated['grid_id'] ?? null,
+            'grid_id'      => $validated['grid_id'] ?? null,
         ]);
 
         $this->syncBookModules($book, $request);
@@ -181,10 +188,14 @@ class BookController extends Controller
             'Unauthorised access to Book Management.'
         );
 
+        if ($conflict = $this->checkOptimisticConcurrency($request, $book)) {
+            return $conflict;
+        }
+
         $validated = $request->validate([
-            'book_title' => 'required|string|max:255',
-            'book_url' => 'nullable|string|max:255',
-            'grid_id' => 'nullable|exists:grids,id',
+            'book_title'   => 'required|string|max:255',
+            'book_url'     => 'nullable|string|max:255',
+            'grid_id'      => 'nullable|exists:grids,id',
             'is_published' => 'nullable|boolean',
         ]);
 
@@ -234,13 +245,14 @@ class BookController extends Controller
         }
 
         $book->update([
-            'book_title' => $validated['book_title'],
-            'book_url' => $bookUrl,
+            'book_title'   => $validated['book_title'],
+            'book_url'     => $bookUrl,
             'is_published' => $isPublished,
-            'grid_id' => $validated['grid_id'] ?? null,
+            'grid_id'      => $validated['grid_id'] ?? null,
         ]);
 
         $this->syncBookModules($book, $request);
+        $book->touch();
 
         $auditLogService->record(
             $request->user(),
@@ -251,7 +263,7 @@ class BookController extends Controller
 
         return $this->jsonSuccess(
             lexicon('msg_Book_Updated', 'Book updated successfully.'),
-            $book->load('modules')
+            $book->fresh()->load('modules')
         );
     }
 
@@ -310,6 +322,10 @@ class BookController extends Controller
             'Unauthorised access to Book Management.'
         );
 
+        if ($conflict = $this->checkOptimisticConcurrency($request, $book)) {
+            return $conflict;
+        }
+
         $rawConfig = $request->input('book_config', []);
         $payloads = [];
 
@@ -327,6 +343,7 @@ class BookController extends Controller
 
         $encoded = empty($payloads) ? null : json_encode($payloads);
 
+        // [FUTURE: Track 1 | Full-Page 7-Slot Grid] Persist per-book module overrides into normalised book_module_attributes via BookModule pivot model.
         if ($book->modules()->where('modules.id', $module->id)->exists()) {
             $book->modules()->updateExistingPivot($module->id, [
                 'book_config' => $encoded,
@@ -334,12 +351,14 @@ class BookController extends Controller
         } else {
             $defaultCellId = $book->grid?->gridModules()->orderBy('id')->value('id');
             $book->modules()->attach($module->id, [
-                'grid_module_id' => $defaultCellId,
+                'grid_module_id'    => $defaultCellId,
                 'module_sort_order' => 0,
-                'book_config' => $encoded,
-                'is_visible' => true,
+                'book_config'       => $encoded,
+                'is_visible'        => true,
             ]);
         }
+
+        $book->touch();
 
         $auditLogService->record(
             $request->user(),
@@ -351,8 +370,9 @@ class BookController extends Controller
         return $this->jsonSuccess(
             lexicon('msg_Book_ModuleConfigUpdated', 'Module content saved successfully.'),
             [
-                'module_id' => $module->id,
+                'module_id'   => $module->id,
                 'book_config' => $payloads,
+                'updated_at'  => $book->fresh()?->updated_at?->toIso8601String(),
             ]
         );
     }
@@ -388,11 +408,11 @@ class BookController extends Controller
                     }
 
                     $syncData[$moduleId] = [
-                        'grid_module_id' => $data['grid_module_id'] ?? null,
+                        'grid_module_id'    => $data['grid_module_id'] ?? null,
                         'module_sort_order' => $data['module_sort_order'] ?? 0,
-                        'book_config' => empty($payloads) ? null : json_encode($payloads),
-                        'access_clearance' => $data['access_clearance'] ?? null,
-                        'is_visible' => filter_var($data['is_visible'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                        'book_config'       => empty($payloads) ? null : json_encode($payloads),
+                        'access_clearance'  => $data['access_clearance'] ?? null,
+                        'is_visible'        => filter_var($data['is_visible'] ?? false, FILTER_VALIDATE_BOOLEAN),
                     ];
                 }
             }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -16,12 +18,21 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use ZipArchive;
 
+/**
+ * Manages Thematic Bindings (Skins), CSS token compilation, and skin ZIP
+ * import/export with optimistic concurrency protection.
+ *
+ * [FUTURE: Track 1 | Service Extraction] Delegate CSS token compilation and skin folder operations to ThematicBindingService.
+ */
 class ThematicBindingController extends Controller
 {
     public function __construct(
         private readonly ThematicBindingCssParser $cssParser
     ) {}
 
+    /**
+     * Display the Thematic Bindings & Skin Engine manager.
+     */
     public function index(): View
     {
         $this->authoriseAccess(
@@ -34,7 +45,7 @@ class ThematicBindingController extends Controller
         $skins = ThematicBinding::orderBy('binding_title')->get();
 
         // Reuse the exact same cache key as AppServiceProvider
-        $activeSkinArray = Cache::rememberForever('active_skin_default_array', function () {
+        $activeSkinArray = Cache::rememberForever('active_skin_default_array', function (): ?array {
             $skin = ThematicBinding::where('is_global_default', 1)->first();
 
             return $skin ? $skin->toArray() : null;
@@ -60,6 +71,7 @@ class ThematicBindingController extends Controller
 
         return view('admin.thematic_bindings', compact(
             'skins',
+            'defaultSkin',
             'themeVariables',
             'themeUsage',
             'groupedVars',
@@ -68,6 +80,10 @@ class ThematicBindingController extends Controller
         ));
     }
 
+    /**
+     * Compile and save active skin CSS variables and custom head injection
+     * with optimistic concurrency protection.
+     */
     public function updateCss(Request $request): JsonResponse|RedirectResponse
     {
         $this->authoriseAccess(
@@ -77,7 +93,7 @@ class ThematicBindingController extends Controller
         );
 
         $request->validate([
-            'theme_vars' => 'nullable|array',
+            'theme_vars'            => 'nullable|array',
             'custom_head_injection' => 'nullable|string',
         ]);
 
@@ -90,11 +106,13 @@ class ThematicBindingController extends Controller
             );
         }
 
+        if ($conflict = $this->checkOptimisticConcurrency($request, $defaultSkin)) {
+            return $conflict;
+        }
+
         $defaultSkin->update([
             'custom_head_injection' => $request->input('custom_head_injection'),
         ]);
-
-        $this->forgetCaches(['active_skin_default_array', 'widget_active_skin_folder']);
 
         $cssPath = public_path('skins/' . $defaultSkin->directory_name . '/css/theme.css');
         $dir = dirname($cssPath);
@@ -107,15 +125,23 @@ class ThematicBindingController extends Controller
 
         file_put_contents($cssPath, $cssContent);
 
+        // Always advance updated_at so concurrent theme.css edits are detected even when custom_head_injection is unchanged.
+        $defaultSkin->touch();
+
+        $this->forgetCaches(['active_skin_default_array', 'widget_active_skin_folder']);
+
         $message = lexicon('msg_ThematicBindings_CssUpdated', 'Visual theme settings updated successfully.');
 
         if ($request->ajax() || $request->wantsJson()) {
-            return $this->jsonSuccess($message, $defaultSkin);
+            return $this->jsonSuccess($message, $defaultSkin->fresh());
         }
 
         return redirect('/admin/thematic-bindings')->with('status', $message);
     }
 
+    /**
+     * Upload, sanitise, and register a Skin ZIP package.
+     */
     public function upload(Request $request, SvgSanitisationService $svgSanitiser): JsonResponse|RedirectResponse
     {
         $this->authoriseAccess(
@@ -156,10 +182,10 @@ class ThematicBindingController extends Controller
             $this->forgetCaches('mows_fonts_manifest');
 
             $model = ThematicBinding::create([
-                'binding_title' => 'Imported Skin (' . date('M d, Y') . ')',
-                'directory_name' => $directoryName,
-                'package_version' => '1.0',
-                'is_active' => 1,
+                'binding_title'     => 'Imported Skin (' . date('M d, Y') . ')',
+                'directory_name'    => $directoryName,
+                'package_version'   => '1.0',
+                'is_active'         => 1,
                 'is_global_default' => 0,
             ]);
 
@@ -181,6 +207,9 @@ class ThematicBindingController extends Controller
         return back()->with('error', $errorMessage);
     }
 
+    /**
+     * Set the selected skin as the site-wide global default.
+     */
     public function activate(Request $request, ThematicBinding $thematicBinding): JsonResponse|RedirectResponse
     {
         $this->authoriseAccess(
@@ -203,6 +232,9 @@ class ThematicBindingController extends Controller
         return redirect('/admin/thematic-bindings')->with('status', $message);
     }
 
+    /**
+     * Export a skin directory as a downloadable ZIP archive.
+     */
     public function export(ThematicBinding $thematicBinding): BinaryFileResponse|RedirectResponse
     {
         $this->authoriseAccess(

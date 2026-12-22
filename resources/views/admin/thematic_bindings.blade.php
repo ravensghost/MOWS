@@ -1,12 +1,21 @@
 {{-- resources/views/admin/thematic_bindings.blade.php --}}
 @extends('layouts.app')
 
+@php
+    $activeDefaultSkin = $defaultSkin ?? ($skins ?? collect())->where('is_global_default', 1)->first();
+    $rawDefaultUpdatedAt = is_object($activeDefaultSkin)
+        ? ($activeDefaultSkin->updated_at ?? null)
+        : (is_array($activeDefaultSkin) ? ($activeDefaultSkin['updated_at'] ?? null) : null);
+    $defaultSkinUpdatedAt = $rawDefaultUpdatedAt instanceof \DateTimeInterface
+        ? $rawDefaultUpdatedAt->format(\DateTimeInterface::ATOM)
+        : (filled($rawDefaultUpdatedAt) ? \Illuminate\Support\Carbon::parse((string) $rawDefaultUpdatedAt)->toIso8601String() : '');
+@endphp
+
 @section('title', lexicon('admin_label_ThematicBindings', 'Thematic Bindings & Skin Engine'))
 
 @section('content')
 <div x-data="thematicBindingManager()"
      @ajax-success.window="refreshDOM()"
-     x-ref="thematicBindingsWrapper"
      class="stack-lg">
 
     <x-grid-wrapper :book="$systemBook">
@@ -30,13 +39,13 @@
         </x-slot:top>
 
         <x-slot:middle>
-            <div class="stack-lg">
+            <div x-ref="thematicBindingsContent" class="stack-lg">
                 {{-- ACCORDION 1: Installed Skins Manager --}}
                 <x-tab type="accordion"
                        :title="lexicon('label_ThematicBindings_InstalledSkins', 'Installed Thematic Binding Packages')"
                        icon="bi-box-seam"
                        :open="true">
-                    <div id="skins-table-wrapper" x-ref="skinsTableWrapper">
+                    <div id="skins-table-wrapper">
                         <x-table type="admin"
                                  :headers="[
                                      lexicon('label_ThematicBindings_SkinName', 'Binding Title'),
@@ -76,34 +85,32 @@
                                             </x-badge>
                                         @endif
                                     </td>
-                                    <td class="text-right">
-                                        <div class="row-actions">
-                                            @can('manage_thematic_bindings')
-                                                @if(!$skin->is_global_default)
-                                                    <x-meta type="default"
-                                                            :action="route('admin.thematic_bindings.activate', $skin->id)"
-                                                            method="POST"
-                                                            :loadingTitle="lexicon('msg_ThematicBindings_ActivatingSkin', 'Activating Skin...')">
-                                                        <x-button type="submit"
-                                                                  variant="primary"
-                                                                  size="sm"
-                                                                  icon="bi-lightning-charge"
-                                                                  :tooltip="lexicon('tooltip_ThematicBindings_ActivateSkin', 'Set this skin as the global site default')">
-                                                            {{ lexicon('btn_ThematicBindings_Activate', 'Activate') }}
-                                                        </x-button>
-                                                    </x-meta>
-                                                @endif
-                                            @endcan
+                                    <x-slot:actions>
+                                        @can('manage_thematic_bindings')
+                                            @if(! $skin->is_global_default)
+                                                <x-meta type="default"
+                                                        :action="route('admin.thematic_bindings.activate', $skin->id)"
+                                                        method="POST"
+                                                        :loadingTitle="lexicon('msg_ThematicBindings_ActivatingSkin', 'Activating Skin...')">
+                                                    <x-button type="submit"
+                                                              variant="primary"
+                                                              size="sm"
+                                                              icon="bi-lightning-charge"
+                                                              :tooltip="lexicon('tooltip_ThematicBindings_ActivateSkin', 'Set this skin as the global site default')">
+                                                        {{ lexicon('btn_ThematicBindings_Activate', 'Activate') }}
+                                                    </x-button>
+                                                </x-meta>
+                                            @endif
+                                        @endcan
 
-                                            <x-button variant="secondary"
-                                                      size="sm"
-                                                      href="{{ route('admin.thematic_bindings.export', $skin->id) }}"
-                                                      icon="bi-download"
-                                                      :tooltip="lexicon('tooltip_ThematicBindings_ExportSkin', 'Download this skin package as a .zip archive')">
-                                                {{ lexicon('btn_ThematicBindings_Export', 'Export') }}
-                                            </x-button>
-                                        </div>
-                                    </td>
+                                        <x-button variant="secondary"
+                                                  size="sm"
+                                                  href="{{ route('admin.thematic_bindings.export', $skin->id) }}"
+                                                  icon="bi-download"
+                                                  :tooltip="lexicon('tooltip_ThematicBindings_ExportSkin', 'Download this skin package as a .zip archive')">
+                                            {{ lexicon('btn_ThematicBindings_Export', 'Export') }}
+                                        </x-button>
+                                    </x-slot:actions>
                                 </x-table>
                             @endforeach
                         </x-table>
@@ -115,6 +122,10 @@
                         :action="route('admin.thematic_bindings.css')"
                         method="POST"
                         :loadingTitle="lexicon('msg_ThematicBindings_SavingCss', 'Saving Theme Variables...')">
+
+                    <x-metadata type="hidden"
+                                name="expected_updated_at"
+                                :value="$defaultSkinUpdatedAt" />
 
                     {{-- ACCORDION 2: Custom Head Injection --}}
                     <x-tab type="accordion"
@@ -224,7 +235,7 @@
         <x-slot:bottom>
             {{-- MODAL: UPLOAD SKIN PACKAGE --}}
             @can('manage_thematic_bindings')
-                <x-modal show="modals.uploadSkin.open" onClose="closeUploadModal()" maxWidth="max-w-lg">
+                <x-modal show="modals.uploadSkin.isOpen" onClose="closeUploadModal()" maxWidth="max-w-lg">
                     <x-slot:top>
                         <span>{{ lexicon('label_ThematicBindings_UploadNew', 'Upload Skin Package (.zip)') }}</span>
                     </x-slot:top>

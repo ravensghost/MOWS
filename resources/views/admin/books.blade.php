@@ -64,7 +64,7 @@
         </x-slot:top>
 
         <x-slot:middle>
-            <div class="stack-lg">
+            <div x-ref="booksContent" class="stack-lg">
                 @if(isset($books))
                     <x-tab type="accordion"
                            :title="lexicon('heading_books_PortalBooks', 'Portal Books')"
@@ -87,12 +87,12 @@
                                             : url('/' . ltrim($bItem->book_url, '/'));
                                     @endphp
                                     <x-table type="row"
-                                        data-search-item
-                                        data-book-item
-                                        data-id="{{ $bItem->id }}"
-                                        data-book_title="{{ $bItem->book_title }}"
-                                        data-book_url="{{ $bItem->book_url }}"
-                                        x-show="isItemVisible({{ $bItem->id }})">
+                                             data-search-item
+                                             data-book-item
+                                             data-id="{{ $bItem->id }}"
+                                             data-book_title="{{ $bItem->book_title }}"
+                                             data-book_url="{{ $bItem->book_url }}"
+                                             x-show="isItemVisible({{ $bItem->id }})">
                                         <td class="font-bold text-h">{{ $bItem->book_title }}</td>
                                         <td class="font-mono text-xs text-accent">/{{ ltrim($bItem->book_url, '/') }}</td>
                                         <td class="text-sm text-muted">{{ $bItem->grid?->grid_title ?? lexicon('label_common_Unassigned', 'Unassigned') }}</td>
@@ -128,11 +128,12 @@
                                                       icon="bi-pencil"
                                                       :tooltip="lexicon('tooltip_books_EditBook', 'Edit book properties')"
                                                       @click="openModal('edit', {{ Js::from([
-                                                          'id' => $bItem->id,
-                                                          'book_title' => $bItem->book_title,
-                                                          'book_url' => $bItem->book_url,
-                                                          'grid_id' => $bItem->grid_id,
-                                                          'is_published' => (bool) $bItem->is_published,
+                                                          'id'                  => $bItem->id,
+                                                          'book_title'          => $bItem->book_title,
+                                                          'book_url'            => $bItem->book_url,
+                                                          'grid_id'             => $bItem->grid_id,
+                                                          'is_published'        => (bool) $bItem->is_published,
+                                                          'expected_updated_at' => $bItem->updated_at?->toIso8601String() ?? '',
                                                       ]) }}, 'book')">
                                                 {{ lexicon('btn_common_Edit', 'Edit') }}
                                             </x-button>
@@ -146,7 +147,6 @@
                                                       @click="confirmDelete()">
                                                 {{ lexicon('btn_common_Delete', 'Delete') }}
                                             </x-button>
-
                                         </x-slot:actions>
                                     </x-table>
                                 @endforeach
@@ -174,23 +174,26 @@
                                         $gId = is_array($gItem) ? ($gItem['id'] ?? '') : $gItem->id;
                                         $gTitle = is_array($gItem) ? ($gItem['grid_title'] ?? '') : $gItem->grid_title;
                                         $gSynopsis = is_array($gItem) ? ($gItem['grid_synopsis'] ?? '') : $gItem->grid_synopsis;
+                                        $gUpdatedAt = is_array($gItem)
+                                            ? (string) ($gItem['updated_at'] ?? '')
+                                            : ($gItem->updated_at?->toIso8601String() ?? '');
                                         $gModules = is_array($gItem)
                                             ? ($gItem['grid_modules'] ?? [])
                                             : ($gItem->gridModules
                                                 ? $gItem->gridModules->map(fn ($gm) => [
-                                                    'id' => $gm->id,
+                                                    'id'                => $gm->id,
                                                     'grid_module_title' => $gm->grid_module_title,
-                                                    'column_span' => (int) ($gm->column_span ?? 12),
-                                                    'row_span' => (int) ($gm->row_span ?? 1),
+                                                    'column_span'       => (int) ($gm->column_span ?? 12),
+                                                    'row_span'          => (int) ($gm->row_span ?? 1),
                                                 ])->values()->all()
                                                 : []);
                                     @endphp
                                     <x-table type="row"
-                                        data-search-item
-                                        data-grid-item
-                                        data-id="{{ $gId }}"
-                                        data-grid_title="{{ $gTitle }}"
-                                        x-show="isItemVisible({{ (int) $gId }})">
+                                             data-search-item
+                                             data-grid-item
+                                             data-id="{{ $gId }}"
+                                             data-grid_title="{{ $gTitle }}"
+                                             x-show="isItemVisible({{ (int) $gId }})">
                                         <td class="font-bold text-h">{{ $gTitle }}</td>
                                         <td class="text-sm text-muted">{{ $gSynopsis ?: '—' }}</td>
                                         <td>
@@ -211,10 +214,11 @@
                                                       icon="bi-pencil"
                                                       :tooltip="lexicon('tooltip_grids_EditGrid', 'Edit grid template and slot layout')"
                                                       @click="openModal('edit', {{ Js::from([
-                                                          'id' => $gId,
-                                                          'grid_title' => $gTitle,
-                                                          'grid_synopsis' => $gSynopsis,
-                                                          'grid_modules' => $gModules,
+                                                          'id'                  => $gId,
+                                                          'grid_title'          => $gTitle,
+                                                          'grid_synopsis'       => $gSynopsis,
+                                                          'grid_modules'        => $gModules,
+                                                          'expected_updated_at' => $gUpdatedAt,
                                                       ]) }}, 'grid')">
                                                 {{ lexicon('btn_common_Edit', 'Edit') }}
                                             </x-button>
@@ -228,7 +232,6 @@
                                                       @click="confirmDelete()">
                                                 {{ lexicon('btn_common_Delete', 'Delete') }}
                                             </x-button>
-
                                         </x-slot:actions>
                                     </x-table>
                                 @endforeach
@@ -241,7 +244,7 @@
 
         <x-slot:bottom>
             {{-- MODAL: CREATE / EDIT BOOK --}}
-            <x-modal show="modals.book.open" onClose="closeModal('book')" maxWidth="max-w-lg">
+            <x-modal show="modals.book.isOpen" onClose="closeModal('book')" maxWidth="max-w-lg">
                 <x-slot:top>
                     <span x-text="modals.book.mode === 'edit'
                         ? '{{ addslashes(lexicon('modal_books_EditBook', 'Edit Book')) }}'
@@ -249,6 +252,10 @@
                 </x-slot:top>
 
                 <x-meta type="modal" xAction="modals.book.action" xMethod="modals.book.method">
+                    <x-metadata type="hidden"
+                                name="expected_updated_at"
+                                x-bind:value="modals.book.expected_updated_at || ''" />
+
                     <x-metadata type="text"
                                 name="book_title"
                                 xModel="modals.book.book_title"
@@ -303,7 +310,7 @@
             </x-modal>
 
             {{-- MODAL: CREATE / EDIT GRID (WITH SLOT REPEATER) --}}
-            <x-modal show="modals.grid.open" onClose="closeModal('grid')" maxWidth="4xl">
+            <x-modal show="modals.grid.isOpen" onClose="closeModal('grid')" maxWidth="4xl">
                 <x-slot:top>
                     <span x-text="modals.grid.mode === 'edit'
                         ? '{{ addslashes(lexicon('modal_grids_EditGrid', 'Edit Layout Grid')) }}'
@@ -311,6 +318,10 @@
                 </x-slot:top>
 
                 <x-meta type="modal" xAction="modals.grid.action" xMethod="modals.grid.method">
+                    <x-metadata type="hidden"
+                                name="expected_updated_at"
+                                x-bind:value="modals.grid.expected_updated_at || ''" />
+
                     <div class="cols-2">
                         <x-metadata type="text"
                                     name="grid_title"

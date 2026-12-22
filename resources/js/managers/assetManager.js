@@ -1,6 +1,22 @@
 // resources/js/managers/assetManager.js
 
 /**
+ * Create a fresh default state object for the Upload Asset modal.
+ *
+ * @returns {Object}
+ */
+function createDefaultUploadState() {
+    return {
+        isOpen: false,
+        open: false,
+        mode: 'create',
+        id: '',
+        action: '/admin/assets',
+        method: 'POST',
+    };
+}
+
+/**
  * Asset Manager Component
  * Handles loading, searching, copying URLs, uploading, and deleting general media assets.
  */
@@ -8,14 +24,7 @@ export default function assetManager() {
     return {
         // 1. State Properties Upfront (Unified Modals & Search Contract)
         modals: {
-            upload: {
-                isOpen: false,
-                open: false,
-                mode: 'create',
-                id: '',
-                action: '/admin/assets',
-                method: 'POST'
-            }
+            upload: createDefaultUploadState(),
         },
         images: [],
         isLoading: false,
@@ -31,34 +40,47 @@ export default function assetManager() {
 
         // 3. Search & Filtering (Fuse.js Integration)
         initSearch() {
-            if (window.Search && this.$el && this.$el.querySelector('[data-search-item], [data-asset-item]')) {
-                try {
-                    this.searchHelperInstance = window.Search.create(
-                        '[data-search-item], [data-asset-item]',
-                        ['name', 'filename', 'url'],
-                        { threshold: 0.35 }
-                    );
-                } catch (e) {
-                    this.searchHelperInstance = null;
-                }
+            const selector = '[data-search-item], [data-asset-item]';
+            if (!window.Search || !this.$el?.querySelector(selector)) {
+                return;
             }
 
-            this.$watch('searchQuery', (val) => {
-                if (!val.trim() || !this.searchHelperInstance) {
-                    this.filteredIds = null;
-                    return;
-                }
-                const results = this.searchHelperInstance.search(val.trim());
-                this.filteredIds = results ? results.map(String) : [];
-            });
+            const keys = ['name', 'filename', 'url'];
+
+            if (typeof window.Search.bind === 'function') {
+                window.Search.bind(this, selector, keys, { threshold: 0.35 });
+                return;
+            }
+
+            try {
+                this.searchHelperInstance = window.Search.create(selector, keys, { threshold: 0.35 });
+            } catch {
+                this.searchHelperInstance = null;
+            }
+
+            if (!this._searchWatcherBound) {
+                this._searchWatcherBound = true;
+                this.$watch('searchQuery', (val) => {
+                    if (!val.trim() || !this.searchHelperInstance) {
+                        this.filteredIds = null;
+                        return;
+                    }
+                    const results = this.searchHelperInstance.search(val.trim());
+                    this.filteredIds = results ? results.map((res) => String(res.id ?? res)) : [];
+                });
+            }
         },
 
         isItemVisible(idOrName) {
             const q = this.searchQuery.trim().toLowerCase();
-            if (!q) return true;
-            if (this.filteredIds !== null && this.filteredIds.length > 0) {
+            if (!q) {
+                return true;
+            }
+
+            if (this.filteredIds !== null) {
                 return this.filteredIds.includes(String(idOrName));
             }
+
             return String(idOrName || '').toLowerCase().includes(q);
         },
 
@@ -67,14 +89,14 @@ export default function assetManager() {
             try {
                 const { ok, data } = await window.Fetch.get('/admin/assets', {
                     loading: false,
-                    showError: false
+                    showError: false,
                 });
                 if (ok && data) {
                     this.images = data.images || data.data || [];
                 } else {
                     this.images = [];
                 }
-            } catch (e) {
+            } catch {
                 this.images = [];
             } finally {
                 this.isLoading = false;
@@ -89,7 +111,7 @@ export default function assetManager() {
 
         // 4. Modal & Action Handlers (Using window.Modal & window.Fetch)
         openUploadModal() {
-            window.Modal.create(this.modals.upload, {}, '/admin/assets');
+            window.Modal.create(this.modals.upload, createDefaultUploadState(), '/admin/assets');
         },
 
         closeUploadModal() {
@@ -104,12 +126,14 @@ export default function assetManager() {
                 'Delete'
             );
 
-            if (!confirmResult.isConfirmed) return;
+            if (!confirmResult.isConfirmed) {
+                return;
+            }
 
             try {
                 const { ok, data } = await window.Fetch.delete('/admin/assets', { filename }, {
                     loading: false,
-                    showError: true
+                    showError: true,
                 });
 
                 if (ok) {
@@ -120,7 +144,7 @@ export default function assetManager() {
                 } else {
                     window.Swal.error('Error', data?.message || 'Failed to delete asset.');
                 }
-            } catch (err) {
+            } catch {
                 // Network errors handled by window.Fetch
             }
         },
@@ -129,15 +153,20 @@ export default function assetManager() {
         async refreshDOM() {
             this.closeUploadModal();
             if (typeof window.updateDOM === 'function') {
-                await window.updateDOM(this.$refs, ['assetsTableContent'], () => {
-                    this.loadImages();
-                    this.$nextTick(() => {
-                        this.initSearch();
-                    });
-                }, false);
+                await window.updateDOM(
+                    this.$refs,
+                    ['assetsContent'],
+                    () => {
+                        this.loadImages();
+                        this.$nextTick(() => {
+                            this.initSearch();
+                        });
+                    },
+                    false
+                );
             } else {
                 this.loadImages();
             }
-        }
+        },
     };
 }

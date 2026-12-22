@@ -19,7 +19,8 @@ function createDefaultUploadSkinState(action = '/admin/thematic-bindings/upload'
 
 /**
  * Thematic Bindings & Skin Engine Manager
- * Handles skin archive uploads, theme CSS variable search/filtering, and DOM refreshes.
+ * Handles skin archive uploads, theme CSS variable search/filtering,
+ * and canonical DOM refreshes.
  */
 export default function thematicBindingManager() {
     return {
@@ -35,25 +36,35 @@ export default function thematicBindingManager() {
         // 2. Lifecycle Hook
         init() {
             this.initSearch();
-            this.$watch('searchQuery', () => {
-                this.performSearch();
-            });
         },
 
         // 3. Search & Filtering (Fuse.js Integration)
         initSearch() {
             const selector = '[data-search-item], [data-theme-var-item], [data-var-search-item]';
-            if (window.Search && this.$el?.querySelector(selector)) {
-                try {
-                    this.searchHelperInstance = window.Search.create(
-                        selector,
-                        ['label', 'key', 'usage'],
-                        { threshold: 0.35, ignoreLocation: true }
-                    );
-                } catch (error) {
-                    console.error('[ThematicBindingManager] Search initialisation failed:', error);
-                    this.searchHelperInstance = null;
-                }
+            if (!window.Search || !this.$el?.querySelector(selector)) {
+                return;
+            }
+
+            const keys = ['label', 'key', 'usage'];
+            const options = { threshold: 0.35, ignoreLocation: true };
+
+            if (typeof window.Search.bind === 'function') {
+                window.Search.bind(this, selector, keys, options);
+                return;
+            }
+
+            try {
+                this.searchHelperInstance = window.Search.create(selector, keys, options);
+            } catch (error) {
+                console.error('[ThematicBindingManager] Search initialisation failed:', error);
+                this.searchHelperInstance = null;
+            }
+
+            if (!this._searchWatcherBound) {
+                this._searchWatcherBound = true;
+                this.$watch('searchQuery', () => {
+                    this.performSearch();
+                });
             }
 
             this.performSearch();
@@ -67,7 +78,7 @@ export default function thematicBindingManager() {
             }
 
             const results = this.searchHelperInstance.search(query);
-            this.filteredIds = Array.isArray(results) ? results.map(String) : [];
+            this.filteredIds = Array.isArray(results) ? results.map((res) => String(res.id ?? res)) : [];
         },
 
         isItemVisible(idOrKey) {
@@ -76,7 +87,7 @@ export default function thematicBindingManager() {
                 return true;
             }
 
-            // Changed: check !== null so an empty Fuse.js result [] returns false instead of falling back
+            // Check !== null so an empty Fuse.js result [] returns false instead of falling back
             if (this.filteredIds !== null) {
                 return this.filteredIds.includes(String(idOrKey));
             }
@@ -113,7 +124,7 @@ export default function thematicBindingManager() {
             if (typeof window.updateDOM === 'function') {
                 await window.updateDOM(
                     this.$refs,
-                    ['skinsTableWrapper', 'thematicBindingsWrapper'],
+                    ['thematicBindingsContent'],
                     () => {
                         this.$nextTick(() => this.initSearch());
                     },

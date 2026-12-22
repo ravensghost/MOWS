@@ -215,7 +215,7 @@ export default function accessClearanceRoleManager() {
             if (typeof window.updateDOM === 'function') {
                 await window.updateDOM(
                     this.$refs,
-                    ['tableWrapper'],
+                    ['accessClearanceRolesContent'],
                     () => {
                         this.$nextTick(() => {
                             this.syncTomSelectOptions();

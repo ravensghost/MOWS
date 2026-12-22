@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Manages 12-column Hybrid Grids and their module slots with
- * codeless-first structural guardrails and audit logging.
+ * codeless-first structural guardrails, optimistic concurrency checks,
+ * and audit logging.
  */
 class GridController extends Controller
 {
@@ -22,7 +23,7 @@ class GridController extends Controller
      * Canonical system slot titles protected against removal on Grids
      * assigned to Blank Core recovery Books.
      *
-     * [FUTURE: 5.3C | 7-Slot Full-Page Grid] Expand required shell-slot enforcement once 7-slot reserved cells are seeded.
+     * [FUTURE: Track 1 | Full-Page 7-Slot Grid] Expand required shell-slot enforcement once 7-slot reserved cells are seeded.
      *
      * @var array<int, string>
      */
@@ -50,18 +51,18 @@ class GridController extends Controller
         );
 
         $validated = $request->validate([
-            'grid_title' => 'required|string|max:255',
-            'grid_synopsis' => 'nullable|string|max:255',
-            'grid_modules' => 'nullable|array',
-            'grid_modules.*.id' => 'nullable|integer',
-            'grid_modules.*.grid_module_title' => 'nullable|string|max:255',
-            'grid_modules.*.column_span' => 'nullable|integer|min:1|max:12',
-            'grid_modules.*.row_span' => 'nullable|integer|min:1|max:12',
+            'grid_title'                        => 'required|string|max:255',
+            'grid_synopsis'                     => 'nullable|string|max:255',
+            'grid_modules'                      => 'nullable|array',
+            'grid_modules.*.id'                 => 'nullable|integer',
+            'grid_modules.*.grid_module_title'  => 'nullable|string|max:255',
+            'grid_modules.*.column_span'        => 'nullable|integer|min:1|max:12',
+            'grid_modules.*.row_span'           => 'nullable|integer|min:1|max:12',
         ]);
 
         $grid = DB::transaction(function () use ($validated): Grid {
             $grid = Grid::create([
-                'grid_title' => $validated['grid_title'],
+                'grid_title'    => $validated['grid_title'],
                 'grid_synopsis' => $validated['grid_synopsis'] ?? null,
             ]);
 
@@ -94,14 +95,18 @@ class GridController extends Controller
             'Unauthorised access to Grid Builder.'
         );
 
+        if ($conflict = $this->checkOptimisticConcurrency($request, $grid)) {
+            return $conflict;
+        }
+
         $validated = $request->validate([
-            'grid_title' => 'required|string|max:255',
-            'grid_synopsis' => 'nullable|string|max:255',
-            'grid_modules' => 'nullable|array',
-            'grid_modules.*.id' => 'nullable|integer',
-            'grid_modules.*.grid_module_title' => 'nullable|string|max:255',
-            'grid_modules.*.column_span' => 'nullable|integer|min:1|max:12',
-            'grid_modules.*.row_span' => 'nullable|integer|min:1|max:12',
+            'grid_title'                        => 'required|string|max:255',
+            'grid_synopsis'                     => 'nullable|string|max:255',
+            'grid_modules'                      => 'nullable|array',
+            'grid_modules.*.id'                 => 'nullable|integer',
+            'grid_modules.*.grid_module_title'  => 'nullable|string|max:255',
+            'grid_modules.*.column_span'        => 'nullable|integer|min:1|max:12',
+            'grid_modules.*.row_span'           => 'nullable|integer|min:1|max:12',
         ]);
 
         $incomingModules = $validated['grid_modules'] ?? [];
@@ -153,11 +158,12 @@ class GridController extends Controller
 
         DB::transaction(function () use ($grid, $validated, $incomingModules): void {
             $grid->update([
-                'grid_title' => $validated['grid_title'],
+                'grid_title'    => $validated['grid_title'],
                 'grid_synopsis' => $validated['grid_synopsis'] ?? null,
             ]);
 
             $this->syncGridModules($grid, $incomingModules);
+            $grid->touch();
         });
 
         $auditLogService->record(
@@ -169,7 +175,7 @@ class GridController extends Controller
 
         return $this->jsonSuccess(
             lexicon('grid_updated_successfully', 'Grid updated successfully.'),
-            $grid->load('gridModules')
+            $grid->fresh()->load('gridModules')
         );
     }
 
@@ -227,9 +233,9 @@ class GridController extends Controller
                 $gridModule = $grid->gridModules()->updateOrCreate(
                     ['id' => $moduleData['id'] ?? null],
                     [
-                        'grid_module_title' => $moduleData['grid_module_title'],
-                        'column_span' => (int) ($moduleData['column_span'] ?? 12),
-                        'row_span' => (int) ($moduleData['row_span'] ?? 1),
+                        'grid_module_title'      => $moduleData['grid_module_title'],
+                        'column_span'            => (int) ($moduleData['column_span'] ?? 12),
+                        'row_span'               => (int) ($moduleData['row_span'] ?? 1),
                         'grid_module_sort_order' => $index,
                     ]
                 );

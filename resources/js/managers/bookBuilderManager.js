@@ -1,4 +1,15 @@
 // resources/js/managers/bookBuilderManager.js
+
+/**
+ * Books & Hybrid Grids Builder Manager
+ * Manages Portal Books, 12-column Hybrid Grids, module manifest syncing,
+ * optimistic concurrency timestamps, and per-book module content editing.
+ *
+ * @param {Array<Object>} [initialGrids=[]]
+ * @param {Array<Object>} [availableModules=[]]
+ * @param {Object} [moduleRegistry={}]
+ * @param {Object} [builderConfig={}]
+ */
 export default function bookBuilderManager(
     initialGrids = [],
     availableModules = [],
@@ -15,11 +26,12 @@ export default function bookBuilderManager(
                 id: '',
                 grid_title: '',
                 grid_synopsis: '',
+                expected_updated_at: '',
                 grid_modules: [
-                    { id: '', grid_module_title: 'content', column_span: 12, row_span: 1 }
+                    { id: '', grid_module_title: 'content', column_span: 12, row_span: 1 },
                 ],
                 action: '/admin/grids',
-                method: 'POST'
+                method: 'POST',
             },
             book: {
                 isOpen: false,
@@ -30,8 +42,9 @@ export default function bookBuilderManager(
                 book_url: '',
                 grid_id: '',
                 is_published: true,
+                expected_updated_at: '',
                 action: '/admin/books',
-                method: 'POST'
+                method: 'POST',
             },
             module: {
                 isOpen: false,
@@ -44,7 +57,7 @@ export default function bookBuilderManager(
                 is_visible: true,
                 book_config: {},
                 action: '/admin/modules',
-                method: 'PUT'
+                method: 'PUT',
             },
             moduleContent: {
                 isOpen: false,
@@ -53,10 +66,11 @@ export default function bookBuilderManager(
                 moduleToken: '',
                 fields: [],
                 values: {},
-            }
+            },
         },
         availableGrids: initialGrids || [],
         bookId: builderConfig.bookId ?? null,
+        expectedUpdatedAt: String(builderConfig.expectedUpdatedAt ?? ''),
         moduleData: Object.keys(moduleRegistry || {}).length > 0 ? moduleRegistry : (availableModules || {}),
         selectedGridId: String(builderConfig.selectedGridId ?? ''),
         gridCellMap: builderConfig.gridCellMap || {},
@@ -78,34 +92,46 @@ export default function bookBuilderManager(
 
         // 3. Search & Filtering (Fuse.js Integration)
         initSearch() {
-            if (window.Search && this.$el && this.$el.querySelector('[data-search-item], [data-grid-item], [data-book-item]')) {
-                try {
-                    this.searchHelperInstance = window.Search.create(
-                        '[data-search-item], [data-grid-item], [data-book-item]',
-                        ['title', 'name', 'book_title', 'grid_title', 'book_url'],
-                        { threshold: 0.35 }
-                    );
-                } catch (e) {
-                    this.searchHelperInstance = null;
-                }
+            const selector = '[data-search-item], [data-grid-item], [data-book-item]';
+            if (!window.Search || !this.$el?.querySelector(selector)) {
+                return;
             }
 
-            this.$watch('searchQuery', (val) => {
-                if (!val.trim() || !this.searchHelperInstance) {
-                    this.filteredIds = null;
-                    return;
-                }
-                const results = this.searchHelperInstance.search(val.trim());
-                this.filteredIds = results ? results.map(id => Number(id)) : [];
-            });
+            const keys = ['title', 'name', 'book_title', 'grid_title', 'book_url'];
+
+            if (typeof window.Search.bind === 'function') {
+                window.Search.bind(this, selector, keys, { threshold: 0.35 });
+                return;
+            }
+
+            try {
+                this.searchHelperInstance = window.Search.create(selector, keys, { threshold: 0.35 });
+            } catch {
+                this.searchHelperInstance = null;
+            }
+
+            if (!this._searchWatcherBound) {
+                this._searchWatcherBound = true;
+                this.$watch('searchQuery', (val) => {
+                    if (!val.trim() || !this.searchHelperInstance) {
+                        this.filteredIds = null;
+                        return;
+                    }
+                    const results = this.searchHelperInstance.search(val.trim());
+                    this.filteredIds = results ? results.map((res) => String(res.id ?? res)) : [];
+                });
+            }
         },
 
         isItemVisible(id) {
-            if (!this.searchQuery.trim() || this.filteredIds === null) return true;
-            return this.filteredIds.includes(Number(id));
+            if (!this.searchQuery.trim() || this.filteredIds === null) {
+                return true;
+            }
+
+            return this.filteredIds.includes(String(id));
         },
 
-        // 4. Grid Cell Repeater Helpers
+        // 4. Modal & Action Handlers (Using window.Modal & window.Fetch)
         addGridModule() {
             if (!Array.isArray(this.modals.grid.grid_modules)) {
                 this.modals.grid.grid_modules = [];
@@ -114,7 +140,7 @@ export default function bookBuilderManager(
                 id: '',
                 grid_module_title: '',
                 column_span: 12,
-                row_span: 1
+                row_span: 1,
             });
         },
 
@@ -125,14 +151,14 @@ export default function bookBuilderManager(
         },
 
         applyThreeSlotPreset() {
+            // [FUTURE: Track 1 | Full-Page 7-Slot Grid] Replace 3-slot preset with canonical 7-slot shell preset.
             this.modals.grid.grid_modules = [
                 { id: '', grid_module_title: 'top', column_span: 12, row_span: 1 },
                 { id: '', grid_module_title: 'middle', column_span: 12, row_span: 1 },
-                { id: '', grid_module_title: 'bottom', column_span: 12, row_span: 1 }
+                { id: '', grid_module_title: 'bottom', column_span: 12, row_span: 1 },
             ];
         },
 
-        // 5. Modal & Action Handlers (Using window.Modal & window.Fetch)
         openModuleContentModal(moduleId, moduleTitle, moduleToken) {
             const key = String(moduleId);
             const manifestFields = this.moduleManifests[moduleToken] || {};
@@ -161,7 +187,7 @@ export default function bookBuilderManager(
             if (richField) {
                 this.$nextTick(() => {
                     window.dispatchEvent(new CustomEvent('set-editor-content', {
-                        detail: { content: String(values[richField.key] ?? '') }
+                        detail: { content: String(values[richField.key] ?? '') },
                     }));
                 });
             }
@@ -169,7 +195,9 @@ export default function bookBuilderManager(
 
         async saveModuleContent() {
             const key = String(this.modals.moduleContent.moduleId || '');
-            if (!key) return;
+            if (!key) {
+                return;
+            }
 
             // Read live HTML directly from <x-tt-tb>'s hidden input (modal teleports to <body>)
             const richField = (this.modals.moduleContent.fields || []).find((f) => f.type === 'richtext');
@@ -180,7 +208,6 @@ export default function bookBuilderManager(
                 }
             }
 
-            // Ensure every field value is a clean string
             const cleanValues = {};
             Object.entries(this.modals.moduleContent.values || {}).forEach(([k, v]) => {
                 cleanValues[k] = typeof v === 'string' || typeof v === 'number' ? String(v) : '';
@@ -193,7 +220,10 @@ export default function bookBuilderManager(
                 try {
                     const { ok, data } = await window.Fetch.put(
                         `/admin/books/${this.bookId}/modules/${key}/config`,
-                        { book_config: cleanValues },
+                        {
+                            book_config: cleanValues,
+                            expected_updated_at: this.expectedUpdatedAt || '',
+                        },
                         {
                             loading: true,
                             loadingTitle: 'Saving Module Content...',
@@ -202,6 +232,9 @@ export default function bookBuilderManager(
                     );
 
                     if (ok) {
+                        if (data?.data?.updated_at) {
+                            this.expectedUpdatedAt = String(data.data.updated_at);
+                        }
                         this.modals.moduleContent.isOpen = false;
                         if (window.Swal && typeof window.Swal.toast === 'function') {
                             window.Swal.toast('success', data?.message || 'Module content saved successfully.');
@@ -226,14 +259,26 @@ export default function bookBuilderManager(
             if (target === 'book') {
                 const baseUrl = '/admin/books';
                 if (mode === 'edit') {
-                    window.Modal.edit(this.modals.book, data, (id) => `${baseUrl}/${id}`);
+                    window.Modal.edit(
+                        this.modals.book,
+                        {
+                            ...data,
+                            expected_updated_at: data.expected_updated_at ?? '',
+                        },
+                        (id) => `${baseUrl}/${id}`
+                    );
                 } else {
-                    window.Modal.create(this.modals.book, {
-                        book_title: '',
-                        book_url: '',
-                        grid_id: '',
-                        is_published: true
-                    }, baseUrl);
+                    window.Modal.create(
+                        this.modals.book,
+                        {
+                            book_title: '',
+                            book_url: '',
+                            grid_id: '',
+                            is_published: true,
+                            expected_updated_at: '',
+                        },
+                        baseUrl
+                    );
                 }
                 return;
             }
@@ -251,22 +296,32 @@ export default function bookBuilderManager(
                         id: cell.id ?? '',
                         grid_module_title: cell.grid_module_title ?? '',
                         column_span: Number(cell.column_span ?? 12),
-                        row_span: Number(cell.row_span ?? 1)
+                        row_span: Number(cell.row_span ?? 1),
                     }))
                     : [{ id: '', grid_module_title: 'content', column_span: 12, row_span: 1 }];
 
-                window.Modal.edit(this.modals.grid, {
-                    ...data,
-                    grid_modules: clonedCells
-                }, (id) => `${baseUrl}/${id}`);
+                window.Modal.edit(
+                    this.modals.grid,
+                    {
+                        ...data,
+                        expected_updated_at: data.expected_updated_at ?? '',
+                        grid_modules: clonedCells,
+                    },
+                    (id) => `${baseUrl}/${id}`
+                );
             } else {
-                window.Modal.create(this.modals.grid, {
-                    grid_title: '',
-                    grid_synopsis: '',
-                    grid_modules: [
-                        { id: '', grid_module_title: 'content', column_span: 12, row_span: 1 }
-                    ]
-                }, baseUrl);
+                window.Modal.create(
+                    this.modals.grid,
+                    {
+                        grid_title: '',
+                        grid_synopsis: '',
+                        expected_updated_at: '',
+                        grid_modules: [
+                            { id: '', grid_module_title: 'content', column_span: 12, row_span: 1 },
+                        ],
+                    },
+                    baseUrl
+                );
             }
         },
 
@@ -275,14 +330,16 @@ export default function bookBuilderManager(
         },
 
         async syncModules() {
-            if (this.isSyncing) return;
+            if (this.isSyncing) {
+                return;
+            }
             this.isSyncing = true;
 
             try {
                 const { ok, data } = await window.Fetch.post('/admin/modules/sync', {}, {
                     loading: true,
                     loadingTitle: 'Synchronising Modules...',
-                    loadingHtml: 'Scanning resources/views/modules for manifest declarations...'
+                    loadingHtml: 'Scanning resources/views/modules for manifest declarations...',
                 });
 
                 if (ok) {
@@ -298,18 +355,23 @@ export default function bookBuilderManager(
             }
         },
 
-        // 6. DOM Refresh Handler (sanitize = false)
+        // 5. DOM Refresh Handler (sanitize = false)
         async refreshDOM() {
             if (typeof window.updateDOM === 'function') {
-                await window.updateDOM(this.$refs, ['bookBuilderWrapper', 'booksTableContent', 'gridsTableContent'], () => {
-                    this.closeModal();
-                    this.$nextTick(() => {
-                        this.initSearch();
-                    });
-                }, false);
+                await window.updateDOM(
+                    this.$refs,
+                    ['booksContent'],
+                    () => {
+                        this.closeModal();
+                        this.$nextTick(() => {
+                            this.initSearch();
+                        });
+                    },
+                    false
+                );
             } else {
                 this.closeModal();
             }
-        }
+        },
     };
 }

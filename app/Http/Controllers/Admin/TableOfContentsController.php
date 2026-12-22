@@ -16,7 +16,10 @@ use Spatie\Permission\Models\Permission;
 
 /**
  * Manages Table of Contents navigation entries and parameter lookup options
- * with codeless-first structural guardrails and audit logging.
+ * with codeless-first structural guardrails, optimistic concurrency checks,
+ * and audit logging.
+ *
+ * [FUTURE: Track 1 | Service Extraction] Delegate navigation tree/cache orchestration to TableOfContentsService and split parameter methods into TableOfContentParameterController.
  */
 class TableOfContentsController extends Controller
 {
@@ -30,6 +33,9 @@ class TableOfContentsController extends Controller
         'access_clearance',
     ];
 
+    /**
+     * Display the Table of Contents navigation manager.
+     */
     public function index(): View
     {
         $this->authoriseAccess(
@@ -61,17 +67,20 @@ class TableOfContentsController extends Controller
         $permissions = Permission::orderBy('name')->get();
 
         return view('admin.table_of_contents', [
-            'systemBook' => $systemBook,
-            'entries' => $entries,
-            'parentOptions' => $parentOptions,
-            'allParameters' => $allParameters,
-            'groupOptions' => $grouped->get('group', collect()),
-            'locationOptions' => $grouped->get('display_location', collect()),
+            'systemBook'        => $systemBook,
+            'entries'           => $entries,
+            'parentOptions'     => $parentOptions,
+            'allParameters'     => $allParameters,
+            'groupOptions'      => $grouped->get('group', collect()),
+            'locationOptions'   => $grouped->get('display_location', collect()),
             'visibilityOptions' => $grouped->get('access_clearance', collect()),
-            'permissions' => $permissions,
+            'permissions'       => $permissions,
         ]);
     }
 
+    /**
+     * Store a newly created navigation entry.
+     */
     public function store(Request $request, AuditLogService $auditLogService): JsonResponse
     {
         $this->authoriseAccess(
@@ -114,6 +123,9 @@ class TableOfContentsController extends Controller
         );
     }
 
+    /**
+     * Update an existing navigation entry with optimistic concurrency protection.
+     */
     public function update(Request $request, TableOfContent $entry, AuditLogService $auditLogService): JsonResponse
     {
         $this->authoriseAccess(
@@ -121,6 +133,10 @@ class TableOfContentsController extends Controller
             'msg_TableOfContents_Unauthorised',
             'Unauthorised access to Navigation Management.'
         );
+
+        if ($conflict = $this->checkOptimisticConcurrency($request, $entry)) {
+            return $conflict;
+        }
 
         $validated = $this->validateEntry($request);
 
@@ -188,10 +204,13 @@ class TableOfContentsController extends Controller
 
         return $this->jsonSuccess(
             lexicon('msg_TableOfContents_Updated', 'Navigation item updated successfully.'),
-            $entry
+            $entry->fresh()
         );
     }
 
+    /**
+     * Remove a navigation entry from storage.
+     */
     public function destroy(TableOfContent $entry, AuditLogService $auditLogService): JsonResponse
     {
         $this->authoriseAccess(
@@ -231,6 +250,9 @@ class TableOfContentsController extends Controller
         );
     }
 
+    /**
+     * Display the Table of Contents parameter options manager.
+     */
     public function parametersIndex(): View
     {
         $this->authoriseAccess(
@@ -251,6 +273,9 @@ class TableOfContentsController extends Controller
         ]);
     }
 
+    /**
+     * Store a newly created navigation parameter option.
+     */
     public function storeParameter(Request $request, AuditLogService $auditLogService): JsonResponse
     {
         $this->authoriseAccess(
@@ -277,6 +302,9 @@ class TableOfContentsController extends Controller
         );
     }
 
+    /**
+     * Update an existing navigation parameter option with optimistic concurrency protection.
+     */
     public function updateParameter(
         Request $request,
         TableOfContentParameter $parameter,
@@ -287,6 +315,10 @@ class TableOfContentsController extends Controller
             'msg_TableOfContents_Unauthorised',
             'Unauthorised access to Navigation Management.'
         );
+
+        if ($conflict = $this->checkOptimisticConcurrency($request, $parameter)) {
+            return $conflict;
+        }
 
         $validated = $this->validateParameter($request);
 
@@ -318,10 +350,13 @@ class TableOfContentsController extends Controller
 
         return $this->jsonSuccess(
             lexicon('msg_TableOfContents_OptionUpdated', 'Navigation parameter updated successfully.'),
-            $parameter
+            $parameter->fresh()
         );
     }
 
+    /**
+     * Remove a navigation parameter option from storage.
+     */
     public function destroyParameter(
         TableOfContentParameter $parameter,
         AuditLogService $auditLogService
@@ -371,17 +406,17 @@ class TableOfContentsController extends Controller
     private function validateEntry(Request $request): array
     {
         $validated = $request->validate([
-            'parent_entry_id' => 'nullable|exists:table_of_contents,id',
+            'parent_entry_id'      => 'nullable|exists:table_of_contents,id',
             'translation_code_key' => 'required|string|max:255',
-            'destination_url' => 'required|string|max:255',
-            'display_location' => 'required|string|exists:table_of_content_parameters,parameter_value',
-            'access_clearance' => 'required|string|exists:table_of_content_parameters,parameter_value',
-            'required_permission' => 'nullable|string|exists:permissions,name',
-            'window_target' => 'required|in:_self,_blank',
-            'entry_sort_order' => 'required|integer',
-            'group_title' => 'nullable|string|max:255',
-            'group_sort_order' => 'nullable|integer',
-            'is_visible' => 'nullable|boolean',
+            'destination_url'      => 'required|string|max:255',
+            'display_location'     => 'required|string|exists:table_of_content_parameters,parameter_value',
+            'access_clearance'     => 'required|string|exists:table_of_content_parameters,parameter_value',
+            'required_permission'  => 'nullable|string|exists:permissions,name',
+            'window_target'        => 'required|in:_self,_blank',
+            'entry_sort_order'     => 'required|integer',
+            'group_title'          => 'nullable|string|max:255',
+            'group_sort_order'     => 'nullable|integer',
+            'is_visible'           => 'nullable|boolean',
         ]);
 
         $validated['destination_url'] = trim((string) $validated['destination_url']);
@@ -399,9 +434,9 @@ class TableOfContentsController extends Controller
     private function validateParameter(Request $request): array
     {
         $validated = $request->validate([
-            'parameter_mode' => 'required|string|max:50',
-            'parameter_value' => 'required|string|max:255',
-            'parameter_label' => 'nullable|string|max:255',
+            'parameter_mode'       => 'required|string|max:50',
+            'parameter_value'      => 'required|string|max:255',
+            'parameter_label'      => 'nullable|string|max:255',
             'parameter_sort_order' => 'nullable|integer',
         ]);
 
