@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\DeleteAccountRequest;
+use App\Services\AccountErasureService;
+use App\Services\EmergencyAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Validation\Rule;
 
 /**
- * Manages authenticated member profile updates and self-service account deletion
+ * Manages authenticated member profile updates and GDPR self-service account erasure
  * using the standardised 4-key AJAX JSON contract.
  */
 class ProfileController extends Controller
@@ -61,19 +65,45 @@ class ProfileController extends Controller
     }
 
     /**
-     * Permanently delete the authenticated user's account after password confirmation.
+     * Permanently erase the authenticated user's account under GDPR after password confirmation.
      */
-    public function destroy(Request $request): JsonResponse|RedirectResponse
-    {
-        $request->validate([
-            'password' => ['required', 'current_password'],
-        ]);
+    public function destroy(
+        DeleteAccountRequest $request,
+        AccountErasureService $accountErasureService,
+        EmergencyAccessService $emergencyAccessService
+    ): JsonResponse|RedirectResponse {
+        if ($emergencyAccessService->isDemoMode()) {
+            $errorMessage = lexicon(
+                'msg_Dashboard_DeleteDisabledDemo',
+                'Account deletion is disabled in Demo Mode.'
+            );
+
+            if ($request->expectsJson() || $request->ajax()) {
+                return $this->jsonError($errorMessage, 403);
+            }
+
+            return back()->with('error', $errorMessage);
+        }
 
         $user = $request->user();
 
-        Auth::logout();
+        if ($accountErasureService->isSoleWebmaster($user)) {
+            $errorMessage = lexicon(
+                'msg_Dashboard_CannotDeleteSoleWebmaster',
+                'You cannot delete the sole remaining Webmaster account. Assign another Webmaster first.'
+            );
 
-        $user->delete();
+            if ($request->expectsJson() || $request->ajax()) {
+                return $this->jsonError($errorMessage, 422);
+            }
+
+            return back()->with('error', $errorMessage);
+        }
+
+        Auth::logout();
+        Cookie::queue(Cookie::forget('admin_diag'));
+
+        $result = $accountErasureService->eraseAccount($user, $request->ip());
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -81,7 +111,7 @@ class ProfileController extends Controller
         $message = lexicon('msg_Dashboard_AccountDeleted', 'Your account has been permanently deleted.');
 
         if ($request->expectsJson() || $request->ajax()) {
-            return $this->jsonSuccess($message, null, url('/'));
+            return $this->jsonSuccess($message, $result, url('/'));
         }
 
         return redirect('/');
