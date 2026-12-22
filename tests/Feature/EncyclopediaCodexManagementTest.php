@@ -33,7 +33,7 @@ class EncyclopediaCodexManagementTest extends TestCase
             'is_visible' => true,
         ]);
 
-        $response->assertOk()
+        $response->assertCreated()
             ->assertJsonPath('data.article_url', 'fleet-operations-manual');
 
         $this->assertDatabaseHas('encyclopedia_codex', [
