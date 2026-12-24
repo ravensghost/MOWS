@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\Configuration;
@@ -10,14 +12,15 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Throwable;
 
+/**
+ * Manages the 4-tier Visual Engine (Direct AI, Local Multimodal, Smart Canvas Assist,
+ * and Pure Canvas Studio), POV scene blocking, and the automated portrait attribution ledger.
+ */
 class AiPortraitService
 {
-    protected AiCore $aiCore;
-
-    public function __construct(AiCore $aiCore)
-    {
-        $this->aiCore = $aiCore;
-    }
+    public function __construct(
+        protected AiCore $aiCore
+    ) {}
 
     /**
      * Inspect active configurations to determine the highest available Visual Engine Tier (1 to 4).
@@ -71,6 +74,14 @@ class AiPortraitService
 
     /**
      * Build the positive and negative prompt payload or canvas telemetry for the 3-Layer Portrait Forge.
+     *
+     * @param  array<string, mixed>  $layerOptions
+     * @return array{
+     *     tier: int,
+     *     positive_prompt: string,
+     *     negative_prompt: string,
+     *     telemetry: array<string, mixed>
+     * }
      */
     public function synthesisePortrait(Persona $persona, array $layerOptions = []): array
     {
@@ -120,6 +131,9 @@ class AiPortraitService
 
     /**
      * Tier 3 Smart Canvas Assist: Request JSON head/neck anchor, lighting, and species overlay coordinates.
+     *
+     * @param  array<string, mixed>  $layerOptions
+     * @return array<string, mixed>
      */
     public function calculateCanvasTelemetry(Persona $persona, ?LineageCatalogue $lineage, array $layerOptions = []): array
     {
@@ -147,6 +161,13 @@ class AiPortraitService
 
     /**
      * Multi-Subject Folio POV Scene Visualizer: Generate stage blocking coordinates for up to 5 cast members.
+     *
+     * @param  array<int, mixed>  $visibleCast
+     * @return array{
+     *     tier: int,
+     *     ambient_tint_hex: string,
+     *     blocking: array<int, array<string, mixed>>
+     * }
      */
     public function generatePovSceneBlocking(string $compartmentTitle, array $visibleCast, string $openingProse = ''): array
     {
@@ -186,7 +207,7 @@ class AiPortraitService
 
             return [
                 'tier' => $this->detectActiveTier(),
-                'ambient_tint_hex' => $decoded['ambient_tint_hex'] ?? '#1e293b33',
+                'ambient_tint_hex' => (string) ($decoded['ambient_tint_hex'] ?? '#1e293b33'),
                 'blocking' => ! empty($decoded['blocking']) && is_array($decoded['blocking'])
                     ? $decoded['blocking']
                     : $defaultBlocking,
@@ -203,6 +224,9 @@ class AiPortraitService
     /**
      * Automated Attribution Fallback & Uncredited Error Pipeline (Gold Standard Section 1.3 & 1.7).
      * Inspects EXIF/IPTC metadata and AI fallback before flagging 'uncredited_error' and alerting webmasters.
+     *
+     * @param  array<string, mixed>  $credits
+     * @return array<string, string>
      */
     public function resolveMissingAttribution(
         string $imageUri,
@@ -215,7 +239,7 @@ class AiPortraitService
             'body' => trim((string) ($credits['body_credit'] ?? $credits['body'] ?? '')),
             'background' => trim((string) ($credits['background_credit'] ?? $credits['background'] ?? '')),
             'art_style' => trim((string) ($credits['art_style'] ?? 'Standard Composite')),
-            'status' => $credits['status'] ?? 'user_provided',
+            'status' => (string) ($credits['status'] ?? 'user_provided'),
         ];
 
         $missingLayers = [];
@@ -285,6 +309,8 @@ class AiPortraitService
 
     /**
      * Atomically update storage/app/public/portrait_credits.json with LOCK_EX and bust mows_portrait_credits cache.
+     *
+     * @param  array<string, mixed>  $creditData
      */
     public function syncAttributionManifest(string $imageUri, array $creditData, ?Persona $persona = null): void
     {
@@ -345,6 +371,9 @@ class AiPortraitService
         }
     }
 
+    /**
+     * Extract an artist or copyright attribution string from local EXIF headers.
+     */
     protected function extractExifOrIptcCredit(?string $filePath): string
     {
         if (empty($filePath) || ! is_file($filePath)) {
@@ -368,6 +397,11 @@ class AiPortraitService
         return '';
     }
 
+    /**
+     * Dispatch PM and Email alerts to all Webmasters when an uncredited asset is flagged.
+     *
+     * @param  array<int, string>  $missingLayers
+     */
     protected function dispatchWebmasterUncreditedAlert(string $imageUri, array $missingLayers, ?Persona $persona): void
     {
         try {
@@ -397,6 +431,12 @@ class AiPortraitService
         }
     }
 
+    /**
+     * Return default HTML5 Canvas compositing telemetry when AI assist is unavailable.
+     *
+     * @param  array<string, mixed>  $layerOptions
+     * @return array<string, mixed>
+     */
     protected function defaultCanvasTelemetry(?LineageCatalogue $lineage, array $layerOptions = []): array
     {
         return [

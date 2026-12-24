@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\Assignment;
@@ -15,6 +17,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
+/**
+ * Migrates structured legacy Anodyne Nova 2 database exports into MOWS Engine
+ * domain models (Users, Divisions, Assignments, Personae, Volumes, Folios, and Codex).
+ */
 class NovaLegacyImportService
 {
     /**
@@ -28,6 +34,7 @@ class NovaLegacyImportService
      * - nova_posts & nova_personallogs
      * - nova_wiki
      *
+     * @param  array<string, mixed>  $novaPayload
      * @return array{users: int, divisions: int, assignments: int, personae: int, volumes: int, folios: int, codex: int}
      */
     public function importFromPayload(array $novaPayload): array
@@ -42,7 +49,7 @@ class NovaLegacyImportService
             'codex' => 0,
         ];
 
-        return DB::transaction(function () use ($novaPayload, &$counters) {
+        return DB::transaction(static function () use ($novaPayload, &$counters): array {
             $userMap = [];
             $divisionMap = [];
             $assignmentMap = [];
@@ -194,7 +201,7 @@ class NovaLegacyImportService
             // 5. Migrate nova_posts & nova_personallogs -> folios
             $allLegacyPosts = array_merge(
                 $novaPayload['nova_posts'] ?? [],
-                array_map(function (array $log) {
+                array_map(static function (array $log): array {
                     $log['_is_personal_log'] = true;
 
                     return $log;

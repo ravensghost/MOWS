@@ -1,7 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
+/**
+ * Splits sanitised Folio HTML into sequential scene fragments on <hr> dividers
+ * and calculates plain-text word counts per scene.
+ */
 class FolioSceneSplitter
 {
     /**

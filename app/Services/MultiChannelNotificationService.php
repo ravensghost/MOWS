@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Mail\MowsNotificationMail;
@@ -11,6 +13,10 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 
+/**
+ * Dispatches multi-channel notifications across Email, on-site Correspondence (PM),
+ * Discord webhooks, and PBEM mailing lists based on Global Configuration toggles.
+ */
 class MultiChannelNotificationService
 {
     /**
@@ -75,6 +81,8 @@ class MultiChannelNotificationService
 
     /**
      * Send an email with the custom subject prefix applied (if Email channel is enabled).
+     *
+     * @param  array<string, mixed>  $data
      */
     public static function sendEmail(string $to, string $subject, string $view = 'emails.notification', array $data = []): bool
     {
@@ -94,6 +102,8 @@ class MultiChannelNotificationService
 
     /**
      * Send an automated on-site Correspondence Thread alert (if PM channel is enabled).
+     *
+     * @param  iterable<int, User>  $recipients
      */
     public static function sendPm(
         ?User $sender,
@@ -110,6 +120,8 @@ class MultiChannelNotificationService
 
     /**
      * Send a webhook notification to Discord (if Discord channel is enabled).
+     *
+     * @param  array<int, array<string, mixed>>  $embeds
      */
     public static function sendDiscord(string $type, string $content, array $embeds = []): mixed
     {
@@ -139,6 +151,8 @@ class MultiChannelNotificationService
 
     /**
      * Dispatch a published Folio or Bulletin to the configured Google Groups / PBEM mailing list.
+     *
+     * @param  array<string, mixed>  $metadata
      */
     public static function sendPbemDispatch(string $subject, string $htmlContent, array $metadata = []): bool
     {

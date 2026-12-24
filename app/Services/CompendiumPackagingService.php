@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\ChronologicalEngine;
@@ -19,8 +21,14 @@ use Exception;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Throwable;
 use ZipArchive;
 
+/**
+ * Compiles Starter-Pack Compendium .zip archives and granular domain JSON manifests,
+ * supporting preset-scoped database filtering, selective .woff2 font bundling,
+ * and curated per-preset seed overrides.
+ */
 class CompendiumPackagingService
 {
     /**
@@ -93,6 +101,8 @@ class CompendiumPackagingService
 
     /**
      * Export a granular JSON manifest for a specific domain, optionally scoped to a CompendiumPreset slug.
+     *
+     * @return array<string, mixed>
      */
     public function exportDomainManifest(string $domain, ?string $presetSlug = null): array
     {
@@ -219,7 +229,7 @@ class CompendiumPackagingService
             }
 
             return CompendiumPreset::where('preset_slug', $this->normaliseSlug($presetSlug))->first();
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return null;
         }
     }
@@ -263,6 +273,12 @@ class CompendiumPackagingService
         return $builder();
     }
 
+    /**
+     * Build the Divisions & Assignments export manifest.
+     *
+     * @param  array<string, mixed>  $scope
+     * @return array<string, mixed>
+     */
     protected function buildDivisionsManifest(array $scope = []): array
     {
         $catalogueQuery = DivisionCatalogue::query();
@@ -287,9 +303,15 @@ class CompendiumPackagingService
         ];
     }
 
+    /**
+     * Build the Insignia Catalogues export manifest.
+     *
+     * @param  array<string, mixed>  $scope
+     * @return array<string, mixed>
+     */
     protected function buildInsigniaManifest(array $scope = []): array
     {
-        $query = InsigniaCatalogue::with(['insignia' => fn ($q) => $q->orderBy('insignia_sort_order')])
+        $query = InsigniaCatalogue::with(['insignia' => static fn ($q) => $q->orderBy('insignia_sort_order')])
             ->orderBy('catalogue_title');
 
         if (! empty($scope['insignia_catalogue_ids']) && is_array($scope['insignia_catalogue_ids'])) {
@@ -305,6 +327,12 @@ class CompendiumPackagingService
         ];
     }
 
+    /**
+     * Build the Distinctions export manifest.
+     *
+     * @param  array<string, mixed>  $scope
+     * @return array<string, mixed>
+     */
     protected function buildDistinctionsManifest(array $scope = []): array
     {
         $catalogueQuery = DistinctionCatalogue::query()->orderBy('catalogue_title');
@@ -329,6 +357,12 @@ class CompendiumPackagingService
         ];
     }
 
+    /**
+     * Build the Lineage Catalogues export manifest.
+     *
+     * @param  array<string, mixed>  $scope
+     * @return array<string, mixed>
+     */
     protected function buildLineagesManifest(array $scope = []): array
     {
         $query = LineageCatalogue::query()->orderBy('lineage_title');
@@ -344,6 +378,12 @@ class CompendiumPackagingService
         ];
     }
 
+    /**
+     * Build the Chronological Engines export manifest.
+     *
+     * @param  array<string, mixed>  $scope
+     * @return array<string, mixed>
+     */
     protected function buildChronologicalEnginesManifest(array $scope = []): array
     {
         $query = ChronologicalEngine::query()->orderBy('engine_title');
@@ -361,6 +401,12 @@ class CompendiumPackagingService
         ];
     }
 
+    /**
+     * Build the Metadata fields export manifest.
+     *
+     * @param  array<string, mixed>  $scope
+     * @return array<string, mixed>
+     */
     protected function buildMetadataManifest(array $scope = []): array
     {
         $query = Metadata::query()
@@ -378,6 +424,12 @@ class CompendiumPackagingService
         ];
     }
 
+    /**
+     * Build the allowlisted Configurations & Comms Templates export manifest.
+     *
+     * @param  array<string, mixed>  $scope
+     * @return array<string, mixed>
+     */
     protected function buildConfigurationsManifest(array $scope = []): array
     {
         $allowedTokens = $this->safeConfigurationTokens;
@@ -388,7 +440,7 @@ class CompendiumPackagingService
             $allowedTokens = array_values(array_intersect($allowedTokens, $requested));
         }
 
-        $query = Configuration::query()->where(function ($q) use ($allowedTokens) {
+        $query = Configuration::query()->where(function ($q) use ($allowedTokens): void {
             if (! empty($allowedTokens)) {
                 $q->whereIn('configuration_token', $allowedTokens);
             }
@@ -418,6 +470,12 @@ class CompendiumPackagingService
         ];
     }
 
+    /**
+     * Build the Lexicon Overrides export manifest.
+     *
+     * @param  array<string, mixed>  $scope
+     * @return array<string, mixed>
+     */
     protected function buildLexiconOverridesManifest(array $scope = []): array
     {
         $query = LexiconCodex::query()
@@ -439,6 +497,12 @@ class CompendiumPackagingService
         ];
     }
 
+    /**
+     * Build the Conlang Profiles & Dialect Vocabulary export manifest.
+     *
+     * @param  array<string, mixed>  $scope
+     * @return array<string, mixed>
+     */
     protected function buildConlangsManifest(array $scope = []): array
     {
         $locales = ! empty($scope['conlang_locales']) && is_array($scope['conlang_locales'])
@@ -458,7 +522,7 @@ class CompendiumPackagingService
 
         $vocabulary = LexiconCodex::where('prefix_group_title', 'like', 'dialect_vocab%')
             ->get()
-            ->filter(function (LexiconCodex $entry) use ($locales): bool {
+            ->filter(static function (LexiconCodex $entry) use ($locales): bool {
                 if (empty($locales)) {
                     return true;
                 }
@@ -486,6 +550,12 @@ class CompendiumPackagingService
         ];
     }
 
+    /**
+     * Build the Encyclopedia Codex export manifest.
+     *
+     * @param  array<string, mixed>  $scope
+     * @return array<string, mixed>
+     */
     protected function buildCodexManifest(array $scope = []): array
     {
         $query = EncyclopediaCodex::query()
@@ -503,6 +573,12 @@ class CompendiumPackagingService
         ];
     }
 
+    /**
+     * Build the Schematic Atlases export manifest from storage/app/public/schematic_atlases.json.
+     *
+     * @param  array<string, mixed>  $scope
+     * @return array<string, mixed>
+     */
     protected function buildSchematicsManifest(array $scope = []): array
     {
         $path = storage_path('app/public/schematic_atlases.json');
@@ -521,6 +597,12 @@ class CompendiumPackagingService
         return $data;
     }
 
+    /**
+     * Build the Portrait Credits export manifest from storage/app/public/portrait_credits.json.
+     *
+     * @param  array<string, mixed>  $scope
+     * @return array<string, mixed>
+     */
     protected function buildCreditsManifest(array $scope = []): array
     {
         $path = storage_path('app/public/portrait_credits.json');
@@ -611,7 +693,7 @@ class CompendiumPackagingService
                 foreach ($blocks[1] as $block) {
                     if (
                         preg_match('/font-family:\s*[\'"]([^\'"]+)[\'"]\s*;/i', $block, $famMatch)
-                        && preg_match('/url\([\'" ]?[^\'"\)]*\/([^\/\'")]+\.woff2)[\'" ]?\)/i', $block, $urlMatch)
+                        && preg_match('/url\([\'" ]?[^\'"\)]*\/([^\/\'"\)]+\.woff2)[\'" ]?\)/i', $block, $urlMatch)
                     ) {
                         $fileToFamily[strtolower(basename($urlMatch[1]))] = trim($famMatch[1]);
                     }
@@ -698,6 +780,9 @@ class CompendiumPackagingService
         return $bundledPaths;
     }
 
+    /**
+     * Recursively add all files from a local directory into the ZipArchive under the given prefix.
+     */
     protected function addDirectoryToZip(ZipArchive $zip, string $sourceDir, string $zipPrefix): void
     {
         $files = File::allFiles($sourceDir);
@@ -707,6 +792,9 @@ class CompendiumPackagingService
         }
     }
 
+    /**
+     * Normalise a preset slug into a safe lowercase alphanumeric/underscore/hyphen token.
+     */
     protected function normaliseSlug(string $slug): string
     {
         $cleaned = strtolower(trim($slug));

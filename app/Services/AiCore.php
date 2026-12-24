@@ -1,12 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\Configuration;
 use Exception;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Throwable;
 
+/**
+ * Central multi-provider AI gateway supporting local (LM Studio / Ollama) and cloud
+ * (Gemini, OpenAI, Anthropic) backends, database prompt caching, and R-S-V policy gating.
+ */
 class AiCore
 {
     /**
@@ -253,6 +260,8 @@ class AiCore
 
     /**
      * Generate text content using the configured AI provider with database prompt caching.
+     *
+     * @param  array<string, mixed>  $options
      */
     public function generate(string $prompt, array $options = []): string
     {
@@ -277,7 +286,7 @@ class AiCore
 
         $cacheKey = 'ai_prompt_'.md5($aiMode.'_'.$fullPrompt.(($options['response_json'] ?? false) ? '_json' : ''));
 
-        return Cache::store('agent_prompt_cache')->remember($cacheKey, 86400, function () use ($aiMode, $fullPrompt, $options) {
+        return Cache::store('agent_prompt_cache')->remember($cacheKey, 86400, function () use ($aiMode, $fullPrompt, $options): string {
             if ($aiMode === 'local') {
                 return $this->callLocal($fullPrompt, $options);
             }
@@ -303,6 +312,9 @@ class AiCore
 
     /**
      * Request a structured JSON response and decode it cleanly into an associative array.
+     *
+     * @param  array<string, mixed>  $options
+     * @return array<string, mixed>
      */
     public function generateJson(string $prompt, array $options = []): array
     {
@@ -314,6 +326,8 @@ class AiCore
 
     /**
      * Strip accidental Markdown code fences and decode JSON string into an array.
+     *
+     * @return array<string, mixed>
      */
     public function cleanAndDecodeJson(string $jsonString): array
     {
@@ -339,11 +353,16 @@ class AiCore
                 : (function_exists('ai_rating') ? ai_rating() : '2-1-2');
 
             return "Content Rating Policy (Language-Sex-Violence): {$rating}. Respect these narrative boundaries.";
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return 'Content Rating Policy: Respect platform narrative boundaries.';
         }
     }
 
+    /**
+     * Dispatch a chat completion request to a local OpenAI-compatible server (LM Studio or Ollama).
+     *
+     * @param  array<string, mixed>  $options
+     */
     protected function callLocal(string $prompt, array $options): string
     {
         $driver = strtolower(trim((string) (
@@ -399,6 +418,11 @@ class AiCore
         return (string) ($response->json('choices.0.message.content') ?? '');
     }
 
+    /**
+     * Dispatch a chat completion request to the OpenAI API.
+     *
+     * @param  array<string, mixed>  $options
+     */
     protected function callOpenAi(string $prompt, string $model, string $apiSecret, array $options): string
     {
         $payload = [
@@ -432,6 +456,11 @@ class AiCore
         return (string) ($response->json('choices.0.message.content') ?? '');
     }
 
+    /**
+     * Dispatch a message generation request to the Anthropic API.
+     *
+     * @param  array<string, mixed>  $options
+     */
     protected function callAnthropic(string $prompt, string $model, string $apiSecret, array $options): string
     {
         $response = Http::timeout(30)
@@ -456,6 +485,11 @@ class AiCore
         return (string) ($response->json('content.0.text') ?? '');
     }
 
+    /**
+     * Dispatch a content generation request to the Google Gemini API.
+     *
+     * @param  array<string, mixed>  $options
+     */
     protected function callGemini(string $prompt, string $model, string $apiSecret, array $options): string
     {
         $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiSecret}";

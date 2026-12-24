@@ -1,23 +1,29 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\Bulletin;
 use App\Models\Folio;
 use App\Models\MissionCalendar;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
+/**
+ * Generates modular GM Tasking Orders (comms headers, operational briefs, logistics clauses,
+ * and 4-act story milestones) and exports them directly to Bulletins or collaborative Folio drafts.
+ */
 class AiTaskingService
 {
-    protected AiCore $aiCore;
-
-    public function __construct(AiCore $aiCore)
-    {
-        $this->aiCore = $aiCore;
-    }
+    public function __construct(
+        protected AiCore $aiCore
+    ) {}
 
     /**
      * Step 1: Construct an in-universe transmission header using bespoke communication templates and world_date().
+     *
+     * @param  array<string, mixed>  $params
      */
     public function generateCommsHeader(array $params = []): string
     {
@@ -31,7 +37,7 @@ class AiTaskingService
         [$wrapperTag,$wrapperClass, $syntaxMarker] = match ($templateStyle) {
             'fantasy', 'parchment' => ['div', 'folio-parchment', '~*~'],
             'cyberpunk', 'encrypted' => ['blockquote', 'folio-transmission-sci-fi', '>>> [ENCRYPTED] <<<'],
-            default => ['blockquote', 'folio-transmission-sci-fi', '=/\='],
+            default => ['blockquote', 'folio-transmission-sci-fi', '=/\\='],
         };
 
         $skeleton = "<{$wrapperTag} class=\"{$wrapperClass}\">"
@@ -105,6 +111,8 @@ class AiTaskingService
 
     /**
      * Step 4: Generate ONLY the Multi-Stage Story Arc Milestones (Acts I through IV).
+     *
+     * @return array<string, mixed>
      */
     public function generateStoryArcMilestones(string $title, string $targetLocation, string $briefSummary = ''): array
     {
@@ -128,7 +136,7 @@ class AiTaskingService
 
         try {
             return $this->aiCore->generateJson($prompt, ['temperature' => 0.6, 'max_tokens' => 768]);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return $fallback;
         }
     }
@@ -151,10 +159,12 @@ class AiTaskingService
     /**
      * One-Click Transition: Seed a new collaborative Folio draft pre-configured with scene_location,
      * folio_title, and converted ic_day / ic_time, and optionally log a scheduled entry in mission_calendar.
+     *
+     * @param  array<string, mixed>  $payload
      */
     public function seedCollaborativeFolio(array $payload): Folio
     {
-        return DB::transaction(function () use ($payload) {
+        return DB::transaction(function () use ($payload): Folio {
             $location = $this->normaliseCompartmentFormat(
                 (string) ($payload['scene_location'] ?? 'Deck 01 — Main Bridge')
             );
@@ -192,8 +202,8 @@ class AiTaskingService
 
             if (! empty($payload['log_mission_calendar'])) {
                 $activeEngineId = function_exists('active_time_system')
-                    ? (active_time_system()['id'] ?? null)
-                    : null;
+                        ? (active_time_system()['id'] ?? null)
+                        : null;
 
                 MissionCalendar::create([
                     'chronological_engine_id' => $payload['chronological_engine_id'] ?? $activeEngineId,

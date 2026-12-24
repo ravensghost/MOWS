@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\AuditLog;
@@ -8,6 +10,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * Records immutable administrative audit trail entries and manages lazy 28-day
+ * archive rotation to private local storage.
+ */
 class AuditLogService
 {
     public const ARCHIVE_DIRECTORY = 'audit_logs';
@@ -79,7 +85,7 @@ class AuditLogService
         AuditLog::with('user:id,name,email')
             ->where('created_at', '<', $cutoff)
             ->orderBy('id')
-            ->chunkById(200, function ($chunk) use (&$lines, &$archivedIds): void {
+            ->chunkById(200, static function ($chunk) use (&$lines, &$archivedIds): void {
                 foreach ($chunk as $entry) {
                     $archivedIds[] = $entry->id;
                     $actorLabel = $entry->user

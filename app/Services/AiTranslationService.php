@@ -1,27 +1,34 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\Configuration;
 use App\Models\LexiconCodex;
+use RuntimeException;
 use Throwable;
 
+/**
+ * Handles AI-assisted UI Lexicon language-pack translation, inline conlang/dialect
+ * translation using the 5-part grammar profile, and deterministic offline cipher fallback.
+ */
 class AiTranslationService
 {
-    protected AiCore $aiCore;
-
-    public function __construct(AiCore $aiCore)
-    {
-        $this->aiCore = $aiCore;
-    }
+    public function __construct(
+        protected AiCore $aiCore
+    ) {}
 
     /**
      * Translate an associative array of base terms to the target locale using AiCore.
+     *
+     * @param  array<string, string>  $baseTerms
+     * @return array<string, mixed>
      */
     public function translate(array $baseTerms, string $targetLocale): array
     {
         if (! $this->aiCore->isToolEnabled('ai_tool_lexicon_translate_enabled')) {
-            throw new \RuntimeException('Lexicon AI translation is disabled or locked by the site R-S-V policy.');
+            throw new RuntimeException('Lexicon AI translation is disabled or locked by the site R-S-V policy.');
         }
 
         $prompt = $this->buildPrompt($baseTerms, $targetLocale);
@@ -88,7 +95,7 @@ class AiTranslationService
 
         return (string) preg_replace_callback(
             '/<span\b([^>]*class=["\'][^"\']*mows-lexicon-tag[^"\']*["\'][^>]*)>(.*?)<\/span>/is',
-            function (array $matches) {
+            function (array $matches): string {
                 $attrs = $matches[1];
                 $innerHtml = $matches[2];
 
@@ -109,7 +116,7 @@ class AiTranslationService
                 );
 
                 if (preg_match('/data-lexicon-translated=["\'][^"\']*["\']/i', $attrs)) {
-                    $updatedAttrs = preg_replace(
+                    $updatedAttrs = (string) preg_replace(
                         '/data-lexicon-translated=["\'][^"\']*["\']/i',
                         'data-lexicon-translated="'.$translated.'"',
                         $attrs
@@ -126,6 +133,9 @@ class AiTranslationService
 
     /**
      * Rule-driven deterministic phonetic and morphological cipher when ai_mode = off.
+     *
+     * @param  array<string, mixed>  $profile
+     * @param  array<string, string>  $vocab
      */
     public function applyDeterministicCipher(
         string $text,
@@ -190,7 +200,7 @@ class AiTranslationService
         $syntaxOrder = strtoupper((string) ($profile['syntax']['word_order'] ?? 'SVO'));
         if ($syntaxOrder === 'SOV' && count($translatedWords) >= 5) {
             // Swap middle and trailing non-whitespace tokens
-            $nonEmptyIndices = array_keys(array_filter($translatedWords, fn ($w) => trim($w) !== ''));
+            $nonEmptyIndices = array_keys(array_filter($translatedWords, static fn (string $w): bool => trim($w) !== ''));
             if (count($nonEmptyIndices) >= 3) {
                 $secondIdx = $nonEmptyIndices[1];
                 $lastIdx = $nonEmptyIndices[count($nonEmptyIndices) - 1];
@@ -203,6 +213,8 @@ class AiTranslationService
 
     /**
      * Load the 5-part conlang grammar profile from configurations.
+     *
+     * @return array<string, mixed>
      */
     protected function resolveConlangProfile(string $locale): array
     {
@@ -233,6 +245,8 @@ class AiTranslationService
 
     /**
      * Load cached dialect_vocab_* root words for the given locale from LexiconCodex.
+     *
+     * @return array<string, string>
      */
     protected function resolveDialectVocabulary(string $locale): array
     {
@@ -261,6 +275,11 @@ class AiTranslationService
         return $dictionary;
     }
 
+    /**
+     * Construct the JSON-only translation prompt for a locale batch.
+     *
+     * @param  array<string, string>  $terms
+     */
     private function buildPrompt(array $terms, string $locale): string
     {
         $jsonTerms = json_encode($terms, JSON_UNESCAPED_UNICODE);

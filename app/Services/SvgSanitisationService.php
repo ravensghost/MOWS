@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use DOMDocument;
@@ -10,6 +12,10 @@ use Illuminate\Validation\ValidationException;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
+/**
+ * Validates and sanitises uploaded or on-disk SVG assets, blocking XXE
+ * declarations, malformed XML, and unsafe markup via enshrined/svg-sanitize.
+ */
 class SvgSanitisationService
 {
     /**

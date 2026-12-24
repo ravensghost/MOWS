@@ -1,28 +1,34 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\EncyclopediaCodex;
 use App\Models\LineageCatalogue;
 use App\Models\Persona;
+use RuntimeException;
 use Throwable;
 
+/**
+ * Provides AI-assisted narrative content generation, Volume Review summarisation,
+ * and lore-aware HTML proofreading gated by the central R-S-V policy.
+ */
 class AiContentService
 {
-    protected AiCore $aiCore;
-
-    public function __construct(AiCore $aiCore)
-    {
-        $this->aiCore = $aiCore;
-    }
+    public function __construct(
+        protected AiCore $aiCore
+    ) {}
 
     /**
      * Generate an in-character NPC action or dialogue snippet for a Folio scene.
+     *
+     * @param  array<int, string>  $charactersPresent
      */
     public function generateNpcDialogue(string $sceneContext, string $npcName, array $charactersPresent = []): string
     {
         if (! $this->aiCore->isToolEnabled('ai_tool_npc_dialogue_enabled')) {
-            throw new \RuntimeException('NPC dialogue AI generation is disabled or locked by the site R-S-V policy.');
+            throw new RuntimeException('NPC dialogue AI generation is disabled or locked by the site R-S-V policy.');
         }
 
         $charsStr = ! empty($charactersPresent) ? implode(', ', $charactersPresent) : 'General crew';
@@ -33,11 +39,13 @@ class AiContentService
 
     /**
      * Generate a concise Chronological Register citation summary for a completed Volume.
+     *
+     * @param  array<int, string>  $folioSummaries
      */
     public function summariseVolumeReview(string $volumeTitle, string $synopsis, array $folioSummaries): string
     {
         if (! $this->aiCore->isToolEnabled('ai_tool_volume_summary_enabled')) {
-            throw new \RuntimeException('Volume review AI summarisation is disabled or locked by the site R-S-V policy.');
+            throw new RuntimeException('Volume review AI summarisation is disabled or locked by the site R-S-V policy.');
         }
 
         $summariesText = implode("\n- ", $folioSummaries);
@@ -48,6 +56,8 @@ class AiContentService
 
     /**
      * Legacy method name retained for controller compatibility prior to Stage 5 refactor.
+     *
+     * @param  array<int, string>  $chapterSummaries
      */
     public function summarizeBookReview(string $bookTitle, string $synopsis, array $chapterSummaries): string
     {
@@ -57,6 +67,8 @@ class AiContentService
     /**
      * On-demand lore-aware HTML proofreader for the TipTap authoring suite (<x-tt-tb>).
      * Preserves HTML structure, .woff2 font spans, server-signed dice badges, and .mows-lexicon-tag attributes.
+     *
+     * @param  array<string, mixed>  $context
      */
     public function proofreadContent(string $htmlContent, array $context = []): string
     {
@@ -87,6 +99,8 @@ class AiContentService
 
     /**
      * Gather active Persona names, Lineage titles, Codex titles, and chronological terms for proofreading context.
+     *
+     * @param  array<string, mixed>  $context
      */
     protected function compileLoreGlossary(array $context = []): string
     {

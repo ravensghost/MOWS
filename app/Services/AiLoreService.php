@@ -1,20 +1,24 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use Exception;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Throwable;
 
+/**
+ * Provides AI-assisted lore seeding, external URL scraping, manual chunking,
+ * Division/Assignment/Insignia synopsis generation, and MSD schematic pin auto-plotting.
+ */
 class AiLoreService
 {
-    protected AiCore $aiCore;
-
-    public function __construct(AiCore $aiCore)
-    {
-        $this->aiCore = $aiCore;
-    }
+    public function __construct(
+        protected AiCore $aiCore
+    ) {}
 
     /**
      * Enforce the central 3-part AI tool gate for Lore Seeder operations (S2+).
@@ -132,7 +136,7 @@ class AiLoreService
                     'title' => $title,
                     'excerpt' => Str::limit((string) $plainText, 4000, '...'),
                 ];
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 continue;
             }
         }
@@ -177,6 +181,9 @@ class AiLoreService
     /**
      * Step 3: Generate structured Codex or Lineage Catalogue seed payloads from grounding chunks.
      * Supports 'atlas' ({Zone/Deck/Level} — {Compartment Name}), 'technology', and 'lineage'.
+     *
+     * @param  array<string, mixed>  $options
+     * @return array<string, mixed>
      */
     public function seedCodexEntries(string $category, string $groundingText, array $options = []): array
     {
@@ -215,6 +222,9 @@ class AiLoreService
 
     /**
      * Auto-plot Master Systems Display (MSD) cutaway map pin coordinates ([x_percent, y_percent]) for Atlas compartments.
+     *
+     * @param  array<int, string>  $compartments
+     * @return array<string, mixed>
      */
     public function autoPlotMsdPins(array $compartments, string $hullLayoutHint = 'horizontal cutaway schematic'): array
     {

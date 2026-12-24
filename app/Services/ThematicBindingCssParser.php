@@ -1,7 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+
+/**
+ * Parses, scans, categorises, and compiles custom `--theme-*` CSS variables
+ * for the Thematic Bindings skin customiser.
+ */
 class ThematicBindingCssParser
 {
     /**
@@ -31,7 +40,7 @@ class ThematicBindingCssParser
         if (preg_match_all('/(--[a-zA-Z0-9\-]+)\s*:\s*([^;]+);/', $cleanContent, $matches)) {
             foreach ($matches[1] as $index => $key) {
                 $rawVal = trim($matches[2][$index]);
-                if (preg_match('/^url\([\'\"]?(.*?)[\'\"]?\)$/i', $rawVal, $urlMatches)) {
+                if (preg_match('/^url\([\'" ]?(.*?)[\'" ]?\)$/i', $rawVal, $urlMatches)) {
                     $savedVariables[trim($key)] = $urlMatches[1];
                 } else {
                     $savedVariables[trim($key)] = $rawVal;
@@ -54,14 +63,15 @@ class ThematicBindingCssParser
 
         $resolvedSourceDir = $sourceDir ?? resource_path('css');
         if (is_dir($resolvedSourceDir)) {
-            $iterator = new \RecursiveIteratorIterator(
-                new \RecursiveDirectoryIterator($resolvedSourceDir, \RecursiveDirectoryIterator::SKIP_DOTS)
+            $iterator = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($resolvedSourceDir, RecursiveDirectoryIterator::SKIP_DOTS)
             );
 
             foreach ($iterator as $file) {
                 if ($file->getExtension() !== 'css' || $file->getFilename() === 'bootstrap-icons.min.css') {
                     continue;
-                }$cssFiles[$file->getFilename()] = (string) $file->getRealPath();
+                }
+                $cssFiles[$file->getFilename()] = (string) $file->getRealPath();
             }
         }
 
@@ -122,6 +132,17 @@ class ThematicBindingCssParser
 
     /**
      * Build the categorised and pre-formatted array of theme variables for the Blade view.
+     *
+     * @param  array<string, string>  $themeVariables
+     * @param  array<string, array<string, array<int, string>>>  $themeUsage
+     * @return array<string, array<string, array{
+     *     value: string,
+     *     label: string,
+     *     isHex: bool,
+     *     isUsed: bool,
+     *     shortUsageText: string,
+     *     fullUsageTooltip: string
+     * }>>
      */
     public function buildGroupedVariables(array $themeVariables, array $themeUsage): array
     {
@@ -202,6 +223,8 @@ class ThematicBindingCssParser
 
     /**
      * Return preset structural dimension dropdown options mapped to Lexicon keys.
+     *
+     * @return array<string, array<string, string>>
      */
     public function getStructuralOptions(): array
     {
@@ -245,6 +268,8 @@ class ThematicBindingCssParser
 
     /**
      * Format the usage array into a clean inline CSS comment.
+     *
+     * @param  array<string, array<int, string>>  $fileMap
      */
     public function formatUsageComment(array $fileMap): string
     {
@@ -273,6 +298,9 @@ class ThematicBindingCssParser
 
     /**
      * Compile a sanitised :root CSS block for theme.css from submitted variables.
+     *
+     * @param  array<string, mixed>  $themeVars
+     * @param  array<string, array<string, array<int, string>>>  $usageMap
      */
     public function compileRootCss(array $themeVars, array $usageMap): string
     {
