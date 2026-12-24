@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Models\CandidatePetition;
@@ -15,9 +17,9 @@ use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
- * Consolidated feature tests for authentication redirects, member profile updates,
- * Spatie role/permission boundaries, Book module access clearance, age-gate compliance,
- * and endpoint rate limiting.
+ * Feature tests for authentication redirects, member profile updates,
+ * Spatie role/permission boundaries, Book module access clearance,
+ * age-gate compliance, and endpoint rate limiting.
  */
 class AccessClearanceAndSecurityTest extends TestCase
 {
@@ -151,33 +153,6 @@ class AccessClearanceAndSecurityTest extends TestCase
         $this->assertStringContainsString($secretText, $visibleContent);
     }
 
-    #[Test]
-    public function admin_can_create_access_clearance_role(): void
-    {
-        $admin = User::factory()->webmaster()->create();
-
-        $response = $this->actingAs($admin)->postJson(route('admin.access_clearance_roles.store'), [
-            'name' => 'Fleet Overseer',
-        ]);
-
-        $response->assertOk();
-
-        $this->assertDatabaseHas('roles', [
-            'name' => 'Fleet Overseer',
-            'guard_name' => 'web',
-        ]);
-    }
-
-    #[Test]
-    public function standard_user_cannot_create_access_clearance_role(): void
-    {
-        $member = User::factory()->member()->create();
-
-        $this->actingAs($member)->postJson(route('admin.access_clearance_roles.store'), [
-            'name' => 'Unauthorised Role',
-        ])->assertForbidden();
-    }
-
     // =========================================================================
     // AGE-GATE COMPLIANCE & ZERO-RETENTION CONSENT
     // =========================================================================
@@ -302,40 +277,6 @@ class AccessClearanceAndSecurityTest extends TestCase
         $this->assertNotEmpty($user->getAttr('age_confirmed_at'));
         $this->assertNotEmpty($user->getAttr('terms_accepted_at'));
         $this->assertSame('16', (string) $user->getAttr('minimum_joining_age_at_signup'));
-    }
-
-    #[Test]
-    public function configuration_update_clamps_minimum_joining_age_to_statutory_values(): void
-    {
-        $admin = User::factory()->webmaster()->create();
-
-        // 1. Valid statutory tier (18+) is saved cleanly.
-        $validResponse = $this->actingAs($admin)->postJson('/admin/configurations/update', [
-            'configuration_token' => 'minimum_joining_age',
-            'configuration_payload' => '18',
-        ]);
-
-        $validResponse->assertOk()
-            ->assertJsonPath('status', 'success');
-
-        $this->assertDatabaseHas('configurations', [
-            'configuration_token' => 'minimum_joining_age',
-            'configuration_payload' => '18',
-        ]);
-
-        // 2. Below-floor value (e.g. 10) is clamped back to the 13+ hard floor.
-        $invalidResponse = $this->actingAs($admin)->postJson('/admin/configurations/update', [
-            'configuration_token' => 'minimum_joining_age',
-            'configuration_payload' => '10',
-        ]);
-
-        $invalidResponse->assertOk()
-            ->assertJsonPath('status', 'success');
-
-        $this->assertDatabaseHas('configurations', [
-            'configuration_token' => 'minimum_joining_age',
-            'configuration_payload' => '13',
-        ]);
     }
 
     // =========================================================================

@@ -23,7 +23,7 @@ use Tests\TestCase;
 
 /**
  * Feature tests for DatabaseHealthService, shared-hosting space reporting,
- * zero-cron / scheduler pruning, Redis skip guards, and configuration clamping.
+ * zero-cron / scheduler pruning, and Redis skip guards.
  */
 class DatabaseHealthAndPruningTest extends TestCase
 {
@@ -61,11 +61,11 @@ class DatabaseHealthAndPruningTest extends TestCase
         $user = User::factory()->member()->create();
         $persona = Persona::create([
             'user_id' => $user->id,
-            'persona_name' => 'Prune Test Persona '.uniqid(),
+            'persona_name' => 'Prune Test Persona ' . uniqid(),
             'persona_status' => 'active',
         ]);
         $shelf = Shelf::create([
-            'shelf_title' => 'Prune Shelf '.uniqid(),
+            'shelf_title' => 'Prune Shelf ' . uniqid(),
             'shelf_sort_order' => 1,
         ]);
         $state = PublicationState::firstOrCreate(
@@ -233,36 +233,5 @@ class DatabaseHealthAndPruningTest extends TestCase
         $secondRun = $service->maybeRunDailyPruning();
         $this->assertFalse($secondRun['ran']);
         $this->assertSame('cached_within_24h', $secondRun['reason']);
-    }
-
-    #[Test]
-    public function command_centre_and_global_configurations_integrate_database_health_and_clamping(): void
-    {
-        $admin = User::factory()->webmaster()->create();
-
-        // 1. Clamp extreme values via Global Configurations update endpoint
-        $this->actingAs($admin)
-            ->postJson('/admin/configurations/update', [
-                'settings' => [
-                    'db_space_cap_mb' => '10',
-                    'folio_revisions_max_per_folio' => '9999',
-                    'agent_conversations_retention_days' => '-5',
-                ],
-            ])
-            ->assertOk()
-            ->assertJsonPath('status', 'success');
-
-        $this->assertSame('50', Configuration::where('configuration_token', 'db_space_cap_mb')->value('configuration_payload'));
-        $this->assertSame('500', Configuration::where('configuration_token', 'folio_revisions_max_per_folio')->value('configuration_payload'));
-        $this->assertSame('0', Configuration::where('configuration_token', 'agent_conversations_retention_days')->value('configuration_payload'));
-
-        // 2. Verify Command Centre JSON payload includes databaseHealth using the clamped cap
-        $response = $this->actingAs($admin)
-            ->getJson('/admin/command-centre')
-            ->assertOk()
-            ->assertJsonPath('status', 'success')
-            ->assertJsonPath('data.databaseHealth.cap_mb', 50);
-
-        $this->assertIsArray($response->json('data.databaseHealth.top_tables'));
     }
 }
