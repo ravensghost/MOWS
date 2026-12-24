@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -8,8 +10,14 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
+/**
+ * Manages CRUD operations for dynamic Metadata custom forms and application fields.
+ */
 class MetadataController extends Controller
 {
+    /**
+     * Verify that the current user holds Metadata & Forms management clearance.
+     */
     private function authoriseMetadataAccess(): void
     {
         $this->authoriseAccess(
@@ -19,6 +27,9 @@ class MetadataController extends Controller
         );
     }
 
+    /**
+     * Display the Metadata & Forms management hub.
+     */
     public function index(): View
     {
         $this->authoriseMetadataAccess();
@@ -30,6 +41,9 @@ class MetadataController extends Controller
         return view('admin.metadata', compact('systemBook', 'forms', 'fields'));
     }
 
+    /**
+     * Create a new custom metadata form container.
+     */
     public function storeForm(Request $request): JsonResponse
     {
         $this->authoriseMetadataAccess();
@@ -52,6 +66,9 @@ class MetadataController extends Controller
         );
     }
 
+    /**
+     * Update an existing custom metadata form container.
+     */
     public function updateForm(Request $request, int|string $id): JsonResponse
     {
         $this->authoriseMetadataAccess();
@@ -74,6 +91,9 @@ class MetadataController extends Controller
         );
     }
 
+    /**
+     * Delete a custom metadata form container.
+     */
     public function destroyForm(int|string $id): JsonResponse
     {
         $this->authoriseMetadataAccess();
@@ -86,6 +106,9 @@ class MetadataController extends Controller
         );
     }
 
+    /**
+     * Create a new application metadata field.
+     */
     public function storeField(Request $request): JsonResponse
     {
         $this->authoriseMetadataAccess();
@@ -99,6 +122,9 @@ class MetadataController extends Controller
         );
     }
 
+    /**
+     * Update an existing application metadata field.
+     */
     public function updateField(Request $request, int|string $id): JsonResponse
     {
         $this->authoriseMetadataAccess();
@@ -113,6 +139,9 @@ class MetadataController extends Controller
         );
     }
 
+    /**
+     * Delete an application metadata field.
+     */
     public function destroyField(int|string $id): JsonResponse
     {
         $this->authoriseMetadataAccess();
@@ -127,6 +156,8 @@ class MetadataController extends Controller
 
     /**
      * Validate and normalise a Metadata field payload for create or update.
+     *
+     * @return array<string, mixed>
      */
     private function validateFieldPayload(Request $request, Metadata $model): array
     {

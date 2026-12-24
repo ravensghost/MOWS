@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -11,25 +13,40 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
+/**
+ * Manages the Publication & Story Manager hub along with CRUD operations
+ * for Volume PublicationStates.
+ */
 class PublicationController extends Controller
 {
-    public function storyManager(): View
+    /**
+     * Verify that the current user holds Publication Management clearance.
+     */
+    private function authorisePublicationAccess(): void
     {
         $this->authoriseAccess(
             ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
             'msg_Publication_Unauthorised',
             'Unauthorised access to Publication Management.'
         );
+    }
+
+    /**
+     * Display the Publication & Story Manager hub with shelves, loose volumes, and states.
+     */
+    public function storyManager(): View
+    {
+        $this->authorisePublicationAccess();
 
         $systemBook = $this->loadSystemBook('/admin/volumes');
 
         $shelves = Shelf::with([
-            'volumes' => function ($q): void {
+            'volumes' => static function ($q): void {
                 $q->select('id', 'shelf_id', 'publication_state_id', 'volume_title', 'volume_synopsis', 'ic_day', 'ic_time', 'volume_sort_order')
                     ->orderBy('volume_sort_order')
                     ->orderBy('volume_title');
             },
-            'volumes.folios' => function ($q): void {
+            'volumes.folios' => static function ($q): void {
                 $q->select('id', 'volume_id', 'folio_mode', 'scene_location', 'folio_status', 'ic_day', 'ic_time', 'content_tier_l', 'content_tier_s', 'content_tier_v', 'folio_sort_order', 'created_at')
                     ->orderBy('folio_sort_order')
                     ->orderBy('created_at', 'desc');
@@ -43,7 +60,7 @@ class PublicationController extends Controller
 
         $looseVolumes = Volume::whereNull('shelf_id')
             ->with([
-                'folios' => function ($q): void {
+                'folios' => static function ($q): void {
                     $q->select('id', 'volume_id', 'folio_mode', 'scene_location', 'folio_status', 'ic_day', 'ic_time', 'content_tier_l', 'content_tier_s', 'content_tier_v', 'folio_sort_order', 'created_at')
                         ->orderBy('folio_sort_order')
                         ->orderBy('created_at', 'desc');
@@ -62,13 +79,12 @@ class PublicationController extends Controller
         return view('admin.publication', compact('systemBook', 'shelves', 'looseVolumes', 'statuses'));
     }
 
+    /**
+     * Create a new volume publication state.
+     */
     public function storeState(Request $request): JsonResponse
     {
-        $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
-            'msg_Publication_Unauthorised',
-            'Unauthorised access to Publication Management.'
-        );
+        $this->authorisePublicationAccess();
 
         $validated = $request->validate([
             'state_title' => 'required|string|max:255',
@@ -88,13 +104,12 @@ class PublicationController extends Controller
         );
     }
 
+    /**
+     * Update an existing volume publication state.
+     */
     public function updateState(Request $request, int|string $id): JsonResponse
     {
-        $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
-            'msg_Publication_Unauthorised',
-            'Unauthorised access to Publication Management.'
-        );
+        $this->authorisePublicationAccess();
 
         $validated = $request->validate([
             'state_title' => 'required|string|max:255',
@@ -112,13 +127,12 @@ class PublicationController extends Controller
         );
     }
 
+    /**
+     * Delete a volume publication state.
+     */
     public function destroyState(int|string $id): JsonResponse
     {
-        $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
-            'msg_Publication_Unauthorised',
-            'Unauthorised access to Publication Management.'
-        );
+        $this->authorisePublicationAccess();
 
         PublicationState::findOrFail($id)->delete();
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -10,6 +12,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Handles single-action persona transfers to a new duty assignment,
+ * recording the transfer orders in the Chronological Register and busting roster caches.
+ */
 class PersonaTransferController extends Controller
 {
     /**
@@ -44,7 +50,7 @@ class PersonaTransferController extends Controller
             ? "{$newAssignment->assignment_title} ({$newAssignment->division->division_title})"
             : $newAssignment->assignment_title;
 
-        DB::transaction(function () use ($persona, $newAssignment, $assignmentLabel, $validated): void {
+        DB::transaction(static function () use ($persona, $newAssignment, $assignmentLabel, $validated): void {
             $persona->assignment_id = $newAssignment->id;
             $persona->save();
 

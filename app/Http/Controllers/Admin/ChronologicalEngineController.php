@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -7,8 +9,15 @@ use App\Models\ChronologicalEngine;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Manages CRUD operations for in-universe Chronological Engines
+ * and invalidates the active_time_system cache on mutation.
+ */
 class ChronologicalEngineController extends Controller
 {
+    /**
+     * Create a new chronological engine and bust the active time system cache.
+     */
     public function store(Request $request): JsonResponse
     {
         $this->authoriseAccess(
@@ -28,6 +37,9 @@ class ChronologicalEngineController extends Controller
         );
     }
 
+    /**
+     * Update an existing chronological engine and bust the active time system cache.
+     */
     public function update(Request $request, ChronologicalEngine $chronologicalEngine): JsonResponse
     {
         $this->authoriseAccess(
@@ -47,6 +59,9 @@ class ChronologicalEngineController extends Controller
         );
     }
 
+    /**
+     * Delete a chronological engine and bust the active time system cache.
+     */
     public function destroy(ChronologicalEngine $chronologicalEngine): JsonResponse
     {
         $this->authoriseAccess(
@@ -68,6 +83,8 @@ class ChronologicalEngineController extends Controller
 
     /**
      * Validate a Chronological Engine creation or update payload.
+     *
+     * @return array<string, mixed>
      */
     private function validateEngine(Request $request): array
     {

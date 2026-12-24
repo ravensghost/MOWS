@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -13,6 +15,10 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * Manages Starter-Pack Compendium ZIP compilation, granular domain JSON manifest exports,
+ * and CRUD operations for the Master Site compendium_presets registry.
+ */
 class CompendiumExporterController extends Controller
 {
     /**
@@ -62,12 +68,7 @@ class CompendiumExporterController extends Controller
             );
 
             if ($request->ajax() || $request->wantsJson()) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => $errorMessage,
-                    'data' => null,
-                    'redirect' => null,
-                ], 500);
+                return $this->jsonError($errorMessage, 500);
             }
 
             return back()->with('error', $errorMessage);
@@ -90,18 +91,16 @@ class CompendiumExporterController extends Controller
             $presetSuffix = $presetSlug ? '_'.preg_replace('/[^a-zA-Z0-9_\-]/', '', $presetSlug) : '';
             $filename = 'mows_'.$safeDomain.$presetSuffix.'_manifest_'.now()->format('Y-m-d').'.json';
 
-            return response()->streamDownload(function () use ($payload) {
+            return response()->streamDownload(static function () use ($payload): void {
                 echo json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             }, $filename, [
                 'Content-Type' => 'application/json',
             ]);
         } catch (\Throwable $e) {
-            return response()->json([
-                'status' => 'error',
-                'message' => lexicon('msg_Compendium_ManifestFailed', $e->getMessage()),
-                'data' => null,
-                'redirect' => null,
-            ], 422);
+            return $this->jsonError(
+                lexicon('msg_Compendium_ManifestFailed', $e->getMessage()),
+                422
+            );
         }
     }
 
@@ -115,12 +114,10 @@ class CompendiumExporterController extends Controller
         $payload = $this->validatePresetPayload($request);
         $preset = CompendiumPreset::create($payload);
 
-        return response()->json([
-            'status' => 'success',
-            'message' => lexicon('msg_Compendium_PresetCreated', 'Compendium preset created successfully.'),
-            'data' => $preset,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Compendium_PresetCreated', 'Compendium preset created successfully.'),
+            $preset
+        );
     }
 
     /**
@@ -133,12 +130,10 @@ class CompendiumExporterController extends Controller
         $payload = $this->validatePresetPayload($request, $preset);
         $preset->update($payload);
 
-        return response()->json([
-            'status' => 'success',
-            'message' => lexicon('msg_Compendium_PresetUpdated', 'Compendium preset updated successfully.'),
-            'data' => $preset->fresh(),
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Compendium_PresetUpdated', 'Compendium preset updated successfully.'),
+            $preset->fresh()
+        );
     }
 
     /**
@@ -151,12 +146,10 @@ class CompendiumExporterController extends Controller
         $deleted = $preset->toArray();
         $preset->delete();
 
-        return response()->json([
-            'status' => 'success',
-            'message' => lexicon('msg_Compendium_PresetDeleted', 'Compendium preset deleted successfully.'),
-            'data' => $deleted,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Compendium_PresetDeleted', 'Compendium preset deleted successfully.'),
+            $deleted
+        );
     }
 
     /**

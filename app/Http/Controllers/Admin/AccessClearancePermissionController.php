@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -9,8 +11,15 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Permission;
 
+/**
+ * Manages creation and deletion of Spatie access-clearance permissions
+ * with immutable AuditLog recording.
+ */
 class AccessClearancePermissionController extends Controller
 {
+    /**
+     * Create a new web-guard Spatie permission.
+     */
     public function store(Request $request, AuditLogService $auditLogService): JsonResponse
     {
         $this->authoriseAccess(
@@ -50,6 +59,9 @@ class AccessClearancePermissionController extends Controller
         );
     }
 
+    /**
+     * Delete an existing Spatie permission.
+     */
     public function destroy(AuditLogService $auditLogService, int|string $id): JsonResponse
     {
         $this->authoriseAccess(

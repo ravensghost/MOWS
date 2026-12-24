@@ -16,6 +16,10 @@ use Illuminate\Support\Facades\File;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * Manages CRUD operations, reordering, CSS shape discovery, image listing,
+ * and JSON manifest export/import for Insignia badges.
+ */
 class InsigniaController extends Controller
 {
     /**
@@ -26,6 +30,9 @@ class InsigniaController extends Controller
         $this->forgetCaches('module_personae_table_divisions');
     }
 
+    /**
+     * Display the Insignia Management hub.
+     */
     public function index(): View
     {
         $this->authoriseAccess(
@@ -37,7 +44,7 @@ class InsigniaController extends Controller
         $systemBook = $this->loadSystemBook('/admin/insignia');
 
         $insigniaCatalogues = InsigniaCatalogue::with([
-            'insignia' => function ($q): void {
+            'insignia' => static function ($q): void {
                 $q->orderBy('insignia_sort_order');
             },
             'divisions',
@@ -54,7 +61,7 @@ class InsigniaController extends Controller
         $cssPaths = array_filter([
             public_path('css/insignia.css'),
             public_path("skins/{$activeSkin}/css/insignia.css"),
-        ], fn (string $path): bool => File::exists($path));
+        ], static fn (string $path): bool => File::exists($path));
 
         $midShapes = [];
         $topShapes = [];
@@ -95,6 +102,9 @@ class InsigniaController extends Controller
         ));
     }
 
+    /**
+     * List available insignia asset images for a given catalogue folder.
+     */
     public function images(Request $request): JsonResponse
     {
         $this->authoriseAccess(
@@ -123,6 +133,9 @@ class InsigniaController extends Controller
         );
     }
 
+    /**
+     * Create a new insignia badge.
+     */
     public function store(Request $request): JsonResponse
     {
         $this->authoriseAccess(
@@ -142,6 +155,9 @@ class InsigniaController extends Controller
         );
     }
 
+    /**
+     * Update an existing insignia badge.
+     */
     public function update(Request $request, Insignia $insignia): JsonResponse
     {
         $this->authoriseAccess(
@@ -161,6 +177,9 @@ class InsigniaController extends Controller
         );
     }
 
+    /**
+     * Delete an insignia badge.
+     */
     public function destroy(Insignia $insignia): JsonResponse
     {
         $this->authoriseAccess(
@@ -177,6 +196,9 @@ class InsigniaController extends Controller
         );
     }
 
+    /**
+     * Batch-update insignia sort order positions within a transaction.
+     */
     public function reorder(Request $request): JsonResponse
     {
         $this->authoriseAccess(
@@ -191,7 +213,7 @@ class InsigniaController extends Controller
             'items.*.insignia_sort_order' => 'required|integer',
         ]);
 
-        DB::transaction(function () use ($validated): void {
+        DB::transaction(static function () use ($validated): void {
             foreach ($validated['items'] as $item) {
                 Insignia::where('id', $item['id'])->update([
                     'insignia_sort_order' => (int) $item['insignia_sort_order'],
@@ -206,6 +228,9 @@ class InsigniaController extends Controller
         );
     }
 
+    /**
+     * Export all insignia catalogues and badges as a downloadable JSON manifest.
+     */
     public function export(): StreamedResponse
     {
         $this->authoriseAccess(
@@ -215,14 +240,14 @@ class InsigniaController extends Controller
         );
 
         $insigniaCatalogues = InsigniaCatalogue::with([
-            'insignia' => function ($q): void {
+            'insignia' => static function ($q): void {
                 $q->orderBy('insignia_sort_order');
             },
-        ])->get()->map(function (InsigniaCatalogue $set): array {
+        ])->get()->map(static function (InsigniaCatalogue $set): array {
             return [
                 'catalogue_title' => $set->catalogue_title,
                 'is_visible' => (bool) $set->is_visible,
-                'insignia' => $set->insignia->map(function (Insignia $insignia): array {
+                'insignia' => $set->insignia->map(static function (Insignia $insignia): array {
                     return [
                         'insignia_title' => $insignia->insignia_title,
                         'abbreviated_title' => $insignia->abbreviated_title,
@@ -252,13 +277,16 @@ class InsigniaController extends Controller
             'insignia_catalogues' => $insigniaCatalogues->all(),
         ];
 
-        return response()->streamDownload(function () use ($manifest): void {
+        return response()->streamDownload(static function () use ($manifest): void {
             echo json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
         }, 'mows_insignia_export.json', [
             'Content-Type' => 'application/json',
         ]);
     }
 
+    /**
+     * Download a starter JSON template for importing insignia catalogues.
+     */
     public function template(): StreamedResponse
     {
         $this->authoriseAccess(
@@ -299,13 +327,16 @@ class InsigniaController extends Controller
             ],
         ];
 
-        return response()->streamDownload(function () use ($template): void {
+        return response()->streamDownload(static function () use ($template): void {
             echo json_encode($template, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
         }, 'mows_insignia_template.json', [
             'Content-Type' => 'application/json',
         ]);
     }
 
+    /**
+     * Import insignia catalogues and badges from a JSON manifest in merge or replace mode.
+     */
     public function import(Request $request): JsonResponse
     {
         $this->authoriseAccess(
@@ -330,7 +361,7 @@ class InsigniaController extends Controller
             );
         }
 
-        DB::transaction(function () use ($data, $request): void {
+        DB::transaction(static function () use ($data, $request): void {
             if ($request->input('mode') === 'replace') {
                 InsigniaCatalogue::query()->delete();
             }
@@ -376,6 +407,8 @@ class InsigniaController extends Controller
 
     /**
      * Validate and normalise an Insignia creation or update payload.
+     *
+     * @return array<string, mixed>
      */
     private function validateInsignia(Request $request, ?Insignia $existing = null): array
     {

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -16,8 +18,15 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Role;
 
+/**
+ * Manages member accounts, Spatie role assignments, staff-triggered LOA updates,
+ * inactivity check-in pings, and audited password recovery actions.
+ */
 class UserController extends Controller
 {
+    /**
+     * Display the User Management hub.
+     */
     public function index(Request $request, EmergencyAccessService $emergencyAccessService): View
     {
         $this->authoriseAccess(
@@ -48,6 +57,9 @@ class UserController extends Controller
         ));
     }
 
+    /**
+     * Synchronise a member's assigned Spatie role (self-modification is blocked).
+     */
     public function updateRole(Request $request, User $user): JsonResponse
     {
         $this->authoriseAccess(
@@ -81,6 +93,9 @@ class UserController extends Controller
         );
     }
 
+    /**
+     * Update a member's Leave of Absence (LOA / ELOA) status on their behalf.
+     */
     public function updateLoa(Request $request, User $user): JsonResponse
     {
         $this->authoriseAccess(

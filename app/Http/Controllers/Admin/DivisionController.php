@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -15,6 +17,10 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * Manages CRUD operations, AI synopsis generation, and JSON manifest export/import
+ * for organisational Divisions and their Assignments.
+ */
 class DivisionController extends Controller
 {
     /**
@@ -29,6 +35,9 @@ class DivisionController extends Controller
         ]);
     }
 
+    /**
+     * Display the Divisions & Assignments management hub.
+     */
     public function index(): View
     {
         $this->authoriseAccess(
@@ -47,10 +56,10 @@ class DivisionController extends Controller
         $sections = Division::with([
             'insigniaCatalogue',
             'divisionCatalogue',
-            'assignments' => function ($query) {
+            'assignments' => static function ($query): void {
                 $query->orderBy('assignment_sort_order')->orderBy('assignment_title');
             },
-            'assignments.personae' => function ($query) {
+            'assignments.personae' => static function ($query): void {
                 $query->where('persona_status', 'active');
             },
         ])->orderBy('division_sort_order')->get();
@@ -61,6 +70,9 @@ class DivisionController extends Controller
         return view('admin.divisions', compact('sections', 'catalogues', 'insigniaCatalogues', 'systemBook'));
     }
 
+    /**
+     * Create a new organisational division.
+     */
     public function store(Request $request): JsonResponse
     {
         $this->authoriseAccess(
@@ -100,6 +112,9 @@ class DivisionController extends Controller
         );
     }
 
+    /**
+     * Update an existing organisational division.
+     */
     public function update(Request $request, Division $division): JsonResponse
     {
         $this->authoriseAccess(
@@ -141,6 +156,9 @@ class DivisionController extends Controller
         );
     }
 
+    /**
+     * Delete an organisational division.
+     */
     public function destroy(Division $division): JsonResponse
     {
         $this->authoriseAccess(
@@ -160,6 +178,9 @@ class DivisionController extends Controller
         );
     }
 
+    /**
+     * Generate a lore-appropriate division synopsis via AiLoreService.
+     */
     public function generateSynopsis(Request $request, AiLoreService $aiLoreService): JsonResponse
     {
         $this->authoriseAccess(
@@ -194,6 +215,9 @@ class DivisionController extends Controller
         );
     }
 
+    /**
+     * Export all divisions and their assignments as a downloadable JSON manifest.
+     */
     public function export(): StreamedResponse
     {
         $this->authoriseAccess(
@@ -205,13 +229,13 @@ class DivisionController extends Controller
         $divisions = Division::with([
             'insigniaCatalogue',
             'divisionCatalogue',
-            'assignments' => function ($query) {
+            'assignments' => static function ($query): void {
                 $query->orderBy('assignment_sort_order')->orderBy('assignment_title');
             },
         ])
             ->orderBy('division_sort_order')
             ->get()
-            ->map(function (Division $division): array {
+            ->map(static function (Division $division): array {
                 return [
                     'division_title' => $division->division_title,
                     'division_synopsis' => $division->division_synopsis,
@@ -221,7 +245,7 @@ class DivisionController extends Controller
                     'division_catalogue_id' => $division->division_catalogue_id,
                     'insignia_catalogue_id' => $division->insignia_catalogue_id,
                     'insignia_catalogue_code' => $division->insigniaCatalogue?->catalogue_code,
-                    'assignments' => $division->assignments->map(function (Assignment $assignment): array {
+                    'assignments' => $division->assignments->map(static function (Assignment $assignment): array {
                         return [
                             'assignment_title' => $assignment->assignment_title,
                             'assignment_synopsis' => $assignment->assignment_synopsis,
@@ -244,13 +268,16 @@ class DivisionController extends Controller
             'divisions' => $divisions->all(),
         ];
 
-        return response()->streamDownload(function () use ($manifest): void {
+        return response()->streamDownload(static function () use ($manifest): void {
             echo json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
         }, 'mows_divisions_assignments_export.json', [
             'Content-Type' => 'application/json',
         ]);
     }
 
+    /**
+     * Download a starter JSON template for importing divisions and assignments.
+     */
     public function template(): StreamedResponse
     {
         $this->authoriseAccess(
@@ -290,13 +317,16 @@ class DivisionController extends Controller
             ],
         ];
 
-        return response()->streamDownload(function () use ($template): void {
+        return response()->streamDownload(static function () use ($template): void {
             echo json_encode($template, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
         }, 'mows_divisions_assignments_template.json', [
             'Content-Type' => 'application/json',
         ]);
     }
 
+    /**
+     * Import divisions and assignments from a JSON manifest in merge or replace mode.
+     */
     public function import(Request $request): JsonResponse
     {
         $this->authoriseAccess(
@@ -322,7 +352,7 @@ class DivisionController extends Controller
 
         $importedDivisions = [];
 
-        DB::transaction(function () use ($data, $request, &$importedDivisions): void {
+        DB::transaction(static function () use ($data, $request, &$importedDivisions): void {
             if ($request->input('mode') === 'replace') {
                 Division::query()->delete();
             }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -14,8 +16,15 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
+/**
+ * Manages the Chronological Register hub, distinction issuances/revocations,
+ * manual service history entries, and record updates.
+ */
 class ChronologicalRegisterController extends Controller
 {
+    /**
+     * Verify that the current user holds Chronological Register clearance.
+     */
     private function authoriseRegisterAccess(): void
     {
         $this->authoriseAccess(
@@ -36,6 +45,9 @@ class ChronologicalRegisterController extends Controller
         );
     }
 
+    /**
+     * Display the Chronological Register management hub.
+     */
     public function index(): View
     {
         $this->authoriseRegisterAccess();
@@ -71,6 +83,9 @@ class ChronologicalRegisterController extends Controller
         ));
     }
 
+    /**
+     * Issue a distinction to a user or persona, enforcing self-issue and IC/OOC scope rules.
+     */
     public function issueDistinction(Request $request): JsonResponse
     {
         $this->authoriseRegisterAccess();
@@ -141,6 +156,9 @@ class ChronologicalRegisterController extends Controller
         );
     }
 
+    /**
+     * Log a revocation entry referencing an existing chronological register record.
+     */
     public function removeDistinction(Request $request, ChronologicalRegister $chronologicalRegister): JsonResponse
     {
         $this->authoriseRegisterAccess();
@@ -165,6 +183,9 @@ class ChronologicalRegisterController extends Controller
         );
     }
 
+    /**
+     * Update an existing chronological register entry's text, scope, or event mode.
+     */
     public function updateRecord(Request $request, ChronologicalRegister $chronologicalRegister): JsonResponse
     {
         $this->authoriseRegisterAccess();
@@ -192,6 +213,9 @@ class ChronologicalRegisterController extends Controller
         );
     }
 
+    /**
+     * Create a manual chronological register entry for a persona.
+     */
     public function issueManualEntry(Request $request): JsonResponse
     {
         $this->authoriseRegisterAccess();

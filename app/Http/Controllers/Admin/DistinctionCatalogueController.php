@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -7,8 +9,14 @@ use App\Models\DistinctionCatalogue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Manages CRUD operations for DistinctionCatalogues grouping awards and commendations.
+ */
 class DistinctionCatalogueController extends Controller
 {
+    /**
+     * Create a new distinction catalogue.
+     */
     public function store(Request $request): JsonResponse
     {
         $this->authoriseAccess(
@@ -29,6 +37,9 @@ class DistinctionCatalogueController extends Controller
         );
     }
 
+    /**
+     * Update an existing distinction catalogue's title.
+     */
     public function update(Request $request, DistinctionCatalogue $catalogue): JsonResponse
     {
         $this->authoriseAccess(
@@ -49,6 +60,9 @@ class DistinctionCatalogueController extends Controller
         );
     }
 
+    /**
+     * Delete a distinction catalogue.
+     */
     public function destroy(DistinctionCatalogue $catalogue): JsonResponse
     {
         $this->authoriseAccess(

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -8,15 +10,30 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Manages CRUD operations and sort-order updates for narrative Volumes
+ * within the Publication & Story Manager.
+ */
 class VolumeController extends Controller
 {
-    public function store(Request $request): JsonResponse
+    /**
+     * Verify that the current user holds Volume Management clearance.
+     */
+    private function authoriseVolumeAccess(): void
     {
         $this->authoriseAccess(
             ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
             'msg_Publication_Unauthorised',
             'Unauthorised access to Volume Management.'
         );
+    }
+
+    /**
+     * Create a new narrative volume.
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $this->authoriseVolumeAccess();
 
         $validated = $this->validateVolume($request);
 
@@ -31,13 +48,12 @@ class VolumeController extends Controller
         );
     }
 
+    /**
+     * Update an existing narrative volume and signal Volume Review if newly completed.
+     */
     public function update(Request $request, int|string $id): JsonResponse
     {
-        $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
-            'msg_Publication_Unauthorised',
-            'Unauthorised access to Volume Management.'
-        );
+        $this->authoriseVolumeAccess();
 
         $validated = $this->validateVolume($request);
 
@@ -58,13 +74,12 @@ class VolumeController extends Controller
         ], 200);
     }
 
+    /**
+     * Delete a narrative volume.
+     */
     public function destroy(int|string $id): JsonResponse
     {
-        $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
-            'msg_Publication_Unauthorised',
-            'Unauthorised access to Volume Management.'
-        );
+        $this->authoriseVolumeAccess();
 
         $volume = Volume::findOrFail($id);
         $volume->delete();
@@ -74,13 +89,12 @@ class VolumeController extends Controller
         );
     }
 
+    /**
+     * Batch-update volume sort order positions within a transaction.
+     */
     public function reorder(Request $request): JsonResponse
     {
-        $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
-            'msg_Publication_Unauthorised',
-            'Unauthorised access to Volume Management.'
-        );
+        $this->authoriseVolumeAccess();
 
         $validated = $request->validate([
             'items' => 'nullable|array',
@@ -88,7 +102,7 @@ class VolumeController extends Controller
             'items.*.volume_sort_order' => 'nullable|integer',
         ]);
 
-        DB::transaction(function () use ($validated): void {
+        DB::transaction(static function () use ($validated): void {
             foreach ($validated['items'] ?? [] as $index => $item) {
                 if (! isset($item['id'])) {
                     continue;
@@ -109,6 +123,8 @@ class VolumeController extends Controller
 
     /**
      * Validate a Volume creation or update payload.
+     *
+     * @return array<string, mixed>
      */
     private function validateVolume(Request $request): array
     {

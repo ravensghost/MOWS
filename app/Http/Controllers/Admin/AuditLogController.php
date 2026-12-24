@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -12,6 +14,10 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * Provides read-only filtering of live 28-day administrative audit logs
+ * and Webmaster-only downloads of rotated private archive files.
+ */
 class AuditLogController extends Controller
 {
     /**

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -9,10 +11,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
+/**
+ * Manages listing, MIME-validated uploading, SVG sanitisation, and deletion
+ * of general site image assets in /public/images/general/.
+ */
 class AssetController extends Controller
 {
     /**
-     * List all images available in /public/images/general/
+     * List all images available in /public/images/general/.
      */
     public function index(): JsonResponse
     {
@@ -45,7 +51,7 @@ class AssetController extends Controller
     }
 
     /**
-     * Upload a new general site asset into /public/images/general/
+     * Upload a new general site asset into /public/images/general/.
      */
     public function store(Request $request, SvgSanitisationService $svgSanitiser): JsonResponse
     {
@@ -87,7 +93,7 @@ class AssetController extends Controller
     }
 
     /**
-     * Delete a general site asset from /public/images/general/
+     * Delete a general site asset from /public/images/general/.
      */
     public function destroy(Request $request): JsonResponse
     {

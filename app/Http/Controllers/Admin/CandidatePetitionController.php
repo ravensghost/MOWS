@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -19,6 +21,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
+/**
+ * Manages the Candidate Petition review queue, persona provisioning on approval,
+ * rejection protocols, and active persona assignment/insignia reassignments.
+ */
 class CandidatePetitionController extends Controller
 {
     /**
@@ -91,11 +97,11 @@ class CandidatePetitionController extends Controller
             ->orderBy('persona_name')
             ->get();
 
-        $divisions = Division::with(['assignments' => function ($query) {
+        $divisions = Division::with(['assignments' => static function ($query): void {
             $query->orderBy('assignment_sort_order')->orderBy('assignment_title');
         }])->orderBy('division_sort_order')->get();
 
-        $insigniaCatalogues = InsigniaCatalogue::with(['insignia' => function ($query) {
+        $insigniaCatalogues = InsigniaCatalogue::with(['insignia' => static function ($query): void {
             $query->orderBy('insignia_sort_order', 'desc');
         }])->get();
 
@@ -251,7 +257,7 @@ class CandidatePetitionController extends Controller
 
         $metadataById = Metadata::all()->keyBy('id');
 
-        DB::transaction(function () use ($model, $assignmentId, $insigniaId, $metadataById): void {
+        DB::transaction(static function () use ($model, $assignmentId, $insigniaId, $metadataById): void {
             $persona = Persona::create([
                 'user_id' => $model->user_id,
                 'persona_name' => $model->proposed_persona_name,
@@ -374,7 +380,7 @@ class CandidatePetitionController extends Controller
         $rejectionProtocol = Configuration::where('configuration_token', 'rejection_protocol')
             ->value('configuration_payload') ?? 'soft_lock';
 
-        DB::transaction(function () use ($model, $rejectionProtocol): void {
+        DB::transaction(static function () use ($model, $rejectionProtocol): void {
             $model->update([
                 'petition_status' => 'Rejected',
             ]);

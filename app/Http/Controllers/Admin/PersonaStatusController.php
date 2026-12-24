@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -10,6 +12,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Handles single-action duty status updates for a persona, recording changes
+ * in both the Chronological Register and immutable Audit Trail.
+ */
 class PersonaStatusController extends Controller
 {
     /**
@@ -47,7 +53,7 @@ class PersonaStatusController extends Controller
 
         $statusName = $statusLabels[$validated['persona_status']] ?? $validated['persona_status'];
 
-        DB::transaction(function () use ($persona, $validated, $statusName): void {
+        DB::transaction(static function () use ($persona, $validated, $statusName): void {
             $persona->persona_status = $validated['persona_status'];
             $persona->save();
 

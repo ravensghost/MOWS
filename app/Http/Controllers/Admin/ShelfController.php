@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -8,15 +10,29 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Manages CRUD operations and sort-order updates for narrative Shelves.
+ */
 class ShelfController extends Controller
 {
-    public function store(Request $request): JsonResponse
+    /**
+     * Verify that the current user holds Shelf Management clearance.
+     */
+    private function authoriseShelfAccess(): void
     {
         $this->authoriseAccess(
             ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
             'msg_Publication_Unauthorised',
             'Unauthorised access to Shelf Management.'
         );
+    }
+
+    /**
+     * Create a new narrative shelf.
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $this->authoriseShelfAccess();
 
         $validated = $request->validate([
             'shelf_title' => 'required|string|max:255',
@@ -32,13 +48,12 @@ class ShelfController extends Controller
         );
     }
 
+    /**
+     * Update an existing narrative shelf's title.
+     */
     public function update(Request $request, int|string $id): JsonResponse
     {
-        $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
-            'msg_Publication_Unauthorised',
-            'Unauthorised access to Shelf Management.'
-        );
+        $this->authoriseShelfAccess();
 
         $validated = $request->validate([
             'shelf_title' => 'required|string|max:255',
@@ -53,13 +68,12 @@ class ShelfController extends Controller
         );
     }
 
+    /**
+     * Delete a narrative shelf.
+     */
     public function destroy(int|string $id): JsonResponse
     {
-        $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
-            'msg_Publication_Unauthorised',
-            'Unauthorised access to Shelf Management.'
-        );
+        $this->authoriseShelfAccess();
 
         $shelf = Shelf::findOrFail($id);
         $shelf->delete();
@@ -69,13 +83,12 @@ class ShelfController extends Controller
         );
     }
 
+    /**
+     * Batch-update shelf sort order positions within a transaction.
+     */
     public function reorder(Request $request): JsonResponse
     {
-        $this->authoriseAccess(
-            ['manage_publications', 'manage_stories', 'manage_story', 'manage_Publication_arcs', 'access_admin'],
-            'msg_Publication_Unauthorised',
-            'Unauthorised access to Shelf Management.'
-        );
+        $this->authoriseShelfAccess();
 
         $validated = $request->validate([
             'items' => 'nullable|array',
@@ -83,7 +96,7 @@ class ShelfController extends Controller
             'items.*.shelf_sort_order' => 'required|integer',
         ]);
 
-        DB::transaction(function () use ($validated): void {
+        DB::transaction(static function () use ($validated): void {
             foreach ($validated['items'] ?? [] as $item) {
                 Shelf::where('id', $item['id'])->update([
                     'shelf_sort_order' => (int) $item['shelf_sort_order'],

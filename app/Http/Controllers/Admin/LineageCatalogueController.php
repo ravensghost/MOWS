@@ -1,16 +1,24 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Book;
 use App\Models\LineageCatalogue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
+/**
+ * Manages CRUD operations for species/lineage catalogue entries, visual trait prompts,
+ * and portrait overlay configurations.
+ */
 class LineageCatalogueController extends Controller
 {
+    /**
+     * Verify that the current user holds Lineage Catalogue management clearance.
+     */
     private function authoriseLineageAccess(): void
     {
         $this->authoriseAccess(
@@ -20,19 +28,22 @@ class LineageCatalogueController extends Controller
         );
     }
 
+    /**
+     * Display the Lineage Catalogues management hub.
+     */
     public function index(): View
     {
         $this->authoriseLineageAccess();
 
-        $systemBook = Book::forUrl('/admin/lineage-catalogues')
-            ->publishedWithLayout()
-            ->firstOrFail();
-
+        $systemBook = $this->loadSystemBook('/admin/lineage-catalogues');
         $lineages = LineageCatalogue::orderBy('lineage_title')->get();
 
         return view('admin.lineage_catalogues', compact('systemBook', 'lineages'));
     }
 
+    /**
+     * Create a new lineage catalogue entry.
+     */
     public function store(Request $request): JsonResponse
     {
         $this->authoriseLineageAccess();
@@ -67,14 +78,15 @@ class LineageCatalogueController extends Controller
 
         $this->forgetCaches('module_personae_table_divisions');
 
-        return response()->json([
-            'status' => 'success',
-            'message' => lexicon('msg_Lineage_Created', 'Lineage catalogue entry created successfully.'),
-            'data' => $lineage,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Lineage_Created', 'Lineage catalogue entry created successfully.'),
+            $lineage
+        );
     }
 
+    /**
+     * Update an existing lineage catalogue entry.
+     */
     public function update(Request $request, LineageCatalogue $lineageCatalogue): JsonResponse
     {
         $this->authoriseLineageAccess();
@@ -111,14 +123,15 @@ class LineageCatalogueController extends Controller
 
         $this->forgetCaches('module_personae_table_divisions');
 
-        return response()->json([
-            'status' => 'success',
-            'message' => lexicon('msg_Lineage_Updated', 'Lineage catalogue entry updated successfully.'),
-            'data' => $lineageCatalogue,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Lineage_Updated', 'Lineage catalogue entry updated successfully.'),
+            $lineageCatalogue
+        );
     }
 
+    /**
+     * Delete a lineage catalogue entry.
+     */
     public function destroy(LineageCatalogue $lineageCatalogue): JsonResponse
     {
         $this->authoriseLineageAccess();
@@ -126,11 +139,8 @@ class LineageCatalogueController extends Controller
         $lineageCatalogue->delete();
         $this->forgetCaches('module_personae_table_divisions');
 
-        return response()->json([
-            'status' => 'success',
-            'message' => lexicon('msg_Lineage_Deleted', 'Lineage catalogue entry deleted successfully.'),
-            'data' => null,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Lineage_Deleted', 'Lineage catalogue entry deleted successfully.')
+        );
     }
 }

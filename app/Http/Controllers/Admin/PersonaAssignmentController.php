@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -11,6 +13,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Handles single-action reassignment of an active persona's duty assignment
+ * and insignia, logging promotions/transfers to the Chronological Register.
+ */
 class PersonaAssignmentController extends Controller
 {
     /**
@@ -52,7 +58,7 @@ class PersonaAssignmentController extends Controller
             ? ' Reason: '.$validated['reason']
             : ' (Updated via Roster Management)';
 
-        DB::transaction(function () use ($model, $validated, $oldInsignia, $oldAssignment, $insigniaChanged, $assignmentChanged, $reasonSuffix): void {
+        DB::transaction(static function () use ($model, $validated, $oldInsignia, $oldAssignment, $insigniaChanged, $assignmentChanged, $reasonSuffix): void {
             $model->update([
                 'assignment_id' => $validated['assignment_id'],
                 'insignia_id' => $validated['insignia_id'],

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -8,6 +10,9 @@ use App\Models\CouncilEvaluation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Records and updates council member evaluation votes on pending CandidatePetitions.
+ */
 class CouncilEvaluationController extends Controller
 {
     /**

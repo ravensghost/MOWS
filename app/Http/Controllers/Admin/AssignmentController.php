@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -7,6 +9,10 @@ use App\Models\Assignment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Manages CRUD operations for duty assignments (billets) within Divisions
+ * and invalidates roster/synopsis caches on mutation.
+ */
 class AssignmentController extends Controller
 {
     /**
@@ -20,6 +26,9 @@ class AssignmentController extends Controller
         ]);
     }
 
+    /**
+     * Create a new duty assignment within a division.
+     */
     public function store(Request $request, int|string|null $id = null): JsonResponse
     {
         $this->authoriseAccess(
@@ -64,6 +73,9 @@ class AssignmentController extends Controller
         );
     }
 
+    /**
+     * Update an existing duty assignment.
+     */
     public function update(Request $request, Assignment $assignment): JsonResponse
     {
         $this->authoriseAccess(
@@ -105,6 +117,9 @@ class AssignmentController extends Controller
         );
     }
 
+    /**
+     * Delete a duty assignment.
+     */
     public function destroy(Assignment $assignment): JsonResponse
     {
         $this->authoriseAccess(

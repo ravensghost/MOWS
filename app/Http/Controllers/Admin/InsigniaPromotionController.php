@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -10,6 +12,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Handles single-action persona rank promotions and demotions, recording
+ * each change in the Chronological Register and busting roster caches.
+ */
 class InsigniaPromotionController extends Controller
 {
     /**
@@ -52,7 +58,7 @@ class InsigniaPromotionController extends Controller
             }
         }
 
-        DB::transaction(function () use ($persona, $newInsignia, $actionText, $validated): void {
+        DB::transaction(static function () use ($persona, $newInsignia, $actionText, $validated): void {
             $persona->insignia_id = $newInsignia->id;
             $persona->save();
 

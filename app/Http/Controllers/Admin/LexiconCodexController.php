@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -10,8 +12,15 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
+/**
+ * Manages the database-driven Lexicon Codex, supporting bulk multi-locale
+ * updates, single-term creation/editing, and prefix/subgroup cleanup.
+ */
 class LexiconCodexController extends Controller
 {
+    /**
+     * Display the Lexicon Codex Manager hub.
+     */
     public function index(): View
     {
         $this->authoriseAccess(
@@ -50,13 +59,16 @@ class LexiconCodexController extends Controller
             $locales['gb'] = 'English';
         }
 
-        $groupedTerms = $codexEntries->groupBy('prefix_group_title')->map(function ($groupEntries) {
+        $groupedTerms = $codexEntries->groupBy('prefix_group_title')->map(static function ($groupEntries) {
             return $groupEntries->groupBy('group_title');
         });
 
         return view('admin.lexicon_codex', compact('groupedTerms', 'locales', 'activeSkin', 'systemBook'));
     }
 
+    /**
+     * Perform a bulk table update or single-term create/update on the Lexicon Codex.
+     */
     public function update(Request $request): JsonResponse
     {
         $this->authoriseAccess(
@@ -72,7 +84,7 @@ class LexiconCodexController extends Controller
         if (is_array($data)) {
             $updatedModels = [];
 
-            DB::transaction(function () use ($data, &$updatedModels): void {
+            DB::transaction(static function () use ($data, &$updatedModels): void {
                 foreach ($data as $id => $localeData) {
                     $entry = LexiconCodex::find($id);
 
@@ -98,7 +110,7 @@ class LexiconCodexController extends Controller
         elseif ($request->filled('semantic_token')) {
             $semanticToken = trim((string) $request->input('semantic_token'));
             $incomingPayloads = $request->input('translation_payloads', []);
-            [$defaultPrefixGroup,$defaultGroup] = $this->resolveTokenGroups($semanticToken);
+            [$defaultPrefixGroup, $defaultGroup] = $this->resolveTokenGroups($semanticToken);
 
             $entry = $request->filled('id')
                 ? LexiconCodex::find($request->input('id'))
@@ -139,6 +151,9 @@ class LexiconCodexController extends Controller
         );
     }
 
+    /**
+     * Delete a single lexicon term by ID.
+     */
     public function destroyTerm(int|string $id): JsonResponse
     {
         $this->authoriseAccess(
@@ -157,6 +172,9 @@ class LexiconCodexController extends Controller
         );
     }
 
+    /**
+     * Delete all lexicon terms belonging to a prefix group.
+     */
     public function destroyGroup(string $groupName): JsonResponse
     {
         $this->authoriseAccess(
@@ -177,6 +195,9 @@ class LexiconCodexController extends Controller
         );
     }
 
+    /**
+     * Delete all lexicon terms belonging to a specific prefix group and subgroup.
+     */
     public function destroySubgroup(string $prefixGroupTitle, string $groupTitle): JsonResponse
     {
         $this->authoriseAccess(

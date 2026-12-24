@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -8,6 +10,10 @@ use App\Models\DivisionCatalogue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Manages CRUD operations and division assignments for DivisionCatalogues,
+ * invalidating global division and roster caches on mutation.
+ */
 class DivisionCatalogueController extends Controller
 {
     /**
@@ -22,9 +28,16 @@ class DivisionCatalogueController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    /**
+     * Create a new division catalogue.
+     */
+    public function store(Request $request): JsonResponse
     {
-        abort_unless(auth()->user()?->can('manage_sections'), 403, lexicon('msg_Divisions_Unauthorised', 'Unauthorised access to Divisions & Assignments.'));
+        $this->authoriseAccess(
+            'manage_sections',
+            'msg_Divisions_Unauthorised',
+            'Unauthorised access to Divisions & Assignments.'
+        );
 
         $validated = $request->validate([
             'catalogue_title' => 'required|string|max:255',
@@ -43,17 +56,22 @@ class DivisionCatalogueController extends Controller
 
         $this->clearDivisionCaches();
 
-        return response()->json([
-            'status' => 'success',
-            'message' => lexicon('msg_Divisions_CatalogueCreated', 'Division Catalogue created successfully.'),
-            'data' => $model,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Divisions_CatalogueCreated', 'Division Catalogue created successfully.'),
+            $model
+        );
     }
 
-    public function update(Request $request, DivisionCatalogue $divisionCatalogue)
+    /**
+     * Update an existing division catalogue.
+     */
+    public function update(Request $request, DivisionCatalogue $divisionCatalogue): JsonResponse
     {
-        abort_unless(auth()->user()?->can('manage_sections'), 403, lexicon('msg_Divisions_Unauthorised', 'Unauthorised access to Divisions & Assignments.'));
+        $this->authoriseAccess(
+            'manage_sections',
+            'msg_Divisions_Unauthorised',
+            'Unauthorised access to Divisions & Assignments.'
+        );
 
         $validated = $request->validate([
             'catalogue_title' => 'required|string|max:255',
@@ -67,26 +85,28 @@ class DivisionCatalogueController extends Controller
         $divisionCatalogue->update([
             'catalogue_title' => $validated['catalogue_title'],
             'catalogue_synopsis' => $synopsis,
-            'is_visible' => $request->has('is_visible') ? $request->boolean('is_visible') : $divisionCatalogue->is_visible,
+            'is_visible' => $request->has('is_visible')
+                ? $request->boolean('is_visible')
+                : $divisionCatalogue->is_visible,
         ]);
 
-        $model = $divisionCatalogue;
         $this->clearDivisionCaches();
 
-        return response()->json([
-            'status' => 'success',
-            'message' => lexicon('msg_Divisions_CatalogueUpdated', 'Division Catalogue updated successfully.'),
-            'data' => $model,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Divisions_CatalogueUpdated', 'Division Catalogue updated successfully.'),
+            $divisionCatalogue
+        );
     }
 
+    /**
+     * Delete a division catalogue.
+     */
     public function destroy(DivisionCatalogue $divisionCatalogue): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_sections'),
-            403,
-            lexicon('msg_Divisions_Unauthorised', 'Unauthorised access to Divisions & Assignments.')
+        $this->authoriseAccess(
+            'manage_sections',
+            'msg_Divisions_Unauthorised',
+            'Unauthorised access to Divisions & Assignments.'
         );
 
         $model = $divisionCatalogue;
@@ -94,20 +114,21 @@ class DivisionCatalogueController extends Controller
 
         $this->clearDivisionCaches();
 
-        return response()->json([
-            'status' => 'success',
-            'message' => lexicon('msg_Divisions_CatalogueDeleted', 'Division Catalogue deleted successfully.'),
-            'data' => $model,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Divisions_CatalogueDeleted', 'Division Catalogue deleted successfully.'),
+            $model
+        );
     }
 
+    /**
+     * Synchronise the set of divisions assigned to a division catalogue.
+     */
     public function assignDivisions(Request $request, DivisionCatalogue $divisionCatalogue): JsonResponse
     {
-        abort_unless(
-            auth()->user()?->can('manage_sections'),
-            403,
-            lexicon('msg_Divisions_Unauthorised', 'Unauthorised access to Divisions & Assignments.')
+        $this->authoriseAccess(
+            'manage_sections',
+            'msg_Divisions_Unauthorised',
+            'Unauthorised access to Divisions & Assignments.'
         );
 
         $validated = $request->validate([
@@ -130,11 +151,9 @@ class DivisionCatalogueController extends Controller
 
         $this->clearDivisionCaches();
 
-        return response()->json([
-            'status' => 'success',
-            'message' => lexicon('msg_Divisions_CatalogueAssigned', 'Divisions assigned to catalogue successfully.'),
-            'data' => $model,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Divisions_CatalogueAssigned', 'Divisions assigned to catalogue successfully.'),
+            $model
+        );
     }
 }

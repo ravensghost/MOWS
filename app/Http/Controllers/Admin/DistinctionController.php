@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -11,8 +13,15 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\View\View;
 
+/**
+ * Manages CRUD operations for Distinctions (awards/commendations), CSS layer shape discovery,
+ * and active skin distinction image listing.
+ */
 class DistinctionController extends Controller
 {
+    /**
+     * Display the Distinctions management hub.
+     */
     public function index(): View
     {
         $this->authoriseAccess(
@@ -32,7 +41,7 @@ class DistinctionController extends Controller
         $cssPaths = array_filter([
             public_path('css/distinctions.css'),
             public_path("skins/{$activeSkin}/css/distinctions.css"),
-        ], fn (string $path): bool => File::exists($path));
+        ], static fn (string $path): bool => File::exists($path));
 
         $midShapes = [];
         $topShapes = [];
@@ -64,6 +73,9 @@ class DistinctionController extends Controller
         ]);
     }
 
+    /**
+     * Create a new distinction.
+     */
     public function store(Request $request): JsonResponse
     {
         $this->authoriseAccess(
@@ -81,6 +93,9 @@ class DistinctionController extends Controller
         );
     }
 
+    /**
+     * Update an existing distinction.
+     */
     public function update(Request $request, Distinction $distinction): JsonResponse
     {
         $this->authoriseAccess(
@@ -98,6 +113,9 @@ class DistinctionController extends Controller
         );
     }
 
+    /**
+     * Delete a distinction.
+     */
     public function destroy(Distinction $distinction): JsonResponse
     {
         $this->authoriseAccess(
@@ -113,6 +131,9 @@ class DistinctionController extends Controller
         );
     }
 
+    /**
+     * List available distinction asset images for the active thematic skin.
+     */
     public function images(Request $request): JsonResponse
     {
         $this->authoriseAccess(
@@ -148,6 +169,8 @@ class DistinctionController extends Controller
 
     /**
      * Validate and normalise a Distinction creation or update payload.
+     *
+     * @return array<string, mixed>
      */
     private function validateDistinction(Request $request, ?Distinction $existing = null): array
     {

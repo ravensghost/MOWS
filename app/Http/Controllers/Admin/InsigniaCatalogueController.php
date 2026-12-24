@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -9,6 +11,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Manages CRUD operations and division assignments for InsigniaCatalogues,
+ * invalidating cached roster insignia data on mutation.
+ */
 class InsigniaCatalogueController extends Controller
 {
     /**
@@ -19,6 +25,9 @@ class InsigniaCatalogueController extends Controller
         $this->forgetCaches('module_personae_table_divisions');
     }
 
+    /**
+     * Create a new insignia catalogue.
+     */
     public function store(Request $request): JsonResponse
     {
         $this->authoriseAccess(
@@ -45,6 +54,9 @@ class InsigniaCatalogueController extends Controller
         );
     }
 
+    /**
+     * Update an existing insignia catalogue.
+     */
     public function update(Request $request, InsigniaCatalogue $catalogue): JsonResponse
     {
         $this->authoriseAccess(
@@ -73,6 +85,9 @@ class InsigniaCatalogueController extends Controller
         );
     }
 
+    /**
+     * Delete an insignia catalogue.
+     */
     public function destroy(InsigniaCatalogue $catalogue): JsonResponse
     {
         $this->authoriseAccess(
@@ -89,6 +104,9 @@ class InsigniaCatalogueController extends Controller
         );
     }
 
+    /**
+     * Synchronise the organisational divisions linked to an insignia catalogue.
+     */
     public function assignDivisions(Request $request, InsigniaCatalogue $catalogue): JsonResponse
     {
         $this->authoriseAccess(
@@ -104,7 +122,7 @@ class InsigniaCatalogueController extends Controller
 
         $divisionIds = $validated['divisions'] ?? [];
 
-        DB::transaction(function () use ($catalogue, $divisionIds): void {
+        DB::transaction(static function () use ($catalogue, $divisionIds): void {
             Division::where('insignia_catalogue_id', $catalogue->id)
                 ->update(['insignia_catalogue_id' => null]);
 

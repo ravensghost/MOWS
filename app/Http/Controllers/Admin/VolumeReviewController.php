@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -12,9 +14,16 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Handles post-completion Volume Review modals and batch issuance of
+ * IC/OOC Chronological Register milestone citations to participating writers and personae.
+ */
 class VolumeReviewController extends Controller
 {
-    public function showModal(Volume $volume): JsonResponse
+    /**
+     * Verify that the current user holds Volume Review clearance.
+     */
+    private function authoriseVolumeReviewAccess(): void
     {
         $this->authoriseAccess(
             [
@@ -31,6 +40,14 @@ class VolumeReviewController extends Controller
             'msg_Publication_Unauthorised',
             'Unauthorised access to Volume Review.'
         );
+    }
+
+    /**
+     * Gather participating personae and co-writers for the Volume Review modal.
+     */
+    public function showModal(Volume $volume): JsonResponse
+    {
+        $this->authoriseVolumeReviewAccess();
 
         $folios = $volume->folios()->with(['personae.user', 'author'])->get();
 
@@ -63,7 +80,7 @@ class VolumeReviewController extends Controller
             'volume_id' => $volume->id,
             'volume_title' => $volume->volume_title,
             'volume_synopsis' => $volume->volume_synopsis,
-            'recipients' => $recipients->unique(fn (array $r): string => $r['type'].':'.$r['id'])->values(),
+            'recipients' => $recipients->unique(static fn (array $r): string => $r['type'].':'.$r['id'])->values(),
         ];
 
         return $this->jsonSuccess(
@@ -72,23 +89,12 @@ class VolumeReviewController extends Controller
         );
     }
 
+    /**
+     * Issue Chronological Register milestone or citation entries to selected Volume Review recipients.
+     */
     public function store(Request $request, Volume $volume): JsonResponse
     {
-        $this->authoriseAccess(
-            [
-                'manage_publications',
-                'manage_stories',
-                'manage_story',
-                'manage_Publication_arcs',
-                'manage_distinctions',
-                'issue_distinctions',
-                'manage_awards',
-                'issue_awards',
-                'access_admin',
-            ],
-            'msg_Publication_Unauthorised',
-            'Unauthorised access to Volume Review.'
-        );
+        $this->authoriseVolumeReviewAccess();
 
         $validated = $request->validate([
             'register_event_mode' => 'nullable|in:milestone,assignment,commendation,award',
@@ -106,7 +112,7 @@ class VolumeReviewController extends Controller
 
         $createdRecords = [];
 
-        DB::transaction(function () use ($validated, $eventMode, $citationText, &$createdRecords): void {
+        DB::transaction(static function () use ($validated, $eventMode, $citationText, &$createdRecords): void {
             foreach ($validated['recipients'] as $recipient) {
                 if ($recipient['type'] === 'character') {
                     $persona = Persona::find($recipient['id']);

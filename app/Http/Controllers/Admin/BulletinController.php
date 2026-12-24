@@ -11,8 +11,15 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
+/**
+ * Manages CRUD operations for site bulletins and dispatches Discord
+ * notifications when new announcements are published.
+ */
 class BulletinController extends Controller
 {
+    /**
+     * Display the Bulletin Management hub.
+     */
     public function index(): View
     {
         $this->authoriseAccess(
@@ -27,6 +34,9 @@ class BulletinController extends Controller
         return view('admin.bulletins', compact('systemBook', 'news'));
     }
 
+    /**
+     * Publish a new sanitised bulletin and dispatch a Discord announcement.
+     */
     public function store(Request $request): JsonResponse
     {
         $this->authoriseAccess(
@@ -63,6 +73,9 @@ class BulletinController extends Controller
         );
     }
 
+    /**
+     * Update an existing bulletin's title and sanitised HTML body.
+     */
     public function update(Request $request, int|string $id): JsonResponse
     {
         $this->authoriseAccess(
@@ -87,6 +100,9 @@ class BulletinController extends Controller
         );
     }
 
+    /**
+     * Delete a bulletin announcement.
+     */
     public function destroy(int|string $id): JsonResponse
     {
         $this->authoriseAccess(

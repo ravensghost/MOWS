@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -12,8 +14,15 @@ use Illuminate\View\View;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
+/**
+ * Manages Spatie access-clearance roles, permission synchronisation,
+ * core webmaster protection, and immutable AuditLog recording.
+ */
 class AccessClearanceRoleController extends Controller
 {
+    /**
+     * Display the Access Clearance Roles management hub.
+     */
     public function index(): View
     {
         $this->authoriseAccess(
@@ -41,6 +50,9 @@ class AccessClearanceRoleController extends Controller
         ]);
     }
 
+    /**
+     * Create or update a Spatie role and synchronise its assigned permissions.
+     */
     public function store(Request $request, AuditLogService $auditLogService): JsonResponse
     {
         $this->authoriseAccess(
@@ -117,6 +129,9 @@ class AccessClearanceRoleController extends Controller
         );
     }
 
+    /**
+     * Delete a custom Spatie role (core webmaster role is protected).
+     */
     public function destroy(AuditLogService $auditLogService, int|string $id): JsonResponse
     {
         $this->authoriseAccess(
