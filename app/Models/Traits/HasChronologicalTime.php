@@ -1,9 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models\Traits;
 
 use Carbon\Carbon;
 
+/**
+ * Provides in-universe chronological date formatting and reverse Earth-date
+ * mapping accessors for timestamped domain models.
+ */
 trait HasChronologicalTime
 {
     /**

@@ -1,14 +1,22 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Represents a 3-layer rank or insignia badge within an InsigniaCatalogue.
+ */
 class Insignia extends Model
 {
     protected $table = 'insignia';
 
+    /**
+     * @var list<string>
+     */
     protected $fillable = [
         'insignia_catalogue_id',
         'insignia_title',
@@ -26,22 +34,37 @@ class Insignia extends Model
         'is_visible',
     ];
 
-    protected $casts = [
-        'insignia_catalogue_id' => 'integer',
-        'insignia_sort_order' => 'integer',
-        'is_visible' => 'boolean',
-    ];
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'insignia_catalogue_id' => 'integer',
+            'insignia_sort_order' => 'integer',
+            'is_visible' => 'boolean',
+        ];
+    }
 
+    /**
+     * The insignia catalogue this rank badge belongs to.
+     */
     public function insigniaCatalogue(): BelongsTo
     {
         return $this->belongsTo(InsigniaCatalogue::class, 'insignia_catalogue_id');
     }
 
+    /**
+     * Alias for insigniaCatalogue().
+     */
     public function catalogue(): BelongsTo
     {
         return $this->insigniaCatalogue();
     }
 
+    /**
+     * Legacy alias for insigniaCatalogue().
+     */
     public function rankSet(): BelongsTo
     {
         return $this->insigniaCatalogue();

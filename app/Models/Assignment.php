@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -7,10 +9,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
 
+/**
+ * Represents a duty assignment (billet/position) within an organisational Division.
+ */
 class Assignment extends Model
 {
     protected $table = 'assignments';
 
+    /**
+     * @var list<string>
+     */
     protected $fillable = [
         'division_id',
         'assignment_title',
@@ -21,13 +29,19 @@ class Assignment extends Model
         'is_visible',
     ];
 
-    protected $casts = [
-        'division_id' => 'integer',
-        'maximum_occupants' => 'integer',
-        'is_recruitment_open' => 'boolean',
-        'assignment_sort_order' => 'integer',
-        'is_visible' => 'boolean',
-    ];
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'division_id' => 'integer',
+            'maximum_occupants' => 'integer',
+            'is_recruitment_open' => 'boolean',
+            'assignment_sort_order' => 'integer',
+            'is_visible' => 'boolean',
+        ];
+    }
 
     protected static function booted(): void
     {
@@ -40,21 +54,33 @@ class Assignment extends Model
         static::deleted($flushCaches);
     }
 
+    /**
+     * The parent organisational division this assignment belongs to.
+     */
     public function division(): BelongsTo
     {
         return $this->belongsTo(Division::class, 'division_id');
     }
 
+    /**
+     * Legacy alias for division().
+     */
     public function section(): BelongsTo
     {
         return $this->division();
     }
 
+    /**
+     * The personae currently assigned to this billet.
+     */
     public function personae(): HasMany
     {
         return $this->hasMany(Persona::class, 'assignment_id');
     }
 
+    /**
+     * Legacy alias for personae().
+     */
     public function characters(): HasMany
     {
         return $this->personae();

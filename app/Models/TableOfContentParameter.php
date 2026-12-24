@@ -1,13 +1,22 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Stores configurable parameter options (locations, targets, groupings)
+ * used when building TableOfContent navigation entries.
+ */
 class TableOfContentParameter extends Model
 {
     protected $table = 'table_of_content_parameters';
 
+    /**
+     * @var list<string>
+     */
     protected $fillable = [
         'parameter_mode',
         'parameter_value',
@@ -15,7 +24,13 @@ class TableOfContentParameter extends Model
         'parameter_sort_order',
     ];
 
-    protected $casts = [
-        'parameter_sort_order' => 'integer',
-    ];
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'parameter_sort_order' => 'integer',
+        ];
+    }
 }

@@ -1,14 +1,22 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Represents a published news bulletin or station announcement.
+ */
 class Bulletin extends Model
 {
     protected $table = 'bulletins';
 
+    /**
+     * @var list<string>
+     */
     protected $fillable = [
         'bulletin_title',
         'bulletin_text',
@@ -16,9 +24,16 @@ class Bulletin extends Model
         'published_at',
     ];
 
-    protected $casts = [
-        'published_at' => 'datetime',
-    ];
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'user_id' => 'integer',
+            'published_at' => 'datetime',
+        ];
+    }
 
     /**
      * The user account that authored this bulletin announcement.

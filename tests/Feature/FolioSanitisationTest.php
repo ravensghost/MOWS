@@ -108,8 +108,8 @@ class FolioSanitisationTest extends TestCase
         $volume = $this->createTestVolume();
 
         $dirtyContent = '<p onclick="steal()"><strong>Bold entry</strong> and '
-            . '<a href="javascript:alert(1)">unsafe link</a></p>'
-            . '<blockquote><p>Valid quote block.</p></blockquote>';
+            .'<a href="javascript:alert(1)">unsafe link</a></p>'
+            .'<blockquote><p>Valid quote block.</p></blockquote>';
 
         $response = $this->actingAs($user)->postJson('/folios', [
             'volume_id' => $volume->id,

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
 /**
- * Represents an Encyclopedia Codex reference article.
+ * Represents an Encyclopedia Codex reference article with shared edit locking.
  */
 class EncyclopediaCodex extends Model
 {
@@ -39,6 +39,7 @@ class EncyclopediaCodex extends Model
     {
         return [
             'is_visible' => 'boolean',
+            'created_by_user_id' => 'integer',
             'locked_by_user_id' => 'integer',
             'locked_at' => 'datetime',
         ];
@@ -56,11 +57,17 @@ class EncyclopediaCodex extends Model
         });
     }
 
+    /**
+     * The user account that created this encyclopedia article.
+     */
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by_user_id');
     }
 
+    /**
+     * Return a human-readable label for edit-lock notifications and banners.
+     */
     public function editLockDisplayLabel(): string
     {
         $title = trim((string) ($this->article_title ?? ''));
@@ -70,6 +77,9 @@ class EncyclopediaCodex extends Model
             : "Encyclopedia Codex #{$this->id}";
     }
 
+    /**
+     * Return the canonical resource type name for edit-lock telemetry.
+     */
     public function editLockResourceType(): string
     {
         return 'Encyclopedia Codex';

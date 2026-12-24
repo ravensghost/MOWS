@@ -1,14 +1,23 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Defines a Master Site Starter-Pack Compendium preset with bundled fonts,
+ * scoped asset directories, and database query scoping rules.
+ */
 class CompendiumPreset extends Model
 {
     protected $table = 'compendium_presets';
 
+    /**
+     * @var list<string>
+     */
     protected $fillable = [
         'preset_slug',
         'display_name',
@@ -22,13 +31,19 @@ class CompendiumPreset extends Model
         'sort_order',
     ];
 
-    protected $casts = [
-        'bundled_fonts_json' => 'array',
-        'asset_folders_json' => 'array',
-        'scope_rules_json' => 'array',
-        'is_active' => 'boolean',
-        'sort_order' => 'integer',
-    ];
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'bundled_fonts_json' => 'array',
+            'asset_folders_json' => 'array',
+            'scope_rules_json' => 'array',
+            'is_active' => 'boolean',
+            'sort_order' => 'integer',
+        ];
+    }
 
     /**
      * Scope to active presets available in the Compendium Exporter dropdown.

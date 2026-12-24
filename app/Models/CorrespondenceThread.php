@@ -1,31 +1,46 @@
 <?php
 
-// === app/Models/CorrespondenceThread.php ===
+declare(strict_types=1);
 
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Represents a private IC or OOC correspondence conversation thread.
+ */
 class CorrespondenceThread extends Model
 {
     protected $table = 'correspondence_threads';
 
+    /**
+     * @var list<string>
+     */
     protected $fillable = [
         'thread_mode',
         'thread_title',
     ];
 
+    /**
+     * The participants enrolled in this correspondence thread.
+     */
     public function participants(): HasMany
     {
         return $this->hasMany(CorrespondenceParticipant::class, 'correspondence_thread_id');
     }
 
+    /**
+     * The message entries posted within this correspondence thread.
+     */
     public function entries(): HasMany
     {
         return $this->hasMany(CorrespondenceEntry::class, 'correspondence_thread_id');
     }
 
+    /**
+     * Legacy alias for entries().
+     */
     public function messages(): HasMany
     {
         return $this->entries();
@@ -33,11 +48,17 @@ class CorrespondenceThread extends Model
 
     /**
      * Create an automated OOC system message thread for one or more recipients.
+     *
+     * @param  iterable<int, User|int|string>  $recipients
      */
-    public static function createSystemMessage(?User $sender, iterable $recipients, string $body, string $subject = 'System Notification'): ?self
-    {
+    public static function createSystemMessage(
+        ?User $sender,
+        iterable $recipients,
+        string $body,
+        string $subject = 'System Notification'
+    ): ?self {
         $recipientIds = collect($recipients)
-            ->map(fn ($r) => $r instanceof User ? $r->id : (int) $r)
+            ->map(static fn ($r): int => $r instanceof User ? (int) $r->id : (int) $r)
             ->filter()
             ->unique()
             ->values();
