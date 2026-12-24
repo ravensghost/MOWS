@@ -28,12 +28,13 @@ trait HasAssignedModels
 
         foreach ($this->groupModelsByMorphClass($models, $modelClass) as $morphClass => $ids) {
             $relation = $this->relationForModel($morphClass);
-            $existingIds = $relation->pluck(Config::morphKey())->all();
+            $existingIds = $relation->newPivotQuery()->pluck(Config::morphKey())->all();
 
             $relation->attach(array_diff($ids, $existingIds), $teamPivot);
         }
 
         $this->unsetRelation('users');
+        $this->invalidateWildcardPermissionIndex($models);
 
         return $this;
     }
@@ -51,6 +52,7 @@ trait HasAssignedModels
         }
 
         $this->unsetRelation('users');
+        $this->invalidateWildcardPermissionIndex($models);
 
         return $this;
     }
@@ -63,19 +65,46 @@ trait HasAssignedModels
      */
     public function syncModels(array|Collection|Model|int|string $models, ?string $modelClass = null): static
     {
-        if ($this->exists) {
-            $this->newPivotQueryForRole()->delete();
-        }
+        $groupedModels = $this->groupModelsByMorphClass($models, $modelClass);
 
-        $teamPivot = $this->teamPivot();
+        $this->getConnection()->transaction(function () use ($groupedModels) {
+            if ($this->exists) {
+                $this->newPivotQueryForRole()->delete();
+            }
 
-        foreach ($this->groupModelsByMorphClass($models, $modelClass) as $morphClass => $ids) {
-            $this->relationForModel($morphClass)->attach($ids, $teamPivot);
-        }
+            $teamPivot = $this->teamPivot();
+
+            foreach ($groupedModels as $morphClass => $ids) {
+                $this->relationForModel($morphClass)->attach($ids, $teamPivot);
+            }
+        });
 
         $this->unsetRelation('users');
+        $this->invalidateWildcardPermissionIndex($models);
 
         return $this;
+    }
+
+    /**
+     * Forget cached wildcard permission indexes after assignments change.
+     *
+     * The affected models are not all known here (syncing also removes
+     * models that were not passed in, and raw ids have no instance), so
+     * every index is forgotten and rebuilt on the next permission check.
+     * Model instances that were passed in also drop their loaded roles
+     * relation, so it is reloaded instead of rebuilding from stale roles.
+     */
+    private function invalidateWildcardPermissionIndex(array|Collection|Model|int|string $models): void
+    {
+        $models = $models instanceof Collection ? $models->all() : Arr::wrap($models);
+
+        foreach (Arr::flatten($models) as $model) {
+            if ($model instanceof Model) {
+                $model->unsetRelation('roles');
+            }
+        }
+
+        app(PermissionRegistrar::class)->forgetWildcardPermissionIndex();
     }
 
     /**
@@ -110,15 +139,17 @@ trait HasAssignedModels
         array|Collection|Model|int|string $models,
         ?string $modelClass,
     ): array {
-        $defaultModelClass = $this->resolveDefaultModelClass($modelClass);
-
         return collect(Arr::flatten(Arr::wrap($models)))
             ->reject(fn ($value) => $value === null || $value === '')
-            ->reduce(function (array $grouped, $value) use ($defaultModelClass) {
-                $class = $value instanceof Model ? $value::class : $defaultModelClass;
+            ->reduce(function (array $grouped, $value) use ($modelClass) {
+                $class = $value instanceof Model ? $value::class : $this->resolveDefaultModelClass($modelClass);
                 $id = $value instanceof Model ? $value->getKey() : $value;
 
-                if (! in_array($id, $grouped[$class] ?? [], strict: true)) {
+                // IDs from requests often arrive as strings while model keys are
+                // ints; 1 and "1" are the same model and must not attach twice.
+                $seen = array_map(fn ($seenId) => (string) $seenId, $grouped[$class] ?? []);
+
+                if (! in_array((string) $id, $seen, strict: true)) {
                     $grouped[$class][] = $id;
                 }
 

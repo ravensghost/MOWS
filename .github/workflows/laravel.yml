@@ -29,7 +29,7 @@ jobs:
       DB_PASSWORD: password
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -46,6 +46,9 @@ jobs:
       - name: Verify PSR-4 Autoloading
         run: composer dump-autoload -o --strict-psr --no-scripts
 
+      - name: Discover Laravel Packages
+        run: php artisan package:discover --ansi
+
       - name: Generate key
         run: php artisan key:generate
 
@@ -60,3 +63,20 @@ jobs:
 
       - name: Execute tests (Unit and Feature tests) via PHPUnit/Pest
         run: php artisan test
+
+  vitest-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Install Frontend Dependencies
+        run: npm install --ignore-scripts
+
+      - name: Execute JavaScript tests via Vitest
+        run: npm run test:js
