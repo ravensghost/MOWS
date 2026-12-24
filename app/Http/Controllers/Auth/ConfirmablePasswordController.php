@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
@@ -22,6 +24,8 @@ class ConfirmablePasswordController extends Controller
 
     /**
      * Confirm the user's password.
+     *
+     * @throws ValidationException
      */
     public function store(Request $request): RedirectResponse|JsonResponse
     {
@@ -39,12 +43,11 @@ class ConfirmablePasswordController extends Controller
         $intendedUrl = redirect()->intended(route('dashboard', absolute: false))->getTargetUrl();
 
         if ($request->expectsJson()) {
-            return response()->json([
-                'status' => 'success',
-                'message' => lexicon('msg_auth_PasswordConfirmed', 'Password confirmed.'),
-                'data' => null,
-                'redirect' => $intendedUrl,
-            ], 200);
+            return $this->jsonSuccess(
+                lexicon('msg_auth_PasswordConfirmed', 'Password confirmed.'),
+                null,
+                $intendedUrl
+            );
         }
 
         return redirect()->to($intendedUrl);

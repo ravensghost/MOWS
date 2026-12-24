@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
@@ -11,7 +14,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -30,19 +32,13 @@ class NewPasswordController extends Controller
      *
      * @throws ValidationException
      */
-    public function store(Request $request): RedirectResponse|JsonResponse
+    public function store(ResetPasswordRequest $request): RedirectResponse|JsonResponse
     {
-        $request->validate([
-            'token' => ['required'],
-            'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ]);
-
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
-            function (User $user) use ($request) {
+            static function (User $user) use ($request): void {
                 $user->forceFill([
-                    'password' => Hash::make($request->password),
+                    'password' => Hash::make((string) $request->validated('password')),
                     'remember_token' => Str::random(60),
                 ])->save();
 
@@ -50,31 +46,18 @@ class NewPasswordController extends Controller
             }
         );
 
-        if ($status == Password::PASSWORD_RESET) {
+        if ($status === Password::PASSWORD_RESET) {
+            $message = lexicon('msg_auth_PasswordResetSuccess', __($status));
+
             if ($request->expectsJson()) {
-                return response()->json([
-                    'status' => 'success',
-                    'message' => __($status),
-                    'data' => null,
-                    'redirect' => url('/'),
-                ], 200);
+                return $this->jsonSuccess($message, null, url('/'));
             }
 
-            return redirect()->route('login')->with('status', __($status));
-        }
-
-        if ($request->expectsJson()) {
-            return response()->json([
-                'status' => 'error',
-                'message' => __($status),
-                'data' => null,
-                'redirect' => null,
-                'errors' => ['email' => [__($status)]],
-            ], 422);
+            return redirect()->route('login')->with('status', $message);
         }
 
         throw ValidationException::withMessages([
-            'email' => [__($status)],
+            'email' => [lexicon('msg_auth_PasswordResetFailed', __($status))],
         ]);
     }
 }

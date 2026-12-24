@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
@@ -19,12 +21,11 @@ class EmailVerificationPromptController extends Controller
             $redirectUrl = route('dashboard', absolute: false);
 
             if ($request->expectsJson()) {
-                return response()->json([
-                    'status' => 'success',
-                    'message' => lexicon('msg_auth_EmailAlreadyVerified', 'Your email address is already verified.'),
-                    'data' => null,
-                    'redirect' => $redirectUrl,
-                ], 200);
+                return $this->jsonSuccess(
+                    lexicon('msg_auth_EmailAlreadyVerified', 'Your email address is already verified.'),
+                    null,
+                    $redirectUrl
+                );
             }
 
             return redirect()->intended($redirectUrl);
