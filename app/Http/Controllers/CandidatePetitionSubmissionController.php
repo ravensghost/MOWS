@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Models\Book;
@@ -8,14 +10,20 @@ use App\Models\Configuration;
 use App\Models\Metadata;
 use App\Models\Persona;
 use App\Services\MultiChannelNotificationService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
+/**
+ * Handles public display and authenticated AJAX/form submission of candidate petitions.
+ */
 class CandidatePetitionSubmissionController extends Controller
 {
     /**
      * Display the public petition submission form.
      */
-    public function show($metaMode)
+    public function show(string $metaMode): View
     {
         $fields = Metadata::where('meta_mode', $metaMode)
             ->orderBy('metadata_sort_order')
@@ -25,7 +33,7 @@ class CandidatePetitionSubmissionController extends Controller
             abort(404, lexicon('msg_Metadata_FormNotFound', 'Form not found or has no active fields.'));
         }
 
-        $slug = $metaMode === 'application' ? '/apply' : '/'.ltrim((string) $metaMode, '/');
+        $slug = $metaMode === 'application' ? '/apply' : '/'.ltrim($metaMode, '/');
 
         $systemBook = Book::forUrl($slug)
             ->publishedWithLayout()
@@ -41,29 +49,25 @@ class CandidatePetitionSubmissionController extends Controller
     /**
      * Store a newly submitted candidate petition (alias for submit).
      */
-    public function store(Request $request, $identifier = 'application')
+    public function store(Request $request, string|int $identifier = 'application'): JsonResponse|RedirectResponse
     {
         return $this->submit($request, $identifier);
     }
 
     /**
-     * Handle AJAX submission of a candidate petition.
+     * Handle AJAX or standard submission of a candidate petition.
      */
-    public function submit(Request $request, $identifier)
+    public function submit(Request $request, string|int $identifier): JsonResponse|RedirectResponse
     {
         if ($identifier === 'application' || (int) $identifier === 25) {
             if (! auth()->check()) {
-                $authMessage = lexicon('msg_auth_RequiredForApp', 'Please log in or register an account before submitting a petition.');
-                $minimumAge = max(13, (int) (Configuration::where('configuration_token', 'minimum_joining_age')
-                    ->value('configuration_payload') ?? 13));
+                $authMessage = lexicon(
+                    'msg_auth_RequiredForApp',
+                    'Please log in or register an account before submitting a petition.'
+                );
 
                 if ($request->wantsJson()) {
-                    return response()->json([
-                        'status' => 'error',
-                        'message' => $authMessage,
-                        'data' => null,
-                        'redirect' => null,
-                    ], 401);
+                    return $this->jsonError($authMessage, 401);
                 }
 
                 return back()->with('error', $authMessage);
@@ -95,17 +99,13 @@ class CandidatePetitionSubmissionController extends Controller
                     );
 
                     if ($request->wantsJson()) {
-                        return response()->json([
-                            'status' => 'error',
-                            'message' => $limitMsg,
-                            'data' => null,
-                            'redirect' => null,
-                        ], 422);
+                        return $this->jsonError($limitMsg, 422);
                     }
 
                     return back()->with('error', $limitMsg);
                 }
             }
+
             $minimumAge = max(13, (int) (Configuration::where('configuration_token', 'minimum_joining_age')
                 ->value('configuration_payload') ?? 13));
 
@@ -144,6 +144,7 @@ class CandidatePetitionSubmissionController extends Controller
                     $user->setAttr('terms_accepted_at', $now);
                 }
             }
+
             $fieldsById = Metadata::where('linked_metadata', '25')
                 ->orWhere('meta_mode', 'application')
                 ->get()
@@ -198,7 +199,7 @@ class CandidatePetitionSubmissionController extends Controller
                         : strip_tags((string) $value);
                 } else {
                     $formattedAnswer = is_array($value)
-                        ? implode(', ', array_map(fn ($item) => trim(strip_tags((string) $item)), $value))
+                        ? implode(', ', array_map(static fn ($item): string => trim(strip_tags((string) $item)), $value))
                         : trim(strip_tags((string) $value));
                 }
 
@@ -215,16 +216,13 @@ class CandidatePetitionSubmissionController extends Controller
                 "📋 **New Candidate Petition Lodged:** **{$proposedPersonaName}** submitted by **".(auth()->user()?->name ?? 'Applicant').'**.'
             );
 
+            $successMessage = lexicon('msg_Metadata_ApplicationSuccess', 'Your candidate petition has been lodged for review!');
+
             if ($request->wantsJson()) {
-                return response()->json([
-                    'status' => 'success',
-                    'message' => lexicon('msg_Metadata_ApplicationSuccess', 'Your candidate petition has been lodged for review!'),
-                    'data' => $petition,
-                    'redirect' => null,
-                ], 200);
+                return $this->jsonSuccess($successMessage, $petition);
             }
 
-            return back()->with('notice', lexicon('msg_Metadata_ApplicationSuccess', 'Your candidate petition has been lodged for review!'));
+            return back()->with('notice', $successMessage);
         }
 
         abort(404);

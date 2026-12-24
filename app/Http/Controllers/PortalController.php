@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Models\Book;
@@ -12,6 +14,9 @@ use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Illuminate\View\View as ViewContract;
 
+/**
+ * Resolves and renders published CMS Books and public Persona biography pages.
+ */
 class PortalController extends Controller
 {
     /**
@@ -27,9 +32,6 @@ class PortalController extends Controller
     /**
      * Display a Persona biography within the '/bio' Book layout.
      */
-    /**
-     * Display a Persona biography within the '/bio' Book layout.
-     */
     public function showBio(Persona $persona): ViewContract
     {
         $payload = $this->resolvePublishedBook('/bio', 'public_label_Bio');
@@ -37,16 +39,16 @@ class PortalController extends Controller
         $persona->load([
             'user',
             'lineageCatalogue',
-            'insignia' => function ($query) {
+            'insignia' => static function ($query): void {
                 $query->where('is_visible', true)->with([
-                    'insigniaCatalogue' => function ($q) {
+                    'insigniaCatalogue' => static function ($q): void {
                         $q->where('is_visible', true);
                     },
                 ]);
             },
-            'assignment' => function ($query) {
+            'assignment' => static function ($query): void {
                 $query->where('is_visible', true)->with([
-                    'division' => function ($q) {
+                    'division' => static function ($q): void {
                         $q->where('is_visible', true);
                     },
                 ]);
@@ -73,6 +75,8 @@ class PortalController extends Controller
 
     /**
      * Resolve a published Book, filter its modules by user clearance, and build the view payload.
+     *
+     * @return array<string, mixed>
      */
     protected function resolvePublishedBook(string $bookUrl, ?string $fallbackBookKey = null): array
     {
@@ -82,7 +86,7 @@ class PortalController extends Controller
 
         $user = auth()->user();
 
-        $filteredModules = ($book->modules ?? collect())->filter(function ($module) use ($user) {
+        $filteredModules = ($book->modules ?? collect())->filter(static function ($module) use ($user): bool {
             if (! ($module->pivot->is_visible ?? true)) {
                 return false;
             }
@@ -107,7 +111,7 @@ class PortalController extends Controller
                 ? ($matchedLink['translation_code_key'] ?? null)
                 : ($matchedLink->translation_code_key ?? null);
         } else {
-            $navKey = Cache::remember('nav_key_'.md5($lookupUrl), 3600, function () use ($lookupUrl) {
+            $navKey = Cache::remember('nav_key_'.md5($lookupUrl), 3600, static function () use ($lookupUrl): mixed {
                 return DB::table('table_of_contents')
                     ->where('destination_url', $lookupUrl)
                     ->value('translation_code_key');
@@ -122,7 +126,7 @@ class PortalController extends Controller
         $bulletins = null;
         if (! empty(array_intersect(['bulletins', 'module_bulletins', 'news'], $moduleTokens))) {
             $bulletins = Bulletin::with([
-                'author' => fn ($q) => $q->without(['attributes', 'roles'])->select('id', 'name'),
+                'author' => static fn ($q) => $q->without(['attributes', 'roles'])->select('id', 'name'),
             ])
                 ->orderBy('published_at', 'desc')
                 ->take(5)

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Models\CorrespondenceEntry;
@@ -9,15 +11,24 @@ use App\Models\Persona;
 use App\Models\User;
 use App\Models\UserAttribute;
 use App\Services\MultiChannelNotificationService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Handles private IC and OOC correspondence threads, replies, participant
+ * access boundaries, and multi-channel external alert dispatches.
+ */
 class CorrespondenceController extends Controller
 {
-    public function index(Request $request, $threadId = null)
+    /**
+     * List the authenticated user's correspondence threads and optionally load an active thread.
+     */
+    public function index(Request $request, int|string|null $threadId = null): JsonResponse|RedirectResponse
     {
         $userId = auth()->id();
 
-        $threads = CorrespondenceThread::whereHas('participants', function ($query) use ($userId) {
+        $threads = CorrespondenceThread::whereHas('participants', static function ($query) use ($userId): void {
             $query->where('user_id', $userId);
         })
             ->with(['participants.user', 'participants.persona', 'entries.user', 'entries.persona'])
@@ -25,7 +36,7 @@ class CorrespondenceController extends Controller
             ->get();
 
         $activeThread = null;
-        if ($threadId) {
+        if ($threadId !== null) {
             $activeThread = CorrespondenceThread::with(['participants.user', 'participants.persona', 'entries.user', 'entries.persona'])
                 ->findOrFail($threadId);
 
@@ -34,12 +45,10 @@ class CorrespondenceController extends Controller
             );
 
             if (! $isParticipant) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => lexicon('msg_Correspondence_Unauthorised', 'Unauthorised access to this correspondence thread.'),
-                    'data' => null,
-                    'redirect' => null,
-                ], 403);
+                return $this->jsonError(
+                    lexicon('msg_Correspondence_Unauthorised', 'Unauthorised access to this correspondence thread.'),
+                    403
+                );
             }
 
             CorrespondenceParticipant::where('correspondence_thread_id', $activeThread->id)
@@ -54,7 +63,7 @@ class CorrespondenceController extends Controller
         $characters = Persona::where('persona_status', 'active')
             ->orderBy('persona_name')
             ->get(['id', 'persona_name', 'user_id'])
-            ->map(function (Persona $p) {
+            ->map(static function (Persona $p): Persona {
                 $p->setAttribute('name', $p->persona_name);
 
                 return $p;
@@ -66,24 +75,25 @@ class CorrespondenceController extends Controller
             ->get();
 
         if ($request->wantsJson()) {
-            return response()->json([
-                'status' => 'success',
-                'message' => lexicon('msg_Correspondence_Loaded', 'Correspondence threads retrieved.'),
-                'data' => [
+            return $this->jsonSuccess(
+                lexicon('msg_Correspondence_Loaded', 'Correspondence threads retrieved.'),
+                [
                     'threads' => $threads,
                     'activeThread' => $activeThread,
                     'users' => $users,
                     'characters' => $characters,
                     'myCharacters' => $myCharacters,
-                ],
-                'redirect' => null,
-            ], 200);
+                ]
+            );
         }
 
         return redirect()->route('dashboard');
     }
 
-    public function store(Request $request)
+    /**
+     * Create a new IC or OOC correspondence thread and dispatch initial notifications.
+     */
+    public function store(Request $request): JsonResponse
     {
         if (! $request->filled('persona_id') && $request->filled('sender_persona_id')) {
             $request->merge(['persona_id' => $request->input('sender_persona_id')]);
@@ -144,29 +154,28 @@ class CorrespondenceController extends Controller
             'correspondence_text' => $cleanText,
         ]);
 
-        $this->dispatchExternalAlerts($thread, array_unique($notifiedUserIds), $cleanText);
+        $this->dispatchExternalAlerts($thread, array_values(array_unique($notifiedUserIds)), $cleanText);
 
-        return response()->json([
-            'status' => 'success',
-            'message' => lexicon('msg_Correspondence_MessageSent', 'Message sent successfully.'),
-            'data' => $thread->load(['participants.user', 'participants.persona', 'entries']),
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Correspondence_MessageSent', 'Message sent successfully.'),
+            $thread->load(['participants.user', 'participants.persona', 'entries'])
+        );
     }
 
-    public function reply(Request $request, CorrespondenceThread $thread)
+    /**
+     * Append a reply entry to an existing correspondence thread.
+     */
+    public function reply(Request $request, CorrespondenceThread $thread): JsonResponse
     {
         $isParticipant = $thread->participants()
             ->where('user_id', auth()->id())
             ->exists();
 
         if (! $isParticipant) {
-            return response()->json([
-                'status' => 'error',
-                'message' => lexicon('msg_Correspondence_Unauthorised', 'Unauthorised access to this correspondence thread.'),
-                'data' => null,
-                'redirect' => null,
-            ], 403);
+            return $this->jsonError(
+                lexicon('msg_Correspondence_Unauthorised', 'Unauthorised access to this correspondence thread.'),
+                403
+            );
         }
 
         if (! $request->filled('persona_id') && $request->filled('sender_persona_id')) {
@@ -200,18 +209,23 @@ class CorrespondenceController extends Controller
             ->where('user_id', '!=', auth()->id())
             ->pluck('user_id')
             ->unique()
-            ->toArray();
+            ->map(static fn ($id): int => (int) $id)
+            ->values()
+            ->all();
 
         $this->dispatchExternalAlerts($thread, $recipientUserIds, $cleanText);
 
-        return response()->json([
-            'status' => 'success',
-            'message' => lexicon('msg_Correspondence_ReplySent', 'Reply sent.'),
-            'data' => $entry,
-            'redirect' => null,
-        ], 200);
+        return $this->jsonSuccess(
+            lexicon('msg_Correspondence_ReplySent', 'Reply sent.'),
+            $entry
+        );
     }
 
+    /**
+     * Dispatch email and Discord alert notifications to thread recipients.
+     *
+     * @param  array<int, int>  $recipientUserIds
+     */
     protected function dispatchExternalAlerts(CorrespondenceThread $thread, array $recipientUserIds, string $correspondenceText): void
     {
         if (empty($recipientUserIds)) {

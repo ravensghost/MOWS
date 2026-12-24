@@ -1,15 +1,26 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Models\Book;
 use App\Models\CorrespondenceEntry;
 use App\Models\Folio;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
+/**
+ * Displays the member dashboard and handles self-service Leave of Absence (LOA) updates.
+ */
 class DashboardController extends Controller
 {
-    public function __invoke()
+    /**
+     * Render the authenticated member dashboard.
+     */
+    public function __invoke(): View
     {
         $userId = auth()->id();
 
@@ -20,7 +31,7 @@ class DashboardController extends Controller
 
         $unreadMessages = CorrespondenceEntry::query()
             ->where('user_id', '!=', $userId)
-            ->whereExists(function ($query) use ($userId): void {
+            ->whereExists(static function ($query) use ($userId): void {
                 $query->selectRaw('1')
                     ->from('correspondence_participants')
                     ->whereColumn('correspondence_participants.correspondence_thread_id', 'correspondence_entries.correspondence_thread_id')
@@ -41,7 +52,10 @@ class DashboardController extends Controller
         return view('dashboard', compact('draftChapters', 'unreadMessages', 'systemBook', 'user'));
     }
 
-    public function updateLoa(Request $request)
+    /**
+     * Update the authenticated member's Leave of Absence (LOA / ELOA) status.
+     */
+    public function updateLoa(Request $request): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
             'is_on_loa' => 'required|boolean',
@@ -64,16 +78,11 @@ class DashboardController extends Controller
             : lexicon('msg_Dashboard_LoaReturned', 'Welcome back! Your account and characters have been returned to Active Duty.');
 
         if ($request->wantsJson()) {
-            return response()->json([
-                'status' => 'success',
-                'message' => $message,
-                'data' => [
-                    'is_on_loa' => $isOnLoa,
-                    'status_label' => $statusLabel,
-                    'loa_return_date' => $validated['loa_return_date'] ?? null,
-                ],
-                'redirect' => null,
-            ], 200);
+            return $this->jsonSuccess($message, [
+                'is_on_loa' => $isOnLoa,
+                'status_label' => $statusLabel,
+                'loa_return_date' => $validated['loa_return_date'] ?? null,
+            ]);
         }
 
         return back()->with('status', $message);

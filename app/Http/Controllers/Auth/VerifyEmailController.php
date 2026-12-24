@@ -17,7 +17,7 @@ class VerifyEmailController extends Controller
      */
     public function __invoke(EmailVerificationRequest $request): RedirectResponse|JsonResponse
     {
-        $redirectUrl = route('dashboard', absolute: false) . '?verified=1';
+        $redirectUrl = route('dashboard', absolute: false).'?verified=1';
 
         if ($request->user()->hasVerifiedEmail()) {
             if ($request->expectsJson()) {
