@@ -53,7 +53,7 @@ class CandidatePetitionControllerTest extends TestCase
 
         $response = $this->actingAs($user)->postJson('/form/submit/application', [
             'field_1' => 'Ensign Commander Test',
-            'field_' . $heritageField->id => 'Vulcan',
+            'field_'.$heritageField->id => 'Vulcan',
             'age_confirmed' => true,
             'terms_accepted' => true,
         ]);

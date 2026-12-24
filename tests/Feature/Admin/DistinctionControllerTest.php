@@ -56,7 +56,7 @@ class DistinctionControllerTest extends TestCase
 
         // 1. Create Distinction Catalogue
         $createResponse = $this->actingAs($admin)->postJson('/admin/distinctions/catalogues', [
-            'catalogue_title' => 'Fleet Citations ' . uniqid(),
+            'catalogue_title' => 'Fleet Citations '.uniqid(),
         ]);
 
         $createResponse->assertOk()
@@ -93,7 +93,7 @@ class DistinctionControllerTest extends TestCase
         $admin = User::factory()->webmaster()->create();
 
         $catalogue = DistinctionCatalogue::create([
-            'catalogue_title' => 'Campaign Ribbons ' . uniqid(),
+            'catalogue_title' => 'Campaign Ribbons '.uniqid(),
         ]);
 
         // 1. Create Distinction (verifying legacy distinction_description -> distinction_synopsis mapping)
@@ -182,7 +182,7 @@ class DistinctionControllerTest extends TestCase
         $member = User::factory()->member()->create();
 
         $catalogue = DistinctionCatalogue::create([
-            'catalogue_title' => 'Protected Catalogue ' . uniqid(),
+            'catalogue_title' => 'Protected Catalogue '.uniqid(),
         ]);
 
         $distinction = Distinction::create([

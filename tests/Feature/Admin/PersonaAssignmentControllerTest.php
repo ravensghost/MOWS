@@ -80,7 +80,7 @@ class PersonaAssignmentControllerTest extends TestCase
         $newAssignment = $this->createAssignmentFixture('Command', 'Executive Officer');
 
         $catalogue = InsigniaCatalogue::create([
-            'catalogue_title' => 'Fleet Ranks ' . uniqid(),
+            'catalogue_title' => 'Fleet Ranks '.uniqid(),
             'is_visible' => true,
         ]);
         $lieutenant = $this->createInsigniaFixture($catalogue, 'Lieutenant', 'LT', 10);

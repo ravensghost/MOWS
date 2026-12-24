@@ -176,7 +176,7 @@ class ChronologicalRegisterControllerTest extends TestCase
         $player = User::factory()->member()->create();
 
         $catalogue = InsigniaCatalogue::create([
-            'catalogue_title' => 'Promotion Test Ranks ' . uniqid(),
+            'catalogue_title' => 'Promotion Test Ranks '.uniqid(),
             'is_visible' => true,
         ]);
         $ensign = $this->createInsigniaFixture($catalogue, 'Ensign', 'ENS', 5);

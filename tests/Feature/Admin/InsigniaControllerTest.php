@@ -46,14 +46,14 @@ class InsigniaControllerTest extends TestCase
         $admin = User::factory()->webmaster()->create();
 
         $divisionA = Division::create([
-            'division_title' => 'Command ' . uniqid(),
+            'division_title' => 'Command '.uniqid(),
             'division_base_colour' => '#dc2626FF',
             'division_sort_order' => 1,
             'is_visible' => true,
         ]);
 
         $divisionB = Division::create([
-            'division_title' => 'Operations ' . uniqid(),
+            'division_title' => 'Operations '.uniqid(),
             'division_base_colour' => '#eab308FF',
             'division_sort_order' => 2,
             'is_visible' => true,
@@ -63,7 +63,7 @@ class InsigniaControllerTest extends TestCase
 
         // 1. Create Insignia Catalogue
         $createResponse = $this->actingAs($admin)->postJson('/admin/insignia/catalogues', [
-            'catalogue_title' => 'Starfleet Command Insignia ' . uniqid(),
+            'catalogue_title' => 'Starfleet Command Insignia '.uniqid(),
             'is_visible' => true,
         ]);
 
@@ -122,7 +122,7 @@ class InsigniaControllerTest extends TestCase
         $admin = User::factory()->webmaster()->create();
 
         $catalogue = InsigniaCatalogue::create([
-            'catalogue_title' => 'Officer Ranks ' . uniqid(),
+            'catalogue_title' => 'Officer Ranks '.uniqid(),
             'is_visible' => true,
         ]);
 
@@ -234,7 +234,7 @@ class InsigniaControllerTest extends TestCase
             ->assertOk()
             ->assertHeader('content-type', 'application/json');
 
-        $uniqueCatalogueTitle = 'Imported Ranks ' . uniqid();
+        $uniqueCatalogueTitle = 'Imported Ranks '.uniqid();
         $manifestJson = json_encode([
             'meta' => [
                 'engine' => 'MOWS Engine',
@@ -326,7 +326,7 @@ class InsigniaControllerTest extends TestCase
         $member = User::factory()->member()->create();
 
         $catalogue = InsigniaCatalogue::create([
-            'catalogue_title' => 'Protected Ranks ' . uniqid(),
+            'catalogue_title' => 'Protected Ranks '.uniqid(),
             'is_visible' => true,
         ]);
 

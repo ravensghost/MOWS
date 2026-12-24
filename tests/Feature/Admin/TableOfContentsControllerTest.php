@@ -48,8 +48,8 @@ class TableOfContentsControllerTest extends TestCase
         $this->seedCoreParameters();
 
         $createResponse = $this->actingAs($admin)->postJson('/admin/table-of-contents', [
-            'translation_code_key' => 'nav_custom_link_' . uniqid(),
-            'destination_url' => '/custom-link-' . uniqid(),
+            'translation_code_key' => 'nav_custom_link_'.uniqid(),
+            'destination_url' => '/custom-link-'.uniqid(),
             'display_location' => 'primary',
             'access_clearance' => 'public',
             'window_target' => '_self',
@@ -83,8 +83,8 @@ class TableOfContentsControllerTest extends TestCase
         $this->seedCoreParameters();
 
         $entry = TableOfContent::create([
-            'translation_code_key' => 'nav_concurrency_' . uniqid(),
-            'destination_url' => '/concurrency-nav-' . uniqid(),
+            'translation_code_key' => 'nav_concurrency_'.uniqid(),
+            'destination_url' => '/concurrency-nav-'.uniqid(),
             'display_location' => 'primary',
             'access_clearance' => 'public',
             'window_target' => '_self',

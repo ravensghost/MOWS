@@ -51,13 +51,13 @@ class CommandCentreControllerTest extends TestCase
 
         // 1. Inactive member (last login 45 days ago, not on LOA)
         $inactiveMember = User::factory()->member()->create([
-            'name' => 'Inactive Writer ' . uniqid(),
+            'name' => 'Inactive Writer '.uniqid(),
             'last_login_at' => now()->subDays(45),
         ]);
 
         // 2. Member on Extended LOA (return date 45 days in the future -> ELOA, not flagged inactive)
         $eloaMember = User::factory()->member()->create([
-            'name' => 'ELOA Writer ' . uniqid(),
+            'name' => 'ELOA Writer '.uniqid(),
             'is_on_loa' => true,
             'loa_return_date' => now()->addDays(45)->toDateString(),
             'last_login_at' => now()->subDays(40),
@@ -65,12 +65,12 @@ class CommandCentreControllerTest extends TestCase
 
         // 3. Active writer with monthly AuthorLedger word count
         $activeWriter = User::factory()->member()->create([
-            'name' => 'Active Scribe ' . uniqid(),
+            'name' => 'Active Scribe '.uniqid(),
             'last_login_at' => now(),
         ]);
 
         $division = Division::create([
-            'division_title' => 'Analytics Division ' . uniqid(),
+            'division_title' => 'Analytics Division '.uniqid(),
             'division_base_colour' => '#3B82F6FF',
             'division_sort_order' => 1,
             'is_visible' => true,
@@ -89,12 +89,12 @@ class CommandCentreControllerTest extends TestCase
             'user_id' => $activeWriter->id,
             'assignment_id' => $assignment->id,
             'persona_mode' => 'PC',
-            'persona_name' => 'Lieutenant Veren ' . uniqid(),
+            'persona_name' => 'Lieutenant Veren '.uniqid(),
             'persona_status' => 'active',
         ]);
 
         $shelf = Shelf::create([
-            'shelf_title' => 'Metrics Shelf ' . uniqid(),
+            'shelf_title' => 'Metrics Shelf '.uniqid(),
             'shelf_sort_order' => 1,
         ]);
 
@@ -200,7 +200,7 @@ class CommandCentreControllerTest extends TestCase
     {
         $admin = User::factory()->webmaster()->create();
         $member = User::factory()->member()->create([
-            'name' => 'Ping Target ' . uniqid(),
+            'name' => 'Ping Target '.uniqid(),
         ]);
 
         $inactivityResponse = $this->actingAs($admin)->postJson("/admin/users/{$member->id}/ping", [
@@ -304,8 +304,8 @@ HTML;
         $middleware = new TrackBookHits;
         $request = Request::create('/test-footer', 'GET');
         $html = '<html><head><link rel="stylesheet" href="/a.css"></head><body><footer>'
-            . TrackBookHits::PLACEHOLDER
-            . '</footer></body></html>';
+            .TrackBookHits::PLACEHOLDER
+            .'</footer></body></html>';
 
         $response = $middleware->handle($request, fn () => response($html, 200));
 
@@ -323,7 +323,7 @@ HTML;
 
         $middleware = new TrackBookHits;
         $request = Request::create('/test-footer-prod', 'GET');
-        $html = '<html><body><footer>' . TrackBookHits::PLACEHOLDER . '</footer></body></html>';
+        $html = '<html><body><footer>'.TrackBookHits::PLACEHOLDER.'</footer></body></html>';
 
         $response = $middleware->handle($request, fn () => response($html, 200));
 

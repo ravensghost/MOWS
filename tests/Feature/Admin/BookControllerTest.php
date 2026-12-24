@@ -32,7 +32,7 @@ class BookControllerTest extends TestCase
     public function admin_can_create_a_book_with_a_normalised_public_url(): void
     {
         $admin = User::factory()->webmaster()->create();
-        $slug = 'custom-lore-hub-' . uniqid();
+        $slug = 'custom-lore-hub-'.uniqid();
 
         $response = $this->actingAs($admin)->postJson('/admin/books', [
             'book_title' => 'Custom Lore Hub',
@@ -45,7 +45,7 @@ class BookControllerTest extends TestCase
 
         $this->assertDatabaseHas('books', [
             'book_title' => 'Custom Lore Hub',
-            'book_url' => '/' . $slug,
+            'book_url' => '/'.$slug,
             'is_published' => 1,
         ]);
     }
@@ -57,7 +57,7 @@ class BookControllerTest extends TestCase
 
         $book = Book::create([
             'book_title' => 'Concurrency Test Book',
-            'book_url' => '/concurrency-test-book-' . uniqid(),
+            'book_url' => '/concurrency-test-book-'.uniqid(),
             'is_published' => true,
         ]);
 
@@ -97,13 +97,13 @@ class BookControllerTest extends TestCase
 
         $book = Book::create([
             'book_title' => 'Module Config Book',
-            'book_url' => '/module-config-book-' . uniqid(),
+            'book_url' => '/module-config-book-'.uniqid(),
             'is_published' => true,
         ]);
 
         $module = Module::create([
             'module_title' => 'Concurrency Test Module',
-            'module_token' => 'concurrency_test_module_' . uniqid(),
+            'module_token' => 'concurrency_test_module_'.uniqid(),
         ]);
 
         $staleTimestamp = $book->updated_at->copy()->subMinutes(10)->toIso8601String();

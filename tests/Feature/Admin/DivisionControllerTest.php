@@ -43,7 +43,7 @@ class DivisionControllerTest extends TestCase
 
         // 1. Create Division
         $divisionResponse = $this->actingAs($admin)->postJson('/admin/divisions', [
-            'division_title' => 'Engineering ' . uniqid(),
+            'division_title' => 'Engineering '.uniqid(),
             'division_description' => 'Maintains station technical systems and warp drives.',
             'division_base_colour' => '#10b981',
             'division_sort_order' => 2,
@@ -139,14 +139,14 @@ class DivisionControllerTest extends TestCase
         $admin = User::factory()->webmaster()->create();
 
         $divisionA = Division::create([
-            'division_title' => 'Tactical ' . uniqid(),
+            'division_title' => 'Tactical '.uniqid(),
             'division_base_colour' => '#ef4444FF',
             'division_sort_order' => 1,
             'is_visible' => true,
         ]);
 
         $divisionB = Division::create([
-            'division_title' => 'Security ' . uniqid(),
+            'division_title' => 'Security '.uniqid(),
             'division_base_colour' => '#f59e0bFF',
             'division_sort_order' => 2,
             'is_visible' => true,
@@ -154,7 +154,7 @@ class DivisionControllerTest extends TestCase
 
         // 1. Create Catalogue
         $createResponse = $this->actingAs($admin)->postJson('/admin/divisions/catalogues', [
-            'catalogue_title' => 'Starbase Operations ' . uniqid(),
+            'catalogue_title' => 'Starbase Operations '.uniqid(),
             'catalogue_synopsis' => 'Core station divisions.',
             'is_visible' => true,
         ]);
@@ -217,7 +217,7 @@ class DivisionControllerTest extends TestCase
             ->assertOk()
             ->assertHeader('content-type', 'application/json');
 
-        $uniqueDivisionTitle = 'Imported Science ' . uniqid();
+        $uniqueDivisionTitle = 'Imported Science '.uniqid();
         $manifestJson = json_encode([
             'meta' => [
                 'engine' => 'MOWS Engine',
@@ -268,7 +268,7 @@ class DivisionControllerTest extends TestCase
         $admin = User::factory()->webmaster()->create();
 
         $division = Division::create([
-            'division_title' => 'Validation Division ' . uniqid(),
+            'division_title' => 'Validation Division '.uniqid(),
             'division_base_colour' => '#374151FF',
             'division_sort_order' => 1,
             'is_visible' => true,
@@ -301,14 +301,14 @@ class DivisionControllerTest extends TestCase
         $member = User::factory()->member()->create();
 
         $division = Division::create([
-            'division_title' => 'Protected Division ' . uniqid(),
+            'division_title' => 'Protected Division '.uniqid(),
             'division_base_colour' => '#374151FF',
             'division_sort_order' => 1,
             'is_visible' => true,
         ]);
 
         $catalogue = DivisionCatalogue::create([
-            'catalogue_title' => 'Protected Catalogue ' . uniqid(),
+            'catalogue_title' => 'Protected Catalogue '.uniqid(),
             'is_visible' => true,
         ]);
 

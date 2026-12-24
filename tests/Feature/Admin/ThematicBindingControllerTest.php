@@ -52,7 +52,7 @@ class ThematicBindingControllerTest extends TestCase
      */
     private function createTemporaryZip(array $entries): string
     {
-        $zipPath = storage_path('framework/testing_' . uniqid('skin_', true) . '.zip');
+        $zipPath = storage_path('framework/testing_'.uniqid('skin_', true).'.zip');
         $this->cleanupPaths[] = $zipPath;
 
         $zip = new ZipArchive;
@@ -97,8 +97,8 @@ class ThematicBindingControllerTest extends TestCase
     public function thematic_binding_css_update_enforces_optimistic_concurrency(): void
     {
         $admin = User::factory()->webmaster()->create();
-        $tempDirName = 'test_concurrency_skin_' . uniqid();
-        $tempSkinPath = public_path('skins/' . $tempDirName);
+        $tempDirName = 'test_concurrency_skin_'.uniqid();
+        $tempSkinPath = public_path('skins/'.$tempDirName);
         $this->cleanupPaths[] = $tempSkinPath;
 
         ThematicBinding::query()->update(['is_global_default' => 0]);
@@ -157,10 +157,10 @@ class ThematicBindingControllerTest extends TestCase
             ->assertJsonPath('status', 'success');
 
         $directoryName = (string) $response->json('data.directory_name');
-        $extractedPath = public_path('skins/' . $directoryName);
+        $extractedPath = public_path('skins/'.$directoryName);
         $this->cleanupPaths[] = $extractedPath;
 
-        $logoPath = $extractedPath . '/images/logo.svg';
+        $logoPath = $extractedPath.'/images/logo.svg';
         $this->assertFileExists($logoPath);
 
         $savedLogo = (string) File::get($logoPath);
@@ -196,7 +196,7 @@ class ThematicBindingControllerTest extends TestCase
 
         $binding = ThematicBinding::create([
             'binding_title' => 'Restricted Theme',
-            'directory_name' => 'restricted_theme_' . uniqid(),
+            'directory_name' => 'restricted_theme_'.uniqid(),
             'package_version' => '1.0',
             'is_active' => true,
             'is_global_default' => false,

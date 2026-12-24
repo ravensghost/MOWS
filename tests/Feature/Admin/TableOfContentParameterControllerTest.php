@@ -36,7 +36,7 @@ class TableOfContentParameterControllerTest extends TestCase
             ->get('/admin/table-of-contents/options')
             ->assertOk();
 
-        $value = 'Custom Group ' . uniqid();
+        $value = 'Custom Group '.uniqid();
 
         $createResponse = $this->actingAs($admin)->postJson('/admin/table-of-contents/options', [
             'parameter_mode' => 'group',
@@ -72,7 +72,7 @@ class TableOfContentParameterControllerTest extends TestCase
 
         $customParam = TableOfContentParameter::create([
             'parameter_mode' => 'group',
-            'parameter_value' => 'Concurrency Group ' . uniqid(),
+            'parameter_value' => 'Concurrency Group '.uniqid(),
             'parameter_title' => 'label_concurrency_group',
             'parameter_sort_order' => 90,
         ]);
