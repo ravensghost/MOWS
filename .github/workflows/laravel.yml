@@ -49,6 +49,9 @@ jobs:
       - name: Discover Laravel Packages
         run: php artisan package:discover --ansi
 
+      - name: Check Code Style (Laravel Pint)
+        run: ./vendor/bin/pint --test
+
       - name: Generate key
         run: php artisan key:generate
 
@@ -58,8 +61,8 @@ jobs:
           chmod -R 777 storage bootstrap/cache
           touch storage/framework/installed.lock
 
-      - name: Run Migrations and Seed
-        run: php artisan migrate --seed --force
+      - name: Run Migrations
+        run: php artisan migrate --force
 
       - name: Execute tests (Unit and Feature tests) via PHPUnit/Pest
         run: php artisan test
@@ -80,3 +83,6 @@ jobs:
 
       - name: Execute JavaScript tests via Vitest
         run: npm run test:js
+
+      - name: Verify Vite Production Build
+        run: npm run build
