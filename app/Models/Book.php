@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -7,15 +9,37 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
+/**
+ * Represents a database-driven page layout shell (Book) within the Hybrid Grid CMS.
+ *
+ * Books with a NULL pack_slug belong to Pure Blank Core; package-owned Books
+ * store their owning package slug so Core can gate them automatically.
+ */
 class Book extends Model
 {
     protected $table = 'books';
 
-    protected $guarded = [];
-
-    protected $casts = [
-        'is_published' => 'boolean',
+    /**
+     * @var list<string>
+     */
+    protected $fillable = [
+        'book_url',
+        'book_title',
+        'is_published',
+        'grid_id',
+        'pack_slug',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'is_published' => 'boolean',
+            'grid_id' => 'integer',
+        ];
+    }
 
     /**
      * Normalise any book URL to MOWS canonical leading-slash format.
@@ -52,13 +76,25 @@ class Book extends Model
      */
     public function scopePublishedWithLayout(Builder $query): Builder
     {
+        // [FUTURE: Track 1 | Full-Page 7-Slot Grid] Eager-load 'attributes' here once book_attributes lands.
+        // [FUTURE: Track 1 | PackBridgeService] Filter out disabled package books via pack_slug once Feature Pack Loader lands.
         return $query->where('is_published', true)->with([
             'grid.gridModules',
-            'modules' => function ($moduleQuery) {
+            'modules' => function ($moduleQuery): void {
                 $moduleQuery->wherePivot('is_visible', true)
                     ->orderBy('book_modules.module_sort_order');
             },
         ]);
+    }
+
+    /**
+     * Scope to Blank Core books (pack_slug is NULL) or books owned by a specific package slug.
+     */
+    public function scopeForPack(Builder $query, ?string $packSlug): Builder
+    {
+        return $packSlug === null
+            ? $query->whereNull('pack_slug')
+            : $query->where('pack_slug', $packSlug);
     }
 
     /**
