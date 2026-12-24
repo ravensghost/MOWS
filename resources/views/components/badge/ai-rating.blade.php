@@ -24,7 +24,7 @@
                         required>
                 <option value="">{{ lexicon('label_Folio_OptSelectRating', '-- Select Rating --') }}</option>
                 @foreach($resolvedLanguageRatings as $tier)
-                    <option value="{{ $tier->tier_level }}">{{ $tier->tier_label }}</option>
+                    <option value="{{ $tier->tier_level }}">{{ $tier->tier_title }}</option>
                 @endforeach
             </x-metadata>
 
@@ -36,7 +36,7 @@
                         required>
                 <option value="">{{ lexicon('label_Folio_OptSelectRating', '-- Select Rating --') }}</option>
                 @foreach($resolvedSexRatings as $tier)
-                    <option value="{{ $tier->tier_level }}">{{ $tier->tier_label }}</option>
+                    <option value="{{ $tier->tier_level }}">{{ $tier->tier_title }}</option>
                 @endforeach
             </x-metadata>
 
@@ -48,7 +48,7 @@
                         required>
                 <option value="">{{ lexicon('label_Folio_OptSelectRating', '-- Select Rating --') }}</option>
                 @foreach($resolvedViolenceRatings as $tier)
-                    <option value="{{ $tier->tier_level }}">{{ $tier->tier_label }}</option>
+                    <option value="{{ $tier->tier_level }}">{{ $tier->tier_title }}</option>
                 @endforeach
             </x-metadata>
         </div>
