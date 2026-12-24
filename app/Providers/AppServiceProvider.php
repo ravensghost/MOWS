@@ -110,7 +110,7 @@ class AppServiceProvider extends ServiceProvider
                     'skin_settings',
                     'active_skin_default_array',
                     'table_of_contents_all_array',
-                    'toc_group_parameter_labels',
+                    'toc_group_parameter_titles',
                 ]);
 
                 $globalSettings = is_array($batched['configurations_global'] ?? null)
@@ -149,12 +149,12 @@ class AppServiceProvider extends ServiceProvider
                             ->toArray();
                     });
 
-                $tocGroupLabelMap = is_array($batched['toc_group_parameter_labels'] ?? null)
-                    ? $batched['toc_group_parameter_labels']
-                    : Cache::rememberForever('toc_group_parameter_labels', function () {
+                $tocGroupLabelMap = is_array($batched['toc_group_parameter_titles'] ?? null)
+                    ? $batched['toc_group_parameter_titles']
+                    : Cache::rememberForever('toc_group_parameter_titles', function () {
                         return DB::table('table_of_content_parameters')
                             ->where('parameter_mode', 'group')
-                            ->pluck('parameter_label', 'parameter_value')
+                            ->pluck('parameter_title', 'parameter_value')
                             ->toArray();
                     });
 

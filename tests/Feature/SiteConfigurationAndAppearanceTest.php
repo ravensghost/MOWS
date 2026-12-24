@@ -112,11 +112,11 @@ class SiteConfigurationAndAppearanceTest extends TestCase
 
         TableOfContentParameter::firstOrCreate(
             ['parameter_mode' => 'display_location', 'parameter_value' => 'primary'],
-            ['parameter_label' => 'Primary']
+            ['parameter_title' => 'Primary']
         );
         TableOfContentParameter::firstOrCreate(
             ['parameter_mode' => 'access_clearance', 'parameter_value' => 'public'],
-            ['parameter_label' => 'Public']
+            ['parameter_title' => 'Public']
         );
 
         $response = $this->actingAs($admin)->postJson('/admin/table-of-contents', [

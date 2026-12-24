@@ -287,7 +287,7 @@ class TableOfContentsController extends Controller
         $validated = $this->validateParameter($request);
         $parameter = TableOfContentParameter::create($validated);
 
-        $this->forgetCaches(['table_of_contents_all_array', 'toc_group_parameter_labels']);
+        $this->forgetCaches(['table_of_contents_all_array', 'toc_group_parameter_titles']);
 
         $auditLogService->record(
             $request->user(),
@@ -339,7 +339,7 @@ class TableOfContentsController extends Controller
 
         $parameter->update($validated);
 
-        $this->forgetCaches(['table_of_contents_all_array', 'toc_group_parameter_labels']);
+        $this->forgetCaches(['table_of_contents_all_array', 'toc_group_parameter_titles']);
 
         $auditLogService->record(
             $request->user(),
@@ -383,7 +383,7 @@ class TableOfContentsController extends Controller
 
         $parameter->delete();
 
-        $this->forgetCaches(['table_of_contents_all_array', 'toc_group_parameter_labels']);
+        $this->forgetCaches(['table_of_contents_all_array', 'toc_group_parameter_titles']);
 
         $auditLogService->record(
             auth()->user(),
@@ -436,13 +436,13 @@ class TableOfContentsController extends Controller
         $validated = $request->validate([
             'parameter_mode'       => 'required|string|max:50',
             'parameter_value'      => 'required|string|max:255',
-            'parameter_label'      => 'nullable|string|max:255',
+            'parameter_title'      => 'nullable|string|max:255',
             'parameter_sort_order' => 'nullable|integer',
         ]);
 
         $validated['parameter_sort_order'] = $validated['parameter_sort_order'] ?? 0;
-        $validated['parameter_label'] = filled($validated['parameter_label'] ?? null)
-            ? $validated['parameter_label']
+        $validated['parameter_title'] = filled($validated['parameter_title'] ?? null)
+            ? $validated['parameter_title']
             : $validated['parameter_value'];
 
         return $validated;

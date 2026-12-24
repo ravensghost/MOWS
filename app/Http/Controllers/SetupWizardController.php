@@ -940,7 +940,7 @@ class SetupWizardController extends Controller
         foreach ($tocParameters as [$mode, $value, $label, $sortOrder]) {
             TableOfContentParameter::firstOrCreate(
                 ['parameter_mode' => $mode, 'parameter_value' => $value],
-                ['parameter_label' => $label, 'parameter_sort_order' => $sortOrder]
+                ['parameter_title' => $label, 'parameter_sort_order' => $sortOrder]
             );
         }
 

@@ -72,7 +72,7 @@
                                      data-id="{{ $parameter->id }}"
                                      data-parameter_mode="{{ $parameter->parameter_mode }}"
                                      data-parameter_value="{{ $parameter->parameter_value }}"
-                                     data-parameter_label="{{ $parameter->parameter_label ?? '' }}"
+                                     data-parameter_title="{{ $parameter->parameter_title ?? '' }}"
                                      x-show="isItemVisible({{ $parameter->id }})">
                                 <td>
                                     <x-badge type="pill"
@@ -83,15 +83,15 @@
                                 </td>
                                 <td class="font-bold text-h">{{ $parameter->parameter_value }}</td>
                                 <td class="font-mono text-xs text-accent">
-                                    @if($parameter->parameter_label)
+                                    @if($parameter->parameter_title)
                                         <div class="cluster-xs">
-                                            <span>{{ $parameter->parameter_label }}</span>
+                                            <span>{{ $parameter->parameter_title }}</span>
                                             <x-button type="button"
                                                       variant="ghost"
                                                       size="sm"
                                                       icon="bi-clipboard"
                                                       :tooltip="lexicon('tooltip_common_CopyToken', 'Copy token name to clipboard')"
-                                                      x-clipboard="'{{ addslashes($parameter->parameter_label) }}'" />
+                                                      x-clipboard="'{{ addslashes($parameter->parameter_title) }}'" />
                                         </div>
                                     @else
                                         <span class="text-muted">—</span>
@@ -110,7 +110,7 @@
                                                       'parameterId'          => $parameter->id,
                                                       'parameter_mode'       => $parameter->parameter_mode,
                                                       'parameter_value'      => $parameter->parameter_value,
-                                                      'parameter_label'      => $parameter->parameter_label ?? '',
+                                                      'parameter_title'      => $parameter->parameter_title ?? '',
                                                       'parameter_sort_order' => $parameter->parameter_sort_order ?? 0,
                                                       'expected_updated_at'  => $parameter->updated_at?->toIso8601String() ?? '',
                                                   ]) }})">
@@ -175,9 +175,9 @@
                                     :required="true" />
 
                         <x-metadata type="text"
-                                    name="parameter_label"
-                                    id="parameter_label"
-                                    xModel="modals.parameter.parameter_label"
+                                    name="parameter_title"
+                                    id="parameter_title"
+                                    xModel="modals.parameter.parameter_title"
                                     :label="lexicon('label_TableOfContents_OptionLabelKey', 'Label (Lexicon Token)')"
                                     :placeholder="lexicon('label_TableOfContents_OptionLabelPlaceholder', 'e.g. label_nav_group_lore')"
                                     :tooltip="lexicon('tooltip_TableOfContents_OptionLabelInput', 'Lexicon code key used to translate this option')" />

@@ -168,18 +168,18 @@ class AdminBuilderConcurrencyTest extends TestCase
     {
         $locationParam = TableOfContentParameter::firstOrCreate(
             ['parameter_mode' => 'display_location', 'parameter_value' => 'primary'],
-            ['parameter_label' => 'label_TableOfContents_Primary', 'parameter_sort_order' => 10]
+            ['parameter_title' => 'label_TableOfContents_Primary', 'parameter_sort_order' => 10]
         );
 
         TableOfContentParameter::firstOrCreate(
             ['parameter_mode' => 'access_clearance', 'parameter_value' => 'public'],
-            ['parameter_label' => 'label_common_Public', 'parameter_sort_order' => 10]
+            ['parameter_title' => 'label_common_Public', 'parameter_sort_order' => 10]
         );
 
         $customParam = TableOfContentParameter::create([
             'parameter_mode'       => 'group',
             'parameter_value'      => 'Concurrency Group ' . uniqid(),
-            'parameter_label'      => 'label_concurrency_group',
+            'parameter_title'      => 'label_concurrency_group',
             'parameter_sort_order' => 90,
         ]);
 
@@ -231,7 +231,7 @@ class AdminBuilderConcurrencyTest extends TestCase
             ->putJson("/admin/table-of-contents/options/{$customParam->id}", [
                 'parameter_mode'       => 'group',
                 'parameter_value'      => 'Stale Value',
-                'parameter_label'      => 'label_stale',
+                'parameter_title'      => 'label_stale',
                 'parameter_sort_order' => 95,
                 'expected_updated_at'  => $customParam->updated_at->copy()->subMinutes(5)->toIso8601String(),
             ])
@@ -243,7 +243,7 @@ class AdminBuilderConcurrencyTest extends TestCase
             ->putJson("/admin/table-of-contents/options/{$customParam->id}", [
                 'parameter_mode'       => 'group',
                 'parameter_value'      => 'Fresh Group Value',
-                'parameter_label'      => 'label_fresh',
+                'parameter_title'      => 'label_fresh',
                 'parameter_sort_order' => 95,
                 'expected_updated_at'  => $customParam->updated_at->toIso8601String(),
             ])

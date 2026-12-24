@@ -13,7 +13,7 @@ class ContentTier extends Model
     protected $fillable = [
         'tier_category',
         'tier_level',
-        'tier_label',
+        'tier_title',
         'category_sort_order',
         'tier_sort_order',
     ];

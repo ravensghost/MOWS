@@ -11,7 +11,7 @@ class TableOfContentParameter extends Model
     protected $fillable = [
         'parameter_mode',
         'parameter_value',
-        'parameter_label',
+        'parameter_title',
         'parameter_sort_order',
     ];
 

@@ -320,7 +320,7 @@ CREATE TABLE `content_tiers` (
   `id` int NOT NULL AUTO_INCREMENT,
   `tier_category` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
   `tier_level` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `tier_label` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `tier_title` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
   `category_sort_order` int NOT NULL DEFAULT '0',
   `tier_sort_order` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)

@@ -298,7 +298,7 @@
                                                 ">
                                         <option value="">— {{ lexicon('label_common_None', 'None') }} —</option>
                                         @foreach($groupOptions ?? [] as $opt)
-                                            <option value="{{ $opt->parameter_value }}" data-sort-order="{{ $opt->parameter_sort_order }}">{{ lexicon($opt->parameter_label, $opt->parameter_value) }}</option>
+                                            <option value="{{ $opt->parameter_value }}" data-sort-order="{{ $opt->parameter_sort_order }}">{{ lexicon($opt->parameter_title, $opt->parameter_value) }}</option>
                                         @endforeach
                                     </x-metadata>
 
@@ -344,7 +344,7 @@
                                                 :label="lexicon('label_TableOfContents_Location', 'Display Location')"
                                                 :tooltip="lexicon('tooltip_TableOfContents_Location', 'Display in the Main Nav bar or Context Drawer')">
                                         @foreach($locationOptions ?? [] as $opt)
-                                            <option value="{{ $opt->parameter_value }}">{{ lexicon($opt->parameter_label, $opt->parameter_value) }}</option>
+                                            <option value="{{ $opt->parameter_value }}">{{ lexicon($opt->parameter_title, $opt->parameter_value) }}</option>
                                         @endforeach
                                     </x-metadata>
 
@@ -355,7 +355,7 @@
                                                 :label="lexicon('label_vis_title', 'Access Clearance')"
                                                 :tooltip="lexicon('tooltip_TableOfContents_Visibility', 'Minimum user access clearance required to view this link')">
                                         @foreach($visibilityOptions ?? [] as $opt)
-                                            <option value="{{ $opt->parameter_value }}">{{ lexicon($opt->parameter_label, $opt->parameter_value) }}</option>
+                                            <option value="{{ $opt->parameter_value }}">{{ lexicon($opt->parameter_title, $opt->parameter_value) }}</option>
                                         @endforeach
                                     </x-metadata>
 

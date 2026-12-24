@@ -15,7 +15,7 @@ function createDefaultParameterState(baseUrl = '/admin/table-of-contents/options
         parameterId: null,
         parameter_mode: 'group',
         parameter_value: '',
-        parameter_label: '',
+        parameter_title: '',
         parameter_sort_order: 0,
         expected_updated_at: '',
         action: baseUrl,
@@ -52,7 +52,7 @@ export default function tableOfContentParametersManager() {
                 return;
             }
 
-            const keys = ['parameter_label', 'parameter_value', 'parameter_mode'];
+            const keys = ['parameter_title', 'parameter_value', 'parameter_mode'];
 
             if (typeof window.Search.bind === 'function') {
                 window.Search.bind(this, selector, keys, { threshold: 0.35 });

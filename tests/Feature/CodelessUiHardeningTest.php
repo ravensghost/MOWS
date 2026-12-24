@@ -160,11 +160,11 @@ class CodelessUiHardeningTest extends TestCase
 
         TableOfContentParameter::firstOrCreate(
             ['parameter_mode' => 'display_location', 'parameter_value' => 'primary'],
-            ['parameter_label' => 'Primary', 'parameter_sort_order' => 1]
+            ['parameter_title' => 'Primary', 'parameter_sort_order' => 1]
         );
         TableOfContentParameter::firstOrCreate(
             ['parameter_mode' => 'access_clearance', 'parameter_value' => 'public'],
-            ['parameter_label' => 'Public', 'parameter_sort_order' => 0]
+            ['parameter_title' => 'Public', 'parameter_sort_order' => 0]
         );
 
         // 1. Unsafe URI schemes must be rejected
@@ -260,7 +260,7 @@ class CodelessUiHardeningTest extends TestCase
 
         $locationParam = TableOfContentParameter::firstOrCreate(
             ['parameter_mode' => 'display_location', 'parameter_value' => 'primary'],
-            ['parameter_label' => 'Primary Bar', 'parameter_sort_order' => 1]
+            ['parameter_title' => 'Primary Bar', 'parameter_sort_order' => 1]
         );
 
         $this->actingAs($admin)
@@ -272,7 +272,7 @@ class CodelessUiHardeningTest extends TestCase
             ->putJson("/admin/table-of-contents/options/{$locationParam->id}", [
                 'parameter_mode' => 'display_location',
                 'parameter_value' => 'renamed_primary',
-                'parameter_label' => 'Primary Bar',
+                'parameter_title' => 'Primary Bar',
                 'parameter_sort_order' => 1,
             ])
             ->assertStatus(422)
@@ -283,7 +283,7 @@ class CodelessUiHardeningTest extends TestCase
             ->putJson("/admin/table-of-contents/options/{$locationParam->id}", [
                 'parameter_mode' => 'display_location',
                 'parameter_value' => 'primary',
-                'parameter_label' => 'Primary Navigation Bar',
+                'parameter_title' => 'Primary Navigation Bar',
                 'parameter_sort_order' => 1,
             ])
             ->assertOk()
