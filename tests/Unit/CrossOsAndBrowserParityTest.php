@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Feature;
+namespace Tests\Unit;
 
 use Illuminate\Support\Facades\Blade;
 use PHPUnit\Framework\Attributes\Test;
@@ -11,12 +11,14 @@ use RecursiveIteratorIterator;
 use Tests\TestCase;
 
 /**
- * Guardrail tests verifying Cross-OS (Windows -> Linux) and Cross-Browser
- * (Safari/WebKit) parity across Git config, Vite/Browserslist, CSS, dates,
- * and lowercase asset filenames.
+ * Zero-database unit guardrail tests verifying Cross-OS (Windows -> Linux)
+ * and Cross-Browser (Safari/WebKit) parity across Git config, Vite/Browserslist,
+ * CSS, dates, and lowercase asset filenames.
  */
 class CrossOsAndBrowserParityTest extends TestCase
 {
+    protected bool $seedMowsEnvironment = false;
+
     #[Test]
     public function gitattributes_and_browserslist_are_configured(): void
     {

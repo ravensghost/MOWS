@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Feature;
+namespace Tests\Unit;
 
 use App\Models\Book;
 use App\Models\Configuration;
@@ -25,13 +25,16 @@ use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
- * Verifies Pure Blank Core v1 schema hardening (canonical *_title columns,
- * nullable indexed pack_slug columns, canonical media_credit ledger, and
- * UNIQUE user_attributes composite key) alongside DatabaseSeeder alignment.
+ * Isolated unit tests verifying Pure Blank Core v1 schema hardening
+ * (canonical *_title columns, nullable indexed pack_slug columns, canonical
+ * media_credit ledger, and UNIQUE user_attributes composite key) alongside
+ * DatabaseSeeder baseline alignment.
  */
-class CoreSchemaHardeningAndSeederTest extends TestCase
+class CoreSchemaAndSeederTest extends TestCase
 {
     use DatabaseTransactions;
+
+    protected bool $seedMowsEnvironment = false;
 
     protected function setUp(): void
     {

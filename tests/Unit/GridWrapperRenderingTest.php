@@ -1,17 +1,21 @@
 <?php
 
-namespace Tests\Feature;
+declare(strict_types=1);
+
+namespace Tests\Unit;
 
 use Illuminate\Support\Facades\Blade;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Feature tests for the <x-grid-wrapper> Blade component's named-slot routing
- * and 12x12 grid span rendering without database dependencies.
+ * Zero-database unit tests for the <x-grid-wrapper> Blade component's
+ * named-slot routing and 12x12 grid span rendering.
  */
 class GridWrapperRenderingTest extends TestCase
 {
+    protected bool $seedMowsEnvironment = false;
+
     #[Test]
     public function named_slot_renders_in_its_assigned_grid_area(): void
     {
