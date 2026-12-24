@@ -9,7 +9,7 @@ use App\Models\ContentReport;
 use App\Models\Folio;
 use App\Models\User;
 use App\Services\AuditLogService;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Route;
 use Spatie\Honeypot\ProtectAgainstSpam;
 use Tests\TestCase;
@@ -17,7 +17,7 @@ use App\Models\Volume;
 
 class SecuritySwapsAndModerationSafeguardsTest extends TestCase
 {
-    use RefreshDatabase;
+    use DatabaseTransactions;
 
     public function test_write_time_html_sanitizer_strips_scripts_and_keeps_safe_markup(): void
     {

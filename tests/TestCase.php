@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests;
 
 use App\Models\Book;
@@ -16,15 +18,38 @@ use Spatie\Permission\PermissionRegistrar;
 /**
  * Base test case for the MOWS Engine PHPUnit test suite.
  *
- * Pure Blade or zero-database tests may opt out of automatic environment seeding
- * by overriding `protected bool $seedMowsEnvironment = false;`.
+ * Seeds the shared MOWS test environment ONCE per PHPUnit process before
+ * DatabaseTransactions begins, eliminating thousands of redundant per-test queries.
+ *
+ * Pure Blade or zero-database Unit tests should opt out by setting:
+ * `protected bool $seedMowsEnvironment = false;`
  */
 abstract class TestCase extends BaseTestCase
 {
     /**
-     * Whether to seed the shared MOWS roles, permissions, default skin, and system Books.
+     * Tracks whether the baseline MOWS test environment has been seeded in this PHPUnit process.
+     */
+    protected static bool $mowsEnvironmentSeeded = false;
+
+    /**
+     * Whether this test class requires the shared MOWS roles, permissions, default skin, and system Books.
      */
     protected bool $seedMowsEnvironment = true;
+
+    /**
+     * Seed the baseline environment ONCE before DatabaseTransactions starts its transaction.
+     *
+     * @return array<class-string, class-string>
+     */
+    protected function setUpTraits(): array
+    {
+        if ($this->seedMowsEnvironment && ! static::$mowsEnvironmentSeeded) {
+            $this->seedMowsTestEnvironment();
+            static::$mowsEnvironmentSeeded = true;
+        }
+
+        return parent::setUpTraits();
+    }
 
     protected function setUp(): void
     {
@@ -34,7 +59,8 @@ abstract class TestCase extends BaseTestCase
         $this->withoutMiddleware(ValidateCsrfToken::class);
 
         if ($this->seedMowsEnvironment) {
-            $this->seedMowsTestEnvironment();
+            Cache::flush();
+            $this->app->make(PermissionRegistrar::class)->forgetCachedPermissions();
         }
     }
 
@@ -67,8 +93,12 @@ abstract class TestCase extends BaseTestCase
             'manage_access_clearance_roles',
             'manage_settings',
             'manage_configurations',
+            'manage_registration_lock',
+            'manage_feature_packs',
+            'manage_backups',
+            'bypass_content_shield',
 
-            // Petitions & roster
+            // Petitions & roster (Track 2 compatibility during consolidation)
             'petitions_view',
             'petitions_evaluate',
             'petitions_approve',
@@ -135,22 +165,10 @@ abstract class TestCase extends BaseTestCase
             ]);
         }
 
-        $webmasterRole = Role::firstOrCreate([
-            'name' => 'webmaster',
-            'guard_name' => 'web',
-        ]);
-        $seniorUserRole = Role::firstOrCreate([
-            'name' => 'senior user',
-            'guard_name' => 'web',
-        ]);
-        $userRole = Role::firstOrCreate([
-            'name' => 'user',
-            'guard_name' => 'web',
-        ]);
-        Role::firstOrCreate([
-            'name' => 'guest',
-            'guard_name' => 'web',
-        ]);
+        $webmasterRole = Role::firstOrCreate(['name' => 'webmaster', 'guard_name' => 'web']);
+        $seniorUserRole = Role::firstOrCreate(['name' => 'senior user', 'guard_name' => 'web']);
+        $userRole = Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'guest', 'guard_name' => 'web']);
 
         $webmasterRole->syncPermissions($permissions);
         $seniorUserRole->syncPermissions($permissions);
@@ -160,6 +178,7 @@ abstract class TestCase extends BaseTestCase
             'edit_chapter',
             'publish_chapter',
             'content_shield',
+            'bypass_content_shield',
         ]);
 
         $grid = Grid::firstOrCreate(
@@ -211,6 +230,7 @@ abstract class TestCase extends BaseTestCase
             '/admin/applications' => 'Candidate Petitions',
             '/admin/content-reports' => 'Content Reports',
             '/admin/audit-logs' => 'Administrative Audit Trail',
+            '/admin/error-logs' => 'Error Log Viewer',
             '/admin/users' => 'Users',
             '/admin/access-clearance-roles' => 'Access Clearance Roles',
             '/admin/roles' => 'Access Clearance Roles',
@@ -231,7 +251,9 @@ abstract class TestCase extends BaseTestCase
             '/admin/chronological-registers' => 'Chronological Registers',
             '/admin/service-records' => 'Service Records',
             '/admin/books' => 'Books & Grids',
+            '/admin/books-grid-builder' => 'Books Grid Builder',
             '/admin/table-of-contents' => 'Table of Contents',
+            '/admin/table-of-contents/options' => 'Table of Contents Parameters',
             '/admin/navigation' => 'Navigation',
             '/admin/navigation/options' => 'Navigation Options',
             '/admin/metadata' => 'Metadata & Forms Hub',
