@@ -48,9 +48,9 @@ jobs:
 
       - name: Discover Laravel Packages
         run: php artisan package:discover --ansi
-
+      
       - name: Check Code Style (Laravel Pint)
-        run: ./vendor/bin/pint --test
+        run: php vendor/bin/pint --test
 
       - name: Generate key
         run: php artisan key:generate
