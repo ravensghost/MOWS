@@ -2,21 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Tests\Feature;
+namespace Tests\Feature\Admin;
 
 use App\Models\EncyclopediaCodex;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use PHPUnit\Framework\Attributes\Test;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 /**
- * Feature tests for Encyclopedia Codex debounced AJAX auto-saving,
+ * 1:1 Feature tests for Admin\EncyclopediaCodexController
+ * <-> resources/views/admin/encyclopedia_codex.blade.php,
+ * covering article creation & slug generation, debounced AJAX auto-saving,
  * published-article canon buffer isolation, shared edit-lock heartbeats,
- * and clearance/validation guards.
+ * and 401/403/422/423 clearance and validation guards.
  */
-class EncyclopediaCodexAutoSaveTest extends TestCase
+class EncyclopediaCodexControllerTest extends TestCase
 {
     use DatabaseTransactions;
 
@@ -26,11 +29,85 @@ class EncyclopediaCodexAutoSaveTest extends TestCase
         Cache::flush();
     }
 
+    // =========================================================================
+    // ARTICLE CREATION, SLUG GENERATION & CLEARANCE
+    // =========================================================================
+
+    #[Test]
+    public function authorised_editor_can_create_an_encyclopedia_article(): void
+    {
+        $admin = User::factory()->webmaster()->create();
+        $admin->givePermissionTo(Permission::firstOrCreate([
+            'name' => 'manage_wiki',
+            'guard_name' => 'web',
+        ]));
+
+        $response = $this->actingAs($admin)->postJson('/admin/encyclopedia-codex', [
+            'article_title' => 'Fleet Operations Manual',
+            'article_category' => 'Operations',
+            'article_text' => '<p>Standard operating procedures for all personnel.</p>',
+            'is_visible' => true,
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.article_url', 'fleet-operations-manual');
+
+        $this->assertDatabaseHas('encyclopedia_codex', [
+            'article_url' => 'fleet-operations-manual',
+            'article_title' => 'Fleet Operations Manual',
+            'article_category' => 'Operations',
+        ]);
+        $this->assertSame(
+            '<p>Standard operating procedures for all personnel.</p>',
+            EncyclopediaCodex::where('article_url', 'fleet-operations-manual')->value('article_text')
+        );
+    }
+
+    #[Test]
+    public function encyclopedia_article_creation_requires_a_title(): void
+    {
+        $admin = User::factory()->webmaster()->create();
+        $admin->givePermissionTo(Permission::firstOrCreate([
+            'name' => 'manage_wiki',
+            'guard_name' => 'web',
+        ]));
+
+        $this->actingAs($admin)->postJson('/admin/encyclopedia-codex', [
+            'article_category' => 'Operations',
+            'article_text' => '<p>Missing title payload.</p>',
+        ])->assertStatus(422);
+    }
+
+    #[Test]
+    public function standard_user_and_guest_cannot_create_an_encyclopedia_article(): void
+    {
+        $member = User::factory()->member()->create();
+
+        $this->actingAs($member)->postJson('/admin/encyclopedia-codex', [
+            'article_title' => 'Unauthorised Entry',
+            'article_category' => 'Operations',
+            'article_text' => '<p>Should be blocked.</p>',
+            'is_visible' => true,
+        ])->assertForbidden();
+
+        auth()->logout();
+        $this->app['auth']->forgetGuards();
+
+        $this->postJson('/admin/encyclopedia-codex', [
+            'article_title' => 'Guest Entry',
+            'article_category' => 'Operations',
+            'article_text' => '<p>Should be blocked.</p>',
+        ])->assertUnauthorized();
+    }
+
+    // =========================================================================
+    // DEBOUNCED AUTO-SAVE, CANON BUFFER & EDIT-LOCK HEARTBEATS
+    // =========================================================================
+
     #[Test]
     public function new_codex_autosave_waits_for_title_then_creates_unpublished_draft_with_lock(): void
     {
-        $editor = User::factory()->create();
-        $editor->assignRole('webmaster');
+        $editor = User::factory()->webmaster()->create();
 
         // 1. Without a title, auto-save defers without inserting a row
         $this->actingAs($editor)
@@ -73,8 +150,7 @@ class EncyclopediaCodexAutoSaveTest extends TestCase
     #[Test]
     public function unpublished_codex_draft_autosave_updates_row_directly_and_refreshes_lock_heartbeat(): void
     {
-        $editor = User::factory()->create();
-        $editor->assignRole('webmaster');
+        $editor = User::factory()->webmaster()->create();
 
         $draft = EncyclopediaCodex::create([
             'article_title' => 'Unfinished Sector Chart',
@@ -111,8 +187,7 @@ class EncyclopediaCodexAutoSaveTest extends TestCase
     #[Test]
     public function published_codex_article_buffers_autosaves_without_overwriting_live_canon_until_explicit_update(): void
     {
-        $editor = User::factory()->create();
-        $editor->assignRole('webmaster');
+        $editor = User::factory()->webmaster()->create();
 
         $article = EncyclopediaCodex::create([
             'article_title' => 'Orbital Dockyard Alpha',
@@ -173,8 +248,7 @@ class EncyclopediaCodexAutoSaveTest extends TestCase
     #[Test]
     public function editor_can_discard_buffered_autosave_explicitly(): void
     {
-        $editor = User::factory()->create();
-        $editor->assignRole('webmaster');
+        $editor = User::factory()->webmaster()->create();
 
         $article = EncyclopediaCodex::create([
             'article_title' => 'Treaty of Sector Four',
@@ -215,13 +289,9 @@ class EncyclopediaCodexAutoSaveTest extends TestCase
             'article_text' => '<p>Blocked</p>',
         ])->assertUnauthorized();
 
-        $editorOne = User::factory()->create();
-        $editorOne->assignRole('webmaster');
-
-        $editorTwo = User::factory()->create();
-        $editorTwo->assignRole('webmaster');
-
-        $member = User::factory()->create();
+        $editorOne = User::factory()->webmaster()->create();
+        $editorTwo = User::factory()->webmaster()->create();
+        $member = User::factory()->member()->create();
 
         $article = EncyclopediaCodex::create([
             'article_title' => 'Hyperdrive Core',

@@ -1,8 +1,9 @@
 <?php
 
-namespace Tests\Feature;
+declare(strict_types=1);
 
-use App\Models\ChronologicalRegister;
+namespace Tests\Feature\Admin;
+
 use App\Models\Folio;
 use App\Models\Persona;
 use App\Models\PublicationState;
@@ -10,16 +11,25 @@ use App\Models\Shelf;
 use App\Models\User;
 use App\Models\Volume;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Cache;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Feature tests for VolumeReviewController participant discovery
- * and bulk ChronologicalRegister milestone issuance.
+ * 1:1 Feature tests for Admin\VolumeReviewController
+ * <-> resources/views/admin/volume_reviews.blade.php,
+ * covering deduplicated participant discovery, bulk IC/OOC ChronologicalRegister
+ * milestone issuance, default payload handling, validation, and 401/403 clearance guards.
  */
-class VolumeReviewAndMilestoneTest extends TestCase
+class VolumeReviewControllerTest extends TestCase
 {
     use DatabaseTransactions;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Cache::flush();
+    }
 
     /**
      * Create a standard Shelf, PublicationState, and Volume fixture.
@@ -209,7 +219,7 @@ class VolumeReviewAndMilestoneTest extends TestCase
     }
 
     #[Test]
-    public function standard_user_cannot_access_volume_review_or_issue_milestones(): void
+    public function standard_user_and_guest_cannot_access_volume_review_or_issue_milestones(): void
     {
         $member = User::factory()->member()->create();
         $volume = $this->createTestVolume();
@@ -222,12 +232,9 @@ class VolumeReviewAndMilestoneTest extends TestCase
                 ['type' => 'user', 'id' => $member->id],
             ],
         ])->assertForbidden();
-    }
 
-    #[Test]
-    public function guest_cannot_access_volume_review_or_issue_milestones(): void
-    {
-        $volume = $this->createTestVolume();
+        auth()->logout();
+        $this->app['auth']->forgetGuards();
 
         $this->getJson("/admin/volumes/{$volume->id}/review")
             ->assertUnauthorized();

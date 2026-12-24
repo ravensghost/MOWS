@@ -1,54 +1,33 @@
 <?php
 
-namespace Tests\Feature;
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
 
 use App\Models\CandidatePetition;
 use App\Models\Metadata;
 use App\Models\PetitionEntry;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Cache;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Consolidated feature tests for dynamic Metadata forms and the end-to-end
- * Candidate Petition submission, approval, and rejection lifecycle.
+ * 1:1 Feature tests for Admin\CandidatePetitionController
+ * <-> resources/views/admin/candidate_petitions.blade.php,
+ * covering end-to-end Candidate Petition submission & metadata answer persistence,
+ * approval with active Persona provisioning, non-pending 422 guards, rejection,
+ * and 401/403 clearance boundaries.
  */
-class CandidatePetitionAndMetadataTest extends TestCase
+class CandidatePetitionControllerTest extends TestCase
 {
     use DatabaseTransactions;
 
-    #[Test]
-    public function admin_can_create_custom_metadata_form(): void
+    protected function setUp(): void
     {
-        $admin = User::factory()->webmaster()->create();
-
-        $response = $this->actingAs($admin)->postJson('/admin/metadata', [
-            'metadata_title' => 'Transfer Request Form',
-            'is_visible' => true,
-        ]);
-
-        $response->assertOk();
-
-        $this->assertDatabaseHas('metadata', [
-            'metadata_title' => 'Transfer Request Form',
-            'metadata_mode' => 'custom_form',
-            'meta_mode' => 'form',
-            'is_visible' => 1,
-        ]);
-    }
-
-    #[Test]
-    public function standard_user_cannot_create_custom_metadata_form(): void
-    {
-        $member = User::factory()->member()->create();
-
-        $response = $this->actingAs($member)->postJson('/admin/metadata', [
-            'metadata_title' => 'Unauthorised Form',
-            'is_visible' => true,
-        ]);
-
-        $response->assertForbidden();
+        parent::setUp();
+        Cache::flush();
     }
 
     #[Test]
@@ -63,6 +42,7 @@ class CandidatePetitionAndMetadataTest extends TestCase
             'linked_metadata' => '25',
             'metadata_sort_order' => 1,
         ]);
+
         $heritageField = Metadata::create([
             'metadata_title' => 'Heritage',
             'metadata_mode' => 'text',
@@ -73,7 +53,7 @@ class CandidatePetitionAndMetadataTest extends TestCase
 
         $response = $this->actingAs($user)->postJson('/form/submit/application', [
             'field_1' => 'Ensign Commander Test',
-            'field_'.$heritageField->id => 'Vulcan',
+            'field_' . $heritageField->id => 'Vulcan',
             'age_confirmed' => true,
             'terms_accepted' => true,
         ]);
@@ -95,6 +75,7 @@ class CandidatePetitionAndMetadataTest extends TestCase
                 ->where('metadata_id', $nameField->id)
                 ->value('petition_answer')
         );
+
         $this->assertSame(
             'Vulcan',
             PetitionEntry::where('candidate_petition_id', $petition->id)
@@ -146,10 +127,9 @@ class CandidatePetitionAndMetadataTest extends TestCase
             'lodged_at' => now(),
         ]);
 
-        $response = $this->actingAs($admin)
-            ->postJson("/admin/candidate-petitions/{$petition->id}/approve");
-
-        $response->assertStatus(422);
+        $this->actingAs($admin)
+            ->postJson("/admin/candidate-petitions/{$petition->id}/approve")
+            ->assertStatus(422);
     }
 
     #[Test]
@@ -177,7 +157,7 @@ class CandidatePetitionAndMetadataTest extends TestCase
     }
 
     #[Test]
-    public function standard_user_cannot_approve_a_candidate_petition(): void
+    public function standard_user_and_guest_cannot_approve_or_reject_a_candidate_petition(): void
     {
         $member = User::factory()->member()->create();
         $applicant = User::factory()->member()->create();
@@ -189,9 +169,21 @@ class CandidatePetitionAndMetadataTest extends TestCase
             'lodged_at' => now(),
         ]);
 
-        $response = $this->actingAs($member)
-            ->postJson("/admin/candidate-petitions/{$petition->id}/approve");
+        $this->actingAs($member)
+            ->postJson("/admin/candidate-petitions/{$petition->id}/approve")
+            ->assertForbidden();
 
-        $response->assertForbidden();
+        $this->actingAs($member)
+            ->postJson("/admin/candidate-petitions/{$petition->id}/reject")
+            ->assertForbidden();
+
+        auth()->logout();
+        $this->app['auth']->forgetGuards();
+
+        $this->postJson("/admin/candidate-petitions/{$petition->id}/approve")
+            ->assertUnauthorized();
+
+        $this->postJson("/admin/candidate-petitions/{$petition->id}/reject")
+            ->assertUnauthorized();
     }
 }

@@ -1,23 +1,34 @@
 <?php
 
-namespace Tests\Feature;
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
 
 use App\Models\AuditLog;
 use App\Models\Persona;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
- * Consolidated feature tests for admin user role assignment, Leave of Absence (LOA)
- * status management, persona LOA cascading, and access clearance guards.
+ * 1:1 Feature tests for Admin\UserController <-> resources/views/admin/users.blade.php,
+ * covering role assignment, Leave of Absence (LOA) status & persona cascading,
+ * temporary password issuance & forced rotation, one-time reset links,
+ * demo-mode guards, and 401/403/422 clearance boundaries.
  */
-class UserAndLeaveOfAbsenceTest extends TestCase
+class UserControllerTest extends TestCase
 {
     use DatabaseTransactions;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Cache::flush();
+    }
 
     #[Test]
     public function admin_can_update_user_role(): void
@@ -67,7 +78,7 @@ class UserAndLeaveOfAbsenceTest extends TestCase
     }
 
     #[Test]
-    public function standard_user_cannot_update_user_roles_or_loa_status(): void
+    public function standard_user_and_guest_cannot_update_user_roles_or_loa_status(): void
     {
         $member = User::factory()->member()->create();
         $targetUser = User::factory()->member()->create();
@@ -85,12 +96,9 @@ class UserAndLeaveOfAbsenceTest extends TestCase
             'is_on_loa' => true,
             'loa_return_date' => now()->addDays(7)->toDateString(),
         ])->assertForbidden();
-    }
 
-    #[Test]
-    public function guest_cannot_update_user_roles_or_loa_status(): void
-    {
-        $targetUser = User::factory()->member()->create();
+        auth()->logout();
+        $this->app['auth']->forgetGuards();
 
         $this->putJson("/admin/users/{$targetUser->id}/role", [
             'role' => 'senior user',

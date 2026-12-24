@@ -1,20 +1,31 @@
 <?php
 
-namespace Tests\Feature;
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
 
 use App\Models\LineageCatalogue;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Cache;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Feature tests for LineageCatalogue CRUD, 8-digit hex skin tints,
- * visual/negative trait prompts, overlay asset JSON decoding, and access clearance guards.
+ * 1:1 Feature tests for Admin\LineageCatalogueController
+ * <-> resources/views/admin/lineage_catalogues.blade.php,
+ * covering LineageCatalogue CRUD, 8-digit hex skin tints, visual/negative trait prompts,
+ * overlay asset JSON array/string decoding, and 401/403/422 clearance boundaries.
  */
-class LineageCatalogueManagementTest extends TestCase
+class LineageCatalogueControllerTest extends TestCase
 {
     use DatabaseTransactions;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Cache::flush();
+    }
 
     #[Test]
     public function admin_can_create_a_lineage_catalogue_with_skin_tint_prompts_and_overlay_array(): void
@@ -133,7 +144,7 @@ class LineageCatalogueManagementTest extends TestCase
     }
 
     #[Test]
-    public function standard_user_cannot_create_update_or_delete_lineage_catalogues(): void
+    public function standard_user_and_guest_cannot_manage_lineage_catalogues(): void
     {
         $member = User::factory()->member()->create();
 
@@ -153,16 +164,9 @@ class LineageCatalogueManagementTest extends TestCase
 
         $this->actingAs($member)->deleteJson("/admin/lineage-catalogues/{$lineage->id}")
             ->assertForbidden();
-    }
 
-    #[Test]
-    public function guest_cannot_manage_lineage_catalogues(): void
-    {
-        $lineage = LineageCatalogue::create([
-            'lineage_title' => 'Guest Protected Lineage',
-            'is_playable' => true,
-            'is_visible' => true,
-        ]);
+        auth()->logout();
+        $this->app['auth']->forgetGuards();
 
         $this->postJson('/admin/lineage-catalogues', [
             'lineage_title' => 'Guest Lineage',

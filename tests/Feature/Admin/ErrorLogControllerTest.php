@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Tests\Feature;
+namespace Tests\Feature\Admin;
 
 use App\Models\Configuration;
 use App\Models\User;
 use App\Services\ErrorDiagnosticsService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\Test;
@@ -16,13 +17,19 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Feature tests for Section 5.3A.3 Expanded Error & Diagnostics System:
- * signed `admin_diag` cookies, secret redaction, 4-key AJAX exception envelopes,
- * `/admin/error-logs` filtering/clearance, and opt-in client error reporting.
+ * 1:1 Feature tests for Admin\ErrorLogController <-> resources/views/admin/error_logs.blade.php,
+ * covering signed `admin_diag` cookies, secret redaction, 4-key AJAX exception envelopes,
+ * `/admin/error-logs` clearance & filtering, log rotation/pruning, and opt-in client error reporting.
  */
-class ErrorDiagnosticsTest extends TestCase
+class ErrorLogControllerTest extends TestCase
 {
     use DatabaseTransactions;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Cache::flush();
+    }
 
     #[Test]
     public function admin_diag_cookie_validates_purely_in_php_and_rejects_tampering_or_demo_mode(): void
@@ -41,7 +48,7 @@ class ErrorDiagnosticsTest extends TestCase
 
         // Tampered signature must be rejected
         $tamperedRequest = Request::create('/test', 'GET', [], [
-            ErrorDiagnosticsService::COOKIE_NAME => $cookie->getValue().'tampered',
+            ErrorDiagnosticsService::COOKIE_NAME => $cookie->getValue() . 'tampered',
         ]);
         $this->assertFalse($service->hasValidAdminDiagCookie($tamperedRequest));
 
@@ -126,15 +133,18 @@ class ErrorDiagnosticsTest extends TestCase
         $webmaster = User::factory()->webmaster()->create();
         $member = User::factory()->member()->create();
 
+        $this->get('/admin/error-logs')
+            ->assertRedirect('/login');
+
         $this->actingAs($member)
             ->get('/admin/error-logs')
             ->assertForbidden();
 
-        $tempLog = storage_path('logs/test_error_diagnostics_'.uniqid().'.log');
+        $tempLog = storage_path('logs/test_error_diagnostics_' . uniqid() . '.log');
         File::put($tempLog, implode("\n", [
             '[2026-12-15 16:00:00] local.ERROR: [ERR-20261215-AA11] Database failed DB_PASSWORD=SecretLeak',
             '[2026-12-15 16:05:00] local.WARNING: [ERR-20261215-BB22] Slow query detected',
-        ])."\n");
+        ]) . "\n");
 
         try {
             $service = app(ErrorDiagnosticsService::class);
@@ -215,13 +225,13 @@ class ErrorDiagnosticsTest extends TestCase
     #[Test]
     public function maybe_rotate_and_prune_logs_rotates_oversized_log_and_prunes_old_archives(): void
     {
-        $tempDir = storage_path('logs/test_rotation_'.uniqid());
+        $tempDir = storage_path('logs/test_rotation_' . uniqid());
         File::makeDirectory($tempDir, 0755, true);
 
         try {
-            $activeLog = $tempDir.DIRECTORY_SEPARATOR.'laravel.log';
-            $oldArchive = $tempDir.DIRECTORY_SEPARATOR.'laravel-2020-01-01-000000.log';
-            $recentArchive = $tempDir.DIRECTORY_SEPARATOR.'laravel-'.now()->subDays(2)->format('Y-m-d-His').'.log';
+            $activeLog = $tempDir . DIRECTORY_SEPARATOR . 'laravel.log';
+            $oldArchive = $tempDir . DIRECTORY_SEPARATOR . 'laravel-2020-01-01-000000.log';
+            $recentArchive = $tempDir . DIRECTORY_SEPARATOR . 'laravel-' . now()->subDays(2)->format('Y-m-d-His') . '.log';
 
             // Create a >5 MB active log plus one expired archive and one recent archive
             File::put($activeLog, str_repeat('A', ErrorDiagnosticsService::MAX_LOG_BYTES + 1024));

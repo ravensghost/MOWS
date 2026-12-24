@@ -1,6 +1,8 @@
 <?php
 
-namespace Tests\Feature;
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
 
 use App\Models\AuditLog;
 use App\Models\User;
@@ -13,10 +15,11 @@ use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 /**
- * Feature tests for immutable AuditLog recording, admin filtering,
- * 28-day archive rotation/pruning, and webmaster-only archive downloads.
+ * 1:1 Feature tests for Admin\AuditLogController <-> resources/views/admin/audit_logs.blade.php,
+ * covering immutable AuditLog recording, admin filtering, 28-day archive rotation/pruning,
+ * webmaster-only archive downloads, path-traversal guards, and clearance checks.
  */
-class AuditLogTest extends TestCase
+class AuditLogControllerTest extends TestCase
 {
     use DatabaseTransactions;
 
@@ -66,7 +69,7 @@ class AuditLogTest extends TestCase
     }
 
     #[Test]
-    public function admins_can_view_and_filter_audit_logs_while_standard_users_are_blocked(): void
+    public function admins_can_view_and_filter_audit_logs_while_standard_users_and_guests_are_blocked(): void
     {
         $webmaster = User::factory()->webmaster()->create();
         $standardUser = User::factory()->member()->create();
@@ -74,6 +77,9 @@ class AuditLogTest extends TestCase
 
         $service->record($webmaster, 'role.updated', null, 'Updated reviewer permissions', '10.0.0.1');
         $service->record($webmaster, 'folio.deleted', null, 'Deleted spam folio #42', '10.0.0.1');
+
+        $this->get('/admin/audit-logs')
+            ->assertRedirect('/login');
 
         $this->actingAs($standardUser)
             ->get('/admin/audit-logs')
@@ -116,7 +122,7 @@ class AuditLogTest extends TestCase
         $archiveFilename = $service->maybeRotateAndPrune();
 
         $this->assertNotNull($archiveFilename);
-        $relativePath = AuditLogService::ARCHIVE_DIRECTORY.'/'.$archiveFilename;
+        $relativePath = AuditLogService::ARCHIVE_DIRECTORY . '/' . $archiveFilename;
         $this->createdArchives[] = $relativePath;
 
         $disk = Storage::disk('local');
@@ -141,8 +147,8 @@ class AuditLogTest extends TestCase
             'guard_name' => 'web',
         ]));
 
-        $filename = 'audit_archive_test_'.uniqid().'.txt';
-        $relativePath = AuditLogService::ARCHIVE_DIRECTORY.'/'.$filename;
+        $filename = 'audit_archive_test_' . uniqid() . '.txt';
+        $relativePath = AuditLogService::ARCHIVE_DIRECTORY . '/' . $filename;
         $this->createdArchives[] = $relativePath;
 
         Storage::disk('local')->put($relativePath, "Sample private archive content\n");

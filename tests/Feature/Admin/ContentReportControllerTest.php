@@ -1,6 +1,8 @@
 <?php
 
-namespace Tests\Feature;
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
 
 use App\Mail\MowsNotificationMail;
 use App\Models\Book;
@@ -22,10 +24,11 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Feature tests for user content reporting, folio quarantine, persona locking,
- * private correspondence report guards, and moderator closure notifications.
+ * 1:1 Feature tests for Admin\ContentReportController <-> resources/views/admin/content_reports.blade.php,
+ * covering user content reporting, folio quarantine & audit logging, persona moderation locking,
+ * private correspondence report guards, reporter closure notifications, and 401/403 boundaries.
  */
-class ContentReportModerationTest extends TestCase
+class ContentReportControllerTest extends TestCase
 {
     use DatabaseTransactions;
 
@@ -289,7 +292,7 @@ class ContentReportModerationTest extends TestCase
     }
 
     #[Test]
-    public function standard_user_cannot_moderate_a_content_report(): void
+    public function standard_user_and_guest_cannot_moderate_a_content_report(): void
     {
         $member = User::factory()->member()->create();
         $author = User::factory()->member()->create();
@@ -308,5 +311,13 @@ class ContentReportModerationTest extends TestCase
             'action' => 'quarantine',
             'resolution_notes' => 'Unauthorised moderation attempt.',
         ])->assertForbidden();
+
+        auth()->logout();
+        $this->app['auth']->forgetGuards();
+
+        $this->postJson("/admin/content-reports/{$report->id}/moderate", [
+            'action' => 'quarantine',
+            'resolution_notes' => 'Guest moderation attempt.',
+        ])->assertUnauthorized();
     }
 }

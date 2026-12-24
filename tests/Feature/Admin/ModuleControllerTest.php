@@ -1,22 +1,32 @@
 <?php
 
-namespace Tests\Feature;
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
 
 use App\Models\Module;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Feature tests for Module discovery, @WidgetManifest schema synchronisation,
- * and access clearance guards on /admin/modules/sync.
+ * 1:1 Feature tests for Admin\ModuleController <-> resources/views/admin/books.blade.php (Modules tab),
+ * covering Module discovery, @WidgetManifest schema synchronisation (table creation & idempotent alter),
+ * and 401/403 clearance guards on /admin/modules/sync.
  */
-class ModuleManagementTest extends TestCase
+class ModuleControllerTest extends TestCase
 {
     use DatabaseTransactions;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Cache::flush();
+    }
 
     #[Test]
     public function admin_can_sync_modules(): void
@@ -32,17 +42,16 @@ class ModuleManagementTest extends TestCase
     }
 
     #[Test]
-    public function standard_user_cannot_sync_modules(): void
+    public function standard_user_and_guest_cannot_sync_modules(): void
     {
         $member = User::factory()->member()->create();
 
         $this->actingAs($member)->postJson('/admin/modules/sync')
             ->assertForbidden();
-    }
 
-    #[Test]
-    public function guest_cannot_sync_modules(): void
-    {
+        auth()->logout();
+        $this->app['auth']->forgetGuards();
+
         $this->postJson('/admin/modules/sync')
             ->assertUnauthorized();
     }
@@ -59,26 +68,26 @@ class ModuleManagementTest extends TestCase
         $manifestContent = <<<'BLADE'
 {{--
 @WidgetManifest({
-    "name": "Test Schema Sync Widget",
-    "fields": {
-        "title": {
-            "type": "text",
-            "label": "Widget Title",
-            "default": "Sync Test"
-        }
-    },
-    "schema": {
-        "tables": {
-            "widget_test_auto_sync_items": {
-                "columns": {
-                    "item_title": { "type": "string", "length": 150, "nullable": false },
-                    "display_count": { "type": "integer", "default": 0 },
-                    "is_visible": { "type": "boolean", "default": true }
-                },
-                "timestamps": true
-            }
-        }
+  "name": "Test Schema Sync Widget",
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Widget Title",
+      "default": "Sync Test"
     }
+  },
+  "schema": {
+    "tables": {
+      "widget_test_auto_sync_items": {
+        "columns": {
+          "item_title": { "type": "string", "length": 150, "nullable": false },
+          "display_count": { "type": "integer", "default": 0 },
+          "is_visible": { "type": "boolean", "default": true }
+        },
+        "timestamps": true
+      }
+    }
+  }
 })
 --}}
 <div class="widget-test-sync"></div>
@@ -105,31 +114,31 @@ BLADE;
             $updatedManifestContent = <<<'BLADE'
 {{--
 @WidgetManifest({
-    "name": "Test Schema Sync Widget",
-    "fields": {
-        "title": {
-            "type": "text",
-            "label": "Widget Title",
-            "default": "Sync Test"
-        }
-    },
-    "schema": {
-        "tables": {
-            "widget_test_auto_sync_items": {
-                "columns": {
-                    "item_title": { "type": "string", "length": 150, "nullable": false },
-                    "display_count": { "type": "integer", "default": 0 },
-                    "is_visible": { "type": "boolean", "default": true }
-                },
-                "timestamps": true
-            }
-        },
-        "alter": {
-            "widget_test_auto_sync_items": {
-                "extra_notes": { "type": "text", "nullable": true }
-            }
-        }
+  "name": "Test Schema Sync Widget",
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Widget Title",
+      "default": "Sync Test"
     }
+  },
+  "schema": {
+    "tables": {
+      "widget_test_auto_sync_items": {
+        "columns": {
+          "item_title": { "type": "string", "length": 150, "nullable": false },
+          "display_count": { "type": "integer", "default": 0 },
+          "is_visible": { "type": "boolean", "default": true }
+        },
+        "timestamps": true
+      }
+    },
+    "alter": {
+      "widget_test_auto_sync_items": {
+        "extra_notes": { "type": "text", "nullable": true }
+      }
+    }
+  }
 })
 --}}
 <div class="widget-test-sync"></div>

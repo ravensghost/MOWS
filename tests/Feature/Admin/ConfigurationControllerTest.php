@@ -1,26 +1,30 @@
 <?php
 
-namespace Tests\Feature;
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
 
 use App\Models\Configuration;
-use App\Models\LexiconCodex;
-use App\Models\TableOfContentParameter;
-use App\Models\ThematicBinding;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Consolidated feature tests for global Configurations, AI hosting & R-S-V interlocks,
- * LexiconCodex translations, ThematicBinding activation, TableOfContent entries,
- * and canonical Blade component rendering.
+ * 1:1 Feature tests for Admin\ConfigurationController <-> resources/views/admin/configurations.blade.php,
+ * covering global settings updates, statutory minimum_joining_age & L-S-V/R-S-V clamping,
+ * three-mode AI hosting & secret masking, R-S-V tool interlocks, and 401/403/422 guards.
  */
-class SiteConfigurationAndAppearanceTest extends TestCase
+class ConfigurationControllerTest extends TestCase
 {
     use DatabaseTransactions;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Cache::flush();
+    }
 
     private function setConfig(string $token, string $value): void
     {
@@ -44,7 +48,8 @@ class SiteConfigurationAndAppearanceTest extends TestCase
             ],
         ]);
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertJsonPath('status', 'success');
 
         $this->assertDatabaseHas('configurations', [
             'configuration_token' => 'site_name',
@@ -53,154 +58,50 @@ class SiteConfigurationAndAppearanceTest extends TestCase
     }
 
     #[Test]
-    public function admin_can_create_or_update_a_lexicon_codex_term(): void
-    {
-        $admin = User::factory()->webmaster()->create();
-
-        $response = $this->actingAs($admin)->postJson('/admin/lexicon-codex', [
-            'semantic_token' => 'msg_CustomSystemNotice',
-            'translation_payloads' => [
-                'gb' => 'All systems operating at nominal efficiency.',
-            ],
-        ]);
-
-        $response->assertOk();
-
-        $this->assertDatabaseHas('lexicon_codex', [
-            'semantic_token' => 'msg_CustomSystemNotice',
-            'default_lexicon_string' => 'All systems operating at nominal efficiency.',
-        ]);
-
-        $entry = LexiconCodex::where('semantic_token', 'msg_CustomSystemNotice')->firstOrFail();
-
-        $this->assertSame(
-            'All systems operating at nominal efficiency.',
-            $entry->translation_payloads['gb']
-        );
-    }
-
-    #[Test]
-    public function admin_can_activate_a_thematic_binding_as_global_default(): void
-    {
-        $admin = User::factory()->webmaster()->create();
-
-        $binding = ThematicBinding::create([
-            'binding_title' => 'LCARS Blue',
-            'directory_name' => 'lcars_blue',
-            'package_version' => '1.0',
-            'is_active' => true,
-            'is_global_default' => false,
-        ]);
-
-        $response = $this->actingAs($admin)->postJson(
-            route('admin.thematic_bindings.activate', $binding)
-        );
-
-        $response->assertOk();
-
-        $this->assertDatabaseHas('thematic_bindings', [
-            'id' => $binding->id,
-            'directory_name' => 'lcars_blue',
-            'is_global_default' => 1,
-        ]);
-    }
-
-    #[Test]
-    public function admin_can_create_a_table_of_contents_entry(): void
-    {
-        $admin = User::factory()->webmaster()->create();
-
-        TableOfContentParameter::firstOrCreate(
-            ['parameter_mode' => 'display_location', 'parameter_value' => 'primary'],
-            ['parameter_title' => 'Primary']
-        );
-        TableOfContentParameter::firstOrCreate(
-            ['parameter_mode' => 'access_clearance', 'parameter_value' => 'public'],
-            ['parameter_title' => 'Public']
-        );
-
-        $response = $this->actingAs($admin)->postJson('/admin/table-of-contents', [
-            'translation_code_key' => 'nav_fleet_roster',
-            'destination_url' => '/roster',
-            'display_location' => 'primary',
-            'access_clearance' => 'public',
-            'window_target' => '_self',
-            'entry_sort_order' => 10,
-            'is_visible' => true,
-        ]);
-
-        $response->assertOk();
-
-        $this->assertDatabaseHas('table_of_contents', [
-            'translation_code_key' => 'nav_fleet_roster',
-            'destination_url' => '/roster',
-            'display_location' => 'primary',
-            'access_clearance' => 'public',
-        ]);
-    }
-
-    #[Test]
-    public function standard_user_cannot_modify_site_configuration_or_appearance(): void
+    public function standard_user_and_guest_cannot_modify_configurations(): void
     {
         $member = User::factory()->member()->create();
-
-        $binding = ThematicBinding::create([
-            'binding_title' => 'Restricted Theme',
-            'directory_name' => 'restricted_theme',
-            'package_version' => '1.0',
-            'is_active' => true,
-            'is_global_default' => false,
-        ]);
 
         $this->actingAs($member)->postJson('/admin/configurations/update', [
             'settings' => ['site_name' => 'Unauthorised'],
         ])->assertForbidden();
 
-        $this->actingAs($member)->postJson('/admin/lexicon-codex', [
-            'semantic_token' => 'msg_Blocked',
-            'translation_payloads' => ['gb' => 'Blocked'],
-        ])->assertForbidden();
-
-        $this->actingAs($member)->postJson(
-            route('admin.thematic_bindings.activate', $binding)
-        )->assertForbidden();
-
-        $this->actingAs($member)->postJson('/admin/table-of-contents', [
-            'translation_code_key' => 'nav_blocked',
-            'destination_url' => '/blocked',
-            'display_location' => 'primary',
-            'access_clearance' => 'public',
-        ])->assertForbidden();
-    }
-
-    #[Test]
-    public function guest_cannot_modify_site_configuration_or_appearance(): void
-    {
-        $binding = ThematicBinding::create([
-            'binding_title' => 'Guest Blocked Theme',
-            'directory_name' => 'guest_blocked_theme',
-            'package_version' => '1.0',
-            'is_active' => true,
-            'is_global_default' => false,
-        ]);
+        auth()->logout();
+        $this->app['auth']->forgetGuards();
 
         $this->postJson('/admin/configurations/update', [
             'settings' => ['site_name' => 'Guest'],
         ])->assertUnauthorized();
+    }
 
-        $this->postJson('/admin/lexicon-codex', [
-            'semantic_token' => 'msg_Guest',
-            'translation_payloads' => ['gb' => 'Guest'],
-        ])->assertUnauthorized();
+    #[Test]
+    public function configuration_update_clamps_minimum_joining_age_to_statutory_values(): void
+    {
+        $admin = User::factory()->webmaster()->create();
 
-        $this->postJson(
-            route('admin.thematic_bindings.activate', $binding)
-        )->assertUnauthorized();
+        // 1. Valid statutory tier (18+) is saved cleanly.
+        $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'configuration_token' => 'minimum_joining_age',
+            'configuration_payload' => '18',
+        ])->assertOk()
+            ->assertJsonPath('status', 'success');
 
-        $this->postJson('/admin/table-of-contents', [
-            'translation_code_key' => 'nav_guest',
-            'destination_url' => '/guest',
-        ])->assertUnauthorized();
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'minimum_joining_age',
+            'configuration_payload' => '18',
+        ]);
+
+        // 2. Below-floor value (e.g. 10) is clamped back to the 13+ hard floor.
+        $this->actingAs($admin)->postJson('/admin/configurations/update', [
+            'configuration_token' => 'minimum_joining_age',
+            'configuration_payload' => '10',
+        ])->assertOk()
+            ->assertJsonPath('status', 'success');
+
+        $this->assertDatabaseHas('configurations', [
+            'configuration_token' => 'minimum_joining_age',
+            'configuration_payload' => '13',
+        ]);
     }
 
     #[Test]
@@ -523,37 +424,5 @@ class SiteConfigurationAndAppearanceTest extends TestCase
             '/bg-badge-danger[^>]*>\s*Setup\s*<\/span>/s',
             (string) $page->getContent()
         );
-    }
-
-    #[Test]
-    public function canonical_table_row_action_slot_and_horizontal_sub_tab_render_primitives(): void
-    {
-        $tableHtml = Blade::render(<<<'BLADE'
-            <x-table type="admin" :headers="['Parameter', 'Actions']">
-                <x-table type="row">
-                    <td>Chronicle Setting</td>
-                    <x-slot:actions>
-                        <x-button type="button" size="sm">Modify</x-button>
-                    </x-slot:actions>
-                </x-table>
-            </x-table>
-        BLADE);
-
-        $this->assertStringContainsString('data-table', $tableHtml);
-        $this->assertStringContainsString('row-actions', $tableHtml);
-        $this->assertStringContainsString('Chronicle Setting', $tableHtml);
-        $this->assertStringContainsString('Modify', $tableHtml);
-
-        $subTabHtml = Blade::render(<<<'BLADE'
-            <x-tab type="sub" layout="row">
-                <span>Site Governance</span>
-                <span>L-S-V 2-1-2</span>
-            </x-tab>
-        BLADE);
-
-        $this->assertStringContainsString('bg-panel-sub', $subTabHtml);
-        $this->assertStringContainsString('bar-between', $subTabHtml);
-        $this->assertStringContainsString('Site Governance', $subTabHtml);
-        $this->assertStringContainsString('L-S-V 2-1-2', $subTabHtml);
     }
 }

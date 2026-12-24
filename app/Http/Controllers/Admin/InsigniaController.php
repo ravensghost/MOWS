@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -8,6 +10,7 @@ use App\Models\Insignia;
 use App\Models\InsigniaCatalogue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\View\View;
@@ -31,49 +34,41 @@ class InsigniaController extends Controller
             'Unauthorised access to Insignia Management.'
         );
 
-        $systemBook = $this->loadSystemBook('/admin/insignia');
+        $systemBook =$this->loadSystemBook('/admin/insignia');
 
         $insigniaCatalogues = InsigniaCatalogue::with([
-            'insignia' => function ($q): void {
-                $q->orderBy('insignia_sort_order');
+            'insignia' => function ($q): void {$q->orderBy('insignia_sort_order');
             },
             'divisions',
         ])->get();
 
         $divisions = Division::orderBy('division_sort_order')->get();
 
-        $activeSkinArray = Cache::get('active_skin_default_array');
-        $activeSkin = $activeSkinArray['directory_name'] ?? $activeSkinArray['folder_name'] ?? 'default';
+        $baseLayer = '#1a1a1aFF';
+        $divisionColour =$divisions->first()?->division_base_colour ?? '#ffffffFF';
+
+        $activeSkinArray = Cache::get('active_skin_default_array');$activeSkin = $activeSkinArray['directory_name'] ?? $activeSkinArray['folder_name'] ?? 'default';
 
         $cssPaths = array_filter([
             public_path('css/insignia.css'),
             public_path("skins/{$activeSkin}/css/insignia.css"),
         ], fn (string $path): bool => File::exists($path));
 
-        $midShapes = [];
-        $topShapes = [];
+        $midShapes = [];$topShapes = [];
 
-        foreach ($cssPaths as $cssPath) {
+        foreach ($cssPaths as$cssPath) {
             $cssContent = File::get($cssPath);
 
-            preg_match_all('/\.insignia-mid-([a-zA-Z0-9\-]+)/', $cssContent, $midMatches);
-            preg_match_all('/\.insignia-top-([a-zA-Z0-9\-]+)/', $cssContent, $topMatches);
+            preg_match_all('/\.insignia-mid-([a-zA-Z0-9\-]+)/', $cssContent,$midMatches);
+            preg_match_all('/\.insignia-top-([a-zA-Z0-9\-]+)/', $cssContent,$topMatches);
 
             if (! empty($midMatches[0])) {
-                foreach (array_unique($midMatches[0]) as $class) {
-                    $className = ltrim($class, '.');
-                    $parts = explode('-', $className);
-                    $label = ucfirst((string) end($parts));
-                    $midShapes[$className] = $label;
+                foreach (array_unique($midMatches[0]) as $class) {$className = ltrim($class, '.');$parts = explode('-', $className);$label = ucfirst((string) end($parts));$midShapes[$className] =$label;
                 }
             }
 
             if (! empty($topMatches[0])) {
-                foreach (array_unique($topMatches[0]) as $class) {
-                    $className = ltrim($class, '.');
-                    $parts = explode('-', $className);
-                    $label = ucfirst((string) end($parts));
-                    $topShapes[$className] = $label;
+                foreach (array_unique($topMatches[0]) as $class) {$className = ltrim($class, '.');$parts = explode('-', $className);$label = ucfirst((string) end($parts));$topShapes[$className] =$label;
                 }
             }
         }
@@ -97,15 +92,15 @@ class InsigniaController extends Controller
             'Unauthorised access to Insignia Management.'
         );
 
-        $insigniaCatalogue = basename((string) $request->query('catalogue_title', ''));
+        $insigniaCatalogue = basename((string)$request->query('catalogue_title', ''));
 
         $directory = public_path("images/insignia/{$insigniaCatalogue}");
         $images = [];
 
         if ($insigniaCatalogue !== '' && File::exists($directory)) {
-            foreach (File::files($directory) as $file) {
+            foreach (File::files($directory) as$file) {
                 if (in_array(strtolower($file->getExtension()), ['png', 'svg', 'webp', 'jpg', 'jpeg'], true)) {
-                    $images[] = $file->getFilename();
+                    $images[] =$file->getFilename();
                 }
             }
             sort($images);
@@ -136,7 +131,7 @@ class InsigniaController extends Controller
         );
     }
 
-    public function update(Request $request, Insignia $insignia): JsonResponse
+    public function update(Request $request, Insignia$insignia): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_insignia', 'manage_ranks', 'access_admin'],
@@ -144,7 +139,7 @@ class InsigniaController extends Controller
             'Unauthorised access to Insignia Management.'
         );
 
-        $payload = $this->validateInsignia($request, $insignia);
+        $payload =$this->validateInsignia($request,$insignia);
         $insignia->update($payload);
 
         $this->clearInsigniaCaches();
@@ -163,8 +158,7 @@ class InsigniaController extends Controller
             'Unauthorised access to Insignia Management.'
         );
 
-        $insignia->delete();
-        $this->clearInsigniaCaches();
+        $insignia->delete();$this->clearInsigniaCaches();
 
         return $this->jsonSuccess(
             lexicon('msg_Insignia_Deleted', 'Insignia deleted successfully.')
@@ -179,14 +173,14 @@ class InsigniaController extends Controller
             'Unauthorised access to Insignia Management.'
         );
 
-        $validated = $request->validate([
+        $validated =$request->validate([
             'items' => 'required|array',
             'items.*.id' => 'required|exists:insignia,id',
             'items.*.insignia_sort_order' => 'required|integer',
         ]);
 
         DB::transaction(function () use ($validated): void {
-            foreach ($validated['items'] as $item) {
+            foreach ($validated['items'] as$item) {
                 Insignia::where('id', $item['id'])->update([
                     'insignia_sort_order' => (int) $item['insignia_sort_order'],
                 ]);
@@ -209,14 +203,13 @@ class InsigniaController extends Controller
         );
 
         $insigniaCatalogues = InsigniaCatalogue::with([
-            'insignia' => function ($q): void {
-                $q->orderBy('insignia_sort_order');
+            'insignia' => function ($q): void {$q->orderBy('insignia_sort_order');
             },
         ])->get()->map(function (InsigniaCatalogue $set): array {
             return [
                 'catalogue_title' => $set->catalogue_title,
                 'is_visible' => (bool) $set->is_visible,
-                'insignia' => $set->insignia->map(function (Insignia $insignia): array {
+                'insignia' => $set->insignia->map(function (Insignia$insignia): array {
                     return [
                         'insignia_title' => $insignia->insignia_title,
                         'abbreviated_title' => $insignia->abbreviated_title,
@@ -313,9 +306,9 @@ class InsigniaController extends Controller
             'mode' => 'required|in:merge,replace',
         ]);
 
-        $path = $request->file('file')->getRealPath();
-        $content = file_get_contents((string) $path);
-        $data = json_decode((string) $content, true);
+        $path =$request->file('file')->getRealPath();
+        $content = file_get_contents((string)$path);
+        $data = json_decode((string)$content, true);
 
         if (! isset($data['insignia_catalogues']) || ! is_array($data['insignia_catalogues'])) {
             return $this->jsonError(
@@ -324,19 +317,18 @@ class InsigniaController extends Controller
             );
         }
 
-        DB::transaction(function () use ($data, $request): void {
+        DB::transaction(function () use ($data,$request): void {
             if ($request->input('mode') === 'replace') {
                 InsigniaCatalogue::query()->delete();
             }
 
-            foreach ($data['insignia_catalogues'] as $setData) {
-                $insigniaCatalogue = InsigniaCatalogue::updateOrCreate(
+            foreach ($data['insignia_catalogues'] as $setData) {$insigniaCatalogue = InsigniaCatalogue::updateOrCreate(
                     ['catalogue_title' => $setData['catalogue_title']],
                     ['is_visible' => $setData['is_visible'] ?? true]
                 );
 
                 if (! empty($setData['insignia']) && is_array($setData['insignia'])) {
-                    foreach ($setData['insignia'] as $insigniaData) {
+                    foreach ($setData['insignia'] as$insigniaData) {
                         Insignia::updateOrCreate(
                             [
                                 'insignia_catalogue_id' => $insigniaCatalogue->id,
@@ -345,8 +337,7 @@ class InsigniaController extends Controller
                             [
                                 'abbreviated_title' => $insigniaData['abbreviated_title'] ?? '',
                                 'insignia_synopsis' => $insigniaData['insignia_synopsis'] ?? ($insigniaData['insignia_description'] ?? null),
-                                'insignia_sort_order' => $insigniaData['insignia_sort_order'] ?? 0,
-                                'is_visible' => $insigniaData['is_visible'] ?? true,
+                                'insignia_sort_order' => $insigniaData['insignia_sort_order'] ?? 0, 'is_visible' =>$insigniaData['is_visible'] ?? true,
                                 'mid_layer_mode' => $insigniaData['mid_layer_mode'] ?? 'css',
                                 'mid_layer_asset' => $insigniaData['mid_layer_asset'] ?? null,
                                 'mid_layer_modifier' => $insigniaData['mid_layer_modifier'] ?? null,
@@ -374,7 +365,7 @@ class InsigniaController extends Controller
      */
     private function validateInsignia(Request $request, ?Insignia $existing = null): array
     {
-        $validated = $request->validate([
+        $validated =$request->validate([
             'insignia_catalogue_id' => 'required|exists:insignia_catalogues,id',
             'insignia_title' => 'required|string|max:255',
             'abbreviated_title' => 'required|string|max:50',
@@ -392,13 +383,13 @@ class InsigniaController extends Controller
             'is_visible' => 'nullable|boolean',
         ]);
 
-        $synopsis = array_key_exists('insignia_synopsis', $validated)
+        $synopsis = array_key_exists('insignia_synopsis',$validated)
             ? $validated['insignia_synopsis']
             : ($validated['insignia_description'] ?? $existing?->insignia_synopsis);
 
         unset($validated['insignia_description']);
-        $validated['insignia_synopsis'] = $synopsis;
-        $validated['is_visible'] = $request->boolean('is_visible', false);
+        $validated['insignia_synopsis'] =$synopsis;
+        $validated['is_visible'] =$request->boolean('is_visible', false);
 
         return $validated;
     }

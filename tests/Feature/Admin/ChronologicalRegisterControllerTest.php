@@ -1,26 +1,39 @@
 <?php
 
-namespace Tests\Feature;
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
 
 use App\Models\Assignment;
 use App\Models\ChronologicalRegister;
+use App\Models\Distinction;
 use App\Models\Division;
 use App\Models\Insignia;
 use App\Models\InsigniaCatalogue;
 use App\Models\Persona;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Cache;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Feature tests for 3-Tier PC/SC/NPC lifecycle, in-place NPC adoption,
- * PersonaAssignmentController, PersonaStatusController, PersonaTransferController,
- * and InsigniaPromotionController.
+ * Hub-anchored Feature tests for Admin\ChronologicalRegisterController
+ * (plus its /admin/chronological-registers/* invokable actions: PersonaStatusController,
+ * PersonaTransferController, and InsigniaPromotionController)
+ * <-> resources/views/admin/chronological_registers.blade.php,
+ * covering status changes, transfers, promotions/demotions, in-place NPC adoption,
+ * manual entries, distinction issuance/revocation/self-award guards, and 401/403/422 boundaries.
  */
-class PersonaLifecycleActionsTest extends TestCase
+class ChronologicalRegisterControllerTest extends TestCase
 {
     use DatabaseTransactions;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Cache::flush();
+    }
 
     /**
      * Build a reusable Division + Assignment fixture.
@@ -62,64 +75,13 @@ class PersonaLifecycleActionsTest extends TestCase
     }
 
     #[Test]
-    public function admin_can_reassign_persona_assignment_and_insignia_and_log_both_register_entries(): void
+    public function admin_can_view_the_chronological_registers_hub(): void
     {
         $admin = User::factory()->webmaster()->create();
-        $player = User::factory()->member()->create();
 
-        $oldAssignment = $this->createAssignmentFixture('Operations', 'Operations Officer');
-        $newAssignment = $this->createAssignmentFixture('Command', 'Executive Officer');
-
-        $catalogue = InsigniaCatalogue::create([
-            'catalogue_title' => 'Fleet Ranks '.uniqid(),
-            'is_visible' => true,
-        ]);
-        $lieutenant = $this->createInsigniaFixture($catalogue, 'Lieutenant', 'LT', 10);
-        $commander = $this->createInsigniaFixture($catalogue, 'Commander', 'CMDR', 20);
-
-        $persona = Persona::create([
-            'user_id' => $player->id,
-            'assignment_id' => $oldAssignment->id,
-            'insignia_id' => $lieutenant->id,
-            'persona_mode' => 'PC',
-            'persona_name' => 'Elena Vance',
-            'persona_status' => 'active',
-        ]);
-
-        $response = $this->actingAs($admin)->postJson("/admin/candidate-petitions/personae/{$persona->id}/reassign", [
-            'assignment_id' => $newAssignment->id,
-            'insignia_id' => $commander->id,
-            'reason' => 'Meritorious command performance',
-        ]);
-
-        $response->assertOk()
-            ->assertJsonPath('status', 'success')
-            ->assertJsonPath('data.assignment_id', $newAssignment->id)
-            ->assertJsonPath('data.insignia_id', $commander->id);
-
-        $this->assertDatabaseHas('personae', [
-            'id' => $persona->id,
-            'assignment_id' => $newAssignment->id,
-            'insignia_id' => $commander->id,
-        ]);
-
-        $this->assertDatabaseHas('chronological_registers', [
-            'persona_id' => $persona->id,
-            'user_id' => $player->id,
-            'authorising_user_id' => $admin->id,
-            'register_event_mode' => 'promotion',
-            'scope_target' => 'IC',
-            'chronicle_text' => 'Promoted to Commander. Reason: Meritorious command performance',
-        ]);
-
-        $this->assertDatabaseHas('chronological_registers', [
-            'persona_id' => $persona->id,
-            'user_id' => $player->id,
-            'authorising_user_id' => $admin->id,
-            'register_event_mode' => 'transfer',
-            'scope_target' => 'IC',
-            'chronicle_text' => 'Transferred from Operations Officer (Operations) to Executive Officer (Command). Reason: Meritorious command performance',
-        ]);
+        $this->actingAs($admin)
+            ->get('/admin/chronological-registers')
+            ->assertOk();
     }
 
     #[Test]
@@ -178,7 +140,7 @@ class PersonaLifecycleActionsTest extends TestCase
             'user_id' => $player->id,
             'assignment_id' => $oldAssignment->id,
             'persona_mode' => 'SC',
-            'persona_name' => 'T\'Polis',
+            'persona_name' => "T'Polis",
             'persona_status' => 'active',
         ]);
 
@@ -214,7 +176,7 @@ class PersonaLifecycleActionsTest extends TestCase
         $player = User::factory()->member()->create();
 
         $catalogue = InsigniaCatalogue::create([
-            'catalogue_title' => 'Promotion Test Ranks '.uniqid(),
+            'catalogue_title' => 'Promotion Test Ranks ' . uniqid(),
             'is_visible' => true,
         ]);
         $ensign = $this->createInsigniaFixture($catalogue, 'Ensign', 'ENS', 5);
@@ -295,7 +257,96 @@ class PersonaLifecycleActionsTest extends TestCase
     }
 
     #[Test]
-    public function lifecycle_endpoints_reject_invalid_payloads_with_422(): void
+    public function admin_can_issue_update_and_revoke_register_entries_and_distinction_guards_are_enforced(): void
+    {
+        $admin = User::factory()->webmaster()->create();
+        $player = User::factory()->member()->create();
+
+        $playerPersona = Persona::create([
+            'user_id' => $player->id,
+            'persona_mode' => 'PC',
+            'persona_name' => 'Commander Lyra',
+            'persona_status' => 'active',
+        ]);
+
+        $adminPersona = Persona::create([
+            'user_id' => $admin->id,
+            'persona_mode' => 'PC',
+            'persona_name' => 'Admin Self Persona',
+            'persona_status' => 'active',
+        ]);
+
+        $distinctionResponse = $this->actingAs($admin)->postJson('/admin/distinctions', [
+            'distinction_title' => 'Star of Valour',
+            'distinction_description' => 'For conspicuous bravery.',
+            'scope_target' => 'IC',
+            'distinction_base_colour' => '#1a1a1a',
+        ])->assertOk();
+
+        $icDistinction = Distinction::findOrFail($distinctionResponse->json('data.id'));
+
+        // Self-issuance to own persona is rejected with 422
+        $this->actingAs($admin)->postJson('/admin/chronological-registers/distinction', [
+            'persona_id' => $adminPersona->id,
+            'distinction_id' => $icDistinction->id,
+            'chronicle_text' => 'Attempted self-award.',
+        ])->assertStatus(422)
+            ->assertJsonPath('status', 'error');
+
+        // IC-only distinction issued directly to a user without a persona is rejected with 422
+        $this->actingAs($admin)->postJson('/admin/chronological-registers/distinction', [
+            'user_id' => $player->id,
+            'distinction_id' => $icDistinction->id,
+            'chronicle_text' => 'Mismatched scope.',
+        ])->assertStatus(422)
+            ->assertJsonPath('status', 'error');
+
+        // Valid IC distinction issuance succeeds
+        $awardResponse = $this->actingAs($admin)->postJson('/admin/chronological-registers/distinction', [
+            'persona_id' => $playerPersona->id,
+            'distinction_id' => $icDistinction->id,
+            'chronicle_text' => 'Defended the frontier relay.',
+        ])->assertOk()
+            ->assertJsonPath('status', 'success');
+
+        $awardRecordId = (int) $awardResponse->json('data.id');
+
+        // Manual entry creation + update + revocation
+        $manualResponse = $this->actingAs($admin)->postJson('/admin/chronological-registers/manual-entry', [
+            'persona_id' => $playerPersona->id,
+            'scope_target' => 'IC',
+            'chronicle_text' => 'Completed deep-space survival certification.',
+        ])->assertOk()
+            ->assertJsonPath('status', 'success');
+
+        $manualRecordId = (int) $manualResponse->json('data.id');
+
+        $this->actingAs($admin)->putJson("/admin/chronological-registers/{$manualRecordId}", [
+            'chronicle_text' => 'Completed deep-space survival certification with honours.',
+            'scope_target' => 'BOTH',
+        ])->assertOk()
+            ->assertJsonPath('status', 'success');
+
+        $this->assertDatabaseHas('chronological_registers', [
+            'id' => $manualRecordId,
+            'scope_target' => 'BOTH',
+            'chronicle_text' => 'Completed deep-space survival certification with honours.',
+        ]);
+
+        $this->actingAs($admin)->postJson("/admin/chronological-registers/{$awardRecordId}/remove", [
+            'chronicle_text' => 'Issued to wrong stardate.',
+        ])->assertOk()
+            ->assertJsonPath('status', 'success');
+
+        $this->assertDatabaseHas('chronological_registers', [
+            'persona_id' => $playerPersona->id,
+            'distinction_id' => $icDistinction->id,
+            'chronicle_text' => 'REVOKED: Issued to wrong stardate.',
+        ]);
+    }
+
+    #[Test]
+    public function register_lifecycle_endpoints_reject_invalid_payloads_with_422(): void
     {
         $admin = User::factory()->webmaster()->create();
 
@@ -304,12 +355,6 @@ class PersonaLifecycleActionsTest extends TestCase
             'persona_name' => 'Validation Target',
             'persona_status' => 'active',
         ]);
-
-        $this->actingAs($admin)->postJson("/admin/candidate-petitions/personae/{$persona->id}/reassign", [
-            'assignment_id' => 999999,
-            'insignia_id' => 999999,
-        ])->assertStatus(422)
-            ->assertJsonValidationErrors(['assignment_id', 'insignia_id']);
 
         $this->actingAs($admin)->postJson('/admin/chronological-registers/status-change', [
             'persona_id' => $persona->id,
@@ -334,42 +379,23 @@ class PersonaLifecycleActionsTest extends TestCase
     }
 
     #[Test]
-    public function standard_user_cannot_execute_persona_lifecycle_actions(): void
+    public function standard_user_and_guest_cannot_access_or_mutate_chronological_registers(): void
     {
         $member = User::factory()->member()->create();
-        $persona = Persona::create([
-            'user_id' => $member->id,
-            'persona_mode' => 'PC',
-            'persona_name' => 'Protected Persona',
-            'persona_status' => 'active',
-        ]);
 
-        $this->actingAs($member)->postJson("/admin/candidate-petitions/personae/{$persona->id}/reassign", [])
-            ->assertForbidden();
-        $this->actingAs($member)->postJson('/admin/chronological-registers/status-change', [])
-            ->assertForbidden();
-        $this->actingAs($member)->postJson('/admin/chronological-registers/transfer', [])
-            ->assertForbidden();
-        $this->actingAs($member)->postJson('/admin/chronological-registers/promotion', [])
-            ->assertForbidden();
-    }
+        $this->actingAs($member)->get('/admin/chronological-registers')->assertForbidden();
+        $this->actingAs($member)->postJson('/admin/chronological-registers/status-change', [])->assertForbidden();
+        $this->actingAs($member)->postJson('/admin/chronological-registers/transfer', [])->assertForbidden();
+        $this->actingAs($member)->postJson('/admin/chronological-registers/promotion', [])->assertForbidden();
+        $this->actingAs($member)->postJson('/admin/chronological-registers/manual-entry', [])->assertForbidden();
 
-    #[Test]
-    public function guest_cannot_execute_persona_lifecycle_actions(): void
-    {
-        $persona = Persona::create([
-            'persona_mode' => 'NPC',
-            'persona_name' => 'Guest Protected Persona',
-            'persona_status' => 'active',
-        ]);
+        auth()->logout();
+        $this->app['auth']->forgetGuards();
 
-        $this->postJson("/admin/candidate-petitions/personae/{$persona->id}/reassign", [])
-            ->assertUnauthorized();
-        $this->postJson('/admin/chronological-registers/status-change', [])
-            ->assertUnauthorized();
-        $this->postJson('/admin/chronological-registers/transfer', [])
-            ->assertUnauthorized();
-        $this->postJson('/admin/chronological-registers/promotion', [])
-            ->assertUnauthorized();
+        $this->get('/admin/chronological-registers')->assertRedirect('/login');
+        $this->postJson('/admin/chronological-registers/status-change', [])->assertUnauthorized();
+        $this->postJson('/admin/chronological-registers/transfer', [])->assertUnauthorized();
+        $this->postJson('/admin/chronological-registers/promotion', [])->assertUnauthorized();
+        $this->postJson('/admin/chronological-registers/manual-entry', [])->assertUnauthorized();
     }
 }
