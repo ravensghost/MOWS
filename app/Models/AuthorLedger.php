@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class AuthorLedger extends Model
 {
     protected $table = 'author_ledgers';
+
     public $timestamps = false;
 
     protected $fillable = [

@@ -251,7 +251,7 @@ class ContentReportController extends Controller
 
         $auditLogService->record(
             $staffUser,
-            'content_report.' . $action,
+            'content_report.'.$action,
             $contentReport,
             $outcomeSummary
         );
@@ -380,7 +380,7 @@ class ContentReportController extends Controller
 
     private function applyDeleteContent(ContentReport $report, mixed $target, ?string $notes, ?User $staffUser): string
     {
-        $targetLabel = class_basename($target) . ' #' . $target->getKey();
+        $targetLabel = class_basename($target).' #'.$target->getKey();
         $target->delete();
 
         $report->update([

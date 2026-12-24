@@ -48,7 +48,7 @@ class SvgSanitisationService
         $previousLibxmlState = libxml_use_internal_errors(true);
         libxml_clear_errors();
 
-        $document = new DOMDocument();
+        $document = new DOMDocument;
         $loaded = $document->loadXML($trimmed, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
         $xmlErrors = libxml_get_errors();
 
@@ -64,7 +64,7 @@ class SvgSanitisationService
         }
 
         // Run enshrined/svg-sanitize (upstream library uses American spelling)
-        $sanitizer = new Sanitizer();
+        $sanitizer = new Sanitizer;
         $sanitizer->removeRemoteReferences(true);
         $sanitizer->minify(false);
 

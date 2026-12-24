@@ -25,15 +25,15 @@ class CandidatePetitionSubmissionController extends Controller
             abort(404, lexicon('msg_Metadata_FormNotFound', 'Form not found or has no active fields.'));
         }
 
-        $slug = $metaMode === 'application' ? '/apply' : '/' . ltrim((string) $metaMode, '/');
+        $slug = $metaMode === 'application' ? '/apply' : '/'.ltrim((string) $metaMode, '/');
 
         $systemBook = Book::forUrl($slug)
             ->publishedWithLayout()
             ->first();
 
         return view('petition_metadata', [
-            'fields'     => $fields,
-            'metaMode'   => $metaMode,
+            'fields' => $fields,
+            'metaMode' => $metaMode,
             'systemBook' => $systemBook,
         ]);
     }
@@ -55,14 +55,13 @@ class CandidatePetitionSubmissionController extends Controller
             if (! auth()->check()) {
                 $authMessage = lexicon('msg_auth_RequiredForApp', 'Please log in or register an account before submitting a petition.');
                 $minimumAge = max(13, (int) (Configuration::where('configuration_token', 'minimum_joining_age')
-            ->value('configuration_payload') ?? 13));
+                    ->value('configuration_payload') ?? 13));
 
-            
                 if ($request->wantsJson()) {
                     return response()->json([
-                        'status'   => 'error',
-                        'message'  => $authMessage,
-                        'data'     => null,
+                        'status' => 'error',
+                        'message' => $authMessage,
+                        'data' => null,
                         'redirect' => null,
                     ], 401);
                 }
@@ -97,9 +96,9 @@ class CandidatePetitionSubmissionController extends Controller
 
                     if ($request->wantsJson()) {
                         return response()->json([
-                            'status'   => 'error',
-                            'message'  => $limitMsg,
-                            'data'     => null,
+                            'status' => 'error',
+                            'message' => $limitMsg,
+                            'data' => null,
                             'redirect' => null,
                         ], 422);
                     }
@@ -126,15 +125,14 @@ class CandidatePetitionSubmissionController extends Controller
 
             $formData = $request->except(['_token']);
             $proposedPersonaName = trim(strip_tags((string) ($request->input('field_1') ?? ''))) ?: 'Unknown Persona';
-            
 
             $petition = CandidatePetition::create([
-                'user_id'               => auth()->id(),
+                'user_id' => auth()->id(),
                 'proposed_persona_name' => $proposedPersonaName,
-                'petition_status'       => 'Pending',
-                'lodged_at'             => now(),
+                'petition_status' => 'Pending',
+                'lodged_at' => now(),
             ]);
-            
+
             $user = auth()->user();
             if ($user && method_exists($user, 'setAttr')) {
                 $now = now()->toDateTimeString();
@@ -188,9 +186,9 @@ class CandidatePetitionSubmissionController extends Controller
                         }
 
                         $cleanRecords[] = [
-                            'in_universe_date'    => $date,
+                            'in_universe_date' => $date,
                             'register_event_mode' => $type,
-                            'chronicle_text'      => $desc,
+                            'chronicle_text' => $desc,
                         ];
                     }
                     $formattedAnswer = json_encode($cleanRecords, JSON_UNESCAPED_UNICODE);
@@ -205,7 +203,7 @@ class CandidatePetitionSubmissionController extends Controller
                 }
 
                 $petition->entries()->create([
-                    'metadata_id'     => $fieldId,
+                    'metadata_id' => $fieldId,
                     'petition_answer' => $formattedAnswer,
                 ]);
             }
@@ -214,14 +212,14 @@ class CandidatePetitionSubmissionController extends Controller
 
             MultiChannelNotificationService::sendDiscord(
                 'applications',
-                "📋 **New Candidate Petition Lodged:** **{$proposedPersonaName}** submitted by **" . (auth()->user()?->name ?? 'Applicant') . "**."
+                "📋 **New Candidate Petition Lodged:** **{$proposedPersonaName}** submitted by **".(auth()->user()?->name ?? 'Applicant').'**.'
             );
 
             if ($request->wantsJson()) {
                 return response()->json([
-                    'status'   => 'success',
-                    'message'  => lexicon('msg_Metadata_ApplicationSuccess', 'Your candidate petition has been lodged for review!'),
-                    'data'     => $petition,
+                    'status' => 'success',
+                    'message' => lexicon('msg_Metadata_ApplicationSuccess', 'Your candidate petition has been lodged for review!'),
+                    'data' => $petition,
                     'redirect' => null,
                 ], 200);
             }

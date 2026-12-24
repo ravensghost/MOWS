@@ -90,7 +90,7 @@ class CrossOsAndBrowserParityTest extends TestCase
             'views/vendor/honeypot/honeypotFormFields.blade.php',
         ];
 
-        $resourcesRoot = str_replace('\\', '/', rtrim(resource_path(), '/\\')) . '/';
+        $resourcesRoot = str_replace('\\', '/', rtrim(resource_path(), '/\\')).'/';
         $violations = [];
 
         foreach ($directories as $dir) {
@@ -123,6 +123,6 @@ class CrossOsAndBrowserParityTest extends TestCase
             }
         }
 
-        $this->assertSame([], $violations, 'Non-lowercase filenames found: ' . implode(', ', $violations));
+        $this->assertSame([], $violations, 'Non-lowercase filenames found: '.implode(', ', $violations));
     }
 }

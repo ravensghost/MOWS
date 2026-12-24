@@ -56,7 +56,7 @@ class SetupWizardController extends Controller
             ? is_writable($imagesPath)
             : is_writable(public_path());
 
-            $requirements = [
+        $requirements = [
             'php_8_5_plus' => version_compare(PHP_VERSION, '8.5.0', '>='),
             'pdo_mysql' => extension_loaded('pdo_mysql'),
             'mbstring' => extension_loaded('mbstring'),
@@ -174,7 +174,7 @@ class SetupWizardController extends Controller
             ]);
         } catch (Throwable $e) {
             return $this->jsonError(
-                lexicon('msg_Setup_DbConnectionFailed', 'Database connection failed: ' . $e->getMessage()),
+                lexicon('msg_Setup_DbConnectionFailed', 'Database connection failed: '.$e->getMessage()),
                 422
             );
         }
@@ -270,7 +270,7 @@ class SetupWizardController extends Controller
             }
         } catch (Throwable $e) {
             return $this->jsonError(
-                lexicon('msg_Setup_MigrationFailed', 'Database migration failed: ' . $e->getMessage()),
+                lexicon('msg_Setup_MigrationFailed', 'Database migration failed: '.$e->getMessage()),
                 500
             );
         }
@@ -353,7 +353,7 @@ class SetupWizardController extends Controller
             ));
         } catch (Throwable $e) {
             return $this->jsonError(
-                lexicon('msg_Setup_TestEmailFailed', 'Test email failed: ') . $e->getMessage(),
+                lexicon('msg_Setup_TestEmailFailed', 'Test email failed: ').$e->getMessage(),
                 422
             );
         }
@@ -592,7 +592,7 @@ class SetupWizardController extends Controller
             $clean
         );
 
-        return '"' . $escaped . '"';
+        return '"'.$escaped.'"';
     }
 
     /**
@@ -612,7 +612,7 @@ class SetupWizardController extends Controller
                     1
                 ) ?? $envContent;
             } else {
-                $envContent = rtrim($envContent, "\r\n") . "\n{$key}={$val}\n";
+                $envContent = rtrim($envContent, "\r\n")."\n{$key}={$val}\n";
             }
         }
 
@@ -869,7 +869,7 @@ class SetupWizardController extends Controller
                 'module_sort_order' => 0,
                 'book_config' => json_encode([
                     'title' => $siteTitle,
-                    'content' => '<h2>Welcome to ' . e($siteTitle) . '</h2><p>Your MOWS Engine installation is online. Open the navigation menu to access the Command Centre and customise your Books, Grids, and Thematic Bindings.</p>',
+                    'content' => '<h2>Welcome to '.e($siteTitle).'</h2><p>Your MOWS Engine installation is online. Open the navigation menu to access the Command Centre and customise your Books, Grids, and Thematic Bindings.</p>',
                 ]),
                 'access_clearance' => null,
                 'is_visible' => 1,
@@ -1031,6 +1031,7 @@ class SetupWizardController extends Controller
                         while ($i < $length && $sql[$i] !== "\n") {
                             $i++;
                         }
+
                         continue;
                     }
 
@@ -1041,14 +1042,16 @@ class SetupWizardController extends Controller
                             $i++;
                         }
                         $i++;
+
                         continue;
                     }
                 }
 
                 // Track string and identifier quotes with backslash escape handling
                 if ($char === '\\' && ($inSingleQuote || $inDoubleQuote)) {
-                    $statement .= $char . $next;
+                    $statement .= $char.$next;
                     $i++;
+
                     continue;
                 }
 
@@ -1073,7 +1076,7 @@ class SetupWizardController extends Controller
                         continue;
                     }
 
-                    $connection->unprepared($trimmed . ';');
+                    $connection->unprepared($trimmed.';');
                 } else {
                     $statement .= $char;
                 }
@@ -1081,7 +1084,7 @@ class SetupWizardController extends Controller
 
             $remaining = trim($statement);
             if ($remaining !== '' && ! preg_match('/^(LOCK\s+TABLES|UNLOCK\s+TABLES|SET\s+@@)/i', $remaining)) {
-                $connection->unprepared($remaining . ';');
+                $connection->unprepared($remaining.';');
             }
         } finally {
             $connection->unprepared('SET FOREIGN_KEY_CHECKS=1;');

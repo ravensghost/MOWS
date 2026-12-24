@@ -33,13 +33,13 @@ class NovaLegacyImportService
     public function importFromPayload(array $novaPayload): array
     {
         $counters = [
-            'users'       => 0,
-            'divisions'   => 0,
+            'users' => 0,
+            'divisions' => 0,
             'assignments' => 0,
-            'personae'    => 0,
-            'volumes'     => 0,
-            'folios'      => 0,
-            'codex'       => 0,
+            'personae' => 0,
+            'volumes' => 0,
+            'folios' => 0,
+            'codex' => 0,
         ];
 
         return DB::transaction(function () use ($novaPayload, &$counters) {
@@ -60,9 +60,9 @@ class NovaLegacyImportService
                 $user = User::firstOrCreate(
                     ['email' => $email],
                     [
-                        'name'     => trim((string) ($legacyUser['name'] ?? Str::before($email, '@'))),
+                        'name' => trim((string) ($legacyUser['name'] ?? Str::before($email, '@'))),
                         'password' => Hash::make(Str::random(24)),
-                        'role'     => ! empty($legacyUser['is_sysadmin']) ? 'webmaster' : 'user',
+                        'role' => ! empty($legacyUser['is_sysadmin']) ? 'webmaster' : 'user',
                     ]
                 );
 
@@ -79,9 +79,9 @@ class NovaLegacyImportService
                 $division = Division::firstOrCreate(
                     ['division_title' => trim((string) ($dept['dept_name'] ?? 'Legacy Division'))],
                     [
-                        'division_synopsis'    => trim((string) ($dept['dept_desc'] ?? '')),
+                        'division_synopsis' => trim((string) ($dept['dept_desc'] ?? '')),
                         'division_base_colour' => '#3b82f6FF',
-                        'division_sort_order'  => (int) ($dept['dept_order'] ?? ($idx + 1)),
+                        'division_sort_order' => (int) ($dept['dept_order'] ?? ($idx + 1)),
                     ]
                 );
 
@@ -104,14 +104,14 @@ class NovaLegacyImportService
 
                 $assignment = Assignment::firstOrCreate(
                     [
-                        'division_id'      => $divisionId,
+                        'division_id' => $divisionId,
                         'assignment_title' => trim((string) ($pos['pos_name'] ?? 'Crew Assignment')),
                     ],
                     [
-                        'assignment_synopsis'   => trim((string) ($pos['pos_desc'] ?? '')),
-                        'maximum_occupants'     => max(1, (int) ($pos['pos_open'] ?? 1)),
+                        'assignment_synopsis' => trim((string) ($pos['pos_desc'] ?? '')),
+                        'maximum_occupants' => max(1, (int) ($pos['pos_open'] ?? 1)),
                         'assignment_sort_order' => (int) ($pos['pos_order'] ?? ($idx + 1)),
-                        'is_recruitment_open'   => ((int) ($pos['pos_open'] ?? 1)) > 0,
+                        'is_recruitment_open' => ((int) ($pos['pos_open'] ?? 1)) > 0,
                     ]
                 );
 
@@ -126,7 +126,7 @@ class NovaLegacyImportService
             foreach ($novaPayload['nova_characters'] ?? [] as $char) {
                 $legacyCharId = $char['charid'] ?? $char['id'] ?? null;
                 $fullName = trim(
-                    trim((string) ($char['first_name'] ?? '')) . ' ' . trim((string) ($char['last_name'] ?? ''))
+                    trim((string) ($char['first_name'] ?? '')).' '.trim((string) ($char['last_name'] ?? ''))
                 );
 
                 if ($fullName === '') {
@@ -138,15 +138,15 @@ class NovaLegacyImportService
 
                 $rawType = strtolower(trim((string) ($char['crew_type'] ?? 'active')));
                 $personaStatus = match ($rawType) {
-                    'npc'      => 'npc',
+                    'npc' => 'npc',
                     'inactive' => 'inactive',
-                    default    => $mappedUserId ? 'active' : 'npc',
+                    default => $mappedUserId ? 'active' : 'npc',
                 };
 
                 $persona = Persona::create([
-                    'user_id'        => $mappedUserId,
-                    'persona_name'   => $fullName,
-                    'assignment_id'  => $assignmentMap[(string) ($char['position_1'] ?? '')] ?? null,
+                    'user_id' => $mappedUserId,
+                    'persona_name' => $fullName,
+                    'assignment_id' => $assignmentMap[(string) ($char['position_1'] ?? '')] ?? null,
                     'persona_status' => $personaStatus,
                 ]);
 
@@ -169,11 +169,11 @@ class NovaLegacyImportService
             foreach ($novaPayload['nova_missions'] ?? [] as $idx => $mission) {
                 $legacyMissionId = $mission['mission_id'] ?? $mission['id'] ?? null;
                 $volume = Volume::create([
-                    'shelf_id'             => $legacyShelf->id,
+                    'shelf_id' => $legacyShelf->id,
                     'publication_state_id' => $activeStateId,
-                    'volume_title'         => trim((string) ($mission['mission_title'] ?? 'Imported Mission')),
-                    'volume_synopsis'      => trim((string) ($mission['mission_desc'] ?? '')),
-                    'volume_sort_order'    => (int) ($mission['mission_order'] ?? ($idx + 1)),
+                    'volume_title' => trim((string) ($mission['mission_title'] ?? 'Imported Mission')),
+                    'volume_synopsis' => trim((string) ($mission['mission_desc'] ?? '')),
+                    'volume_sort_order' => (int) ($mission['mission_order'] ?? ($idx + 1)),
                 ]);
 
                 if ($legacyMissionId !== null) {
@@ -184,11 +184,11 @@ class NovaLegacyImportService
             }
 
             $defaultVolumeId = Volume::first()?->id ?? Volume::create([
-                'shelf_id'             => $legacyShelf->id,
+                'shelf_id' => $legacyShelf->id,
                 'publication_state_id' => $activeStateId,
-                'volume_title'         => 'General Imported Logs',
-                'volume_synopsis'      => 'Imported posts and personal logs.',
-                'volume_sort_order'    => 1,
+                'volume_title' => 'General Imported Logs',
+                'volume_synopsis' => 'Imported posts and personal logs.',
+                'volume_sort_order' => 1,
             ])->id;
 
             // 5. Migrate nova_posts & nova_personallogs -> folios
@@ -226,18 +226,18 @@ class NovaLegacyImportService
                     : ['ic_day' => 1, 'ic_time' => '0800'];
 
                 $folio = Folio::create([
-                    'volume_id'         => $volumeId,
-                    'user_id'           => $userId,
+                    'volume_id' => $volumeId,
+                    'user_id' => $userId,
                     'active_persona_id' => $activePersonaId,
-                    'folio_mode'        => $isPersonalLog ? 'personal_log' : 'mission',
-                    'folio_title'       => $isPersonalLog ? "[Personal Log] {$rawTitle}" : $rawTitle,
-                    'folio_text'        => $cleanBody,
-                    'folio_status'      => (($post['post_status'] ?? $post['log_status'] ?? 'activated') === 'activated')
+                    'folio_mode' => $isPersonalLog ? 'personal_log' : 'mission',
+                    'folio_title' => $isPersonalLog ? "[Personal Log] {$rawTitle}" : $rawTitle,
+                    'folio_text' => $cleanBody,
+                    'folio_status' => (($post['post_status'] ?? $post['log_status'] ?? 'activated') === 'activated')
                         ? 'published'
                         : 'draft',
-                    'scene_location'    => trim((string) ($post['post_location'] ?? 'Archived Sector')),
-                    'ic_day'            => $icParts['ic_day'],
-                    'ic_time'           => $icParts['ic_time'],
+                    'scene_location' => trim((string) ($post['post_location'] ?? 'Archived Sector')),
+                    'ic_day' => $icParts['ic_day'],
+                    'ic_time' => $icParts['ic_time'],
                 ]);
 
                 // Attach co-author personae to folio_personae pivot
@@ -266,9 +266,9 @@ class NovaLegacyImportService
                 EncyclopediaCodex::firstOrCreate(
                     ['article_url' => Str::slug($title)],
                     [
-                        'article_title'      => $title,
-                        'article_category'   => trim((string) ($wikiPage['page_category'] ?? 'Imported Lore')),
-                        'article_text'       => function_exists('purify_html') ? purify_html($rawContent) : $rawContent,
+                        'article_title' => $title,
+                        'article_category' => trim((string) ($wikiPage['page_category'] ?? 'Imported Lore')),
+                        'article_text' => function_exists('purify_html') ? purify_html($rawContent) : $rawContent,
                         'created_by_user_id' => auth()->id(),
                     ]
                 );

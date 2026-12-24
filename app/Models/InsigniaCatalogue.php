@@ -1,4 +1,5 @@
 <?php
+
 // === app/Models/InsigniaCatalogue.php ===
 
 namespace App\Models;

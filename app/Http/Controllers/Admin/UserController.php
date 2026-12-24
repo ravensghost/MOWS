@@ -4,18 +4,17 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AuditLogService;
+use App\Services\EmergencyAccessService;
 use App\Services\MultiChannelNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
-use Illuminate\View\View;
-use Spatie\Permission\Models\Role;
-use App\Services\AuditLogService;
-use App\Services\EmergencyAccessService;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
-use App\Services\ErrorDiagnosticsService;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
@@ -77,7 +76,7 @@ class UserController extends Controller
         $user->load('roles');
 
         return $this->jsonSuccess(
-            lexicon('msg_Users_RoleUpdated', 'Role updated successfully.') . " ({$user->name})",
+            lexicon('msg_Users_RoleUpdated', 'Role updated successfully.')." ({$user->name})",
             $user
         );
     }
@@ -169,14 +168,15 @@ class UserController extends Controller
         }
 
         $channelSummary = ! empty($channelsDispatched)
-            ? ' (' . implode(', ', $channelsDispatched) . ')'
-            : ' (' . lexicon('msg_Users_NoNotificationChannels', 'All notification channels currently disabled in Global Configurations') . ')';
+            ? ' ('.implode(', ', $channelsDispatched).')'
+            : ' ('.lexicon('msg_Users_NoNotificationChannels', 'All notification channels currently disabled in Global Configurations').')';
 
         return $this->jsonSuccess(
-            lexicon('msg_Users_PingProcessed', 'Check-in ping processed for') . " {$user->name}{$channelSummary}.",
+            lexicon('msg_Users_PingProcessed', 'Check-in ping processed for')." {$user->name}{$channelSummary}.",
             $user
         );
     }
+
     /**
      * Issue a one-time staff-generated temporary password and flag `force_password_change`
      * in `user_attributes` so the member must rotate it upon signing in.

@@ -9,11 +9,11 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Cookie as SymfonyCookie;
 use Throwable;
-use Illuminate\Support\Facades\File;
 
 /**
  * Manages unique Error Reference IDs (ERR-YYYYMMDD-XXXX), zero-DB HMAC-SHA256
@@ -35,6 +35,7 @@ class ErrorDiagnosticsService
     public const MAX_TAIL_READ_BYTES = 524288; // 512 KB in-memory parse cap
 
     public const LOG_RETENTION_DAYS = 14;
+
     /**
      * Generate a unique, human-readable Error Reference ID (ERR-YYYYMMDD-XXXX).
      */
@@ -169,7 +170,7 @@ class ErrorDiagnosticsService
             return false;
         }
 
-        $padded = strtr($payload, '-_', '+/') . str_repeat('=', (4 - strlen($payload) % 4) % 4);
+        $padded = strtr($payload, '-_', '+/').str_repeat('=', (4 - strlen($payload) % 4) % 4);
         $decoded = base64_decode($padded, true);
         if (! is_string($decoded) || ! str_contains($decoded, '|')) {
             return false;
@@ -204,7 +205,7 @@ class ErrorDiagnosticsService
             'file' => $relativeFile,
             'line' => $exception->getLine(),
             'method' => $request->getMethod(),
-            'path' => '/' . ltrim($request->path(), '/'),
+            'path' => '/'.ltrim($request->path(), '/'),
             'timestamp' => now()->toIso8601String(),
             'trace' => $redactedTrace,
         ];
@@ -257,7 +258,7 @@ class ErrorDiagnosticsService
     /**
      * Send optional cache-deduplicated Discord/email critical error alerts when enabled in Global Configurations.
      *
-     * @param array<string, mixed> $diagnostic
+     * @param  array<string, mixed>  $diagnostic
      */
     protected function dispatchDeduplicatedCriticalAlert(array $diagnostic): void
     {
@@ -274,9 +275,9 @@ class ErrorDiagnosticsService
             }
 
             $fingerprint = sha1(
-                ($diagnostic['exception'] ?? '') . '|' . ($diagnostic['file'] ?? '') . '|' . ($diagnostic['line'] ?? 0)
+                ($diagnostic['exception'] ?? '').'|'.($diagnostic['file'] ?? '').'|'.($diagnostic['line'] ?? 0)
             );
-            $cacheKey = 'diagnostics_alert_dedupe_' . $fingerprint;
+            $cacheKey = 'diagnostics_alert_dedupe_'.$fingerprint;
 
             if (! Cache::add($cacheKey, true, self::ALERT_DEDUPE_SECONDS)) {
                 return;
@@ -338,7 +339,7 @@ class ErrorDiagnosticsService
     protected function stripBasePath(string $path): string
     {
         $normalisedPath = str_replace('\\', '/', $path);
-        $normalisedBase = rtrim(str_replace('\\', '/', base_path()), '/') . '/';
+        $normalisedBase = rtrim(str_replace('\\', '/', base_path()), '/').'/';
 
         if (str_starts_with($normalisedPath, $normalisedBase)) {
             return substr($normalisedPath, strlen($normalisedBase));
@@ -346,6 +347,7 @@ class ErrorDiagnosticsService
 
         return $normalisedPath;
     }
+
     /**
      * Read and parse recent entries from `storage/logs/laravel.log` safely within shared-hosting
      * memory limits, applying secret redaction and optional Error ID / severity filters.
@@ -421,7 +423,7 @@ class ErrorDiagnosticsService
             }
 
             if ($normalisedErrorId !== '') {
-                $haystack = strtoupper(($errorId ?? '') . ' ' . $headline);
+                $haystack = strtoupper(($errorId ?? '').' '.$headline);
                 if (! str_contains($haystack, $normalisedErrorId)) {
                     continue;
                 }
@@ -437,7 +439,7 @@ class ErrorDiagnosticsService
                 'error_id' => $errorId,
                 'message' => $redactedHeadline,
                 'copy_payload' => sprintf(
-                    "[%s] %s%s — %s",
+                    '[%s] %s%s — %s',
                     $timestamp,
                     $errorId ? "{$errorId} " : '',
                     $level,
@@ -469,10 +471,10 @@ class ErrorDiagnosticsService
         }
 
         $rotatedOrPruned = false;
-        $activeLog = $directory . DIRECTORY_SEPARATOR . 'laravel.log';
+        $activeLog = $directory.DIRECTORY_SEPARATOR.'laravel.log';
 
         if (is_file($activeLog) && filesize($activeLog) > self::MAX_LOG_BYTES) {
-            $archivePath = $directory . DIRECTORY_SEPARATOR . 'laravel-' . now()->format('Y-m-d-His') . '.log';
+            $archivePath = $directory.DIRECTORY_SEPARATOR.'laravel-'.now()->format('Y-m-d-His').'.log';
             if (@rename($activeLog, $archivePath)) {
                 @file_put_contents($activeLog, '');
                 $rotatedOrPruned = true;
@@ -480,7 +482,7 @@ class ErrorDiagnosticsService
         }
 
         $cutoffTimestamp = now()->subDays(self::LOG_RETENTION_DAYS)->timestamp;
-        foreach (File::glob($directory . DIRECTORY_SEPARATOR . 'laravel-*.log') ?: [] as $rotatedFile) {
+        foreach (File::glob($directory.DIRECTORY_SEPARATOR.'laravel-*.log') ?: [] as $rotatedFile) {
             if (is_file($rotatedFile) && (int) filemtime($rotatedFile) < $cutoffTimestamp) {
                 @unlink($rotatedFile);
                 $rotatedOrPruned = true;

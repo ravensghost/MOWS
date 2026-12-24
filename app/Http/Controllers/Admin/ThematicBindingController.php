@@ -57,7 +57,7 @@ class ThematicBindingController extends Controller
 
         // 2. Read saved custom values from theme.css (if it exists)
         $savedVariables = $defaultSkin
-            ? $this->cssParser->parseSavedVariables(public_path('skins/' . $defaultSkin->directory_name . '/css/theme.css'))
+            ? $this->cssParser->parseSavedVariables(public_path('skins/'.$defaultSkin->directory_name.'/css/theme.css'))
             : [];
 
         // 3. Merge active variables with saved values or CSS fallbacks
@@ -93,7 +93,7 @@ class ThematicBindingController extends Controller
         );
 
         $request->validate([
-            'theme_vars'            => 'nullable|array',
+            'theme_vars' => 'nullable|array',
             'custom_head_injection' => 'nullable|string',
         ]);
 
@@ -114,7 +114,7 @@ class ThematicBindingController extends Controller
             'custom_head_injection' => $request->input('custom_head_injection'),
         ]);
 
-        $cssPath = public_path('skins/' . $defaultSkin->directory_name . '/css/theme.css');
+        $cssPath = public_path('skins/'.$defaultSkin->directory_name.'/css/theme.css');
         $dir = dirname($cssPath);
         if (! is_dir($dir)) {
             mkdir($dir, 0755, true);
@@ -154,12 +154,12 @@ class ThematicBindingController extends Controller
             'skin_package' => 'required|file|mimes:zip|max:10240',
         ]);
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         $file = $request->file('skin_package');
 
         if ($zip->open((string) $file->getRealPath()) === true) {
-            $directoryName = 'skin_' . time();
-            $extractPath = public_path('skins/' . $directoryName);
+            $directoryName = 'skin_'.time();
+            $extractPath = public_path('skins/'.$directoryName);
 
             $zip->extractTo($extractPath);
             $zip->close();
@@ -182,10 +182,10 @@ class ThematicBindingController extends Controller
             $this->forgetCaches('mows_fonts_manifest');
 
             $model = ThematicBinding::create([
-                'binding_title'     => 'Imported Skin (' . date('M d, Y') . ')',
-                'directory_name'    => $directoryName,
-                'package_version'   => '1.0',
-                'is_active'         => 1,
+                'binding_title' => 'Imported Skin ('.date('M d, Y').')',
+                'directory_name' => $directoryName,
+                'package_version' => '1.0',
+                'is_active' => 1,
                 'is_global_default' => 0,
             ]);
 
@@ -223,7 +223,7 @@ class ThematicBindingController extends Controller
 
         $this->forgetCaches(['active_skin_default_array', 'widget_active_skin_folder']);
 
-        $message = lexicon('msg_ThematicBindings_SkinActivated', 'Skin is now the global default.') . " ({$thematicBinding->binding_title})";
+        $message = lexicon('msg_ThematicBindings_SkinActivated', 'Skin is now the global default.')." ({$thematicBinding->binding_title})";
 
         if ($request->ajax() || $request->wantsJson()) {
             return $this->jsonSuccess($message, $thematicBinding);
@@ -243,16 +243,16 @@ class ThematicBindingController extends Controller
             'Unauthorised access to the Theme & Skin Engine.'
         );
 
-        $folderPath = public_path('skins/' . $thematicBinding->directory_name);
+        $folderPath = public_path('skins/'.$thematicBinding->directory_name);
 
         if (! is_dir($folderPath)) {
             return back()->with('error', lexicon('msg_ThematicBindings_DirNotFound', 'Skin directory not found on the server.'));
         }
 
-        $zipFileName = $thematicBinding->directory_name . '_export.zip';
-        $zipFilePath = storage_path('app/public/' . $zipFileName);
+        $zipFileName = $thematicBinding->directory_name.'_export.zip';
+        $zipFilePath = storage_path('app/public/'.$zipFileName);
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         if ($zip->open($zipFilePath, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {
             $files = new \RecursiveIteratorIterator(
                 new \RecursiveDirectoryIterator($folderPath),

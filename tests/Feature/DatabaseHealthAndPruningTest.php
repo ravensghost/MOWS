@@ -61,11 +61,11 @@ class DatabaseHealthAndPruningTest extends TestCase
         $user = User::factory()->member()->create();
         $persona = Persona::create([
             'user_id' => $user->id,
-            'persona_name' => 'Prune Test Persona ' . uniqid(),
+            'persona_name' => 'Prune Test Persona '.uniqid(),
             'persona_status' => 'active',
         ]);
         $shelf = Shelf::create([
-            'shelf_title' => 'Prune Shelf ' . uniqid(),
+            'shelf_title' => 'Prune Shelf '.uniqid(),
             'shelf_sort_order' => 1,
         ]);
         $state = PublicationState::firstOrCreate(

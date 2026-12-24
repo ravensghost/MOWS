@@ -41,24 +41,24 @@ class LockPingMail extends Mailable
 
         $label = method_exists($this->lockable, 'editLockDisplayLabel')
             ? $this->lockable->editLockDisplayLabel()
-            : class_basename($this->lockable) . ' #' . $this->lockable->getKey();
+            : class_basename($this->lockable).' #'.$this->lockable->getKey();
 
         $resourceType = method_exists($this->lockable, 'editLockResourceType')
             ? $this->lockable->editLockResourceType()
             : class_basename($this->lockable);
 
-        $subject = trim($prefix . ' Edit Lock Ping: ' . $label);
+        $subject = trim($prefix.' Edit Lock Ping: '.$label);
 
         return $this->subject($subject)
             ->view('emails.folio_lock_ping')
             ->with([
-                'lockable'      => $this->lockable,
-                'folio'         => $this->folio,
-                'requester'     => $this->requester,
+                'lockable' => $this->lockable,
+                'folio' => $this->folio,
+                'requester' => $this->requester,
                 'resourceLabel' => $label,
-                'resourceType'  => $resourceType,
-                'chapter'       => $this->folio,
-                'sender'        => $this->requester,
+                'resourceType' => $resourceType,
+                'chapter' => $this->folio,
+                'sender' => $this->requester,
             ]);
     }
 }

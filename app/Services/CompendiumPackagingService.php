@@ -137,9 +137,9 @@ class CompendiumPackagingService
         }
 
         $zipFilename = sprintf('mows_compendium_%s_%s.zip', $normalisedSlug, now()->format('Ymd_His'));
-        $zipPath = $exportDir . DIRECTORY_SEPARATOR . $zipFilename;
+        $zipPath = $exportDir.DIRECTORY_SEPARATOR.$zipFilename;
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             throw new Exception("Unable to create compendium archive at {$zipPath}.");
         }
@@ -162,15 +162,15 @@ class CompendiumPackagingService
 
         foreach ($seedPayloads as $filename => $payload) {
             $zip->addFromString(
-                'storage/app/seeds/' . $filename,
+                'storage/app/seeds/'.$filename,
                 (string) json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
             );
         }
 
         // 2. Bundle the selected Thematic Binding skin folder (/public/skins/{skin}/)
-        $skinFullPath = public_path('skins/' . $activeSkinDir);
+        $skinFullPath = public_path('skins/'.$activeSkinDir);
         if (is_dir($skinFullPath)) {
-            $this->addDirectoryToZip($zip, $skinFullPath, 'public/skins/' . $activeSkinDir);
+            $this->addDirectoryToZip($zip, $skinFullPath, 'public/skins/'.$activeSkinDir);
         }
 
         // 3. Selectively bundle .woff2 fonts + matching scoped public/fonts/fonts.json
@@ -245,13 +245,13 @@ class CompendiumPackagingService
     /**
      * Prefer a curated per-preset JSON seed override on disk if present; otherwise build dynamically from the database.
      *
-     * @param callable(): array<string, mixed> $builder
+     * @param  callable(): array<string, mixed>  $builder
      * @return array<string, mixed>
      */
     protected function resolveOrBuildManifest(?CompendiumPreset $preset, string $filename, callable $builder): array
     {
         if ($preset !== null) {
-            $overridePath = storage_path('app/seeds/presets/' . $preset->preset_slug . '/' . $filename);
+            $overridePath = storage_path('app/seeds/presets/'.$preset->preset_slug.'/'.$filename);
             if (is_file($overridePath)) {
                 $decoded = json_decode((string) file_get_contents($overridePath), true);
                 if (is_array($decoded)) {
@@ -394,7 +394,7 @@ class CompendiumPackagingService
             }
 
             foreach ($this->safeConfigurationPrefixes as $prefix) {
-                $q->orWhere('configuration_token', 'like', $prefix . '%');
+                $q->orWhere('configuration_token', 'like', $prefix.'%');
             }
         });
 
@@ -447,7 +447,7 @@ class CompendiumPackagingService
 
         $profileQuery = Configuration::where('configuration_token', 'like', 'conlang_profile_%');
         if (! empty($locales)) {
-            $profileTokens = array_map(static fn (string $locale): string => 'conlang_profile_' . $locale, $locales);
+            $profileTokens = array_map(static fn (string $locale): string => 'conlang_profile_'.$locale, $locales);
             $profileQuery->whereIn('configuration_token', $profileTokens);
         }
 
@@ -573,9 +573,9 @@ class CompendiumPackagingService
                 continue;
             }
 
-            $fullPath = $fontsDir . DIRECTORY_SEPARATOR . $safeFilename;
+            $fullPath = $fontsDir.DIRECTORY_SEPARATOR.$safeFilename;
             if (is_file($fullPath)) {
-                $zip->addFile($fullPath, 'public/fonts/' . $safeFilename);
+                $zip->addFile($fullPath, 'public/fonts/'.$safeFilename);
                 $bundledFiles[] = $safeFilename;
             }
         }
@@ -593,7 +593,7 @@ class CompendiumPackagingService
     /**
      * Map bundled .woff2 filenames to their canonical font-family names from resources/css/fonts.css.
      *
-     * @param array<int, string> $bundledFiles
+     * @param  array<int, string>  $bundledFiles
      * @return array<int, string>
      */
     protected function resolveFontFamiliesForFiles(array $bundledFiles): array
@@ -677,13 +677,13 @@ class CompendiumPackagingService
                 }
 
                 if ($cleanEntry === '*') {
-                    $this->addDirectoryToZip($zip, $baseFullPath, 'public/' . $publicRelativeBase);
-                    $bundledPaths[] = 'public/' . $publicRelativeBase;
+                    $this->addDirectoryToZip($zip, $baseFullPath, 'public/'.$publicRelativeBase);
+                    $bundledPaths[] = 'public/'.$publicRelativeBase;
                     break;
                 }
 
-                $targetPath = $baseFullPath . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $cleanEntry);
-                $zipTarget = 'public/' . $publicRelativeBase . '/' . $cleanEntry;
+                $targetPath = $baseFullPath.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $cleanEntry);
+                $zipTarget = 'public/'.$publicRelativeBase.'/'.$cleanEntry;
 
                 if (is_dir($targetPath)) {
                     $this->addDirectoryToZip($zip, $targetPath, $zipTarget);
@@ -703,7 +703,7 @@ class CompendiumPackagingService
         $files = File::allFiles($sourceDir);
         foreach ($files as $file) {
             $relativePath = str_replace('\\', '/', $file->getRelativePathname());
-            $zip->addFile($file->getRealPath(), rtrim($zipPrefix, '/') . '/' . $relativePath);
+            $zip->addFile($file->getRealPath(), rtrim($zipPrefix, '/').'/'.$relativePath);
         }
     }
 

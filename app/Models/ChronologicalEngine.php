@@ -23,11 +23,11 @@ class ChronologicalEngine extends Model
     ];
 
     protected $casts = [
-        'base_earth_year'     => 'integer',
+        'base_earth_year' => 'integer',
         'base_earth_modifier' => 'float',
-        'base_system_value'   => 'float',
+        'base_system_value' => 'float',
         'temporal_multiplier' => 'float',
-        'is_active'           => 'boolean',
+        'is_active' => 'boolean',
     ];
 
     protected static function booted(): void

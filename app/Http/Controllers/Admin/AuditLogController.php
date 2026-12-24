@@ -105,7 +105,7 @@ class AuditLogController extends Controller
             abort(404, lexicon('msg_AuditLogs_ArchiveNotFound', 'Audit log archive not found.'));
         }
 
-        $relativePath = AuditLogService::ARCHIVE_DIRECTORY . '/' . $safeFilename;
+        $relativePath = AuditLogService::ARCHIVE_DIRECTORY.'/'.$safeFilename;
         $disk = Storage::disk('local');
 
         if (! $disk->exists($relativePath)) {

@@ -62,8 +62,8 @@ class AssetControllerTest extends TestCase
             File::makeDirectory($directory, 0755, true);
         }
 
-        $filename = 'gen_test_list_' . uniqid() . '.png';
-        $fullPath = $directory . DIRECTORY_SEPARATOR . $filename;
+        $filename = 'gen_test_list_'.uniqid().'.png';
+        $fullPath = $directory.DIRECTORY_SEPARATOR.$filename;
         File::put($fullPath, $this->tinyPngBinary());
         $this->cleanupPaths[] = $fullPath;
 
@@ -76,7 +76,7 @@ class AssetControllerTest extends TestCase
         $matched = collect($items)->firstWhere('filename', $filename);
 
         $this->assertNotNull($matched);
-        $this->assertStringContainsString('images/general/' . $filename, (string) $matched['url']);
+        $this->assertStringContainsString('images/general/'.$filename, (string) $matched['url']);
         $this->assertStringEndsWith(' KB', (string) $matched['size']);
     }
 
@@ -95,7 +95,7 @@ class AssetControllerTest extends TestCase
             ->assertJsonPath('status', 'success');
 
         $pngFilename = (string) $pngResponse->json('data.filename');
-        $pngPath = public_path('images/general/' . $pngFilename);
+        $pngPath = public_path('images/general/'.$pngFilename);
         $this->cleanupPaths[] = $pngPath;
 
         $this->assertStringStartsWith('gen_', $pngFilename);
@@ -104,9 +104,9 @@ class AssetControllerTest extends TestCase
 
         // 2. Clean SVG upload with XSS payload stripped
         $dirtySvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
-            . '<script>alert("xss")</script>'
-            . '<circle cx="12" cy="12" r="10" onload="evil()" fill="#38bdf8"/>'
-            . '</svg>';
+            .'<script>alert("xss")</script>'
+            .'<circle cx="12" cy="12" r="10" onload="evil()" fill="#38bdf8"/>'
+            .'</svg>';
         $svgUpload = UploadedFile::fake()->createWithContent('emblem.svg', $dirtySvg);
 
         $svgResponse = $this->actingAs($admin)->postJson('/admin/assets', [
@@ -117,7 +117,7 @@ class AssetControllerTest extends TestCase
             ->assertJsonPath('status', 'success');
 
         $svgFilename = (string) $svgResponse->json('data.filename');
-        $svgPath = public_path('images/general/' . $svgFilename);
+        $svgPath = public_path('images/general/'.$svgFilename);
         $this->cleanupPaths[] = $svgPath;
 
         $this->assertFileExists($svgPath);
@@ -164,8 +164,8 @@ class AssetControllerTest extends TestCase
             File::makeDirectory($directory, 0755, true);
         }
 
-        $filename = 'gen_test_delete_' . uniqid() . '.png';
-        $fullPath = $directory . DIRECTORY_SEPARATOR . $filename;
+        $filename = 'gen_test_delete_'.uniqid().'.png';
+        $fullPath = $directory.DIRECTORY_SEPARATOR.$filename;
         File::put($fullPath, $this->tinyPngBinary());
         $this->cleanupPaths[] = $fullPath;
 
@@ -178,7 +178,7 @@ class AssetControllerTest extends TestCase
         $this->assertFileDoesNotExist($fullPath);
 
         $this->actingAs($admin)->deleteJson('/admin/assets', [
-            'filename' => 'does_not_exist_' . uniqid() . '.png',
+            'filename' => 'does_not_exist_'.uniqid().'.png',
         ])->assertNotFound()
             ->assertJsonPath('status', 'error');
 

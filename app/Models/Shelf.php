@@ -1,4 +1,5 @@
 <?php
+
 // === app/Models/Shelf.php ===
 
 namespace App\Models;
@@ -19,7 +20,7 @@ class Shelf extends Model
 
     protected $casts = [
         'shelf_sort_order' => 'integer',
-        'is_confidential'  => 'boolean',
+        'is_confidential' => 'boolean',
     ];
 
     public function volumes(): HasMany

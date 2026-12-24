@@ -273,9 +273,9 @@ class AiCore
         $lsvPolicy = $this->resolveLsvSafetyDirective();
 
         $systemContext = "Setting: {$gameSetting}\nLore Context: {$loreContext}\n{$lsvPolicy}\n\n";
-        $fullPrompt = $systemContext . $prompt;
+        $fullPrompt = $systemContext.$prompt;
 
-        $cacheKey = 'ai_prompt_' . md5($aiMode . '_' . $fullPrompt . (($options['response_json'] ?? false) ? '_json' : ''));
+        $cacheKey = 'ai_prompt_'.md5($aiMode.'_'.$fullPrompt.(($options['response_json'] ?? false) ? '_json' : ''));
 
         return Cache::store('agent_prompt_cache')->remember($cacheKey, 86400, function () use ($aiMode, $fullPrompt, $options) {
             if ($aiMode === 'local') {
@@ -322,7 +322,7 @@ class AiCore
         $decoded = json_decode(trim((string) $cleanJson), true);
 
         if (json_last_error() !== JSON_ERROR_NONE || ! is_array($decoded)) {
-            throw new Exception('Failed to parse AI response into JSON: ' . json_last_error_msg());
+            throw new Exception('Failed to parse AI response into JSON: '.json_last_error_msg());
         }
 
         return $decoded;
@@ -390,10 +390,10 @@ class AiCore
             $payload['response_format'] = ['type' => 'json_object'];
         }
 
-        $response = $request->post(rtrim((string) $endpoint, '/') . '/chat/completions', $payload);
+        $response = $request->post(rtrim((string) $endpoint, '/').'/chat/completions', $payload);
 
         if ($response->failed()) {
-            throw new Exception('Local AI request failed: ' . $response->body());
+            throw new Exception('Local AI request failed: '.$response->body());
         }
 
         return (string) ($response->json('choices.0.message.content') ?? '');
@@ -426,7 +426,7 @@ class AiCore
             ->post('https://api.openai.com/v1/chat/completions', $payload);
 
         if ($response->failed()) {
-            throw new Exception('OpenAI API request failed: ' . $response->body());
+            throw new Exception('OpenAI API request failed: '.$response->body());
         }
 
         return (string) ($response->json('choices.0.message.content') ?? '');
@@ -450,7 +450,7 @@ class AiCore
             ]);
 
         if ($response->failed()) {
-            throw new Exception('Anthropic API request failed: ' . $response->body());
+            throw new Exception('Anthropic API request failed: '.$response->body());
         }
 
         return (string) ($response->json('content.0.text') ?? '');
@@ -486,7 +486,7 @@ class AiCore
         ]);
 
         if ($response->failed()) {
-            throw new Exception('Gemini API request failed: ' . $response->body());
+            throw new Exception('Gemini API request failed: '.$response->body());
         }
 
         return (string) ($response->json('candidates.0.content.parts.0.text') ?? '');

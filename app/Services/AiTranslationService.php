@@ -12,13 +12,13 @@ class AiTranslationService
 
     public function __construct(AiCore $aiCore)
     {
-        $this->aiCore =$aiCore;
+        $this->aiCore = $aiCore;
     }
 
     /**
      * Translate an associative array of base terms to the target locale using AiCore.
      */
-     public function translate(array $baseTerms, string $targetLocale): array
+    public function translate(array $baseTerms, string $targetLocale): array
     {
         if (! $this->aiCore->isToolEnabled('ai_tool_lexicon_translate_enabled')) {
             throw new \RuntimeException('Lexicon AI translation is disabled or locked by the site R-S-V policy.');
@@ -44,7 +44,8 @@ class AiTranslationService
         }
 
         $normalisedLocale = strtolower(trim($locale));
-        $profile =$this->resolveConlangProfile($normalisedLocale);$vocab = $this->resolveDialectVocabulary($normalisedLocale);
+        $profile = $this->resolveConlangProfile($normalisedLocale);
+        $vocab = $this->resolveDialectVocabulary($normalisedLocale);
 
         if (! $this->aiCore->isToolEnabled('ai_tool_conlang_translate_enabled')) {
             return $this->applyDeterministicCipher($cleanText, $normalisedLocale, $profile, $vocab, $register);
@@ -55,24 +56,24 @@ class AiTranslationService
         $registerClause = ! empty($register) ? "Sociolinguistic Register/Tone: {$register}." : 'Standard register.';
 
         $prompt = "Translate the following phrase into the custom conlang dialect '{$normalisedLocale}'.\n"
-            . "{$registerClause}\n"
-            . "Known Vocabulary Dictionary (dialect_vocab_*): {$vocabJson}\n"
-            . "5-Part Conlang Grammar & Phonotactic Profile: {$profileJson}\n"
-            . "Apply the specified word order (e.g. SOV/VSO/SVO), morphological affixes, and phonotactic rules to coin any unmapped terms.\n"
-            . "Return ONLY the translated in-universe string with no quotes or explanation.\n\n"
-            . "Source Phrase: {$cleanText}";
+            ."{$registerClause}\n"
+            ."Known Vocabulary Dictionary (dialect_vocab_*): {$vocabJson}\n"
+            ."5-Part Conlang Grammar & Phonotactic Profile: {$profileJson}\n"
+            ."Apply the specified word order (e.g. SOV/VSO/SVO), morphological affixes, and phonotactic rules to coin any unmapped terms.\n"
+            ."Return ONLY the translated in-universe string with no quotes or explanation.\n\n"
+            ."Source Phrase: {$cleanText}";
 
         try {
             $translated = trim($this->aiCore->generate($prompt, [
                 'temperature' => 0.4,
-                'max_tokens'  => 512,
+                'max_tokens' => 512,
             ]));
 
             return $translated !== ''
                 ? $translated
-                : $this->applyDeterministicCipher($cleanText, $normalisedLocale,$profile, $vocab,$register);
+                : $this->applyDeterministicCipher($cleanText, $normalisedLocale, $profile, $vocab, $register);
         } catch (Throwable) {
-            return $this->applyDeterministicCipher($cleanText, $normalisedLocale,$profile, $vocab,$register);
+            return $this->applyDeterministicCipher($cleanText, $normalisedLocale, $profile, $vocab, $register);
         }
     }
 
@@ -110,14 +111,14 @@ class AiTranslationService
                 if (preg_match('/data-lexicon-translated=["\'][^"\']*["\']/i', $attrs)) {
                     $updatedAttrs = preg_replace(
                         '/data-lexicon-translated=["\'][^"\']*["\']/i',
-                        'data-lexicon-translated="' . $translated . '"',
+                        'data-lexicon-translated="'.$translated.'"',
                         $attrs
                     );
                 } else {
-                    $updatedAttrs = rtrim($attrs) . ' data-lexicon-translated="' . $translated . '"';
+                    $updatedAttrs = rtrim($attrs).' data-lexicon-translated="'.$translated.'"';
                 }
 
-                return '<span' . $updatedAttrs . '>' . $innerHtml . '</span>';
+                return '<span'.$updatedAttrs.'>'.$innerHtml.'</span>';
             },
             $folioHtml
         );
@@ -137,7 +138,7 @@ class AiTranslationService
         $consonants = $profile['phonotactics']['consonants'] ?? ['k', 'v', 'r', 'z', 't', 'h', 'l', 'n', 's', 'm'];
         $vowels = $profile['phonotactics']['vowels'] ?? ['a', 'e', 'i', 'o', 'u'];
         $honorificPrefix = ($register === 'formal' && ! empty($profile['register']['formal_prefix']))
-            ? $profile['register']['formal_prefix'] . '-'
+            ? $profile['register']['formal_prefix'].'-'
             : '';
 
         $translatedWords = [];
@@ -145,11 +146,13 @@ class AiTranslationService
         foreach ($words as $token) {
             if (trim($token) === '') {
                 $translatedWords[] = $token;
+
                 continue;
             }
 
             if (! preg_match('/^(\p{P}*)([\p{L}\p{N}\'-]+)(\p{P}*)$/u', $token, $parts)) {
                 $translatedWords[] = $token;
+
                 continue;
             }
 
@@ -160,7 +163,7 @@ class AiTranslationService
                 $mapped = (string) $vocab[$lowerWord];
             } else {
                 // Deterministic hash-seeded syllable generator per word + locale
-                $hash = crc32($locale . ':' . $lowerWord);
+                $hash = crc32($locale.':'.$lowerWord);
                 $syllableCount = max(1, min(3, (int) ceil(strlen($lowerWord) / 3)));
                 $coined = '';
 
@@ -170,7 +173,7 @@ class AiTranslationService
                     $c2 = (($i === $syllableCount - 1) && ($hash % 2 === 0))
                         ? $consonants[($hash + $i * 7) % count($consonants)]
                         : '';
-                    $coined .= $c1 . $v1 . $c2;
+                    $coined .= $c1.$v1.$c2;
                 }
 
                 $mapped = $coined;
@@ -180,7 +183,7 @@ class AiTranslationService
                 $mapped = ucfirst($mapped);
             }
 
-            $translatedWords[] = $leadPunct . $mapped . $trailPunct;
+            $translatedWords[] = $leadPunct.$mapped.$trailPunct;
         }
 
         // Apply SOV word-order inversion for simple clauses when configured in conlang_profile
@@ -195,7 +198,7 @@ class AiTranslationService
             }
         }
 
-        return $honorificPrefix . implode('', $translatedWords);
+        return $honorificPrefix.implode('', $translatedWords);
     }
 
     /**
@@ -204,7 +207,7 @@ class AiTranslationService
     protected function resolveConlangProfile(string $locale): array
     {
         try {
-            $raw = Configuration::where('configuration_token', 'conlang_profile_' . $locale)
+            $raw = Configuration::where('configuration_token', 'conlang_profile_'.$locale)
                 ->value('configuration_payload');
 
             if (is_string($raw) && $raw !== '') {
@@ -218,13 +221,13 @@ class AiTranslationService
         }
 
         return [
-            'syntax'       => ['word_order' => 'SVO', 'modifier_position' => 'before'],
-            'morphology'   => ['plural_suffix' => 'i', 'past_prefix' => 'ka'],
+            'syntax' => ['word_order' => 'SVO', 'modifier_position' => 'before'],
+            'morphology' => ['plural_suffix' => 'i', 'past_prefix' => 'ka'],
             'phonotactics' => [
                 'consonants' => ['k', 'v', 'r', 'z', 't', 'h', 'l', 'n', 's', 'm'],
-                'vowels'     => ['a', 'e', 'i', 'o', 'u'],
+                'vowels' => ['a', 'e', 'i', 'o', 'u'],
             ],
-            'register'     => ['formal_prefix' => 'vel'],
+            'register' => ['formal_prefix' => 'vel'],
         ];
     }
 
@@ -262,6 +265,6 @@ class AiTranslationService
     {
         $jsonTerms = json_encode($terms, JSON_UNESCAPED_UNICODE);
 
-        return "Translate the values of the following JSON object to the language represented by the ISO code '{$locale}'. Return ONLY a valid JSON object where the keys remain exactly the same and the values are translated. Do not include markdown formatting blocks like ```json.\n\n" . $jsonTerms;
+        return "Translate the values of the following JSON object to the language represented by the ISO code '{$locale}'. Return ONLY a valid JSON object where the keys remain exactly the same and the values are translated. Do not include markdown formatting blocks like ```json.\n\n".$jsonTerms;
     }
 }

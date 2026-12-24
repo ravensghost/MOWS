@@ -41,7 +41,7 @@ class ErrorLogController extends Controller
 
         $logPath = storage_path('logs/laravel.log');
         $logSizeKb = is_file($logPath)
-            ? number_format(((int) filesize($logPath)) / 1024, 1) . ' KB'
+            ? number_format(((int) filesize($logPath)) / 1024, 1).' KB'
             : '0.0 KB';
 
         $availableLevels = ['EMERGENCY', 'ALERT', 'CRITICAL', 'ERROR', 'WARNING'];

@@ -38,7 +38,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, HasRoles;
+    use HasFactory, HasRoles, Notifiable;
 
     /**
      * Eager-load user_attributes and Spatie roles by default to prevent N+1 queries.
@@ -553,8 +553,8 @@ class User extends Authenticatable
             ->get();
 
         $issuer = $issuedById ?? auth()->id() ?? $this->id;
-        $dateNote = $returnDate ? ' (Expected return: ' . $returnDate->format('Y-m-d') . ')' : '';
-        $reasonNote = $reason ? ' Reason: ' . $reason : '';
+        $dateNote = $returnDate ? ' (Expected return: '.$returnDate->format('Y-m-d').')' : '';
+        $reasonNote = $reason ? ' Reason: '.$reason : '';
 
         foreach ($livingCharacters as $character) {
             if ($character->persona_status !== $targetCharacterStatus) {

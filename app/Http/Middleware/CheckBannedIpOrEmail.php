@@ -47,9 +47,9 @@ class CheckBannedIpOrEmail
 
             if ($request->expectsJson()) {
                 return response()->json([
-                    'status'   => 'error',
-                    'message'  => $message,
-                    'data'     => null,
+                    'status' => 'error',
+                    'message' => $message,
+                    'data' => null,
                     'redirect' => null,
                 ], 403);
             }

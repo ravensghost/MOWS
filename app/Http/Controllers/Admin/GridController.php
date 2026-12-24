@@ -51,18 +51,18 @@ class GridController extends Controller
         );
 
         $validated = $request->validate([
-            'grid_title'                        => 'required|string|max:255',
-            'grid_synopsis'                     => 'nullable|string|max:255',
-            'grid_modules'                      => 'nullable|array',
-            'grid_modules.*.id'                 => 'nullable|integer',
-            'grid_modules.*.grid_module_title'  => 'nullable|string|max:255',
-            'grid_modules.*.column_span'        => 'nullable|integer|min:1|max:12',
-            'grid_modules.*.row_span'           => 'nullable|integer|min:1|max:12',
+            'grid_title' => 'required|string|max:255',
+            'grid_synopsis' => 'nullable|string|max:255',
+            'grid_modules' => 'nullable|array',
+            'grid_modules.*.id' => 'nullable|integer',
+            'grid_modules.*.grid_module_title' => 'nullable|string|max:255',
+            'grid_modules.*.column_span' => 'nullable|integer|min:1|max:12',
+            'grid_modules.*.row_span' => 'nullable|integer|min:1|max:12',
         ]);
 
         $grid = DB::transaction(function () use ($validated): Grid {
             $grid = Grid::create([
-                'grid_title'    => $validated['grid_title'],
+                'grid_title' => $validated['grid_title'],
                 'grid_synopsis' => $validated['grid_synopsis'] ?? null,
             ]);
 
@@ -100,13 +100,13 @@ class GridController extends Controller
         }
 
         $validated = $request->validate([
-            'grid_title'                        => 'required|string|max:255',
-            'grid_synopsis'                     => 'nullable|string|max:255',
-            'grid_modules'                      => 'nullable|array',
-            'grid_modules.*.id'                 => 'nullable|integer',
-            'grid_modules.*.grid_module_title'  => 'nullable|string|max:255',
-            'grid_modules.*.column_span'        => 'nullable|integer|min:1|max:12',
-            'grid_modules.*.row_span'           => 'nullable|integer|min:1|max:12',
+            'grid_title' => 'required|string|max:255',
+            'grid_synopsis' => 'nullable|string|max:255',
+            'grid_modules' => 'nullable|array',
+            'grid_modules.*.id' => 'nullable|integer',
+            'grid_modules.*.grid_module_title' => 'nullable|string|max:255',
+            'grid_modules.*.column_span' => 'nullable|integer|min:1|max:12',
+            'grid_modules.*.row_span' => 'nullable|integer|min:1|max:12',
         ]);
 
         $incomingModules = $validated['grid_modules'] ?? [];
@@ -158,7 +158,7 @@ class GridController extends Controller
 
         DB::transaction(function () use ($grid, $validated, $incomingModules): void {
             $grid->update([
-                'grid_title'    => $validated['grid_title'],
+                'grid_title' => $validated['grid_title'],
                 'grid_synopsis' => $validated['grid_synopsis'] ?? null,
             ]);
 
@@ -233,9 +233,9 @@ class GridController extends Controller
                 $gridModule = $grid->gridModules()->updateOrCreate(
                     ['id' => $moduleData['id'] ?? null],
                     [
-                        'grid_module_title'      => $moduleData['grid_module_title'],
-                        'column_span'            => (int) ($moduleData['column_span'] ?? 12),
-                        'row_span'               => (int) ($moduleData['row_span'] ?? 1),
+                        'grid_module_title' => $moduleData['grid_module_title'],
+                        'column_span' => (int) ($moduleData['column_span'] ?? 12),
+                        'row_span' => (int) ($moduleData['row_span'] ?? 1),
                         'grid_module_sort_order' => $index,
                     ]
                 );

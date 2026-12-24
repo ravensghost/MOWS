@@ -33,8 +33,8 @@ class NewPasswordController extends Controller
     public function store(Request $request): RedirectResponse|JsonResponse
     {
         $request->validate([
-            'token'    => ['required'],
-            'email'    => ['required', 'email'],
+            'token' => ['required'],
+            'email' => ['required', 'email'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
@@ -42,7 +42,7 @@ class NewPasswordController extends Controller
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function (User $user) use ($request) {
                 $user->forceFill([
-                    'password'       => Hash::make($request->password),
+                    'password' => Hash::make($request->password),
                     'remember_token' => Str::random(60),
                 ])->save();
 
@@ -53,9 +53,9 @@ class NewPasswordController extends Controller
         if ($status == Password::PASSWORD_RESET) {
             if ($request->expectsJson()) {
                 return response()->json([
-                    'status'   => 'success',
-                    'message'  => __($status),
-                    'data'     => null,
+                    'status' => 'success',
+                    'message' => __($status),
+                    'data' => null,
                     'redirect' => url('/'),
                 ], 200);
             }
@@ -65,11 +65,11 @@ class NewPasswordController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json([
-                'status'   => 'error',
-                'message'  => __($status),
-                'data'     => null,
+                'status' => 'error',
+                'message' => __($status),
+                'data' => null,
                 'redirect' => null,
-                'errors'   => ['email' => [__($status)]],
+                'errors' => ['email' => [__($status)]],
             ], 422);
         }
 

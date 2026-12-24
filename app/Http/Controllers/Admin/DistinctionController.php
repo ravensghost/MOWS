@@ -21,9 +21,10 @@ class DistinctionController extends Controller
             'Unauthorised access to Distinction Management.'
         );
 
-        $systemBook =$this->loadSystemBook('/admin/distinctions');
+        $systemBook = $this->loadSystemBook('/admin/distinctions');
 
-        $distinctions = Distinction::with('catalogue')->orderBy('distinction_title')->get();$catalogues = DistinctionCatalogue::orderBy('catalogue_title')->get();
+        $distinctions = Distinction::with('catalogue')->orderBy('distinction_title')->get();
+        $catalogues = DistinctionCatalogue::orderBy('catalogue_title')->get();
 
         $activeSkinArray = Cache::get('active_skin_default_array');
         $activeSkin = $activeSkinArray['directory_name'] ?? $activeSkinArray['folder_name'] ?? 'default';
@@ -80,7 +81,7 @@ class DistinctionController extends Controller
         );
     }
 
-    public function update(Request $request, Distinction$distinction): JsonResponse
+    public function update(Request $request, Distinction $distinction): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_distinctions', 'issue_distinctions', 'manage_awards', 'issue_awards', 'access_admin'],
@@ -88,7 +89,7 @@ class DistinctionController extends Controller
             'Unauthorised access to Distinction Management.'
         );
 
-        $validated =$this->validateDistinction($request,$distinction);
+        $validated = $this->validateDistinction($request, $distinction);
         $distinction->update($validated);
 
         return $this->jsonSuccess(
@@ -120,7 +121,8 @@ class DistinctionController extends Controller
             'Unauthorised access to Distinction Management.'
         );
 
-        $activeSkinArray = Cache::get('active_skin_default_array');$activeSkin = $activeSkinArray['directory_name'] ?? $activeSkinArray['folder_name'] ?? 'default';
+        $activeSkinArray = Cache::get('active_skin_default_array');
+        $activeSkin = $activeSkinArray['directory_name'] ?? $activeSkinArray['folder_name'] ?? 'default';
 
         $path = File::exists(public_path("skins/{$activeSkin}/images/distinctions"))
             ? public_path("skins/{$activeSkin}/images/distinctions")
@@ -129,8 +131,8 @@ class DistinctionController extends Controller
         $images = [];
 
         if (File::exists($path)) {
-            foreach (File::files($path) as$file) {
-                $images[] =$file->getFilename();
+            foreach (File::files($path) as $file) {
+                $images[] = $file->getFilename();
             }
             sort($images);
         }
@@ -159,7 +161,7 @@ class DistinctionController extends Controller
             'top_layer_modifier' => $request->input('top_layer_modifier') ?: null,
         ]);
 
-        $validated =$request->validate([
+        $validated = $request->validate([
             'distinction_title' => 'required|string|max:255',
             'distinction_synopsis' => 'nullable|string',
             'distinction_description' => 'nullable|string',
@@ -176,12 +178,12 @@ class DistinctionController extends Controller
             'top_layer_hue' => 'nullable|string|max:50',
         ]);
 
-        $synopsis = array_key_exists('distinction_synopsis',$validated)
+        $synopsis = array_key_exists('distinction_synopsis', $validated)
             ? $validated['distinction_synopsis']
             : ($validated['distinction_description'] ?? $existing?->distinction_synopsis);
 
         unset($validated['distinction_description']);
-        $validated['distinction_synopsis'] =$synopsis;
+        $validated['distinction_synopsis'] = $synopsis;
 
         return $validated;
     }

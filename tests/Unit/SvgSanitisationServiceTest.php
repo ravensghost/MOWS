@@ -22,7 +22,7 @@ class SvgSanitisationServiceTest extends TestCase
     {
         parent::setUp();
 
-        $this->service = new SvgSanitisationService();
+        $this->service = new SvgSanitisationService;
     }
 
     #[Test]
@@ -119,14 +119,14 @@ SVG;
     #[Test]
     public function sanitise_directory_recursively_cleans_svg_files_in_place(): void
     {
-        $tempDir = storage_path('framework/testing/svg_unit_' . uniqid());
-        $nestedDir = $tempDir . '/icons';
+        $tempDir = storage_path('framework/testing/svg_unit_'.uniqid());
+        $nestedDir = $tempDir.'/icons';
         File::makeDirectory($nestedDir, 0755, true);
 
         try {
             $dirtySvg = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><rect width="10" height="10"/></svg>';
-            $svgPath = $nestedDir . '/badge.svg';
-            $txtPath = $tempDir . '/readme.txt';
+            $svgPath = $nestedDir.'/badge.svg';
+            $txtPath = $tempDir.'/readme.txt';
 
             File::put($svgPath, $dirtySvg);
             File::put($txtPath, 'unchanged');

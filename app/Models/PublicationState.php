@@ -1,4 +1,5 @@
 <?php
+
 // === app/Models/PublicationState.php ===
 
 namespace App\Models;

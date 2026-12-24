@@ -1,4 +1,5 @@
 <?php
+
 // === app/Models/GridModule.php ===
 
 namespace App\Models;
@@ -19,9 +20,9 @@ class GridModule extends Model
     ];
 
     protected $casts = [
-        'grid_id'                => 'integer',
-        'column_span'            => 'integer',
-        'row_span'               => 'integer',
+        'grid_id' => 'integer',
+        'column_span' => 'integer',
+        'row_span' => 'integer',
         'grid_module_sort_order' => 'integer',
     ];
 

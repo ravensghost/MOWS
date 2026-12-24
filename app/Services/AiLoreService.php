@@ -34,8 +34,8 @@ class AiLoreService
         $this->ensureLoreSeederEnabled();
 
         $prompt = "Generate a concise, professional, thematic division description for an organisational division named '{$name}'. "
-            . (! empty($hint) ? "Context/Hint: {$hint}. " : '')
-            . 'Keep it under 2 sentences. Enforce British English spelling.';
+            .(! empty($hint) ? "Context/Hint: {$hint}. " : '')
+            .'Keep it under 2 sentences. Enforce British English spelling.';
 
         return $this->aiCore->generate($prompt, ['temperature' => 0.7, 'max_tokens' => 256]);
     }
@@ -56,8 +56,8 @@ class AiLoreService
         $this->ensureLoreSeederEnabled();
 
         $prompt = "Generate a concise duty description for the assignment '{$assignmentName}' within the '{$divisionName}' division. "
-            . (! empty($hint) ? "Context/Hint: {$hint}. " : '')
-            . 'Keep it under 2 sentences. Enforce British English spelling.';
+            .(! empty($hint) ? "Context/Hint: {$hint}. " : '')
+            .'Keep it under 2 sentences. Enforce British English spelling.';
 
         return $this->aiCore->generate($prompt, ['temperature' => 0.7, 'max_tokens' => 256]);
     }
@@ -78,8 +78,8 @@ class AiLoreService
         $this->ensureLoreSeederEnabled();
 
         $prompt = "Generate a short roleplay description for the hierarchy insignia '{$insigniaName}'"
-            . (! empty($catalogueName) ? " in insignia catalogue '{$catalogueName}'" : '')
-            . '. Keep it concise. Enforce British English spelling.';
+            .(! empty($catalogueName) ? " in insignia catalogue '{$catalogueName}'" : '')
+            .'. Keep it concise. Enforce British English spelling.';
 
         return $this->aiCore->generate($prompt, ['temperature' => 0.7, 'max_tokens' => 256]);
     }
@@ -147,7 +147,7 @@ class AiLoreService
      */
     public function chunkManualFile(string $filename, int $chunkSize = 3500): array
     {
-        $relativePath = 'manuals/' . ltrim($filename, '/');
+        $relativePath = 'manuals/'.ltrim($filename, '/');
         $disk = Storage::disk('public');
 
         if (! $disk->exists($relativePath)) {
@@ -186,29 +186,29 @@ class AiLoreService
 
         if ($normalisedCategory === 'lineage' || $normalisedCategory === 'lineages') {
             $prompt = "Based on the following grounding lore:\n{$groundingText}\n\n"
-                . "Return a JSON object with key 'entries' containing an array of species/lineage objects. Each object MUST include:\n"
-                . "- 'lineage_title': Species or lineage name\n"
-                . "- 'lineage_synopsis': Concise lore summary in British English\n"
-                . "- 'visual_trait_prompt': Detailed anatomical and visual traits for portrait synthesis\n"
-                . "- 'negative_visual_trait_prompt': Strict anatomical exclusions to prevent AI trope bleed\n"
-                . "- 'overlay_assets_json': Array of optional prosthetic/feature reference tags.";
+                ."Return a JSON object with key 'entries' containing an array of species/lineage objects. Each object MUST include:\n"
+                ."- 'lineage_title': Species or lineage name\n"
+                ."- 'lineage_synopsis': Concise lore summary in British English\n"
+                ."- 'visual_trait_prompt': Detailed anatomical and visual traits for portrait synthesis\n"
+                ."- 'negative_visual_trait_prompt': Strict anatomical exclusions to prevent AI trope bleed\n"
+                ."- 'overlay_assets_json': Array of optional prosthetic/feature reference tags.";
 
             return $this->aiCore->generateJson($prompt, ['temperature' => 0.4, 'max_tokens' => 2048]);
         }
 
         if ($normalisedCategory === 'atlas') {
             $prompt = "Based on the following grounding lore:\n{$groundingText}\n\n"
-                . "Return a JSON object with key 'entries' containing an array of Atlas location articles. "
-                . "Every 'article_title' MUST strictly follow the hierarchical format '{Zone/Deck/Level} — {Compartment Name}' (e.g., 'Deck 01 — Main Bridge' or 'Citadel Tier 2 — Great Hall'). "
-                . "Each item must include 'article_title', 'article_category' ('Atlas'), and 'article_text' (rich HTML paragraph description in British English).";
+                ."Return a JSON object with key 'entries' containing an array of Atlas location articles. "
+                ."Every 'article_title' MUST strictly follow the hierarchical format '{Zone/Deck/Level} — {Compartment Name}' (e.g., 'Deck 01 — Main Bridge' or 'Citadel Tier 2 — Great Hall'). "
+                ."Each item must include 'article_title', 'article_category' ('Atlas'), and 'article_text' (rich HTML paragraph description in British English).";
 
             return $this->aiCore->generateJson($prompt, ['temperature' => 0.5, 'max_tokens' => 2048]);
         }
 
         $targetCategory = $options['article_category'] ?? 'Technology';
         $prompt = "Based on the following grounding lore:\n{$groundingText}\n\n"
-            . "Return a JSON object with key 'entries' containing an array of Encyclopedia Codex articles for category '{$targetCategory}'. "
-            . "Each item must include 'article_title', 'article_category' ('{$targetCategory}'), and 'article_text' (concise British English HTML lore entry).";
+            ."Return a JSON object with key 'entries' containing an array of Encyclopedia Codex articles for category '{$targetCategory}'. "
+            ."Each item must include 'article_title', 'article_category' ('{$targetCategory}'), and 'article_text' (concise British English HTML lore entry).";
 
         return $this->aiCore->generateJson($prompt, ['temperature' => 0.5, 'max_tokens' => 2048]);
     }
@@ -226,7 +226,7 @@ class AiLoreService
 
         $list = implode("\n- ", $compartments);
         $prompt = "Given a {$hullLayoutHint} schematic (where x_percent 0..100 runs left-to-right and y_percent 0..100 runs top-to-bottom), assign logical pin coordinates for these compartments:\n- {$list}\n\n"
-            . "Return ONLY a JSON object with key 'pins' containing an array of objects with 'label', 'x_percent' (number 5..95), and 'y_percent' (number 5..95).";
+            ."Return ONLY a JSON object with key 'pins' containing an array of objects with 'label', 'x_percent' (number 5..95), and 'y_percent' (number 5..95).";
 
         return $this->aiCore->generateJson($prompt, ['temperature' => 0.2, 'max_tokens' => 1024]);
     }

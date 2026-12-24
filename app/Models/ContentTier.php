@@ -19,9 +19,9 @@ class ContentTier extends Model
     ];
 
     protected $casts = [
-        'id'                  => 'integer',
-        'tier_level'          => 'integer',
+        'id' => 'integer',
+        'tier_level' => 'integer',
         'category_sort_order' => 'integer',
-        'tier_sort_order'     => 'integer',
+        'tier_sort_order' => 'integer',
     ];
 }

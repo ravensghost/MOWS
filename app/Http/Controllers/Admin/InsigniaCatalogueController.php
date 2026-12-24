@@ -27,7 +27,7 @@ class InsigniaCatalogueController extends Controller
             'Unauthorised access to Insignia Management.'
         );
 
-        $validated =$request->validate([
+        $validated = $request->validate([
             'catalogue_title' => 'required|string|max:255',
             'is_visible' => 'nullable|boolean',
         ]);
@@ -45,7 +45,7 @@ class InsigniaCatalogueController extends Controller
         );
     }
 
-    public function update(Request $request, InsigniaCatalogue$catalogue): JsonResponse
+    public function update(Request $request, InsigniaCatalogue $catalogue): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_insignia', 'manage_ranks', 'access_admin'],
@@ -53,7 +53,7 @@ class InsigniaCatalogueController extends Controller
             'Unauthorised access to Insignia Management.'
         );
 
-        $validated =$request->validate([
+        $validated = $request->validate([
             'catalogue_title' => 'sometimes|required|string|max:255',
             'is_visible' => 'nullable|boolean',
         ]);
@@ -81,14 +81,15 @@ class InsigniaCatalogueController extends Controller
             'Unauthorised access to Insignia Management.'
         );
 
-        $catalogue->delete();$this->clearInsigniaCaches();
+        $catalogue->delete();
+        $this->clearInsigniaCaches();
 
         return $this->jsonSuccess(
             lexicon('msg_insigniaCatalogues_Deleted', 'Insignia catalogue deleted successfully.')
         );
     }
 
-    public function assignDivisions(Request $request, InsigniaCatalogue$catalogue): JsonResponse
+    public function assignDivisions(Request $request, InsigniaCatalogue $catalogue): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_insignia', 'manage_ranks', 'access_admin'],
@@ -96,14 +97,14 @@ class InsigniaCatalogueController extends Controller
             'Unauthorised access to Insignia Management.'
         );
 
-        $validated =$request->validate([
+        $validated = $request->validate([
             'divisions' => 'nullable|array',
             'divisions.*' => 'exists:divisions,id',
         ]);
 
-        $divisionIds =$validated['divisions'] ?? [];
+        $divisionIds = $validated['divisions'] ?? [];
 
-        DB::transaction(function () use ($catalogue,$divisionIds): void {
+        DB::transaction(function () use ($catalogue, $divisionIds): void {
             Division::where('insignia_catalogue_id', $catalogue->id)
                 ->update(['insignia_catalogue_id' => null]);
 

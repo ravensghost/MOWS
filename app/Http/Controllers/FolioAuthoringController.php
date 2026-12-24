@@ -41,10 +41,10 @@ class FolioAuthoringController extends Controller
             return $this->jsonSuccess(
                 lexicon('msg_Folio_FormLoaded', 'Folio authoring payload loaded.'),
                 [
-                    'activeBooks'     => $activeBooks,
-                    'allCharacters'   => $allCharacters,
+                    'activeBooks' => $activeBooks,
+                    'allCharacters' => $allCharacters,
                     'languageRatings' => $languageRatings,
-                    'sexRatings'      => $sexRatings,
+                    'sexRatings' => $sexRatings,
                     'violenceRatings' => $violenceRatings,
                 ]
             );
@@ -63,26 +63,26 @@ class FolioAuthoringController extends Controller
         $characterIds = $folio->personae->pluck('id')->map(fn ($id): string => (string) $id)->values();
 
         $payload = [
-            'id'                => $folio->id,
-            'volume_id'         => $folio->volume_id,
+            'id' => $folio->id,
+            'volume_id' => $folio->volume_id,
             'active_persona_id' => $folio->active_persona_id,
-            'folio_mode'        => $folio->folio_mode,
-            'ic_day'            => $folio->ic_day,
-            'ic_time'           => $folio->ic_time,
-            'scene_location'    => $folio->scene_location,
-            'content_tier_l'    => $folio->content_tier_l,
-            'content_tier_s'    => $folio->content_tier_s,
-            'content_tier_v'    => $folio->content_tier_v,
-            'folio_text'        => $folio->folio_text,
-            'folio_status'      => $folio->folio_status,
-            'character_ids'     => $characterIds,
-            'edit_lock'         => $folio->editLockPayload(),
+            'folio_mode' => $folio->folio_mode,
+            'ic_day' => $folio->ic_day,
+            'ic_time' => $folio->ic_time,
+            'scene_location' => $folio->scene_location,
+            'content_tier_l' => $folio->content_tier_l,
+            'content_tier_s' => $folio->content_tier_s,
+            'content_tier_v' => $folio->content_tier_v,
+            'folio_text' => $folio->folio_text,
+            'folio_status' => $folio->folio_status,
+            'character_ids' => $characterIds,
+            'edit_lock' => $folio->editLockPayload(),
         ];
 
         return response()->json(array_merge([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Folio_Loaded', 'Folio loaded.'),
-            'data'     => $payload,
+            'status' => 'success',
+            'message' => lexicon('msg_Folio_Loaded', 'Folio loaded.'),
+            'data' => $payload,
             'redirect' => null,
         ], $payload), 200);
     }
@@ -90,20 +90,20 @@ class FolioAuthoringController extends Controller
     public function storeFolio(Request $request, EditLockService $editLockService): JsonResponse
     {
         $validated = $request->validate([
-            'folio_id'          => 'nullable|exists:folios,id',
-            'volume_id'         => 'required|exists:volumes,id',
+            'folio_id' => 'nullable|exists:folios,id',
+            'volume_id' => 'required|exists:volumes,id',
             'active_persona_id' => 'required|exists:personae,id',
-            'character_ids'     => 'nullable|array',
-            'character_ids.*'   => 'string',
-            'folio_mode'        => 'required|in:mission,personal_log',
-            'ic_day'            => 'required|integer',
-            'ic_time'           => 'required|string',
-            'scene_location'    => 'required|string',
-            'content_tier_l'    => 'required|integer',
-            'content_tier_s'    => 'required|integer',
-            'content_tier_v'    => 'required|integer',
-            'folio_text'        => 'required|string',
-            'folio_status'      => 'required|in:draft,pending_approval,published',
+            'character_ids' => 'nullable|array',
+            'character_ids.*' => 'string',
+            'folio_mode' => 'required|in:mission,personal_log',
+            'ic_day' => 'required|integer',
+            'ic_time' => 'required|string',
+            'scene_location' => 'required|string',
+            'content_tier_l' => 'required|integer',
+            'content_tier_s' => 'required|integer',
+            'content_tier_v' => 'required|integer',
+            'folio_text' => 'required|string',
+            'folio_status' => 'required|in:draft,pending_approval,published',
         ]);
 
         $folioId = $validated['folio_id'] ?? null;
@@ -170,8 +170,8 @@ class FolioAuthoringController extends Controller
 
                     if ($folio->folio_text !== $sceneHtml) {
                         FolioRevision::create([
-                            'folio_id'      => $folio->id,
-                            'user_id'       => $userId,
+                            'folio_id' => $folio->id,
+                            'user_id' => $userId,
                             'revision_text' => $folio->folio_text,
                         ]);
                     }
@@ -237,9 +237,9 @@ class FolioAuthoringController extends Controller
                 "Published Folio #{$primaryFolio->id}: {$primaryFolio->scene_location}",
                 (string) $primaryFolio->folio_text,
                 [
-                    'persona'  => $primaryFolio->activePersona?->persona_name ?? 'Unknown Persona',
+                    'persona' => $primaryFolio->activePersona?->persona_name ?? 'Unknown Persona',
                     'location' => $primaryFolio->scene_location,
-                    'ic_date'  => "Day {$primaryFolio->ic_day} @ {$primaryFolio->ic_time}",
+                    'ic_date' => "Day {$primaryFolio->ic_day} @ {$primaryFolio->ic_time}",
                 ]
             );
         }
@@ -254,27 +254,27 @@ class FolioAuthoringController extends Controller
     public function autoSave(Request $request, EditLockService $editLockService, ?Folio $folio = null): JsonResponse
     {
         $validated = $request->validate([
-            'folio_id'          => 'nullable|exists:folios,id',
-            'volume_id'         => 'nullable|exists:volumes,id',
+            'folio_id' => 'nullable|exists:folios,id',
+            'volume_id' => 'nullable|exists:volumes,id',
             'active_persona_id' => 'nullable|exists:personae,id',
-            'character_ids'     => 'nullable|array',
-            'character_ids.*'   => 'string',
-            'folio_mode'        => 'nullable|in:mission,personal_log',
-            'ic_day'            => 'nullable|integer',
-            'ic_time'           => 'nullable|string',
-            'scene_location'    => 'nullable|string',
-            'content_tier_l'    => 'nullable|integer',
-            'content_tier_s'    => 'nullable|integer',
-            'content_tier_v'    => 'nullable|integer',
-            'folio_text'        => 'required|string',
-            'folio_status'      => 'nullable|in:draft,pending_approval,published',
+            'character_ids' => 'nullable|array',
+            'character_ids.*' => 'string',
+            'folio_mode' => 'nullable|in:mission,personal_log',
+            'ic_day' => 'nullable|integer',
+            'ic_time' => 'nullable|string',
+            'scene_location' => 'nullable|string',
+            'content_tier_l' => 'nullable|integer',
+            'content_tier_s' => 'nullable|integer',
+            'content_tier_v' => 'nullable|integer',
+            'folio_text' => 'required|string',
+            'folio_status' => 'nullable|in:draft,pending_approval,published',
         ]);
 
         if (empty($validated['volume_id'])) {
             return response()->json([
-                'status'   => 'waiting_for_volume',
-                'message'  => lexicon('msg_Folio_WaitingForVolume', 'Waiting for volume selection.'),
-                'data'     => null,
+                'status' => 'waiting_for_volume',
+                'message' => lexicon('msg_Folio_WaitingForVolume', 'Waiting for volume selection.'),
+                'data' => null,
                 'redirect' => null,
             ], 200);
         }

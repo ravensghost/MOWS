@@ -8,12 +8,12 @@ use App\Http\Middleware\VerifyAntiBotGuard;
 use App\Models\ContentReport;
 use App\Models\Folio;
 use App\Models\User;
+use App\Models\Volume;
 use App\Services\AuditLogService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Route;
 use Spatie\Honeypot\ProtectAgainstSpam;
 use Tests\TestCase;
-use App\Models\Volume;
 
 class SecuritySwapsAndModerationSafeguardsTest extends TestCase
 {

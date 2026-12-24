@@ -20,11 +20,11 @@ class MultiChannelNotificationService
     public static function isChannelEnabled(string $channel): bool
     {
         $key = match (strtolower(trim($channel))) {
-            'email'   => 'notifications_email_enabled',
+            'email' => 'notifications_email_enabled',
             'discord' => 'notifications_discord_enabled',
-            'pm'      => 'notifications_pm_enabled',
-            'pbem'    => 'notifications_pbem_group_enabled',
-            default   => '',
+            'pm' => 'notifications_pm_enabled',
+            'pbem' => 'notifications_pbem_group_enabled',
+            default => '',
         };
 
         if ($key === '') {
@@ -85,7 +85,7 @@ class MultiChannelNotificationService
         $mailer = self::applyMailConfig();
         $prefix = Configuration::where('configuration_token', 'email_subject_prefix')
             ->value('configuration_payload') ?? '[MOWS Engine]';
-        $fullSubject = trim($prefix . ' ' . $subject);
+        $fullSubject = trim($prefix.' '.$subject);
 
         Mail::mailer($mailer)->to($to)->send(new MowsNotificationMail($fullSubject, $view, $data));
 
@@ -118,9 +118,9 @@ class MultiChannelNotificationService
         }
 
         $webhookKey = match (strtolower(trim($type))) {
-            'folios', 'chapters'  => 'discord_webhook_chapters',
-            'bulletins', 'news'   => 'discord_webhook_news',
-            default               => 'discord_webhook_alerts',
+            'folios', 'chapters' => 'discord_webhook_chapters',
+            'bulletins', 'news' => 'discord_webhook_news',
+            default => 'discord_webhook_alerts',
         };
 
         $url = Configuration::where('configuration_token', $webhookKey)->value('configuration_payload');
@@ -156,14 +156,14 @@ class MultiChannelNotificationService
         $mailer = self::applyMailConfig();
         $prefix = Configuration::where('configuration_token', 'email_subject_prefix')
             ->value('configuration_payload') ?? '[MOWS Engine]';
-        $fullSubject = trim($prefix . ' [PBEM] ' . $subject);
+        $fullSubject = trim($prefix.' [PBEM] '.$subject);
 
         $plainAsciiBody = wordwrap(trim(html_entity_decode(strip_tags($htmlContent))), 76, "\r\n");
 
         Mail::mailer($mailer)->to((string) $mailingListAddress)->send(
             new MowsNotificationMail($fullSubject, 'emails.notification', array_merge($metadata, [
-                'title'      => $subject,
-                'body'       => $htmlContent,
+                'title' => $subject,
+                'body' => $htmlContent,
                 'plain_text' => $plainAsciiBody,
             ]))
         );
@@ -176,13 +176,13 @@ class MultiChannelNotificationService
      */
     public static function notifyCoWriterTurn(Folio $folio, ?User $sender, User $nextWriter): void
     {
-        $title = $folio->folio_title ?: ('Folio #' . $folio->id);
+        $title = $folio->folio_title ?: ('Folio #'.$folio->id);
         $message = "You are next in the writing rotation for '{$title}'.";
 
         self::sendPm($sender, [$nextWriter], $message, "Co-Writing Turn: {$title}");
         self::sendEmail($nextWriter->email, "Your Co-Writing Turn: {$title}", 'emails.notification', [
             'title' => "Co-Writing Turn: {$title}",
-            'body'  => $message,
+            'body' => $message,
             'folio' => $folio,
         ]);
     }

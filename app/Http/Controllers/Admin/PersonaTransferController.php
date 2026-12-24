@@ -52,7 +52,7 @@ class PersonaTransferController extends Controller
                 'user_id' => $persona->user_id,
                 'persona_id' => $persona->id,
                 'register_event_mode' => 'transfer',
-                'chronicle_text' => "Transferred to {$assignmentLabel}. Orders: " . $validated['chronicle_text'],
+                'chronicle_text' => "Transferred to {$assignmentLabel}. Orders: ".$validated['chronicle_text'],
                 'authorising_user_id' => auth()->id(),
                 'scope_target' => 'IC',
             ]);

@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Models\UserAttribute;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Throwable;
@@ -161,7 +162,7 @@ class EmergencyAccessService
     /**
      * Resolve the active Laravel session store safely (handles console / stateless contexts).
      */
-    protected function resolveSession(?Request $request = null): ?\Illuminate\Contracts\Session\Session
+    protected function resolveSession(?Request $request = null): ?Session
     {
         if ($request !== null && $request->hasSession()) {
             return $request->session();

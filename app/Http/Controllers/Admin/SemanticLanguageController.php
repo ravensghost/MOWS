@@ -49,7 +49,7 @@ class SemanticLanguageController extends Controller
 
         if ($request->input('lang_type') === 'custom' && $request->filled('custom_lang_name')) {
             $model = Configuration::updateOrCreate(
-                ['configuration_token' => 'lexicon_label_' . $locale],
+                ['configuration_token' => 'lexicon_label_'.$locale],
                 ['configuration_payload' => trim((string) $request->input('custom_lang_name'))]
             );
             $this->forgetCaches('global_settings');
@@ -76,7 +76,7 @@ class SemanticLanguageController extends Controller
                     }
                 });
             } catch (\Throwable $e) {
-                $errorMsg = 'AI Translation Failed: ' . $e->getMessage();
+                $errorMsg = 'AI Translation Failed: '.$e->getMessage();
 
                 return $this->jsonError(
                     lexicon('msg_Lexicon_AiFailed', $errorMsg),
@@ -114,7 +114,7 @@ class SemanticLanguageController extends Controller
         ]);
 
         $model = Configuration::updateOrCreate(
-            ['configuration_token' => 'lexicon_label_' . strtolower(trim((string) $validated['lang_code']))],
+            ['configuration_token' => 'lexicon_label_'.strtolower(trim((string) $validated['lang_code']))],
             ['configuration_payload' => $validated['lang_label']]
         );
 
@@ -160,7 +160,7 @@ class SemanticLanguageController extends Controller
             }
         });
 
-        Configuration::where('configuration_token', 'lexicon_label_' . $code)->delete();
+        Configuration::where('configuration_token', 'lexicon_label_'.$code)->delete();
         $this->forgetCaches(['global_lexicon_setting', 'global_settings', 'lexicon_codex']);
 
         $auditLogService->record(
@@ -250,14 +250,14 @@ class SemanticLanguageController extends Controller
 
         $langName = ($locale === 'gb')
             ? 'English'
-            : (Configuration::where('configuration_token', 'lexicon_label_' . $locale)->value('configuration_payload') ?? strtoupper($locale));
+            : (Configuration::where('configuration_token', 'lexicon_label_'.$locale)->value('configuration_payload') ?? strtoupper($locale));
 
         $exportData = array_merge([
             '_lang' => $locale,
             '_lang_name' => $langName,
         ], $entries);
 
-        $filename = 'lexicon_export_' . $locale . '_' . now()->format('Y-m-d') . '.json';
+        $filename = 'lexicon_export_'.$locale.'_'.now()->format('Y-m-d').'.json';
 
         return response()->streamDownload(function () use ($exportData): void {
             echo json_encode($exportData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
@@ -281,7 +281,7 @@ class SemanticLanguageController extends Controller
             $importedData = json_decode((string) $fileContent, true);
 
             if (json_last_error() !== JSON_ERROR_NONE) {
-                $parseErrMsg = 'JSON Parse Error: ' . json_last_error_msg();
+                $parseErrMsg = 'JSON Parse Error: '.json_last_error_msg();
 
                 return $this->jsonError(
                     lexicon('msg_Lexicon_JsonParseError', $parseErrMsg),
@@ -356,7 +356,7 @@ class SemanticLanguageController extends Controller
 
             if ($langCode !== 'gb') {
                 Configuration::updateOrCreate(
-                    ['configuration_token' => 'lexicon_label_' . $langCode],
+                    ['configuration_token' => 'lexicon_label_'.$langCode],
                     ['configuration_payload' => $langName ?: strtoupper($langCode)]
                 );
                 $this->forgetCaches('global_settings');
@@ -376,7 +376,7 @@ class SemanticLanguageController extends Controller
                 $model
             );
         } catch (\Throwable $e) {
-            $exceptionMsg = 'Import Exception: ' . $e->getMessage();
+            $exceptionMsg = 'Import Exception: '.$e->getMessage();
 
             return $this->jsonError(
                 lexicon('msg_Lexicon_ImportException', $exceptionMsg),
@@ -398,7 +398,7 @@ class SemanticLanguageController extends Controller
             '_lang_name' => 'New Language',
         ], $entries);
 
-        $filename = 'lexicon_blank_template_' . now()->format('Y-m-d') . '.json';
+        $filename = 'lexicon_blank_template_'.now()->format('Y-m-d').'.json';
 
         return response()->streamDownload(function () use ($templateData): void {
             echo json_encode($templateData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);

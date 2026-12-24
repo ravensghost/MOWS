@@ -38,7 +38,7 @@ class Module extends Model
             ])
             ->withCasts([
                 'book_config' => 'array',
-                'is_visible'  => 'boolean',
+                'is_visible' => 'boolean',
             ])
             ->withTimestamps();
     }

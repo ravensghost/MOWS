@@ -154,7 +154,7 @@ class ChronologicalRegisterController extends Controller
             'persona_id' => $chronologicalRegister->persona_id,
             'distinction_id' => $chronologicalRegister->distinction_id,
             'register_event_mode' => $chronologicalRegister->register_event_mode,
-            'chronicle_text' => 'REVOKED: ' . $validated['chronicle_text'],
+            'chronicle_text' => 'REVOKED: '.$validated['chronicle_text'],
             'authorising_user_id' => auth()->id(),
             'scope_target' => $chronologicalRegister->scope_target ?? 'BOTH',
         ]);

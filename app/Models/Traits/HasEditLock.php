@@ -108,12 +108,12 @@ trait HasEditLock
 
         if (! $isLocked) {
             return [
-                'is_locked'         => false,
+                'is_locked' => false,
                 'locked_by_user_id' => null,
-                'locked_by_name'    => null,
-                'locked_at'         => null,
-                'expires_at'        => null,
-                'ttl_minutes'       => $ttl,
+                'locked_by_name' => null,
+                'locked_at' => null,
+                'expires_at' => null,
+                'ttl_minutes' => $ttl,
             ];
         }
 
@@ -124,12 +124,12 @@ trait HasEditLock
             : Carbon::parse((string) $this->locked_at);
 
         return [
-            'is_locked'         => true,
+            'is_locked' => true,
             'locked_by_user_id' => (int) $this->locked_by_user_id,
-            'locked_by_name'    => (string) ($this->lockedBy?->name ?? lexicon('label_common_AnotherWriter', 'Another writer')),
-            'locked_at'         => $lockedAt->toIso8601String(),
-            'expires_at'        => $lockedAt->copy()->addMinutes($ttl)->toIso8601String(),
-            'ttl_minutes'       => $ttl,
+            'locked_by_name' => (string) ($this->lockedBy?->name ?? lexicon('label_common_AnotherWriter', 'Another writer')),
+            'locked_at' => $lockedAt->toIso8601String(),
+            'expires_at' => $lockedAt->copy()->addMinutes($ttl)->toIso8601String(),
+            'ttl_minutes' => $ttl,
         ];
     }
 
@@ -138,7 +138,7 @@ trait HasEditLock
      */
     public function editLockDisplayLabel(): string
     {
-        return class_basename($this) . ' #' . $this->getKey();
+        return class_basename($this).' #'.$this->getKey();
     }
 
     /**

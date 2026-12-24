@@ -66,8 +66,8 @@ class EditLockService
 
             return [
                 'acquired' => false,
-                'lock'     => $lockable->editLockPayload($ttl),
-                'holder'   => $lockable->lockedBy,
+                'lock' => $lockable->editLockPayload($ttl),
+                'holder' => $lockable->lockedBy,
             ];
         }
 
@@ -76,8 +76,8 @@ class EditLockService
 
         return [
             'acquired' => true,
-            'lock'     => $lockable->editLockPayload($ttl),
-            'holder'   => $user,
+            'lock' => $lockable->editLockPayload($ttl),
+            'holder' => $user,
         ];
     }
 
@@ -93,8 +93,8 @@ class EditLockService
 
         return [
             'refreshed' => $result['acquired'],
-            'lock'      => $result['lock'],
-            'holder'    => $result['holder'],
+            'lock' => $result['lock'],
+            'holder' => $result['holder'],
         ];
     }
 
@@ -137,7 +137,7 @@ class EditLockService
             ? "previously held by {$previousHolderName} (User #{$previousHolderId})"
             : 'with no active holder';
         $reasonSuffix = $reason !== null && trim($reason) !== ''
-            ? ' Reason: ' . trim($reason)
+            ? ' Reason: '.trim($reason)
             : '';
 
         $this->auditLogService->record(
@@ -148,9 +148,9 @@ class EditLockService
         );
 
         return [
-            'previous_holder_id'   => $previousHolderId,
+            'previous_holder_id' => $previousHolderId,
             'previous_holder_name' => $previousHolderName,
-            'lock'                 => $lockable->editLockPayload($this->getLockTtlMinutes()),
+            'lock' => $lockable->editLockPayload($this->getLockTtlMinutes()),
         ];
     }
 
@@ -166,7 +166,7 @@ class EditLockService
 
         if (! $lockHolder) {
             return [
-                'sent'             => false,
+                'sent' => false,
                 'notified_user_id' => null,
             ];
         }
@@ -202,7 +202,7 @@ class EditLockService
         );
 
         return [
-            'sent'             => true,
+            'sent' => true,
             'notified_user_id' => (int) $lockHolder->id,
         ];
     }
@@ -219,7 +219,7 @@ class EditLockService
         try {
             $lockable->forceFill([
                 'locked_by_user_id' => $userId,
-                'locked_at'         => $lockedAt,
+                'locked_at' => $lockedAt,
             ])->saveQuietly();
         } finally {
             $lockable->timestamps = $originalTimestamps;

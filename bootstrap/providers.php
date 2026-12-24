@@ -1,5 +1,9 @@
 <?php
+
+use App\Providers\AppServiceProvider;
+use App\Providers\InstallerServiceProvider;
+
 return [
-    App\Providers\AppServiceProvider::class,
-    App\Providers\InstallerServiceProvider::class,
+    AppServiceProvider::class,
+    InstallerServiceProvider::class,
 ];

@@ -54,10 +54,10 @@ class EncyclopediaCodexController extends Controller
         $this->authoriseCodex();
 
         $validated = $request->validate([
-            'article_title'    => 'required|string|max:255',
+            'article_title' => 'required|string|max:255',
             'article_category' => 'required|string|max:255',
-            'article_text'     => 'required|string',
-            'is_visible'       => 'nullable|boolean',
+            'article_text' => 'required|string',
+            'is_visible' => 'nullable|boolean',
         ]);
 
         $validated['article_text'] = purify_html($validated['article_text']);
@@ -90,10 +90,10 @@ class EncyclopediaCodexController extends Controller
         }
 
         $validated = $request->validate([
-            'article_title'    => 'required|string|max:255',
+            'article_title' => 'required|string|max:255',
             'article_category' => 'required|string|max:255',
-            'article_text'     => 'required|string',
-            'is_visible'       => 'nullable|boolean',
+            'article_text' => 'required|string',
+            'is_visible' => 'nullable|boolean',
         ]);
 
         $validated['article_text'] = purify_html($validated['article_text']);
@@ -146,10 +146,10 @@ class EncyclopediaCodexController extends Controller
         $this->authoriseCodex();
 
         $validated = $request->validate([
-            'article_id'       => 'nullable|integer|exists:encyclopedia_codex,id',
-            'article_title'    => 'nullable|string|max:255',
+            'article_id' => 'nullable|integer|exists:encyclopedia_codex,id',
+            'article_title' => 'nullable|string|max:255',
             'article_category' => 'nullable|string|max:255',
-            'article_text'     => 'required|string',
+            'article_text' => 'required|string',
         ]);
 
         $user = $request->user();
@@ -177,11 +177,11 @@ class EncyclopediaCodexController extends Controller
             // Already-published canon: buffer changes without touching the live record
             if ($target->is_visible) {
                 $bufferPayload = [
-                    'article_id'       => (int) $target->id,
-                    'article_title'    => $title !== '' ? $title : (string) $target->article_title,
+                    'article_id' => (int) $target->id,
+                    'article_title' => $title !== '' ? $title : (string) $target->article_title,
                     'article_category' => $category,
-                    'article_text'     => $cleanHtml,
-                    'buffered_at'      => now()->toIso8601String(),
+                    'article_text' => $cleanHtml,
+                    'buffered_at' => now()->toIso8601String(),
                 ];
 
                 Cache::put(
@@ -196,10 +196,10 @@ class EncyclopediaCodexController extends Controller
                         'Changes auto-saved to your draft buffer. Live published canon remains unchanged until you click Update.'
                     ),
                     [
-                        'id'        => (int) $target->id,
-                        'mode'      => 'buffered',
-                        'article'   => $target,
-                        'buffer'    => $bufferPayload,
+                        'id' => (int) $target->id,
+                        'mode' => 'buffered',
+                        'article' => $target,
+                        'buffer' => $bufferPayload,
                         'edit_lock' => $heartbeat['lock'],
                     ]
                 );
@@ -209,20 +209,20 @@ class EncyclopediaCodexController extends Controller
             $resolvedTitle = $title !== '' ? $title : (string) $target->article_title;
 
             $target->update([
-                'article_title'    => $resolvedTitle,
-                'article_url'      => $this->generateUniqueArticleUrl($resolvedTitle, (int) $target->id),
+                'article_title' => $resolvedTitle,
+                'article_url' => $this->generateUniqueArticleUrl($resolvedTitle, (int) $target->id),
                 'article_category' => $category,
-                'article_text'     => $cleanHtml,
-                'is_visible'       => false,
+                'article_text' => $cleanHtml,
+                'is_visible' => false,
             ]);
 
             return $this->jsonSuccess(
                 lexicon('msg_EncyclopediaCodex_DraftAutoSaved', 'Draft article auto-saved successfully.'),
                 [
-                    'id'        => (int) $target->id,
-                    'mode'      => 'draft_saved',
-                    'article'   => $target->fresh(),
-                    'buffer'    => null,
+                    'id' => (int) $target->id,
+                    'mode' => 'draft_saved',
+                    'article' => $target->fresh(),
+                    'buffer' => null,
                     'edit_lock' => $heartbeat['lock'],
                 ]
             );
@@ -233,21 +233,21 @@ class EncyclopediaCodexController extends Controller
             return $this->jsonSuccess(
                 lexicon('msg_EncyclopediaCodex_WaitingForTitle', 'Waiting for an article title before creating a draft.'),
                 [
-                    'id'        => null,
-                    'mode'      => 'waiting_for_title',
-                    'article'   => null,
-                    'buffer'    => null,
+                    'id' => null,
+                    'mode' => 'waiting_for_title',
+                    'article' => null,
+                    'buffer' => null,
                     'edit_lock' => null,
                 ]
             );
         }
 
         $draft = EncyclopediaCodex::create([
-            'article_title'      => $title,
-            'article_url'        => $this->generateUniqueArticleUrl($title),
-            'article_category'   => $category,
-            'article_text'       => $cleanHtml,
-            'is_visible'         => false,
+            'article_title' => $title,
+            'article_url' => $this->generateUniqueArticleUrl($title),
+            'article_category' => $category,
+            'article_text' => $cleanHtml,
+            'is_visible' => false,
             'created_by_user_id' => $user?->id,
         ]);
 
@@ -258,10 +258,10 @@ class EncyclopediaCodexController extends Controller
         return $this->jsonSuccess(
             lexicon('msg_EncyclopediaCodex_DraftAutoSaved', 'Draft article auto-saved successfully.'),
             [
-                'id'        => (int) $draft->id,
-                'mode'      => 'draft_saved',
-                'article'   => $draft->fresh(),
-                'buffer'    => null,
+                'id' => (int) $draft->id,
+                'mode' => 'draft_saved',
+                'article' => $draft->fresh(),
+                'buffer' => null,
                 'edit_lock' => $lockResult['lock'],
             ]
         );
@@ -283,8 +283,8 @@ class EncyclopediaCodexController extends Controller
             lexicon('msg_EncyclopediaCodex_BufferLoaded', 'Auto-save buffer status retrieved.'),
             [
                 'has_buffer' => is_array($buffer),
-                'buffer'     => is_array($buffer) ? $buffer : null,
-                'edit_lock'  => $encyclopediaCodex->editLockPayload(),
+                'buffer' => is_array($buffer) ? $buffer : null,
+                'edit_lock' => $encyclopediaCodex->editLockPayload(),
             ]
         );
     }

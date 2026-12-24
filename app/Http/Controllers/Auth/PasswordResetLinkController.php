@@ -103,7 +103,7 @@ class PasswordResetLinkController extends Controller
             $usersUrl = url('/admin/users');
 
             $alertText = sprintf(
-                "🔐 **Discord-Assisted Password Recovery Request:** %s — **%s** (`%s`)%s has requested manual password recovery. Verify their identity before issuing a Temporary Password or One-Time Reset Link in [User Management](%s).",
+                '🔐 **Discord-Assisted Password Recovery Request:** %s — **%s** (`%s`)%s has requested manual password recovery. Verify their identity before issuing a Temporary Password or One-Time Reset Link in [User Management](%s).',
                 $staffMentions,
                 $targetUser->name,
                 $targetUser->email,

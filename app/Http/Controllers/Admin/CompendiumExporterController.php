@@ -58,7 +58,7 @@ class CompendiumExporterController extends Controller
         } catch (\Throwable $e) {
             $errorMessage = lexicon(
                 'msg_Compendium_BuildFailed',
-                'Failed to compile starter-pack compendium: ' . $e->getMessage()
+                'Failed to compile starter-pack compendium: '.$e->getMessage()
             );
 
             if ($request->ajax() || $request->wantsJson()) {
@@ -87,8 +87,8 @@ class CompendiumExporterController extends Controller
         try {
             $payload = $packager->exportDomainManifest($domain, $presetSlug);
             $safeDomain = preg_replace('/[^a-zA-Z0-9_\-]/', '', $domain);
-            $presetSuffix = $presetSlug ? '_' . preg_replace('/[^a-zA-Z0-9_\-]/', '', $presetSlug) : '';
-            $filename = 'mows_' . $safeDomain . $presetSuffix . '_manifest_' . now()->format('Y-m-d') . '.json';
+            $presetSuffix = $presetSlug ? '_'.preg_replace('/[^a-zA-Z0-9_\-]/', '', $presetSlug) : '';
+            $filename = 'mows_'.$safeDomain.$presetSuffix.'_manifest_'.now()->format('Y-m-d').'.json';
 
             return response()->streamDownload(function () use ($payload) {
                 echo json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
@@ -278,7 +278,7 @@ class CompendiumExporterController extends Controller
             $decoded = json_decode($trimmed, true);
             if (json_last_error() !== JSON_ERROR_NONE || ! is_array($decoded)) {
                 throw ValidationException::withMessages([
-                    $fieldName => [lexicon('msg_Compendium_InvalidJsonField', "Invalid JSON syntax in {$fieldName}: " . json_last_error_msg())],
+                    $fieldName => [lexicon('msg_Compendium_InvalidJsonField', "Invalid JSON syntax in {$fieldName}: ".json_last_error_msg())],
                 ]);
             }
 

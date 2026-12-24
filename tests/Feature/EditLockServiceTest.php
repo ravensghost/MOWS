@@ -46,22 +46,22 @@ class EditLockServiceTest extends TestCase
 
         $volume = Volume::create([
             'volume_title' => 'Test Lock Volume',
-            'ic_day'       => 1,
-            'ic_time'      => '0800',
+            'ic_day' => 1,
+            'ic_time' => '0800',
         ]);
 
         $folio = Folio::create([
-            'volume_id'       => $volume->id,
-            'user_id'         => $author->id,
-            'folio_mode'      => 'mission',
-            'ic_day'          => 1,
-            'ic_time'         => '0900',
-            'scene_location'  => 'Main Bridge',
-            'folio_text'      => '<p>Initial draft</p>',
-            'folio_status'    => 'draft',
-            'content_tier_l'  => 0,
-            'content_tier_s'  => 0,
-            'content_tier_v'  => 0,
+            'volume_id' => $volume->id,
+            'user_id' => $author->id,
+            'folio_mode' => 'mission',
+            'ic_day' => 1,
+            'ic_time' => '0900',
+            'scene_location' => 'Main Bridge',
+            'folio_text' => '<p>Initial draft</p>',
+            'folio_status' => 'draft',
+            'content_tier_l' => 0,
+            'content_tier_s' => 0,
+            'content_tier_v' => 0,
         ]);
 
         $originalUpdatedAt = $folio->updated_at?->toIso8601String();
@@ -107,21 +107,21 @@ class EditLockServiceTest extends TestCase
 
         $volume = Volume::create([
             'volume_title' => 'Autosave Volume',
-            'ic_day'       => 1,
-            'ic_time'      => '0800',
+            'ic_day' => 1,
+            'ic_time' => '0800',
         ]);
 
         $folio = Folio::create([
-            'volume_id'         => $volume->id,
-            'user_id'           => $author->id,
-            'folio_mode'        => 'mission',
-            'ic_day'            => 1,
-            'ic_time'           => '0900',
-            'scene_location'    => 'Observation Lounge',
-            'folio_text'        => '<p>Start</p>',
-            'folio_status'      => 'draft',
+            'volume_id' => $volume->id,
+            'user_id' => $author->id,
+            'folio_mode' => 'mission',
+            'ic_day' => 1,
+            'ic_time' => '0900',
+            'scene_location' => 'Observation Lounge',
+            'folio_text' => '<p>Start</p>',
+            'folio_status' => 'draft',
             'locked_by_user_id' => $author->id,
-            'locked_at'         => now()->subMinutes(5),
+            'locked_at' => now()->subMinutes(5),
         ]);
 
         $oldLockedAt = $folio->locked_at->copy();
@@ -129,7 +129,7 @@ class EditLockServiceTest extends TestCase
         // Other writer cannot auto-save while author holds the lock
         $this->actingAs($otherWriter)
             ->postJson("/folios/{$folio->id}/autosave", [
-                'volume_id'  => $volume->id,
+                'volume_id' => $volume->id,
                 'folio_text' => '<p>Conflicting edit</p>',
             ])
             ->assertStatus(423)
@@ -138,7 +138,7 @@ class EditLockServiceTest extends TestCase
         // Author's auto-save succeeds and refreshes locked_at heartbeat
         $this->actingAs($author)
             ->postJson("/folios/{$folio->id}/autosave", [
-                'volume_id'  => $volume->id,
+                'volume_id' => $volume->id,
                 'folio_text' => '<p>Updated draft</p>',
             ])
             ->assertOk()
@@ -166,11 +166,11 @@ class EditLockServiceTest extends TestCase
         $editorTwo->assignRole('webmaster');
 
         $article = EncyclopediaCodex::create([
-            'article_title'      => 'Quantum Slipstream Drive',
-            'article_url'        => 'quantum-slipstream-drive',
-            'article_category'   => 'Technology',
-            'article_text'       => '<p>Canonical lore.</p>',
-            'is_visible'         => true,
+            'article_title' => 'Quantum Slipstream Drive',
+            'article_url' => 'quantum-slipstream-drive',
+            'article_category' => 'Technology',
+            'article_text' => '<p>Canonical lore.</p>',
+            'is_visible' => true,
             'created_by_user_id' => $editorOne->id,
         ]);
 
@@ -183,9 +183,9 @@ class EditLockServiceTest extends TestCase
         // Editor 2 cannot update while locked
         $this->actingAs($editorTwo)
             ->putJson("/admin/encyclopedia-codex/{$article->id}", [
-                'article_title'    => 'Quantum Slipstream Drive',
+                'article_title' => 'Quantum Slipstream Drive',
                 'article_category' => 'Technology',
-                'article_text'     => '<p>Blocked edit.</p>',
+                'article_text' => '<p>Blocked edit.</p>',
             ])
             ->assertStatus(423)
             ->assertJsonPath('status', 'error');
@@ -212,8 +212,8 @@ class EditLockServiceTest extends TestCase
             ->assertJsonPath('data.lock.is_locked', false);
 
         $this->assertDatabaseHas('audit_logs', [
-            'user_id'   => $editorTwo->id,
-            'action'    => 'edit_lock.force_unlocked',
+            'user_id' => $editorTwo->id,
+            'action' => 'edit_lock.force_unlocked',
             'target_id' => $article->id,
         ]);
     }
@@ -227,19 +227,19 @@ class EditLockServiceTest extends TestCase
 
         $volume = Volume::create([
             'volume_title' => 'Guard Volume',
-            'ic_day'       => 1,
-            'ic_time'      => '0800',
+            'ic_day' => 1,
+            'ic_time' => '0800',
         ]);
 
         $folio = Folio::create([
-            'volume_id'       => $volume->id,
-            'user_id'         => $member->id,
-            'folio_mode'      => 'mission',
-            'ic_day'          => 1,
-            'ic_time'         => '0900',
-            'scene_location'  => 'Engineering',
-            'folio_text'      => '<p>Draft</p>',
-            'folio_status'    => 'draft',
+            'volume_id' => $volume->id,
+            'user_id' => $member->id,
+            'folio_mode' => 'mission',
+            'ic_day' => 1,
+            'ic_time' => '0900',
+            'scene_location' => 'Engineering',
+            'folio_text' => '<p>Draft</p>',
+            'folio_status' => 'draft',
         ]);
 
         $this->actingAs($member)
@@ -249,7 +249,7 @@ class EditLockServiceTest extends TestCase
         // Clamping above max (120)
         $this->actingAs($webmaster)
             ->postJson('/admin/configurations/update', [
-                'configuration_token'   => EditLockService::CONFIG_TOKEN_TTL,
+                'configuration_token' => EditLockService::CONFIG_TOKEN_TTL,
                 'configuration_payload' => '999',
             ])
             ->assertOk();

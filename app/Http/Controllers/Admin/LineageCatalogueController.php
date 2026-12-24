@@ -7,7 +7,6 @@ use App\Models\Book;
 use App\Models\LineageCatalogue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-
 use Illuminate\View\View;
 
 class LineageCatalogueController extends Controller
@@ -39,14 +38,14 @@ class LineageCatalogueController extends Controller
         $this->authoriseLineageAccess();
 
         $validated = $request->validate([
-            'lineage_title'              => 'required|string|max:255',
-            'lineage_synopsis'           => 'nullable|string',
-            'visual_trait_prompt'        => 'nullable|string',
+            'lineage_title' => 'required|string|max:255',
+            'lineage_synopsis' => 'nullable|string',
+            'visual_trait_prompt' => 'nullable|string',
             'negative_visual_trait_prompt' => 'nullable|string',
-            'default_skin_tint_hex'      => 'nullable|string|max:9',
-            'overlay_assets_json'        => 'nullable',
-            'is_playable'                => 'nullable|boolean',
-            'is_visible'                 => 'nullable|boolean',
+            'default_skin_tint_hex' => 'nullable|string|max:9',
+            'overlay_assets_json' => 'nullable',
+            'is_playable' => 'nullable|boolean',
+            'is_visible' => 'nullable|boolean',
         ]);
 
         $overlayAssets = is_array($validated['overlay_assets_json'] ?? null)
@@ -56,22 +55,22 @@ class LineageCatalogueController extends Controller
                 : null);
 
         $lineage = LineageCatalogue::create([
-            'lineage_title'                => $validated['lineage_title'],
-            'lineage_synopsis'             => $validated['lineage_synopsis'] ?? null,
-            'visual_trait_prompt'          => $validated['visual_trait_prompt'] ?? null,
+            'lineage_title' => $validated['lineage_title'],
+            'lineage_synopsis' => $validated['lineage_synopsis'] ?? null,
+            'visual_trait_prompt' => $validated['visual_trait_prompt'] ?? null,
             'negative_visual_trait_prompt' => $validated['negative_visual_trait_prompt'] ?? null,
-            'default_skin_tint_hex'        => $validated['default_skin_tint_hex'] ?? null,
-            'overlay_assets_json'          => $overlayAssets,
-            'is_playable'                  => $request->boolean('is_playable', true),
-            'is_visible'                   => $request->boolean('is_visible', true),
+            'default_skin_tint_hex' => $validated['default_skin_tint_hex'] ?? null,
+            'overlay_assets_json' => $overlayAssets,
+            'is_playable' => $request->boolean('is_playable', true),
+            'is_visible' => $request->boolean('is_visible', true),
         ]);
 
         $this->forgetCaches('module_personae_table_divisions');
 
         return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Lineage_Created', 'Lineage catalogue entry created successfully.'),
-            'data'     => $lineage,
+            'status' => 'success',
+            'message' => lexicon('msg_Lineage_Created', 'Lineage catalogue entry created successfully.'),
+            'data' => $lineage,
             'redirect' => null,
         ], 200);
     }
@@ -81,14 +80,14 @@ class LineageCatalogueController extends Controller
         $this->authoriseLineageAccess();
 
         $validated = $request->validate([
-            'lineage_title'                => 'required|string|max:255',
-            'lineage_synopsis'             => 'nullable|string',
-            'visual_trait_prompt'          => 'nullable|string',
+            'lineage_title' => 'required|string|max:255',
+            'lineage_synopsis' => 'nullable|string',
+            'visual_trait_prompt' => 'nullable|string',
             'negative_visual_trait_prompt' => 'nullable|string',
-            'default_skin_tint_hex'        => 'nullable|string|max:9',
-            'overlay_assets_json'          => 'nullable',
-            'is_playable'                  => 'nullable|boolean',
-            'is_visible'                   => 'nullable|boolean',
+            'default_skin_tint_hex' => 'nullable|string|max:9',
+            'overlay_assets_json' => 'nullable',
+            'is_playable' => 'nullable|boolean',
+            'is_visible' => 'nullable|boolean',
         ]);
 
         $overlayAssets = array_key_exists('overlay_assets_json', $validated)
@@ -100,22 +99,22 @@ class LineageCatalogueController extends Controller
             : $lineageCatalogue->overlay_assets_json;
 
         $lineageCatalogue->update([
-            'lineage_title'                => $validated['lineage_title'],
-            'lineage_synopsis'             => $validated['lineage_synopsis'] ?? null,
-            'visual_trait_prompt'          => $validated['visual_trait_prompt'] ?? null,
+            'lineage_title' => $validated['lineage_title'],
+            'lineage_synopsis' => $validated['lineage_synopsis'] ?? null,
+            'visual_trait_prompt' => $validated['visual_trait_prompt'] ?? null,
             'negative_visual_trait_prompt' => $validated['negative_visual_trait_prompt'] ?? null,
-            'default_skin_tint_hex'        => $validated['default_skin_tint_hex'] ?? null,
-            'overlay_assets_json'          => $overlayAssets,
-            'is_playable'                  => $request->has('is_playable') ? $request->boolean('is_playable') : (bool) $lineageCatalogue->is_playable,
-            'is_visible'                   => $request->has('is_visible') ? $request->boolean('is_visible') : (bool) $lineageCatalogue->is_visible,
+            'default_skin_tint_hex' => $validated['default_skin_tint_hex'] ?? null,
+            'overlay_assets_json' => $overlayAssets,
+            'is_playable' => $request->has('is_playable') ? $request->boolean('is_playable') : (bool) $lineageCatalogue->is_playable,
+            'is_visible' => $request->has('is_visible') ? $request->boolean('is_visible') : (bool) $lineageCatalogue->is_visible,
         ]);
 
         $this->forgetCaches('module_personae_table_divisions');
 
         return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Lineage_Updated', 'Lineage catalogue entry updated successfully.'),
-            'data'     => $lineageCatalogue,
+            'status' => 'success',
+            'message' => lexicon('msg_Lineage_Updated', 'Lineage catalogue entry updated successfully.'),
+            'data' => $lineageCatalogue,
             'redirect' => null,
         ], 200);
     }
@@ -128,9 +127,9 @@ class LineageCatalogueController extends Controller
         $this->forgetCaches('module_personae_table_divisions');
 
         return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Lineage_Deleted', 'Lineage catalogue entry deleted successfully.'),
-            'data'     => null,
+            'status' => 'success',
+            'message' => lexicon('msg_Lineage_Deleted', 'Lineage catalogue entry deleted successfully.'),
+            'data' => null,
             'redirect' => null,
         ], 200);
     }

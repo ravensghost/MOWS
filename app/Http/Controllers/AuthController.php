@@ -6,11 +6,11 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\EmergencyAccessService;
+use App\Services\ErrorDiagnosticsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Services\ErrorDiagnosticsService;
 
 /**
  * Handles member authentication (login, logout, and break-glass emergency session
@@ -123,7 +123,7 @@ class AuthController extends Controller
     {
         $this->emergencyAccessService->clearSession($request);
         $this->errorDiagnosticsService->syncCookieForUser($request->user(), $request);
-        
+
         $message = lexicon(
             'msg_auth_EmergencySessionEnded',
             'Emergency Webmaster session ended. Standard role clearances are now in effect.'

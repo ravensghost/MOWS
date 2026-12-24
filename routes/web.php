@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\CandidatePetitionSubmissionController;
-use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Controllers\ContentReportSubmissionController;
 use App\Http\Controllers\CorrespondenceController;
 use App\Http\Controllers\DashboardController;
@@ -11,9 +10,11 @@ use App\Http\Controllers\FolioAuthoringController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Middleware\CheckBannedIpOrEmail;
-use App\Http\Middleware\EnsureInstalled;
-use Illuminate\Support\Facades\Route;
+use App\Models\Configuration;
+use App\Services\ErrorDiagnosticsService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
@@ -61,9 +62,9 @@ Route::middleware('auth')->group(function (): void {
 | Core Framework & Modular Includes
 |--------------------------------------------------------------------------
 */
-require __DIR__ . '/setup.php';
-require __DIR__ . '/auth.php';
-require __DIR__ . '/admin.php';
+require __DIR__.'/setup.php';
+require __DIR__.'/auth.php';
+require __DIR__.'/admin.php';
 
 /*
 |--------------------------------------------------------------------------
@@ -84,8 +85,8 @@ Route::post('/reports', [ContentReportSubmissionController::class, 'store'])
 // Public Persona Biographies
 Route::get('/bio/{persona}', [PortalController::class, 'showBio'])->name('bio.show');
 
-Route::post('/diagnostics/client-error', function (\Illuminate\Http\Request $request, \App\Services\ErrorDiagnosticsService $diagnostics) {
-    $enabledRaw = \App\Models\Configuration::where('configuration_token', 'client_error_reporting_enabled')
+Route::post('/diagnostics/client-error', function (Request $request, ErrorDiagnosticsService $diagnostics) {
+    $enabledRaw = Configuration::where('configuration_token', 'client_error_reporting_enabled')
         ->value('configuration_payload');
 
     if (! in_array(strtolower(trim((string) $enabledRaw)), ['1', 'true', 'yes', 'enabled', 'on'], true)) {
@@ -106,7 +107,7 @@ Route::post('/diagnostics/client-error', function (\Illuminate\Http\Request $req
 
     $errorId = $diagnostics->generateErrorId();
 
-    Log::warning("[{$errorId}] Client JS Error: " . $diagnostics->redactSecrets($validated['message']), [
+    Log::warning("[{$errorId}] Client JS Error: ".$diagnostics->redactSecrets($validated['message']), [
         'error_id' => $errorId,
         'source' => $validated['source'] ?? null,
         'line' => $validated['line'] ?? 0,

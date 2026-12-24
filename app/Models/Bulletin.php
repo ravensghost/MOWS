@@ -13,7 +13,7 @@ class Bulletin extends Model
         'bulletin_title',
         'bulletin_text',
         'user_id',
-        'published_at'
+        'published_at',
     ];
 
     protected $casts = [

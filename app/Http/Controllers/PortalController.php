@@ -4,20 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Book;
 use App\Models\Bulletin;
-use App\Models\Configuration;
 use App\Models\Folio;
 use App\Models\Persona;
-use App\Models\PersonaMetadata;
-use App\Services\AiPortraitService;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Illuminate\View\View as ViewContract;
-use Throwable;
 
 class PortalController extends Controller
 {
@@ -34,7 +27,7 @@ class PortalController extends Controller
     /**
      * Display a Persona biography within the '/bio' Book layout.
      */
-     /**
+    /**
      * Display a Persona biography within the '/bio' Book layout.
      */
     public function showBio(Persona $persona): ViewContract
@@ -114,14 +107,14 @@ class PortalController extends Controller
                 ? ($matchedLink['translation_code_key'] ?? null)
                 : ($matchedLink->translation_code_key ?? null);
         } else {
-            $navKey = Cache::remember('nav_key_' . md5($lookupUrl), 3600, function () use ($lookupUrl) {
+            $navKey = Cache::remember('nav_key_'.md5($lookupUrl), 3600, function () use ($lookupUrl) {
                 return DB::table('table_of_contents')
                     ->where('destination_url', $lookupUrl)
                     ->value('translation_code_key');
             });
         }
 
-        $defaultKey = $fallbackBookKey ?? ('public_label_' . ($book->book_url === '/' ? 'Landing' : Str::studly(basename($book->book_url))));
+        $defaultKey = $fallbackBookKey ?? ('public_label_'.($book->book_url === '/' ? 'Landing' : Str::studly(basename($book->book_url))));
         $bookKey = $navKey ?: $defaultKey;
 
         $moduleTokens = $filteredModules->pluck('module_token')->toArray();

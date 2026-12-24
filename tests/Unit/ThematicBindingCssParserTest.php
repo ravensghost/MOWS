@@ -17,7 +17,7 @@ class ThematicBindingCssParserTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->parser = new ThematicBindingCssParser();
+        $this->parser = new ThematicBindingCssParser;
     }
 
     #[Test]
@@ -53,13 +53,13 @@ class ThematicBindingCssParserTest extends TestCase
     public function build_grouped_variables_assigns_categories_hex_flags_and_usage_tooltips(): void
     {
         $variables = [
-            '--theme-font-body'     => 'Inter, sans-serif',
-            '--theme-bg-primary'    => '#0F172AFF',
+            '--theme-font-body' => 'Inter, sans-serif',
+            '--theme-bg-primary' => '#0F172AFF',
             '--theme-banner-height' => '180px',
             '--theme-sidebar-width' => '250px',
-            '--theme-button-bg'     => '#2563EBFF',
-            '--theme-shadow-card'   => '0 4px 6px #00000040',
-            '--theme-custom-glow'   => '#38BDF8FF',
+            '--theme-button-bg' => '#2563EBFF',
+            '--theme-shadow-card' => '0 4px 6px #00000040',
+            '--theme-custom-glow' => '#38BDF8FF',
         ];
 
         $usage = [
@@ -111,13 +111,13 @@ class ThematicBindingCssParserTest extends TestCase
     {
         $usageMap = [
             '--theme-bg-primary' => ['visual.css' => ['.card']],
-            '--theme-bg-image'   => ['visual.css' => ['.hero']],
+            '--theme-bg-image' => ['visual.css' => ['.hero']],
         ];
 
         $css = $this->parser->compileRootCss([
             '--theme-bg-primary' => '#0F172AFF',
-            '--theme-bg-image'   => '/images/general/starfield.webp',
-            '--not-a-theme-var'  => '#000000FF',
+            '--theme-bg-image' => '/images/general/starfield.webp',
+            '--not-a-theme-var' => '#000000FF',
             '--theme-legacy-var' => '#111111FF',
         ], $usageMap);
 

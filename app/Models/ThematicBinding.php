@@ -18,7 +18,7 @@ class ThematicBinding extends Model
     ];
 
     protected $casts = [
-        'is_active'         => 'boolean',
+        'is_active' => 'boolean',
         'is_global_default' => 'boolean',
     ];
 }

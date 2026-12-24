@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Configuration;
 use App\Models\Division;
 use App\Models\Insignia;
 use App\Models\InsigniaCatalogue;

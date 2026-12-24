@@ -116,7 +116,7 @@ class AuditLogTest extends TestCase
         $archiveFilename = $service->maybeRotateAndPrune();
 
         $this->assertNotNull($archiveFilename);
-        $relativePath = AuditLogService::ARCHIVE_DIRECTORY . '/' . $archiveFilename;
+        $relativePath = AuditLogService::ARCHIVE_DIRECTORY.'/'.$archiveFilename;
         $this->createdArchives[] = $relativePath;
 
         $disk = Storage::disk('local');
@@ -141,8 +141,8 @@ class AuditLogTest extends TestCase
             'guard_name' => 'web',
         ]));
 
-        $filename = 'audit_archive_test_' . uniqid() . '.txt';
-        $relativePath = AuditLogService::ARCHIVE_DIRECTORY . '/' . $filename;
+        $filename = 'audit_archive_test_'.uniqid().'.txt';
+        $relativePath = AuditLogService::ARCHIVE_DIRECTORY.'/'.$filename;
         $this->createdArchives[] = $relativePath;
 
         Storage::disk('local')->put($relativePath, "Sample private archive content\n");

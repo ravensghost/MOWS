@@ -77,7 +77,7 @@ class EnsureAdminAccess
      * Gate all /admin/* routes behind authentication, active-account status,
      * and canonical administrative clearance.
      *
-     * @param Closure(Request): (Response) $next
+     * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {

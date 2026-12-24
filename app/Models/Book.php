@@ -52,7 +52,7 @@ class Book extends Model
             return '/';
         }
 
-        return '/' . ltrim($trimmed, '/');
+        return '/'.ltrim($trimmed, '/');
     }
 
     /**

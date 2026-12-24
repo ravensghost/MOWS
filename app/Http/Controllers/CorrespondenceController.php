@@ -230,7 +230,7 @@ class CorrespondenceController extends Controller
                     'emails.notification',
                     [
                         'title' => "New {$thread->thread_mode} Transmission",
-                        'body' => "{$senderName} sent you a message in '{$subjectLine}':\n\n" . strip_tags($correspondenceText),
+                        'body' => "{$senderName} sent you a message in '{$subjectLine}':\n\n".strip_tags($correspondenceText),
                     ]
                 );
             }

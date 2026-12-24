@@ -35,7 +35,7 @@ class AdminBuilderConcurrencyTest extends TestCase
         Cache::flush();
 
         $role = Role::firstOrCreate([
-            'name'       => 'webmaster',
+            'name' => 'webmaster',
             'guard_name' => 'web',
         ]);
 
@@ -47,8 +47,8 @@ class AdminBuilderConcurrencyTest extends TestCase
     public function book_update_rejects_stale_timestamp_and_accepts_current_timestamp(): void
     {
         $book = Book::create([
-            'book_title'   => 'Concurrency Test Book',
-            'book_url'     => '/concurrency-test-book-' . uniqid(),
+            'book_title' => 'Concurrency Test Book',
+            'book_url' => '/concurrency-test-book-'.uniqid(),
             'is_published' => true,
         ]);
 
@@ -57,9 +57,9 @@ class AdminBuilderConcurrencyTest extends TestCase
 
         $this->actingAs($this->webmaster)
             ->putJson(route('admin.books.update', $book), [
-                'book_title'          => 'Stale Overwrite Attempt',
-                'book_url'            => $book->book_url,
-                'is_published'        => true,
+                'book_title' => 'Stale Overwrite Attempt',
+                'book_url' => $book->book_url,
+                'is_published' => true,
                 'expected_updated_at' => $staleTimestamp,
             ])
             ->assertStatus(409)
@@ -70,9 +70,9 @@ class AdminBuilderConcurrencyTest extends TestCase
 
         $this->actingAs($this->webmaster)
             ->putJson(route('admin.books.update', $book), [
-                'book_title'          => 'Updated Book Title',
-                'book_url'            => $book->book_url,
-                'is_published'        => true,
+                'book_title' => 'Updated Book Title',
+                'book_url' => $book->book_url,
+                'is_published' => true,
                 'expected_updated_at' => $currentTimestamp,
             ])
             ->assertOk()
@@ -85,14 +85,14 @@ class AdminBuilderConcurrencyTest extends TestCase
     public function book_module_config_update_enforces_optimistic_concurrency(): void
     {
         $book = Book::create([
-            'book_title'   => 'Module Config Book',
-            'book_url'     => '/module-config-book-' . uniqid(),
+            'book_title' => 'Module Config Book',
+            'book_url' => '/module-config-book-'.uniqid(),
             'is_published' => true,
         ]);
 
         $module = Module::create([
             'module_title' => 'Concurrency Test Module',
-            'module_token' => 'concurrency_test_module_' . uniqid(),
+            'module_token' => 'concurrency_test_module_'.uniqid(),
         ]);
 
         $staleTimestamp = $book->updated_at->copy()->subMinutes(10)->toIso8601String();
@@ -100,7 +100,7 @@ class AdminBuilderConcurrencyTest extends TestCase
 
         $this->actingAs($this->webmaster)
             ->putJson("/admin/books/{$book->id}/modules/{$module->id}/config", [
-                'book_config'         => ['title' => 'Stale Title'],
+                'book_config' => ['title' => 'Stale Title'],
                 'expected_updated_at' => $staleTimestamp,
             ])
             ->assertStatus(409)
@@ -109,7 +109,7 @@ class AdminBuilderConcurrencyTest extends TestCase
 
         $this->actingAs($this->webmaster)
             ->putJson("/admin/books/{$book->id}/modules/{$module->id}/config", [
-                'book_config'         => ['title' => 'Fresh Title'],
+                'book_config' => ['title' => 'Fresh Title'],
                 'expected_updated_at' => $currentTimestamp,
             ])
             ->assertOk()
@@ -126,7 +126,7 @@ class AdminBuilderConcurrencyTest extends TestCase
     public function grid_update_rejects_stale_timestamp_and_accepts_current_timestamp(): void
     {
         $grid = Grid::create([
-            'grid_title'    => 'Concurrency Test Grid',
+            'grid_title' => 'Concurrency Test Grid',
             'grid_synopsis' => 'Initial synopsis',
         ]);
 
@@ -135,9 +135,9 @@ class AdminBuilderConcurrencyTest extends TestCase
 
         $this->actingAs($this->webmaster)
             ->putJson("/admin/grids/{$grid->id}", [
-                'grid_title'          => 'Stale Grid Title',
-                'grid_synopsis'       => 'Stale',
-                'grid_modules'        => [
+                'grid_title' => 'Stale Grid Title',
+                'grid_synopsis' => 'Stale',
+                'grid_modules' => [
                     ['grid_module_title' => 'content', 'column_span' => 12, 'row_span' => 1],
                 ],
                 'expected_updated_at' => $staleTimestamp,
@@ -150,9 +150,9 @@ class AdminBuilderConcurrencyTest extends TestCase
 
         $this->actingAs($this->webmaster)
             ->putJson("/admin/grids/{$grid->id}", [
-                'grid_title'          => 'Fresh Grid Title',
-                'grid_synopsis'       => 'Updated synopsis',
-                'grid_modules'        => [
+                'grid_title' => 'Fresh Grid Title',
+                'grid_synopsis' => 'Updated synopsis',
+                'grid_modules' => [
                     ['grid_module_title' => 'content', 'column_span' => 12, 'row_span' => 1],
                 ],
                 'expected_updated_at' => $currentTimestamp,
@@ -177,34 +177,34 @@ class AdminBuilderConcurrencyTest extends TestCase
         );
 
         $customParam = TableOfContentParameter::create([
-            'parameter_mode'       => 'group',
-            'parameter_value'      => 'Concurrency Group ' . uniqid(),
-            'parameter_title'      => 'label_concurrency_group',
+            'parameter_mode' => 'group',
+            'parameter_value' => 'Concurrency Group '.uniqid(),
+            'parameter_title' => 'label_concurrency_group',
             'parameter_sort_order' => 90,
         ]);
 
         $entry = TableOfContent::create([
-            'translation_code_key' => 'nav_concurrency_' . uniqid(),
-            'destination_url'      => '/concurrency-nav-' . uniqid(),
-            'display_location'     => $locationParam->parameter_value,
-            'access_clearance'     => 'public',
-            'window_target'        => '_self',
-            'entry_sort_order'     => 10,
-            'group_sort_order'     => 0,
-            'is_visible'           => true,
+            'translation_code_key' => 'nav_concurrency_'.uniqid(),
+            'destination_url' => '/concurrency-nav-'.uniqid(),
+            'display_location' => $locationParam->parameter_value,
+            'access_clearance' => 'public',
+            'window_target' => '_self',
+            'entry_sort_order' => 10,
+            'group_sort_order' => 0,
+            'is_visible' => true,
         ]);
 
         // 1. Entry concurrency check
         $this->actingAs($this->webmaster)
             ->putJson("/admin/table-of-contents/{$entry->id}", [
                 'translation_code_key' => $entry->translation_code_key,
-                'destination_url'      => '/stale-url',
-                'display_location'     => 'primary',
-                'access_clearance'     => 'public',
-                'window_target'        => '_self',
-                'entry_sort_order'     => 10,
-                'is_visible'           => true,
-                'expected_updated_at'  => $entry->updated_at->copy()->subMinutes(5)->toIso8601String(),
+                'destination_url' => '/stale-url',
+                'display_location' => 'primary',
+                'access_clearance' => 'public',
+                'window_target' => '_self',
+                'entry_sort_order' => 10,
+                'is_visible' => true,
+                'expected_updated_at' => $entry->updated_at->copy()->subMinutes(5)->toIso8601String(),
             ])
             ->assertStatus(409)
             ->assertJsonPath('status', 'error')
@@ -213,13 +213,13 @@ class AdminBuilderConcurrencyTest extends TestCase
         $this->actingAs($this->webmaster)
             ->putJson("/admin/table-of-contents/{$entry->id}", [
                 'translation_code_key' => $entry->translation_code_key,
-                'destination_url'      => '/updated-concurrency-url',
-                'display_location'     => 'primary',
-                'access_clearance'     => 'public',
-                'window_target'        => '_self',
-                'entry_sort_order'     => 20,
-                'is_visible'           => true,
-                'expected_updated_at'  => $entry->updated_at->toIso8601String(),
+                'destination_url' => '/updated-concurrency-url',
+                'display_location' => 'primary',
+                'access_clearance' => 'public',
+                'window_target' => '_self',
+                'entry_sort_order' => 20,
+                'is_visible' => true,
+                'expected_updated_at' => $entry->updated_at->toIso8601String(),
             ])
             ->assertOk()
             ->assertJsonPath('status', 'success');
@@ -229,11 +229,11 @@ class AdminBuilderConcurrencyTest extends TestCase
         // 2. Parameter concurrency check
         $this->actingAs($this->webmaster)
             ->putJson("/admin/table-of-contents/options/{$customParam->id}", [
-                'parameter_mode'       => 'group',
-                'parameter_value'      => 'Stale Value',
-                'parameter_title'      => 'label_stale',
+                'parameter_mode' => 'group',
+                'parameter_value' => 'Stale Value',
+                'parameter_title' => 'label_stale',
                 'parameter_sort_order' => 95,
-                'expected_updated_at'  => $customParam->updated_at->copy()->subMinutes(5)->toIso8601String(),
+                'expected_updated_at' => $customParam->updated_at->copy()->subMinutes(5)->toIso8601String(),
             ])
             ->assertStatus(409)
             ->assertJsonPath('status', 'error')
@@ -241,11 +241,11 @@ class AdminBuilderConcurrencyTest extends TestCase
 
         $this->actingAs($this->webmaster)
             ->putJson("/admin/table-of-contents/options/{$customParam->id}", [
-                'parameter_mode'       => 'group',
-                'parameter_value'      => 'Fresh Group Value',
-                'parameter_title'      => 'label_fresh',
+                'parameter_mode' => 'group',
+                'parameter_value' => 'Fresh Group Value',
+                'parameter_title' => 'label_fresh',
                 'parameter_sort_order' => 95,
-                'expected_updated_at'  => $customParam->updated_at->toIso8601String(),
+                'expected_updated_at' => $customParam->updated_at->toIso8601String(),
             ])
             ->assertOk()
             ->assertJsonPath('status', 'success');
@@ -256,18 +256,18 @@ class AdminBuilderConcurrencyTest extends TestCase
     #[Test]
     public function thematic_binding_css_update_enforces_optimistic_concurrency(): void
     {
-        $tempDirName = 'test_concurrency_skin_' . uniqid();
-        $tempSkinPath = public_path('skins/' . $tempDirName);
+        $tempDirName = 'test_concurrency_skin_'.uniqid();
+        $tempSkinPath = public_path('skins/'.$tempDirName);
 
         try {
             ThematicBinding::query()->update(['is_global_default' => 0]);
 
             $skin = ThematicBinding::create([
-                'binding_title'         => 'Temp Concurrency Skin',
-                'directory_name'        => $tempDirName,
-                'package_version'       => '1.0',
-                'is_active'             => 1,
-                'is_global_default'     => 1,
+                'binding_title' => 'Temp Concurrency Skin',
+                'directory_name' => $tempDirName,
+                'package_version' => '1.0',
+                'is_active' => 1,
+                'is_global_default' => 1,
                 'custom_head_injection' => '',
             ]);
 
@@ -277,8 +277,8 @@ class AdminBuilderConcurrencyTest extends TestCase
             $this->actingAs($this->webmaster)
                 ->postJson(route('admin.thematic_bindings.css'), [
                     'custom_head_injection' => '<!-- stale -->',
-                    'theme_vars'            => [],
-                    'expected_updated_at'   => $staleTimestamp,
+                    'theme_vars' => [],
+                    'expected_updated_at' => $staleTimestamp,
                 ])
                 ->assertStatus(409)
                 ->assertJsonPath('status', 'error')
@@ -287,8 +287,8 @@ class AdminBuilderConcurrencyTest extends TestCase
             $this->actingAs($this->webmaster)
                 ->postJson(route('admin.thematic_bindings.css'), [
                     'custom_head_injection' => '<!-- fresh -->',
-                    'theme_vars'            => [],
-                    'expected_updated_at'   => $currentTimestamp,
+                    'theme_vars' => [],
+                    'expected_updated_at' => $currentTimestamp,
                 ])
                 ->assertOk()
                 ->assertJsonPath('status', 'success');

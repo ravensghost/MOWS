@@ -93,7 +93,7 @@ abstract class Controller
         $normalised = strtolower(Book::normaliseUrl($url));
 
         foreach (self::RESERVED_BOOK_PREFIXES as $prefix) {
-            if ($normalised === $prefix || str_starts_with($normalised, $prefix . '/')) {
+            if ($normalised === $prefix || str_starts_with($normalised, $prefix.'/')) {
                 return true;
             }
         }
@@ -160,7 +160,7 @@ abstract class Controller
                 lexicon($lexiconKey, $fallbackMessage),
                 409,
                 [
-                    'conflict'           => true,
+                    'conflict' => true,
                     'current_updated_at' => $current->toIso8601String(),
                 ]
             );
@@ -171,7 +171,7 @@ abstract class Controller
                 lexicon($lexiconKey, $fallbackMessage),
                 409,
                 [
-                    'conflict'           => true,
+                    'conflict' => true,
                     'current_updated_at' => $current->toIso8601String(),
                 ]
             );
@@ -190,9 +190,9 @@ abstract class Controller
         int $statusCode = 200
     ): JsonResponse {
         return response()->json([
-            'status'   => 'success',
-            'message'  => $message,
-            'data'     => $data,
+            'status' => 'success',
+            'message' => $message,
+            'data' => $data,
             'redirect' => $redirect,
         ], $statusCode);
     }
@@ -207,9 +207,9 @@ abstract class Controller
         ?string $redirect = null
     ): JsonResponse {
         return response()->json([
-            'status'   => 'error',
-            'message'  => $message,
-            'data'     => $data,
+            'status' => 'error',
+            'message' => $message,
+            'data' => $data,
             'redirect' => $redirect,
         ], $statusCode);
     }
@@ -239,7 +239,7 @@ abstract class Controller
         Log::warning("System Book self-healing fallback activated for [{$primaryUrl}].");
 
         $fallbackGrid = new Grid([
-            'grid_title'    => 'System Recovery Fallback Grid',
+            'grid_title' => 'System Recovery Fallback Grid',
             'grid_synopsis' => 'In-memory fallback grid preventing administrative lockout.',
         ]);
 
@@ -259,8 +259,8 @@ abstract class Controller
         }
 
         $fallbackBook = new Book([
-            'book_title'   => 'System Recovery',
-            'book_url'     => $primaryUrl,
+            'book_title' => 'System Recovery',
+            'book_url' => $primaryUrl,
             'is_published' => true,
         ]);
         $fallbackBook->setRelation('grid', $fallbackGrid);

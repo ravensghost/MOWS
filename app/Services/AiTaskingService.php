@@ -13,7 +13,7 @@ class AiTaskingService
 
     public function __construct(AiCore $aiCore)
     {
-        $this->aiCore =$aiCore;
+        $this->aiCore = $aiCore;
     }
 
     /**
@@ -21,7 +21,12 @@ class AiTaskingService
      */
     public function generateCommsHeader(array $params = []): string
     {
-        $templateStyle = strtolower((string) ($params['template_style'] ?? 'sci-fi'));$sender = $params['sender'] ?? 'Sector Command';$recipient = $params['recipient'] ?? 'All Assigned Personnel';$clearance = $params['clearance'] ?? 'LEVEL-3 RESTRICTED';$protocol = $params['protocol'] ?? 'SUBSPACE-ALPHA';$worldDate = function_exists('world_date') ? world_date(now()) : now()->format('M d, Y H:i');
+        $templateStyle = strtolower((string) ($params['template_style'] ?? 'sci-fi'));
+        $sender = $params['sender'] ?? 'Sector Command';
+        $recipient = $params['recipient'] ?? 'All Assigned Personnel';
+        $clearance = $params['clearance'] ?? 'LEVEL-3 RESTRICTED';
+        $protocol = $params['protocol'] ?? 'SUBSPACE-ALPHA';
+        $worldDate = function_exists('world_date') ? world_date(now()) : now()->format('M d, Y H:i');
 
         [$wrapperTag,$wrapperClass, $syntaxMarker] = match ($templateStyle) {
             'fantasy', 'parchment' => ['div', 'folio-parchment', '~*~'],
@@ -30,33 +35,33 @@ class AiTaskingService
         };
 
         $skeleton = "<{$wrapperTag} class=\"{$wrapperClass}\">"
-            . "<p><strong>{$syntaxMarker} OFFICIAL DISPATCH {$syntaxMarker}</strong><br>"
-            . "<strong>SENDER:</strong> {$sender}<br>"
-            . "<strong>RECIPIENT:</strong> {$recipient}<br>"
-            . "<strong>SECURITY CLEARANCE:</strong> {$clearance}<br>"
-            . "<strong>ENCRYPTION PROTOCOL:</strong> {$protocol}<br>"
-            . "<strong>DATE:</strong> {$worldDate}</p>"
-            . "</{$wrapperTag}>";
+            ."<p><strong>{$syntaxMarker} OFFICIAL DISPATCH {$syntaxMarker}</strong><br>"
+            ."<strong>SENDER:</strong> {$sender}<br>"
+            ."<strong>RECIPIENT:</strong> {$recipient}<br>"
+            ."<strong>SECURITY CLEARANCE:</strong> {$clearance}<br>"
+            ."<strong>ENCRYPTION PROTOCOL:</strong> {$protocol}<br>"
+            ."<strong>DATE:</strong> {$worldDate}</p>"
+            ."</{$wrapperTag}>";
 
         if (! $this->aiCore->isToolEnabled('ai_tool_gm_tasking_enabled') || empty($params['enhance_with_ai'])) {
             return $skeleton;
         }
 
         $prompt = "Using this exact HTML communication header block:\n{$skeleton}\n\n"
-            . "Add a single 1-sentence atmospheric routing or authentication status line inside the block right below DATE. "
-            . "Preserve the wrapper tag, class ('{$wrapperClass}'), and syntax marker ('{$syntaxMarker}') with zero markdown fences. Enforce British English spelling.";
+            .'Add a single 1-sentence atmospheric routing or authentication status line inside the block right below DATE. '
+            ."Preserve the wrapper tag, class ('{$wrapperClass}'), and syntax marker ('{$syntaxMarker}') with zero markdown fences. Enforce British English spelling.";
 
         return $this->aiCore->generate($prompt, [
             'temperature' => 0.4,
-            'max_tokens'  => 256,
-            'fallback'    => $skeleton,
+            'max_tokens' => 256,
+            'fallback' => $skeleton,
         ]);
     }
 
     /**
      * Step 2: Generate ONLY the Operational Brief & Intelligence Report for a target location or faction.
      */
-     public function generateOperationalBrief(string $title, string $targetLocation, string $hookHint = ''): string
+    public function generateOperationalBrief(string $title, string $targetLocation, string $hookHint = ''): string
     {
         $formattedLocation = $this->normaliseCompartmentFormat($targetLocation);
         $fallback = "<p><strong>Operational Brief ({$formattedLocation}):</strong> {$hookHint}</p>";
@@ -66,8 +71,8 @@ class AiTaskingService
         }
 
         $prompt = "Generate ONLY an in-universe 'Operational Brief & Intelligence Report' (2 concise HTML paragraphs) for tasking order '{$title}' at target location '{$formattedLocation}'. "
-            . (! empty($hookHint) ? "Tactical Context: {$hookHint}. " : '')
-            . "Do NOT include rewards or act milestones. Enforce British English spelling.";
+            .(! empty($hookHint) ? "Tactical Context: {$hookHint}. " : '')
+            .'Do NOT include rewards or act milestones. Enforce British English spelling.';
 
         return $this->aiCore->generate($prompt, [
             'temperature' => 0.7,
@@ -79,7 +84,7 @@ class AiTaskingService
     /**
      * Step 3: Generate ONLY the Terms, Compensation & Logistics clauses.
      */
-     public function generateTermsAndLogistics(string $title, string $patron = 'Command Authority', string $hint = ''): string
+    public function generateTermsAndLogistics(string $title, string $patron = 'Command Authority', string $hint = ''): string
     {
         $fallback = "<ul><li><strong>Issuing Authority:</strong> {$patron}</li><li><strong>Logistics:</strong> Standard operational allocation.</li></ul>";
 
@@ -88,8 +93,8 @@ class AiTaskingService
         }
 
         $prompt = "Generate ONLY the 'Terms, Compensation & Logistics' section (as a concise HTML bulleted list <ul><li>...</li></ul>) for tasking commission '{$title}' issued by '{$patron}'. "
-            . (! empty($hint) ? "Parameters: {$hint}. " : '')
-            . "Cover logistical support, commendation/resource allocation, and operational contingencies. Enforce British English spelling.";
+            .(! empty($hint) ? "Parameters: {$hint}. " : '')
+            .'Cover logistical support, commendation/resource allocation, and operational contingencies. Enforce British English spelling.';
 
         return $this->aiCore->generate($prompt, [
             'temperature' => 0.6,
@@ -101,9 +106,10 @@ class AiTaskingService
     /**
      * Step 4: Generate ONLY the Multi-Stage Story Arc Milestones (Acts I through IV).
      */
-    public function generateStoryArcMilestones(string $title, string $targetLocation, string$briefSummary = ''): array
+    public function generateStoryArcMilestones(string $title, string $targetLocation, string $briefSummary = ''): array
     {
-        $formattedLocation =$this->normaliseCompartmentFormat($targetLocation);$fallback = [
+        $formattedLocation = $this->normaliseCompartmentFormat($targetLocation);
+        $fallback = [
             'milestones' => [
                 ['act' => 'Act I', 'title' => 'Deployment & Briefing', 'objective' => "Assemble at {$formattedLocation} and review initial telemetry."],
                 ['act' => 'Act II', 'title' => 'Primary Investigation', 'objective' => 'Engage with the core anomaly or operational contact.'],
@@ -117,8 +123,8 @@ class AiTaskingService
         }
 
         $prompt = "Generate a 4-stage sequential narrative roadmap (Acts I through IV) for the tasking order '{$title}' set at '{$formattedLocation}'. "
-            . (! empty($briefSummary) ? "Context: {$briefSummary}. " : '')
-            . "Return ONLY a JSON object with key 'milestones' containing 4 objects, each with 'act' ('Act I'..'Act IV'), 'title', and 'objective' (1 sentence in British English).";
+            .(! empty($briefSummary) ? "Context: {$briefSummary}. " : '')
+            ."Return ONLY a JSON object with key 'milestones' containing 4 objects, each with 'act' ('Act I'..'Act IV'), 'title', and 'objective' (1 sentence in British English).";
 
         try {
             return $this->aiCore->generateJson($prompt, ['temperature' => 0.6, 'max_tokens' => 768]);
@@ -132,13 +138,13 @@ class AiTaskingService
      */
     public function publishToBulletin(string $title, string $compiledHtml, ?int $authorUserId = null): Bulletin
     {
-        $cleanHtml = function_exists('purify_html') ? purify_html($compiledHtml) :$compiledHtml;
+        $cleanHtml = function_exists('purify_html') ? purify_html($compiledHtml) : $compiledHtml;
 
         return Bulletin::create([
             'bulletin_title' => $title,
-            'bulletin_text'  => $cleanHtml,
-            'user_id'        => $authorUserId ?? auth()->id(),
-            'published_at'   => now(),
+            'bulletin_text' => $cleanHtml,
+            'user_id' => $authorUserId ?? auth()->id(),
+            'published_at' => now(),
         ]);
     }
 
@@ -167,21 +173,21 @@ class AiTaskingService
                 : ['ic_day' => (int) ($payload['ic_day'] ?? 1), 'ic_time' => (string) ($payload['ic_time'] ?? '0800')];
 
             $folio = Folio::create([
-                'volume_id'         => $payload['volume_id'],
-                'user_id'           => $payload['user_id'] ?? auth()->id(),
+                'volume_id' => $payload['volume_id'],
+                'user_id' => $payload['user_id'] ?? auth()->id(),
                 'active_persona_id' => $payload['active_persona_id'] ?? null,
-                'folio_mode'        => $payload['folio_mode'] ?? 'mission',
-                'folio_title'       => $payload['folio_title'] ?? 'Tasking Order: Operational Deployment',
-                'folio_text'        => function_exists('purify_html')
+                'folio_mode' => $payload['folio_mode'] ?? 'mission',
+                'folio_title' => $payload['folio_title'] ?? 'Tasking Order: Operational Deployment',
+                'folio_text' => function_exists('purify_html')
                     ? purify_html((string) ($payload['folio_text'] ?? ''))
                     : ($payload['folio_text'] ?? ''),
-                'folio_status'      => $payload['folio_status'] ?? 'draft',
-                'scene_location'    => $location,
-                'ic_day'            => $payload['ic_day'] ?? $icParts['ic_day'],
-                'ic_time'           => $payload['ic_time'] ?? $icParts['ic_time'],
-                'content_tier_l'    => (int) ($payload['content_tier_l'] ?? 1),
-                'content_tier_s'    => (int) ($payload['content_tier_s'] ?? 0),
-                'content_tier_v'    => (int) ($payload['content_tier_v'] ?? 1),
+                'folio_status' => $payload['folio_status'] ?? 'draft',
+                'scene_location' => $location,
+                'ic_day' => $payload['ic_day'] ?? $icParts['ic_day'],
+                'ic_time' => $payload['ic_time'] ?? $icParts['ic_time'],
+                'content_tier_l' => (int) ($payload['content_tier_l'] ?? 1),
+                'content_tier_s' => (int) ($payload['content_tier_s'] ?? 0),
+                'content_tier_v' => (int) ($payload['content_tier_v'] ?? 1),
             ]);
 
             if (! empty($payload['log_mission_calendar'])) {
@@ -191,14 +197,14 @@ class AiTaskingService
 
                 MissionCalendar::create([
                     'chronological_engine_id' => $payload['chronological_engine_id'] ?? $activeEngineId,
-                    'event_title'             => $payload['event_title'] ?? $folio->folio_title,
-                    'event_synopsis'          => $payload['event_synopsis'] ?? "Active tasking deployment at {$location}.",
-                    'gregorian_start_date'    => $startDate,
-                    'gregorian_end_date'      => $endDate,
+                    'event_title' => $payload['event_title'] ?? $folio->folio_title,
+                    'event_synopsis' => $payload['event_synopsis'] ?? "Active tasking deployment at {$location}.",
+                    'gregorian_start_date' => $startDate,
+                    'gregorian_end_date' => $endDate,
                     'in_universe_date_string' => $worldDate,
-                    'volume_id'               => $folio->volume_id,
-                    'folio_id'                => $folio->id,
-                    'created_by_user_id'      => $folio->user_id,
+                    'volume_id' => $folio->volume_id,
+                    'folio_id' => $folio->id,
+                    'created_by_user_id' => $folio->user_id,
                 ]);
             }
 
@@ -224,6 +230,6 @@ class AiTaskingService
             return str_replace(' - ', ' — ', $trimmed);
         }
 
-        return 'Sector 01 — ' . $trimmed;
+        return 'Sector 01 — '.$trimmed;
     }
 }

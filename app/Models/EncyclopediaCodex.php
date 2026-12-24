@@ -38,9 +38,9 @@ class EncyclopediaCodex extends Model
     protected function casts(): array
     {
         return [
-            'is_visible'        => 'boolean',
+            'is_visible' => 'boolean',
             'locked_by_user_id' => 'integer',
-            'locked_at'         => 'datetime',
+            'locked_at' => 'datetime',
         ];
     }
 

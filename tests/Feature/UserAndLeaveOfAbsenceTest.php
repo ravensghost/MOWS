@@ -2,14 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\Persona;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
-use App\Models\AuditLog;
-use Illuminate\Support\Facades\Hash;
 
 /**
  * Consolidated feature tests for admin user role assignment, Leave of Absence (LOA)
@@ -101,6 +101,7 @@ class UserAndLeaveOfAbsenceTest extends TestCase
             'loa_return_date' => now()->addDays(7)->toDateString(),
         ])->assertUnauthorized();
     }
+
     #[Test]
     public function staff_with_manage_users_can_issue_temporary_password_and_enforce_rotation(): void
     {

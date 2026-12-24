@@ -49,7 +49,7 @@ class PersonaAssignmentController extends Controller
         $assignmentChanged = (int) $model->assignment_id !== (int) $validated['assignment_id'];
 
         $reasonSuffix = ! empty($validated['reason'])
-            ? ' Reason: ' . $validated['reason']
+            ? ' Reason: '.$validated['reason']
             : ' (Updated via Roster Management)';
 
         DB::transaction(function () use ($model, $validated, $oldInsignia, $oldAssignment, $insigniaChanged, $assignmentChanged, $reasonSuffix): void {

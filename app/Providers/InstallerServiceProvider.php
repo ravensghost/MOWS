@@ -55,13 +55,13 @@ class InstallerServiceProvider extends ServiceProvider
             if (preg_match('/^APP_KEY=(.+)$/m', $envContent, $matches) && trim($matches[1]) !== '') {
                 $currentKey = trim($matches[1], " \t\n\r\0\x0B\"'");
             } else {
-                $currentKey = 'base64:' . base64_encode(random_bytes(32));
+                $currentKey = 'base64:'.base64_encode(random_bytes(32));
 
                 if ($envContent !== '') {
                     if (preg_match('/^APP_KEY=.*$/m', $envContent)) {
-                        $envContent = (string) preg_replace('/^APP_KEY=.*$/m', 'APP_KEY=' . $currentKey, $envContent, 1);
+                        $envContent = (string) preg_replace('/^APP_KEY=.*$/m', 'APP_KEY='.$currentKey, $envContent, 1);
                     } else {
-                        $envContent .= "\nAPP_KEY=" . $currentKey . "\n";
+                        $envContent .= "\nAPP_KEY=".$currentKey."\n";
                     }
 
                     @file_put_contents($envPath, $envContent);

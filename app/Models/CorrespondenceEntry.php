@@ -1,4 +1,5 @@
 <?php
+
 // === app/Models/CorrespondenceEntry.php ===
 
 namespace App\Models;
@@ -19,8 +20,8 @@ class CorrespondenceEntry extends Model
 
     protected $casts = [
         'correspondence_thread_id' => 'integer',
-        'user_id'                  => 'integer',
-        'persona_id'               => 'integer',
+        'user_id' => 'integer',
+        'persona_id' => 'integer',
     ];
 
     public function thread(): BelongsTo

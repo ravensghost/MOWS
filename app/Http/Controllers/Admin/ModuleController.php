@@ -101,7 +101,7 @@ class ModuleController extends Controller
             if ($columnsCount > 0) {
                 $parts[] = "{$columnsCount} column(s) added";
             }
-            $schemaSummary = ' (' . implode(', ', $parts) . ')';
+            $schemaSummary = ' ('.implode(', ', $parts).')';
         }
 
         return $this->jsonSuccess(

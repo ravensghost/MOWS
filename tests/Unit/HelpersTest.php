@@ -81,8 +81,8 @@ class HelpersTest extends TestCase
     public function purify_html_strips_scripts_and_preserves_safe_semantic_html(): void
     {
         $dirty = '<p>Hello <script>alert(1)</script><strong>world</strong></p>'
-            . '<blockquote><p>Incoming transmission</p></blockquote>'
-            . '<span>Qapla</span>';
+            .'<blockquote><p>Incoming transmission</p></blockquote>'
+            .'<span>Qapla</span>';
 
         $clean = purify_html($dirty);
 

@@ -16,8 +16,8 @@ class Division extends Model
     protected $casts = [
         'division_catalogue_id' => 'integer',
         'insignia_catalogue_id' => 'integer',
-        'division_sort_order'   => 'integer',
-        'is_visible'            => 'boolean',
+        'division_sort_order' => 'integer',
+        'is_visible' => 'boolean',
     ];
 
     protected static function booted(): void

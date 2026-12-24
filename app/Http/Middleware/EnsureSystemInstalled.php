@@ -33,9 +33,9 @@ class EnsureSystemInstalled
 
         if ($request->expectsJson()) {
             return response()->json([
-                'status'   => 'error',
-                'message'  => 'System installation is incomplete. Redirecting to Setup Wizard.',
-                'data'     => null,
+                'status' => 'error',
+                'message' => 'System installation is incomplete. Redirecting to Setup Wizard.',
+                'data' => null,
                 'redirect' => url('/setup'),
             ], 503);
         }

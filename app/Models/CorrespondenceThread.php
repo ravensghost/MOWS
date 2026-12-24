@@ -1,4 +1,5 @@
 <?php
+
 // === app/Models/CorrespondenceThread.php ===
 
 namespace App\Models;
@@ -48,15 +49,15 @@ class CorrespondenceThread extends Model
         $senderId = $sender?->id ?? $recipientIds->first();
 
         $thread = self::create([
-            'thread_mode'  => 'OOC',
+            'thread_mode' => 'OOC',
             'thread_title' => $subject,
         ]);
 
         CorrespondenceParticipant::create([
             'correspondence_thread_id' => $thread->id,
-            'user_id'                  => $senderId,
-            'persona_id'               => null,
-            'last_read_at'             => now(),
+            'user_id' => $senderId,
+            'persona_id' => null,
+            'last_read_at' => now(),
         ]);
 
         foreach ($recipientIds as $recipientId) {
@@ -66,17 +67,17 @@ class CorrespondenceThread extends Model
 
             CorrespondenceParticipant::create([
                 'correspondence_thread_id' => $thread->id,
-                'user_id'                  => $recipientId,
-                'persona_id'               => null,
-                'last_read_at'             => null,
+                'user_id' => $recipientId,
+                'persona_id' => null,
+                'last_read_at' => null,
             ]);
         }
 
         CorrespondenceEntry::create([
             'correspondence_thread_id' => $thread->id,
-            'user_id'                  => $senderId,
-            'persona_id'               => null,
-            'correspondence_text'      => $body,
+            'user_id' => $senderId,
+            'persona_id' => null,
+            'correspondence_text' => $body,
         ]);
 
         return $thread;

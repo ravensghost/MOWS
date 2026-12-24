@@ -6,6 +6,7 @@ use App\Models\ChronologicalEngine;
 use App\Models\Configuration;
 use App\Models\LexiconCodex;
 use App\Models\Module;
+use App\Models\UserAttribute;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
@@ -60,7 +61,7 @@ if (! function_exists('lexicon')) {
                         ];
                     })->toArray();
                 });
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 return $default !== '' ? $default : $semanticToken;
             }
 
@@ -115,7 +116,7 @@ if (! function_exists('lexicon')) {
                     ]
                 );
                 $persisted = true;
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 Log::warning("Lexicon auto-discover failed for [{$semanticToken}]: {$e->getMessage()}");
             }
 
@@ -176,7 +177,7 @@ if (! function_exists('purify_html')) {
         static $sanitizer = null;
 
         if ($sanitizer === null) {
-            $config = (new HtmlSanitizerConfig())
+            $config = (new HtmlSanitizerConfig)
                 ->allowSafeElements()
                 ->allowRelativeLinks()
                 ->allowRelativeMedias()
@@ -207,7 +208,7 @@ if (! function_exists('purify_html')) {
 
         try {
             $cleanHtml = $sanitizer->sanitize($dirtyHtml);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             $cleanHtml = strip_tags(
                 $dirtyHtml,
                 '<p><br><strong><b><em><i><u><s><del><span><blockquote><div><ul><ol><li><h1><h2><h3><h4><h5><h6><a><hr><code><pre><img>'
@@ -254,14 +255,14 @@ if (! function_exists('purify_html')) {
                         continue;
                     }
 
-                    $safeDeclarations[] = $prop . ': ' . $value;
+                    $safeDeclarations[] = $prop.': '.$value;
                 }
 
                 if ($safeDeclarations === []) {
                     return '';
                 }
 
-                return ' style="' . htmlspecialchars(implode('; ', $safeDeclarations), ENT_QUOTES | ENT_HTML5, 'UTF-8') . '"';
+                return ' style="'.htmlspecialchars(implode('; ', $safeDeclarations), ENT_QUOTES | ENT_HTML5, 'UTF-8').'"';
             },
             $cleanHtml
         );
@@ -307,7 +308,7 @@ if (! function_exists('resolve_lexicon_locale')) {
                 $user = auth()->user();
                 $userLocale = method_exists($user, 'getAttr')
                     ? $user->getAttr('lexicon_version')
-                    : \App\Models\UserAttribute::where('user_id', $user->id)
+                    : UserAttribute::where('user_id', $user->id)
                         ->where('attribute_key', 'lexicon_version')
                         ->value('attribute_value');
 
@@ -342,7 +343,7 @@ if (! function_exists('resolve_lexicon_locale')) {
             }
 
             return (string) $globalConfiguration;
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return 'gb';
         }
     }
@@ -391,7 +392,7 @@ if (! function_exists('get_module_manifest')) {
                                     'module_default_settings' => $defaultConfigurations,
                                 ]
                             );
-                        } catch (\Throwable) {
+                        } catch (Throwable) {
                             // Ignore DB write errors before migration
                         }
                     }
@@ -435,7 +436,7 @@ if (! function_exists('active_time_system')) {
                 $engine = ChronologicalEngine::find($activeId);
 
                 return $engine ? $engine->toArray() : null;
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 return null;
             }
         });
@@ -472,14 +473,14 @@ if (! function_exists('world_date')) {
             $yearDiff = ($carbonDate->year - $baseEarthYear) * $multiplier;
             $dayFraction = ($carbonDate->dayOfYear / max(1, $carbonDate->daysInYear)) * $multiplier;
             $calculatedNum = $baseSystemNum + $yearDiff + $dayFraction;
-            $formattedPrefix = (str_ends_with((string) $prefix, ' ') || $prefix === '') ? $prefix : $prefix . ' ';
+            $formattedPrefix = (str_ends_with((string) $prefix, ' ') || $prefix === '') ? $prefix : $prefix.' ';
 
-            return $formattedPrefix . number_format((float) $calculatedNum, 1, '.', '') . $suffix;
+            return $formattedPrefix.number_format((float) $calculatedNum, 1, '.', '').$suffix;
         }
 
         if ($engineType === 'offset') {
             $year = $carbonDate->year - $baseEarthYear + $baseSystemNum;
-            $output = $prefix . $year . $suffix;
+            $output = $prefix.$year.$suffix;
 
             return str_replace('{day}', (string) $carbonDate->dayOfYear, $output);
         }
@@ -553,7 +554,7 @@ if (! function_exists('lsv_rating')) {
             $v = max(0, min(3, (int) ($settings['rating_violence_max'] ?? 2)));
 
             return sprintf('%d-%d-%d', $l, $s, $v);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return '2-1-2';
         }
     }
@@ -583,7 +584,7 @@ if (! function_exists('rsv_rating')) {
             }
 
             return '0-0-0';
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return '0-0-0';
         }
     }

@@ -33,8 +33,8 @@ class AssetController extends Controller
         foreach ($files as $file) {
             $images[] = [
                 'filename' => $file->getFilename(),
-                'url' => asset('images/general/' . $file->getFilename()),
-                'size' => round($file->getSize() / 1024, 1) . ' KB',
+                'url' => asset('images/general/'.$file->getFilename()),
+                'size' => round($file->getSize() / 1024, 1).' KB',
             ];
         }
 
@@ -66,18 +66,18 @@ class AssetController extends Controller
 
         $file = $request->file('file');
         $extension = strtolower($file->getClientOriginalExtension() ?: 'webp');
-        $filename = 'gen_' . time() . '_' . Str::lower(Str::random(5)) . '.' . $extension;
+        $filename = 'gen_'.time().'_'.Str::lower(Str::random(5)).'.'.$extension;
 
         if ($svgSanitiser->isSvg($file)) {
             $cleanSvg = $svgSanitiser->sanitiseUploadedFile($file, 'file');
-            File::put($destinationPath . DIRECTORY_SEPARATOR . $filename, $cleanSvg);
+            File::put($destinationPath.DIRECTORY_SEPARATOR.$filename, $cleanSvg);
         } else {
             $file->move($destinationPath, $filename);
         }
 
         $model = [
             'filename' => $filename,
-            'url' => asset('images/general/' . $filename),
+            'url' => asset('images/general/'.$filename),
         ];
 
         return $this->jsonSuccess(
@@ -102,7 +102,7 @@ class AssetController extends Controller
         ]);
 
         $filename = basename((string) $request->input('filename'));
-        $filePath = public_path('images/general/' . $filename);
+        $filePath = public_path('images/general/'.$filename);
 
         if (File::exists($filePath)) {
             File::delete($filePath);

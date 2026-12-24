@@ -17,19 +17,19 @@ class FolioSceneSplitterTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->splitter = new FolioSceneSplitter();
+        $this->splitter = new FolioSceneSplitter;
     }
 
     #[Test]
     public function splits_html_on_standard_self_closing_and_uppercase_hr_tags(): void
     {
         $html = '<p>Scene One: Bridge briefing.</p>'
-            . '<hr>'
-            . '<p>Scene Two: Engineering deck.</p>'
-            . '<hr/>'
-            . '<p>Scene Three: Cargo bay.</p>'
-            . '<HR />'
-            . '<p>Scene Four: Shuttle launch.</p>';
+            .'<hr>'
+            .'<p>Scene Two: Engineering deck.</p>'
+            .'<hr/>'
+            .'<p>Scene Three: Cargo bay.</p>'
+            .'<HR />'
+            .'<p>Scene Four: Shuttle launch.</p>';
 
         $scenes = $this->splitter->split($html);
 
@@ -77,8 +77,8 @@ class FolioSceneSplitterTest extends TestCase
     public function calculates_accurate_stripped_word_counts_for_each_split_scene(): void
     {
         $html = '<p><strong>Red alert</strong> sounded across the deck.</p>'
-            . '<hr>'
-            . '<p>Shields up.</p>';
+            .'<hr>'
+            .'<p>Shields up.</p>';
 
         $scenes = $this->splitter->split($html);
 

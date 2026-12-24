@@ -72,7 +72,7 @@ class BookController extends Controller
         $availableModules = get_module_manifest();
         $permissions = Permission::orderBy('name')->get();
         $forms = Metadata::where('meta_mode', 'form')->orderBy('metadata_title')->get();
-        $book = new Book();
+        $book = new Book;
 
         return view('admin.books_grid_builder', compact(
             'systemBook',
@@ -128,9 +128,9 @@ class BookController extends Controller
         );
 
         $validated = $request->validate([
-            'book_title'   => 'required|string|max:255',
-            'book_url'     => 'nullable|string|max:255',
-            'grid_id'      => 'nullable|exists:grids,id',
+            'book_title' => 'required|string|max:255',
+            'book_url' => 'nullable|string|max:255',
+            'grid_id' => 'nullable|exists:grids,id',
             'is_published' => 'nullable|boolean',
         ]);
 
@@ -156,10 +156,10 @@ class BookController extends Controller
         }
 
         $book = Book::create([
-            'book_title'   => $validated['book_title'],
-            'book_url'     => $bookUrl,
+            'book_title' => $validated['book_title'],
+            'book_url' => $bookUrl,
             'is_published' => $request->boolean('is_published', false),
-            'grid_id'      => $validated['grid_id'] ?? null,
+            'grid_id' => $validated['grid_id'] ?? null,
         ]);
 
         $this->syncBookModules($book, $request);
@@ -193,9 +193,9 @@ class BookController extends Controller
         }
 
         $validated = $request->validate([
-            'book_title'   => 'required|string|max:255',
-            'book_url'     => 'nullable|string|max:255',
-            'grid_id'      => 'nullable|exists:grids,id',
+            'book_title' => 'required|string|max:255',
+            'book_url' => 'nullable|string|max:255',
+            'grid_id' => 'nullable|exists:grids,id',
             'is_published' => 'nullable|boolean',
         ]);
 
@@ -245,10 +245,10 @@ class BookController extends Controller
         }
 
         $book->update([
-            'book_title'   => $validated['book_title'],
-            'book_url'     => $bookUrl,
+            'book_title' => $validated['book_title'],
+            'book_url' => $bookUrl,
             'is_published' => $isPublished,
-            'grid_id'      => $validated['grid_id'] ?? null,
+            'grid_id' => $validated['grid_id'] ?? null,
         ]);
 
         $this->syncBookModules($book, $request);
@@ -351,10 +351,10 @@ class BookController extends Controller
         } else {
             $defaultCellId = $book->grid?->gridModules()->orderBy('id')->value('id');
             $book->modules()->attach($module->id, [
-                'grid_module_id'    => $defaultCellId,
+                'grid_module_id' => $defaultCellId,
                 'module_sort_order' => 0,
-                'book_config'       => $encoded,
-                'is_visible'        => true,
+                'book_config' => $encoded,
+                'is_visible' => true,
             ]);
         }
 
@@ -370,9 +370,9 @@ class BookController extends Controller
         return $this->jsonSuccess(
             lexicon('msg_Book_ModuleConfigUpdated', 'Module content saved successfully.'),
             [
-                'module_id'   => $module->id,
+                'module_id' => $module->id,
                 'book_config' => $payloads,
-                'updated_at'  => $book->fresh()?->updated_at?->toIso8601String(),
+                'updated_at' => $book->fresh()?->updated_at?->toIso8601String(),
             ]
         );
     }
@@ -387,7 +387,7 @@ class BookController extends Controller
             ->filter()
             ->implode('/');
 
-        return ($rawUrl === '/' || $slugPath === '') ? '/' : '/' . $slugPath;
+        return ($rawUrl === '/' || $slugPath === '') ? '/' : '/'.$slugPath;
     }
 
     /**
@@ -408,11 +408,11 @@ class BookController extends Controller
                     }
 
                     $syncData[$moduleId] = [
-                        'grid_module_id'    => $data['grid_module_id'] ?? null,
+                        'grid_module_id' => $data['grid_module_id'] ?? null,
                         'module_sort_order' => $data['module_sort_order'] ?? 0,
-                        'book_config'       => empty($payloads) ? null : json_encode($payloads),
-                        'access_clearance'  => $data['access_clearance'] ?? null,
-                        'is_visible'        => filter_var($data['is_visible'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                        'book_config' => empty($payloads) ? null : json_encode($payloads),
+                        'access_clearance' => $data['access_clearance'] ?? null,
+                        'is_visible' => filter_var($data['is_visible'] ?? false, FILTER_VALIDATE_BOOLEAN),
                     ];
                 }
             }

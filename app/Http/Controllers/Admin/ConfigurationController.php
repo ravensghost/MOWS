@@ -476,7 +476,7 @@ class ConfigurationController extends Controller
                 $request->user(),
                 'configuration.updated',
                 null,
-                'Updated global configuration keys: ' . implode(', ', $updatedKeys) . '.'
+                'Updated global configuration keys: '.implode(', ', $updatedKeys).'.'
             );
         }
 
@@ -572,7 +572,7 @@ class ConfigurationController extends Controller
         }
 
         $prefix = trim((string) ($mailSettings['email_subject_prefix'] ?? '[MOWS Engine]'));
-        $subject = trim($prefix . ' ' . lexicon('email_Configurations_TestSubject', 'Diagnostic Test Email'));
+        $subject = trim($prefix.' '.lexicon('email_Configurations_TestSubject', 'Diagnostic Test Email'));
 
         try {
             Mail::mailer($mailer)->to($recipient)->send(new MowsNotificationMail(
@@ -589,7 +589,7 @@ class ConfigurationController extends Controller
             ));
         } catch (Throwable $e) {
             return $this->jsonError(
-                lexicon('msg_Configurations_TestEmailFailed', 'Test email failed: ') . $e->getMessage(),
+                lexicon('msg_Configurations_TestEmailFailed', 'Test email failed: ').$e->getMessage(),
                 422
             );
         }
@@ -611,10 +611,10 @@ class ConfigurationController extends Controller
     /**
      * Build the declarative Global Configurations sections rendered as accordions/tables.
      *
-     * @param array<string, mixed> $settings
-     * @param iterable<int, ChronologicalEngine> $timeSystems
-     * @param array<string, string> $customLanguages
-     * @param array{R: int, S: int, V: int} $rsvLevels
+     * @param  array<string, mixed>  $settings
+     * @param  iterable<int, ChronologicalEngine>  $timeSystems
+     * @param  array<string, string>  $customLanguages
+     * @param  array{R: int, S: int, V: int}  $rsvLevels
      * @return array<int, array<string, mixed>>
      */
     protected function buildConfigurationSections(
@@ -634,7 +634,7 @@ class ConfigurationController extends Controller
         foreach ($customLanguages as $code => $displayName) {
             $langOptions[] = [
                 'value' => (string) $code,
-                'label' => $displayName . ' (' . lexicon('label_setting_CustomLexicon', 'Custom Lexicon') . ')',
+                'label' => $displayName.' ('.lexicon('label_setting_CustomLexicon', 'Custom Lexicon').')',
             ];
         }
 
@@ -1142,7 +1142,7 @@ class ConfigurationController extends Controller
 
                 if ($inputType === 'secret') {
                     $hasSecret = $rawVal !== '';
-                    $displayVal = $hasSecret ? '••••••••' . substr($rawVal, -4) : $notConfiguredText;
+                    $displayVal = $hasSecret ? '••••••••'.substr($rawVal, -4) : $notConfiguredText;
                     $item['has_stored_secret'] = $hasSecret;
                     $item['modal_value'] = '';
                 } else {
@@ -1172,7 +1172,7 @@ class ConfigurationController extends Controller
                             $displayVariant = $isOn ? 'success' : 'muted';
                         }
                     } elseif ($inputType === 'rsv_select') {
-                        $displayVal = 'R-S-V ' . ($effectiveVal !== '' ? $effectiveVal : '0-0-0');
+                        $displayVal = 'R-S-V '.($effectiveVal !== '' ? $effectiveVal : '0-0-0');
                         $displayVariant = 'info';
                     }
                 }
@@ -1195,8 +1195,8 @@ class ConfigurationController extends Controller
     /**
      * Convert AiCore's registered AI tools into declarative configuration rows with R-S-V lock metadata.
      *
-     * @param array{R: int, S: int, V: int} $rsvLevels
-     * @param array<int, array{value: string, label: string}> $toggleOptions
+     * @param  array{R: int, S: int, V: int}  $rsvLevels
+     * @param  array<int, array{value: string, label: string}>  $toggleOptions
      * @return array<int, array<string, mixed>>
      */
     protected function buildAiToolItems(AiCore $aiCore, array $rsvLevels, array $toggleOptions): array
@@ -1219,7 +1219,7 @@ class ConfigurationController extends Controller
                 'modality' => (string) ($tool['modality'] ?? 'text'),
                 'locked' => ! $isPermitted,
                 'locked_badge' => ! $isPermitted
-                    ? lexicon('badge_Config_LockedByRsv', 'Locked by R-S-V') . " ({$pillar}{$minTier}+)"
+                    ? lexicon('badge_Config_LockedByRsv', 'Locked by R-S-V')." ({$pillar}{$minTier}+)"
                     : null,
             ];
         }
@@ -1230,7 +1230,7 @@ class ConfigurationController extends Controller
     /**
      * Determine whether Local / Self-Hosted AI connection settings exist in the database.
      *
-     * @param array<string, mixed> $settings
+     * @param  array<string, mixed>  $settings
      */
     protected function hasLocalAiConfigured(array $settings): bool
     {
@@ -1241,7 +1241,7 @@ class ConfigurationController extends Controller
     /**
      * Determine whether External / Cloud API credentials exist in the database.
      *
-     * @param array<string, mixed> $settings
+     * @param  array<string, mixed>  $settings
      */
     protected function hasCloudAiConfigured(array $settings): bool
     {
@@ -1252,7 +1252,7 @@ class ConfigurationController extends Controller
      * Resolve which saved AI hosting mode ('local' or 'cloud') should be auto-restored
      * when R-S-V transitions from 0-0-0 to a non-zero rating, or null if neither is configured.
      *
-     * @param array<string, mixed> $settings
+     * @param  array<string, mixed>  $settings
      */
     protected function resolveSavedAiHostingMode(array $settings): ?string
     {
@@ -1277,8 +1277,8 @@ class ConfigurationController extends Controller
     /**
      * Evaluate a declarative `visible_when` rule against the current settings array.
      *
-     * @param array<string, mixed>|null $rule
-     * @param array<string, mixed> $settings
+     * @param  array<string, mixed>|null  $rule
+     * @param  array<string, mixed>  $settings
      */
     protected function evaluateVisibilityCondition(?array $rule, array $settings): bool
     {

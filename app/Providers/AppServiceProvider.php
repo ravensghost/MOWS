@@ -205,7 +205,7 @@ class AppServiceProvider extends ServiceProvider
                     'emergencySessionRemainingMinutes' => $emergencySessionRemainingMinutes,
                 ];
             } catch (\Throwable $e) {
-                logger()->error('AppServiceProvider Shell ViewComposer Error: ' . $e->getMessage());
+                logger()->error('AppServiceProvider Shell ViewComposer Error: '.$e->getMessage());
                 $payload = [
                     'globalSettings' => [],
                     'skinSettings' => [],
@@ -332,7 +332,7 @@ class AppServiceProvider extends ServiceProvider
                     ->limit(25)
                     ->get();
             } catch (\Throwable $modalErr) {
-                logger()->warning('AppServiceProvider Modal Globals Warning: ' . $modalErr->getMessage());
+                logger()->warning('AppServiceProvider Modal Globals Warning: '.$modalErr->getMessage());
             }
 
             $view->with($defaults);
@@ -446,7 +446,7 @@ class AppServiceProvider extends ServiceProvider
             $email = Str::lower(trim((string) $request->input('email', '')));
 
             return Limit::perMinute(5)
-                ->by($email . '|' . $request->ip())
+                ->by($email.'|'.$request->ip())
                 ->response($buildTooManyAttemptsResponse);
         });
 
@@ -474,7 +474,7 @@ class AppServiceProvider extends ServiceProvider
         // 5. Inbound webhooks & Federation relays: 30 per minute per paired-site key or IP
         RateLimiter::for('api-inbound', function (Request $request) use ($buildTooManyAttemptsResponse) {
             $siteKey = trim((string) $request->header('X-Mows-Site-Key', ''));
-            $throttleKey = $siteKey !== '' ? 'site:' . $siteKey : 'ip:' . $request->ip();
+            $throttleKey = $siteKey !== '' ? 'site:'.$siteKey : 'ip:'.$request->ip();
 
             return Limit::perMinute(30)
                 ->by($throttleKey)

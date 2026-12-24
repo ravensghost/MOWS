@@ -26,11 +26,11 @@ class MissionCalendar extends Model
 
     protected $casts = [
         'chronological_engine_id' => 'integer',
-        'gregorian_start_date'    => 'datetime',
-        'gregorian_end_date'      => 'datetime',
-        'volume_id'               => 'integer',
-        'folio_id'                => 'integer',
-        'created_by_user_id'      => 'integer',
+        'gregorian_start_date' => 'datetime',
+        'gregorian_end_date' => 'datetime',
+        'volume_id' => 'integer',
+        'folio_id' => 'integer',
+        'created_by_user_id' => 'integer',
     ];
 
     protected static function booted(): void

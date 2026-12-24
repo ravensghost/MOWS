@@ -189,7 +189,7 @@ class AiIntegrationTest extends TestCase
             ], 200),
         ]);
 
-        $uniquePrompt = 'Verify LSV prompt boundary ' . uniqid();
+        $uniquePrompt = 'Verify LSV prompt boundary '.uniqid();
         $result = app(AiCore::class)->generate($uniquePrompt);
 
         $this->assertSame('Local response verified.', $result);

@@ -1,4 +1,5 @@
 <?php
+
 // === app/Models/CouncilEvaluation.php ===
 
 namespace App\Models;
@@ -14,8 +15,8 @@ class CouncilEvaluation extends Model
 
     protected $casts = [
         'candidate_petition_id' => 'integer',
-        'subject_user_id'       => 'integer',
-        'evaluating_user_id'    => 'integer',
+        'subject_user_id' => 'integer',
+        'evaluating_user_id' => 'integer',
     ];
 
     public function subjectUser(): BelongsTo

@@ -18,7 +18,7 @@ class LexiconCodex extends Model
 
     protected $attributes = [
         'prefix_group_title' => 'NotDefinedRight',
-        'group_title'        => 'NotDefinedRight',
+        'group_title' => 'NotDefinedRight',
     ];
 
     protected function casts(): array

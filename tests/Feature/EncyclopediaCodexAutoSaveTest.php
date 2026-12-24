@@ -35,9 +35,9 @@ class EncyclopediaCodexAutoSaveTest extends TestCase
         // 1. Without a title, auto-save defers without inserting a row
         $this->actingAs($editor)
             ->postJson('/admin/encyclopedia-codex/autosave', [
-                'article_title'    => '',
+                'article_title' => '',
                 'article_category' => 'Technology',
-                'article_text'     => '<p>Early notes before naming the entry.</p>',
+                'article_text' => '<p>Early notes before naming the entry.</p>',
             ])
             ->assertOk()
             ->assertJsonPath('status', 'success')
@@ -51,9 +51,9 @@ class EncyclopediaCodexAutoSaveTest extends TestCase
         // 2. Once titled, auto-save creates an unpublished draft and acquires the edit lock
         $response = $this->actingAs($editor)
             ->postJson('/admin/encyclopedia-codex/autosave', [
-                'article_title'    => 'Subspace Relay Array',
+                'article_title' => 'Subspace Relay Array',
                 'article_category' => 'Technology',
-                'article_text'     => '<p>Draft technical specification.</p><script>alert(1)</script>',
+                'article_text' => '<p>Draft technical specification.</p><script>alert(1)</script>',
             ])
             ->assertOk()
             ->assertJsonPath('status', 'success')
@@ -77,23 +77,23 @@ class EncyclopediaCodexAutoSaveTest extends TestCase
         $editor->assignRole('webmaster');
 
         $draft = EncyclopediaCodex::create([
-            'article_title'      => 'Unfinished Sector Chart',
-            'article_url'        => 'unfinished-sector-chart',
-            'article_category'   => 'Locations',
-            'article_text'       => '<p>Initial draft body.</p>',
-            'is_visible'         => false,
+            'article_title' => 'Unfinished Sector Chart',
+            'article_url' => 'unfinished-sector-chart',
+            'article_category' => 'Locations',
+            'article_text' => '<p>Initial draft body.</p>',
+            'is_visible' => false,
             'created_by_user_id' => $editor->id,
-            'locked_by_user_id'  => $editor->id,
-            'locked_at'          => now()->subMinutes(5),
+            'locked_by_user_id' => $editor->id,
+            'locked_at' => now()->subMinutes(5),
         ]);
 
         $previousLockedAt = $draft->locked_at->copy();
 
         $this->actingAs($editor)
             ->postJson("/admin/encyclopedia-codex/{$draft->id}/autosave", [
-                'article_title'    => 'Unfinished Sector Chart (Rev 2)',
+                'article_title' => 'Unfinished Sector Chart (Rev 2)',
                 'article_category' => 'Locations',
-                'article_text'     => '<p>Expanded draft body.</p>',
+                'article_text' => '<p>Expanded draft body.</p>',
             ])
             ->assertOk()
             ->assertJsonPath('status', 'success')
@@ -115,20 +115,20 @@ class EncyclopediaCodexAutoSaveTest extends TestCase
         $editor->assignRole('webmaster');
 
         $article = EncyclopediaCodex::create([
-            'article_title'      => 'Orbital Dockyard Alpha',
-            'article_url'        => 'orbital-dockyard-alpha',
-            'article_category'   => 'Locations',
-            'article_text'       => '<p>Original published canon.</p>',
-            'is_visible'         => true,
+            'article_title' => 'Orbital Dockyard Alpha',
+            'article_url' => 'orbital-dockyard-alpha',
+            'article_category' => 'Locations',
+            'article_text' => '<p>Original published canon.</p>',
+            'is_visible' => true,
             'created_by_user_id' => $editor->id,
         ]);
 
         // 1. Auto-save on a published article buffers in cache without mutating the database
         $this->actingAs($editor)
             ->postJson("/admin/encyclopedia-codex/{$article->id}/autosave", [
-                'article_title'    => 'Orbital Dockyard Alpha (Work In Progress)',
+                'article_title' => 'Orbital Dockyard Alpha (Work In Progress)',
                 'article_category' => 'Locations',
-                'article_text'     => '<p>Unpublished buffered edits.</p>',
+                'article_text' => '<p>Unpublished buffered edits.</p>',
             ])
             ->assertOk()
             ->assertJsonPath('status', 'success')
@@ -151,10 +151,10 @@ class EncyclopediaCodexAutoSaveTest extends TestCase
         // 3. Explicit Update commits canon, clears the buffer, and releases the edit lock
         $this->actingAs($editor)
             ->putJson("/admin/encyclopedia-codex/{$article->id}", [
-                'article_title'    => 'Orbital Dockyard Alpha (Revised)',
+                'article_title' => 'Orbital Dockyard Alpha (Revised)',
                 'article_category' => 'Locations',
-                'article_text'     => '<p>Published revised canon.</p>',
-                'is_visible'       => true,
+                'article_text' => '<p>Published revised canon.</p>',
+                'is_visible' => true,
             ])
             ->assertOk()
             ->assertJsonPath('status', 'success');
@@ -177,19 +177,19 @@ class EncyclopediaCodexAutoSaveTest extends TestCase
         $editor->assignRole('webmaster');
 
         $article = EncyclopediaCodex::create([
-            'article_title'      => 'Treaty of Sector Four',
-            'article_url'        => 'treaty-of-sector-four',
-            'article_category'   => 'History',
-            'article_text'       => '<p>Published historical text.</p>',
-            'is_visible'         => true,
+            'article_title' => 'Treaty of Sector Four',
+            'article_url' => 'treaty-of-sector-four',
+            'article_category' => 'History',
+            'article_text' => '<p>Published historical text.</p>',
+            'is_visible' => true,
             'created_by_user_id' => $editor->id,
         ]);
 
         $this->actingAs($editor)
             ->postJson("/admin/encyclopedia-codex/{$article->id}/autosave", [
-                'article_title'    => 'Treaty of Sector Four',
+                'article_title' => 'Treaty of Sector Four',
                 'article_category' => 'History',
-                'article_text'     => '<p>Buffered note to discard.</p>',
+                'article_text' => '<p>Buffered note to discard.</p>',
             ])
             ->assertOk()
             ->assertJsonPath('data.mode', 'buffered');
@@ -212,7 +212,7 @@ class EncyclopediaCodexAutoSaveTest extends TestCase
         // Guest (401) is blocked before any actingAs() session is attached
         $this->postJson('/admin/encyclopedia-codex/autosave', [
             'article_title' => 'Blocked',
-            'article_text'  => '<p>Blocked</p>',
+            'article_text' => '<p>Blocked</p>',
         ])->assertUnauthorized();
 
         $editorOne = User::factory()->create();
@@ -224,22 +224,22 @@ class EncyclopediaCodexAutoSaveTest extends TestCase
         $member = User::factory()->create();
 
         $article = EncyclopediaCodex::create([
-            'article_title'      => 'Hyperdrive Core',
-            'article_url'        => 'hyperdrive-core',
-            'article_category'   => 'Technology',
-            'article_text'       => '<p>Locked draft.</p>',
-            'is_visible'         => false,
+            'article_title' => 'Hyperdrive Core',
+            'article_url' => 'hyperdrive-core',
+            'article_category' => 'Technology',
+            'article_text' => '<p>Locked draft.</p>',
+            'is_visible' => false,
             'created_by_user_id' => $editorOne->id,
-            'locked_by_user_id'  => $editorOne->id,
-            'locked_at'          => now(),
+            'locked_by_user_id' => $editorOne->id,
+            'locked_at' => now(),
         ]);
 
         // Active lock by another editor returns HTTP 423 and preserves draft
         $this->actingAs($editorTwo)
             ->postJson("/admin/encyclopedia-codex/{$article->id}/autosave", [
-                'article_title'    => 'Hyperdrive Core',
+                'article_title' => 'Hyperdrive Core',
                 'article_category' => 'Technology',
-                'article_text'     => '<p>Conflicting edit.</p>',
+                'article_text' => '<p>Conflicting edit.</p>',
             ])
             ->assertStatus(423)
             ->assertJsonPath('status', 'error')
@@ -252,7 +252,7 @@ class EncyclopediaCodexAutoSaveTest extends TestCase
         $this->actingAs($editorOne)
             ->postJson('/admin/encyclopedia-codex/autosave', [
                 'article_title' => 'Missing Body',
-                'article_text'  => '',
+                'article_text' => '',
             ])
             ->assertStatus(422)
             ->assertJsonPath('status', 'error')
@@ -262,7 +262,7 @@ class EncyclopediaCodexAutoSaveTest extends TestCase
         $this->actingAs($member)
             ->postJson('/admin/encyclopedia-codex/autosave', [
                 'article_title' => 'Blocked',
-                'article_text'  => '<p>Blocked</p>',
+                'article_text' => '<p>Blocked</p>',
             ])
             ->assertForbidden();
     }

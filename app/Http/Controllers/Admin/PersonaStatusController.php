@@ -55,7 +55,7 @@ class PersonaStatusController extends Controller
                 'user_id' => $persona->user_id,
                 'persona_id' => $persona->id,
                 'register_event_mode' => 'status_change',
-                'chronicle_text' => "Status changed to {$statusName}. Reason: " . $validated['chronicle_text'],
+                'chronicle_text' => "Status changed to {$statusName}. Reason: ".$validated['chronicle_text'],
                 'authorising_user_id' => auth()->id(),
                 'scope_target' => 'BOTH',
             ]);

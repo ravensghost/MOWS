@@ -1,4 +1,5 @@
 <?php
+
 // === app/Models/FolioRevision.php ===
 
 namespace App\Models;
@@ -14,7 +15,7 @@ class FolioRevision extends Model
 
     protected $casts = [
         'folio_id' => 'integer',
-        'user_id'  => 'integer',
+        'user_id' => 'integer',
     ];
 
     public function folio(): BelongsTo

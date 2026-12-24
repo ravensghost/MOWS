@@ -26,13 +26,13 @@ class PhpMailTransport extends AbstractTransport
         // Extract recipient(s)
         if ($email instanceof Email && count($email->getTo()) > 0) {
             $toAddresses = array_map(
-                fn(Address $address) => $address->toString(),
+                fn (Address $address) => $address->toString(),
                 $email->getTo()
             );
             $to = implode(', ', $toAddresses);
         } else {
             $envelopeRecipients = array_map(
-                fn(Address $address) => $address->toString(),
+                fn (Address $address) => $address->toString(),
                 $message->getEnvelope()->getRecipients()
             );
             $to = implode(', ', $envelopeRecipients);
@@ -48,42 +48,42 @@ class PhpMailTransport extends AbstractTransport
 
         if ($email instanceof Email) {
             $from = $email->getFrom();
-            if (!empty($from)) {
-                $headers[] = 'From: ' . $from[0]->toString();
+            if (! empty($from)) {
+                $headers[] = 'From: '.$from[0]->toString();
             }
 
             $replyTo = $email->getReplyTo();
-            if (!empty($replyTo)) {
-                $headers[] = 'Reply-To: ' . $replyTo[0]->toString();
+            if (! empty($replyTo)) {
+                $headers[] = 'Reply-To: '.$replyTo[0]->toString();
             }
 
             $cc = $email->getCc();
-            if (!empty($cc)) {
-                $headers[] = 'Cc: ' . implode(', ', array_map(fn(Address $a) => $a->toString(), $cc));
+            if (! empty($cc)) {
+                $headers[] = 'Cc: '.implode(', ', array_map(fn (Address $a) => $a->toString(), $cc));
             }
 
             $bcc = $email->getBcc();
-            if (!empty($bcc)) {
-                $headers[] = 'Bcc: ' . implode(', ', array_map(fn(Address $a) => $a->toString(), $bcc));
+            if (! empty($bcc)) {
+                $headers[] = 'Bcc: '.implode(', ', array_map(fn (Address $a) => $a->toString(), $bcc));
             }
 
             $htmlBody = $email->getHtmlBody();
             $textBody = $email->getTextBody();
 
-            if (!empty($htmlBody) && !empty($textBody)) {
-                $boundary = '=_mows_part_' . md5((string) microtime(true));
-                $headers[] = 'Content-Type: multipart/alternative; boundary="' . $boundary . '"';
+            if (! empty($htmlBody) && ! empty($textBody)) {
+                $boundary = '=_mows_part_'.md5((string) microtime(true));
+                $headers[] = 'Content-Type: multipart/alternative; boundary="'.$boundary.'"';
 
                 $body = "--{$boundary}\r\n"
-                    . "Content-Type: text/plain; charset=UTF-8\r\n"
-                    . "Content-Transfer-Encoding: 8bit\r\n\r\n"
-                    . (is_resource($textBody) ? stream_get_contents($textBody) : (string) $textBody) . "\r\n\r\n"
-                    . "--{$boundary}\r\n"
-                    . "Content-Type: text/html; charset=UTF-8\r\n"
-                    . "Content-Transfer-Encoding: 8bit\r\n\r\n"
-                    . (is_resource($htmlBody) ? stream_get_contents($htmlBody) : (string) $htmlBody) . "\r\n\r\n"
-                    . "--{$boundary}--";
-            } elseif (!empty($htmlBody)) {
+                    ."Content-Type: text/plain; charset=UTF-8\r\n"
+                    ."Content-Transfer-Encoding: 8bit\r\n\r\n"
+                    .(is_resource($textBody) ? stream_get_contents($textBody) : (string) $textBody)."\r\n\r\n"
+                    ."--{$boundary}\r\n"
+                    ."Content-Type: text/html; charset=UTF-8\r\n"
+                    ."Content-Transfer-Encoding: 8bit\r\n\r\n"
+                    .(is_resource($htmlBody) ? stream_get_contents($htmlBody) : (string) $htmlBody)."\r\n\r\n"
+                    ."--{$boundary}--";
+            } elseif (! empty($htmlBody)) {
                 $headers[] = 'Content-Type: text/html; charset=UTF-8';
                 $headers[] = 'Content-Transfer-Encoding: 8bit';
                 $body = is_resource($htmlBody) ? stream_get_contents($htmlBody) : (string) $htmlBody;
@@ -99,7 +99,7 @@ class PhpMailTransport extends AbstractTransport
 
         $headerString = implode("\r\n", $headers);
 
-        if (function_exists('mail') && !empty($to)) {
+        if (function_exists('mail') && ! empty($to)) {
             @mail($to, $subject, (string) $body, $headerString);
         }
     }

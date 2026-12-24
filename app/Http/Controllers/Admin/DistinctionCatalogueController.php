@@ -17,7 +17,7 @@ class DistinctionCatalogueController extends Controller
             'Unauthorised access to Distinction Management.'
         );
 
-        $validated =$request->validate([
+        $validated = $request->validate([
             'catalogue_title' => 'required|string|max:255',
         ]);
 
@@ -29,7 +29,7 @@ class DistinctionCatalogueController extends Controller
         );
     }
 
-    public function update(Request $request, DistinctionCatalogue$catalogue): JsonResponse
+    public function update(Request $request, DistinctionCatalogue $catalogue): JsonResponse
     {
         $this->authoriseAccess(
             ['manage_distinctions', 'issue_distinctions', 'manage_awards', 'issue_awards', 'access_admin'],
@@ -37,7 +37,7 @@ class DistinctionCatalogueController extends Controller
             'Unauthorised access to Distinction Management.'
         );
 
-        $validated =$request->validate([
+        $validated = $request->validate([
             'catalogue_title' => 'required|string|max:255',
         ]);
 
@@ -57,7 +57,7 @@ class DistinctionCatalogueController extends Controller
             'Unauthorised access to Distinction Management.'
         );
 
-        $model =$catalogue;
+        $model = $catalogue;
         $catalogue->delete();
 
         return $this->jsonSuccess(

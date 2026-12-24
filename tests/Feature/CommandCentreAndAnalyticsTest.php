@@ -40,13 +40,13 @@ class CommandCentreAndAnalyticsTest extends TestCase
 
         // 1. Inactive member (last login 45 days ago, not on LOA)
         $inactiveMember = User::factory()->member()->create([
-            'name' => 'Inactive Writer ' . uniqid(),
+            'name' => 'Inactive Writer '.uniqid(),
             'last_login_at' => now()->subDays(45),
         ]);
 
         // 2. Member on Extended LOA (return date 45 days in the future -> ELOA, not flagged inactive)
         $eloaMember = User::factory()->member()->create([
-            'name' => 'ELOA Writer ' . uniqid(),
+            'name' => 'ELOA Writer '.uniqid(),
             'is_on_loa' => true,
             'loa_return_date' => now()->addDays(45)->toDateString(),
             'last_login_at' => now()->subDays(40),
@@ -54,12 +54,12 @@ class CommandCentreAndAnalyticsTest extends TestCase
 
         // 3. Active writer with monthly AuthorLedger word count
         $activeWriter = User::factory()->member()->create([
-            'name' => 'Active Scribe ' . uniqid(),
+            'name' => 'Active Scribe '.uniqid(),
             'last_login_at' => now(),
         ]);
 
         $division = Division::create([
-            'division_title' => 'Analytics Division ' . uniqid(),
+            'division_title' => 'Analytics Division '.uniqid(),
             'division_base_colour' => '#3B82F6FF',
             'division_sort_order' => 1,
             'is_visible' => true,
@@ -78,12 +78,12 @@ class CommandCentreAndAnalyticsTest extends TestCase
             'user_id' => $activeWriter->id,
             'assignment_id' => $assignment->id,
             'persona_mode' => 'PC',
-            'persona_name' => 'Lieutenant Veren ' . uniqid(),
+            'persona_name' => 'Lieutenant Veren '.uniqid(),
             'persona_status' => 'active',
         ]);
 
         $shelf = Shelf::create([
-            'shelf_title' => 'Metrics Shelf ' . uniqid(),
+            'shelf_title' => 'Metrics Shelf '.uniqid(),
             'shelf_sort_order' => 1,
         ]);
 
@@ -158,7 +158,7 @@ class CommandCentreAndAnalyticsTest extends TestCase
     {
         $admin = User::factory()->webmaster()->create();
         $member = User::factory()->member()->create([
-            'name' => 'Ping Target ' . uniqid(),
+            'name' => 'Ping Target '.uniqid(),
         ]);
 
         $inactivityResponse = $this->actingAs($admin)->postJson("/admin/users/{$member->id}/ping", [
@@ -216,7 +216,7 @@ class CommandCentreAndAnalyticsTest extends TestCase
 </html>
 HTML;
 
-        $middleware = new TrackBookHits();
+        $middleware = new TrackBookHits;
         $request = Request::create('/test-book', 'GET');
 
         $response = $middleware->handle($request, fn (): Response => new Response($html, 200));
@@ -235,7 +235,7 @@ HTML;
     #[Test]
     public function track_book_hits_middleware_skips_flashing_when_debug_is_disabled_or_request_expects_json(): void
     {
-        $middleware = new TrackBookHits();
+        $middleware = new TrackBookHits;
 
         // Debug disabled -> no flash
         config(['app.debug' => false]);
@@ -280,21 +280,22 @@ HTML;
             'context' => 'inactivity',
         ])->assertUnauthorized();
     }
+
     #[Test]
     public function track_book_hits_injects_live_footer_telemetry_when_debug_is_enabled(): void
     {
         config(['app.debug' => true]);
 
-        $middleware = new \App\Http\Middleware\TrackBookHits();
-        $request = \Illuminate\Http\Request::create('/test-footer', 'GET');
+        $middleware = new TrackBookHits;
+        $request = Request::create('/test-footer', 'GET');
         $html = '<html><head><link rel="stylesheet" href="/a.css"></head><body><footer>'
-            . \App\Http\Middleware\TrackBookHits::PLACEHOLDER
-            . '</footer></body></html>';
+            .TrackBookHits::PLACEHOLDER
+            .'</footer></body></html>';
 
         $response = $middleware->handle($request, fn () => response($html, 200));
 
         $body = (string) $response->getContent();
-        $this->assertStringNotContainsString(\App\Http\Middleware\TrackBookHits::PLACEHOLDER, $body);
+        $this->assertStringNotContainsString(TrackBookHits::PLACEHOLDER, $body);
         $this->assertStringContainsString('Est. Hits:', $body);
         $this->assertStringContainsString('CSS: 1', $body);
     }
@@ -305,9 +306,9 @@ HTML;
         config(['app.debug' => false]);
         session()->forget('debug_hits');
 
-        $middleware = new \App\Http\Middleware\TrackBookHits();
-        $request = \Illuminate\Http\Request::create('/test-footer-prod', 'GET');
-        $html = '<html><body><footer>' . \App\Http\Middleware\TrackBookHits::PLACEHOLDER . '</footer></body></html>';
+        $middleware = new TrackBookHits;
+        $request = Request::create('/test-footer-prod', 'GET');
+        $html = '<html><body><footer>'.TrackBookHits::PLACEHOLDER.'</footer></body></html>';
 
         $response = $middleware->handle($request, fn () => response($html, 200));
 

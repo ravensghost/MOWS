@@ -15,14 +15,14 @@ class VerifyEmailController extends Controller
      */
     public function __invoke(EmailVerificationRequest $request): RedirectResponse|JsonResponse
     {
-        $redirectUrl = route('dashboard', absolute: false) . '?verified=1';
+        $redirectUrl = route('dashboard', absolute: false).'?verified=1';
 
         if ($request->user()->hasVerifiedEmail()) {
             if ($request->expectsJson()) {
                 return response()->json([
-                    'status'   => 'success',
-                    'message'  => lexicon('msg_auth_EmailAlreadyVerified', 'Your email address is already verified.'),
-                    'data'     => null,
+                    'status' => 'success',
+                    'message' => lexicon('msg_auth_EmailAlreadyVerified', 'Your email address is already verified.'),
+                    'data' => null,
                     'redirect' => $redirectUrl,
                 ], 200);
             }
@@ -36,9 +36,9 @@ class VerifyEmailController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json([
-                'status'   => 'success',
-                'message'  => lexicon('msg_auth_EmailVerified', 'Your email address has been verified.'),
-                'data'     => null,
+                'status' => 'success',
+                'message' => lexicon('msg_auth_EmailVerified', 'Your email address has been verified.'),
+                'data' => null,
                 'redirect' => $redirectUrl,
             ], 200);
         }

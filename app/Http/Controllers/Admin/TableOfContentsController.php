@@ -67,14 +67,14 @@ class TableOfContentsController extends Controller
         $permissions = Permission::orderBy('name')->get();
 
         return view('admin.table_of_contents', [
-            'systemBook'        => $systemBook,
-            'entries'           => $entries,
-            'parentOptions'     => $parentOptions,
-            'allParameters'     => $allParameters,
-            'groupOptions'      => $grouped->get('group', collect()),
-            'locationOptions'   => $grouped->get('display_location', collect()),
+            'systemBook' => $systemBook,
+            'entries' => $entries,
+            'parentOptions' => $parentOptions,
+            'allParameters' => $allParameters,
+            'groupOptions' => $grouped->get('group', collect()),
+            'locationOptions' => $grouped->get('display_location', collect()),
             'visibilityOptions' => $grouped->get('access_clearance', collect()),
-            'permissions'       => $permissions,
+            'permissions' => $permissions,
         ]);
     }
 
@@ -406,17 +406,17 @@ class TableOfContentsController extends Controller
     private function validateEntry(Request $request): array
     {
         $validated = $request->validate([
-            'parent_entry_id'      => 'nullable|exists:table_of_contents,id',
+            'parent_entry_id' => 'nullable|exists:table_of_contents,id',
             'translation_code_key' => 'required|string|max:255',
-            'destination_url'      => 'required|string|max:255',
-            'display_location'     => 'required|string|exists:table_of_content_parameters,parameter_value',
-            'access_clearance'     => 'required|string|exists:table_of_content_parameters,parameter_value',
-            'required_permission'  => 'nullable|string|exists:permissions,name',
-            'window_target'        => 'required|in:_self,_blank',
-            'entry_sort_order'     => 'required|integer',
-            'group_title'          => 'nullable|string|max:255',
-            'group_sort_order'     => 'nullable|integer',
-            'is_visible'           => 'nullable|boolean',
+            'destination_url' => 'required|string|max:255',
+            'display_location' => 'required|string|exists:table_of_content_parameters,parameter_value',
+            'access_clearance' => 'required|string|exists:table_of_content_parameters,parameter_value',
+            'required_permission' => 'nullable|string|exists:permissions,name',
+            'window_target' => 'required|in:_self,_blank',
+            'entry_sort_order' => 'required|integer',
+            'group_title' => 'nullable|string|max:255',
+            'group_sort_order' => 'nullable|integer',
+            'is_visible' => 'nullable|boolean',
         ]);
 
         $validated['destination_url'] = trim((string) $validated['destination_url']);
@@ -434,9 +434,9 @@ class TableOfContentsController extends Controller
     private function validateParameter(Request $request): array
     {
         $validated = $request->validate([
-            'parameter_mode'       => 'required|string|max:50',
-            'parameter_value'      => 'required|string|max:255',
-            'parameter_title'      => 'nullable|string|max:255',
+            'parameter_mode' => 'required|string|max:50',
+            'parameter_value' => 'required|string|max:255',
+            'parameter_title' => 'nullable|string|max:255',
             'parameter_sort_order' => 'nullable|integer',
         ]);
 

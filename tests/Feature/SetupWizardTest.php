@@ -82,7 +82,7 @@ class SetupWizardTest extends TestCase
             'CACHE_STORE' => 'database',
         ]);
 
-        $tempEnv = storage_path('framework/testing_setup_env_' . uniqid() . '.env');
+        $tempEnv = storage_path('framework/testing_setup_env_'.uniqid().'.env');
         File::put($tempEnv, $updatedEnv);
 
         try {
@@ -103,7 +103,7 @@ class SetupWizardTest extends TestCase
             $response = $this->get('/setup');
 
             $response->assertOk()
-            ->assertViewHas('requirements', function (array $reqs): bool {
+                ->assertViewHas('requirements', function (array $reqs): bool {
                     return array_key_exists('php_8_5_plus', $reqs)
                         && ! array_key_exists('php_8_3_plus', $reqs)
                         && array_key_exists('env_writable', $reqs)

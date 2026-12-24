@@ -72,10 +72,10 @@ class ContentAndAssetSanitisationTest extends TestCase
      */
     private function createTemporaryZip(array $entries): string
     {
-        $zipPath = storage_path('framework/testing_' . uniqid('skin_', true) . '.zip');
+        $zipPath = storage_path('framework/testing_'.uniqid('skin_', true).'.zip');
         $this->cleanupPaths[] = $zipPath;
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         $this->assertTrue($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true);
 
         foreach ($entries as $relativePath => $content) {
@@ -144,8 +144,8 @@ class ContentAndAssetSanitisationTest extends TestCase
         $volume = $this->createTestVolume();
 
         $dirtyContent = '<p onclick="steal()"><strong>Bold entry</strong> and '
-            . '<a href="javascript:alert(1)">unsafe link</a></p>'
-            . '<blockquote><p>Valid quote block.</p></blockquote>';
+            .'<a href="javascript:alert(1)">unsafe link</a></p>'
+            .'<blockquote><p>Valid quote block.</p></blockquote>';
 
         $response = $this->actingAs($user)->postJson('/folios', [
             'volume_id' => $volume->id,
@@ -211,7 +211,7 @@ class ContentAndAssetSanitisationTest extends TestCase
             ->assertJsonPath('status', 'success');
 
         $filename = (string) $response->json('data.filename');
-        $savedPath = public_path('images/general/' . $filename);
+        $savedPath = public_path('images/general/'.$filename);
         $this->cleanupPaths[] = $savedPath;
 
         $this->assertFileExists($savedPath);
@@ -234,7 +234,7 @@ class ContentAndAssetSanitisationTest extends TestCase
             ->assertJsonPath('status', 'success');
 
         $filename = (string) $response->json('data.filename');
-        $savedPath = public_path('images/general/' . $filename);
+        $savedPath = public_path('images/general/'.$filename);
         $this->cleanupPaths[] = $savedPath;
 
         $savedContent = (string) File::get($savedPath);
@@ -280,10 +280,10 @@ class ContentAndAssetSanitisationTest extends TestCase
             ->assertJsonPath('status', 'success');
 
         $directoryName = (string) $response->json('data.directory_name');
-        $extractedPath = public_path('skins/' . $directoryName);
+        $extractedPath = public_path('skins/'.$directoryName);
         $this->cleanupPaths[] = $extractedPath;
 
-        $logoPath = $extractedPath . '/images/logo.svg';
+        $logoPath = $extractedPath.'/images/logo.svg';
         $this->assertFileExists($logoPath);
 
         $savedLogo = (string) File::get($logoPath);

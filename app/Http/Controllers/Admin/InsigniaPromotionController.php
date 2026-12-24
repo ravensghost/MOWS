@@ -60,7 +60,7 @@ class InsigniaPromotionController extends Controller
                 'user_id' => $persona->user_id,
                 'persona_id' => $persona->id,
                 'register_event_mode' => 'promotion',
-                'chronicle_text' => "{$actionText} {$newInsignia->insignia_title}. Reason: " . $validated['chronicle_text'],
+                'chronicle_text' => "{$actionText} {$newInsignia->insignia_title}. Reason: ".$validated['chronicle_text'],
                 'authorising_user_id' => auth()->id(),
                 'scope_target' => 'IC',
             ]);

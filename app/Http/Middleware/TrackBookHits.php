@@ -68,14 +68,14 @@ class TrackBookHits
                 $loadLabel = e(lexicon('label_common_LoadTime', 'Load:'));
 
                 $badgeHtml = '<span class="text-sm text-warning font-mono cursor-pointer flex flex-row items-center gap-xs"'
-                    . ' x-tooltip="\'' . addslashes($tooltip) . '\'"'
-                    . ' title="' . $tooltip . '"'
-                    . ' aria-label="' . $tooltip . '">'
-                    . '<i class="bi bi-lightning-charge" aria-hidden="true"></i>'
-                    . '<span>' . $estHitsLabel . ' <span class="font-bold">' . $estimatedHits . '</span>'
-                    . ' (Q: ' . $queryCount . ' | CSS: ' . $cssCount . ' | JS: ' . $jsCount . ' | Img: ' . $imgCount . ') | '
-                    . $loadLabel . ' ' . $loadTime . 's</span>'
-                    . '</span>';
+                    .' x-tooltip="\''.addslashes($tooltip).'\'"'
+                    .' title="'.$tooltip.'"'
+                    .' aria-label="'.$tooltip.'">'
+                    .'<i class="bi bi-lightning-charge" aria-hidden="true"></i>'
+                    .'<span>'.$estHitsLabel.' <span class="font-bold">'.$estimatedHits.'</span>'
+                    .' (Q: '.$queryCount.' | CSS: '.$cssCount.' | JS: '.$jsCount.' | Img: '.$imgCount.') | '
+                    .$loadLabel.' '.$loadTime.'s</span>'
+                    .'</span>';
 
                 $response->setContent(str_replace(self::PLACEHOLDER, $badgeHtml, $content));
             }

@@ -70,7 +70,7 @@ class CandidatePetitionController extends Controller
                 $entry->setRelation('metadata', $meta);
                 $entry->setRelation('formField', (object) [
                     'id' => $meta?->id ?? $entry->metadata_id,
-                    'metadata_title' => $meta?->metadata_title ?? ('Field #' . $entry->metadata_id),
+                    'metadata_title' => $meta?->metadata_title ?? ('Field #'.$entry->metadata_id),
                     'metadata_mode' => $meta?->metadata_mode ?? 'text',
                     'metadata_sort_order' => $meta?->metadata_sort_order ?? 999,
                 ]);
@@ -263,7 +263,7 @@ class CandidatePetitionController extends Controller
             foreach ($model->entries as $entry) {
                 $meta = $metadataById->get($entry->metadata_id);
                 $mode = $meta?->metadata_mode ?? 'text';
-                $keyName = $meta?->metadata_title ?? ('field_' . $entry->metadata_id);
+                $keyName = $meta?->metadata_title ?? ('field_'.$entry->metadata_id);
 
                 if (in_array($mode, ['service_record', 'servicerecord'], true) && ! empty($entry->petition_answer)) {
                     $records = json_decode((string) $entry->petition_answer, true);
@@ -338,7 +338,7 @@ class CandidatePetitionController extends Controller
                 auth()->user(),
                 [$model->user],
                 "Your candidate petition for **{$model->proposed_persona_name}** has been approved and integrated into the active roster!",
-                'Petition Approved: ' . $model->proposed_persona_name
+                'Petition Approved: '.$model->proposed_persona_name
             );
         }
 
@@ -394,7 +394,7 @@ class CandidatePetitionController extends Controller
                             auth()->user(),
                             [$applicant],
                             "Your candidate petition for **{$model->proposed_persona_name}** was not approved at this time.",
-                            'Petition Outcome: ' . $model->proposed_persona_name
+                            'Petition Outcome: '.$model->proposed_persona_name
                         );
                     }
                 }

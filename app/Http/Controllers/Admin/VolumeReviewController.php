@@ -45,7 +45,7 @@ class VolumeReviewController extends Controller
                     $recipients->push([
                         'type' => 'character',
                         'id' => $persona->id,
-                        'name' => $persona->persona_name . ' (' . $persona->user->name . ') [Persona]',
+                        'name' => $persona->persona_name.' ('.$persona->user->name.') [Persona]',
                     ]);
                 }
             }
@@ -54,7 +54,7 @@ class VolumeReviewController extends Controller
                 $recipients->push([
                     'type' => 'user',
                     'id' => $folio->author->id,
-                    'name' => $folio->author->name . ' (Co-Writer)',
+                    'name' => $folio->author->name.' (Co-Writer)',
                 ]);
             }
         }
@@ -63,7 +63,7 @@ class VolumeReviewController extends Controller
             'volume_id' => $volume->id,
             'volume_title' => $volume->volume_title,
             'volume_synopsis' => $volume->volume_synopsis,
-            'recipients' => $recipients->unique(fn (array $r): string => $r['type'] . ':' . $r['id'])->values(),
+            'recipients' => $recipients->unique(fn (array $r): string => $r['type'].':'.$r['id'])->values(),
         ];
 
         return $this->jsonSuccess(

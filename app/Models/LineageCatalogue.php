@@ -22,8 +22,8 @@ class LineageCatalogue extends Model
 
     protected $casts = [
         'overlay_assets_json' => 'array',
-        'is_playable'         => 'boolean',
-        'is_visible'          => 'boolean',
+        'is_playable' => 'boolean',
+        'is_visible' => 'boolean',
     ];
 
     /**

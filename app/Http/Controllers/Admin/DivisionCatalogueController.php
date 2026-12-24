@@ -27,26 +27,26 @@ class DivisionCatalogueController extends Controller
         abort_unless(auth()->user()?->can('manage_sections'), 403, lexicon('msg_Divisions_Unauthorised', 'Unauthorised access to Divisions & Assignments.'));
 
         $validated = $request->validate([
-            'catalogue_title'       => 'required|string|max:255',
-            'catalogue_synopsis'    => 'nullable|string',
+            'catalogue_title' => 'required|string|max:255',
+            'catalogue_synopsis' => 'nullable|string',
             'catalogue_description' => 'nullable|string',
-            'is_visible'            => 'nullable|boolean',
+            'is_visible' => 'nullable|boolean',
         ]);
 
         $synopsis = $validated['catalogue_synopsis'] ?? $validated['catalogue_description'] ?? null;
 
         $model = DivisionCatalogue::create([
-            'catalogue_title'    => $validated['catalogue_title'],
+            'catalogue_title' => $validated['catalogue_title'],
             'catalogue_synopsis' => $synopsis,
-            'is_visible'         => $request->boolean('is_visible', true),
+            'is_visible' => $request->boolean('is_visible', true),
         ]);
 
         $this->clearDivisionCaches();
 
         return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Divisions_CatalogueCreated', 'Division Catalogue created successfully.'),
-            'data'     => $model,
+            'status' => 'success',
+            'message' => lexicon('msg_Divisions_CatalogueCreated', 'Division Catalogue created successfully.'),
+            'data' => $model,
             'redirect' => null,
         ], 200);
     }
@@ -56,27 +56,27 @@ class DivisionCatalogueController extends Controller
         abort_unless(auth()->user()?->can('manage_sections'), 403, lexicon('msg_Divisions_Unauthorised', 'Unauthorised access to Divisions & Assignments.'));
 
         $validated = $request->validate([
-            'catalogue_title'       => 'required|string|max:255',
-            'catalogue_synopsis'    => 'nullable|string',
+            'catalogue_title' => 'required|string|max:255',
+            'catalogue_synopsis' => 'nullable|string',
             'catalogue_description' => 'nullable|string',
-            'is_visible'            => 'nullable|boolean',
+            'is_visible' => 'nullable|boolean',
         ]);
 
         $synopsis = $validated['catalogue_synopsis'] ?? $validated['catalogue_description'] ?? null;
 
         $divisionCatalogue->update([
-            'catalogue_title'    => $validated['catalogue_title'],
+            'catalogue_title' => $validated['catalogue_title'],
             'catalogue_synopsis' => $synopsis,
-            'is_visible'         => $request->has('is_visible') ? $request->boolean('is_visible') : $divisionCatalogue->is_visible,
+            'is_visible' => $request->has('is_visible') ? $request->boolean('is_visible') : $divisionCatalogue->is_visible,
         ]);
 
         $model = $divisionCatalogue;
         $this->clearDivisionCaches();
 
         return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Divisions_CatalogueUpdated', 'Division Catalogue updated successfully.'),
-            'data'     => $model,
+            'status' => 'success',
+            'message' => lexicon('msg_Divisions_CatalogueUpdated', 'Division Catalogue updated successfully.'),
+            'data' => $model,
             'redirect' => null,
         ], 200);
     }
@@ -95,9 +95,9 @@ class DivisionCatalogueController extends Controller
         $this->clearDivisionCaches();
 
         return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Divisions_CatalogueDeleted', 'Division Catalogue deleted successfully.'),
-            'data'     => $model,
+            'status' => 'success',
+            'message' => lexicon('msg_Divisions_CatalogueDeleted', 'Division Catalogue deleted successfully.'),
+            'data' => $model,
             'redirect' => null,
         ], 200);
     }
@@ -111,7 +111,7 @@ class DivisionCatalogueController extends Controller
         );
 
         $validated = $request->validate([
-            'division_ids'   => 'nullable|array',
+            'division_ids' => 'nullable|array',
             'division_ids.*' => 'exists:divisions,id',
         ]);
 
@@ -131,9 +131,9 @@ class DivisionCatalogueController extends Controller
         $this->clearDivisionCaches();
 
         return response()->json([
-            'status'   => 'success',
-            'message'  => lexicon('msg_Divisions_CatalogueAssigned', 'Divisions assigned to catalogue successfully.'),
-            'data'     => $model,
+            'status' => 'success',
+            'message' => lexicon('msg_Divisions_CatalogueAssigned', 'Divisions assigned to catalogue successfully.'),
+            'data' => $model,
             'redirect' => null,
         ], 200);
     }

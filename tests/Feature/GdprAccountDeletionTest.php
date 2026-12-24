@@ -7,7 +7,6 @@ namespace Tests\Feature;
 use App\Models\Assignment;
 use App\Models\AuditLog;
 use App\Models\AuthorLedger;
-use App\Models\ChronologicalRegister;
 use App\Models\CorrespondenceEntry;
 use App\Models\CorrespondenceParticipant;
 use App\Models\CorrespondenceThread;

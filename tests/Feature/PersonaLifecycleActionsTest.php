@@ -71,7 +71,7 @@ class PersonaLifecycleActionsTest extends TestCase
         $newAssignment = $this->createAssignmentFixture('Command', 'Executive Officer');
 
         $catalogue = InsigniaCatalogue::create([
-            'catalogue_title' => 'Fleet Ranks ' . uniqid(),
+            'catalogue_title' => 'Fleet Ranks '.uniqid(),
             'is_visible' => true,
         ]);
         $lieutenant = $this->createInsigniaFixture($catalogue, 'Lieutenant', 'LT', 10);
@@ -214,7 +214,7 @@ class PersonaLifecycleActionsTest extends TestCase
         $player = User::factory()->member()->create();
 
         $catalogue = InsigniaCatalogue::create([
-            'catalogue_title' => 'Promotion Test Ranks ' . uniqid(),
+            'catalogue_title' => 'Promotion Test Ranks '.uniqid(),
             'is_visible' => true,
         ]);
         $ensign = $this->createInsigniaFixture($catalogue, 'Ensign', 'ENS', 5);

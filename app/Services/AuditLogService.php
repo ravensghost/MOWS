@@ -69,8 +69,8 @@ class AuditLogService
 
         $lines = [
             'MOWS Engine — Administrative Audit Log Archive',
-            'Generated At: ' . now()->toIso8601String(),
-            'Retention Cutoff: ' . $cutoff->toIso8601String(),
+            'Generated At: '.now()->toIso8601String(),
+            'Retention Cutoff: '.$cutoff->toIso8601String(),
             str_repeat('=', 80),
         ];
 
@@ -100,11 +100,11 @@ class AuditLogService
             return null;
         }
 
-        $filename = 'audit_archive_' . now()->format('Y-m-d_His') . '.txt';
-        $relativePath = self::ARCHIVE_DIRECTORY . '/' . $filename;
+        $filename = 'audit_archive_'.now()->format('Y-m-d_His').'.txt';
+        $relativePath = self::ARCHIVE_DIRECTORY.'/'.$filename;
         $disk = Storage::disk('local');
 
-        $written = $disk->put($relativePath, implode(PHP_EOL, $lines) . PHP_EOL);
+        $written = $disk->put($relativePath, implode(PHP_EOL, $lines).PHP_EOL);
 
         // Verify the private archive exists and is non-empty before pruning MySQL rows
         if (! $written || ! $disk->exists($relativePath) || $disk->size($relativePath) <= 0) {
@@ -142,7 +142,7 @@ class AuditLogService
 
             $archives[] = [
                 'filename' => $basename,
-                'size_kb' => number_format($disk->size($path) / 1024, 1) . ' KB',
+                'size_kb' => number_format($disk->size($path) / 1024, 1).' KB',
                 'modified_at' => date('d M Y H:i', $disk->lastModified($path)),
                 'timestamp' => $disk->lastModified($path),
             ];

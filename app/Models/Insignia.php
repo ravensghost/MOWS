@@ -28,8 +28,8 @@ class Insignia extends Model
 
     protected $casts = [
         'insignia_catalogue_id' => 'integer',
-        'insignia_sort_order'   => 'integer',
-        'is_visible'            => 'boolean',
+        'insignia_sort_order' => 'integer',
+        'is_visible' => 'boolean',
     ];
 
     public function insigniaCatalogue(): BelongsTo

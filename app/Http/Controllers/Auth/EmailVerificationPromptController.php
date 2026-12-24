@@ -20,9 +20,9 @@ class EmailVerificationPromptController extends Controller
 
             if ($request->expectsJson()) {
                 return response()->json([
-                    'status'   => 'success',
-                    'message'  => lexicon('msg_auth_EmailAlreadyVerified', 'Your email address is already verified.'),
-                    'data'     => null,
+                    'status' => 'success',
+                    'message' => lexicon('msg_auth_EmailAlreadyVerified', 'Your email address is already verified.'),
+                    'data' => null,
                     'redirect' => $redirectUrl,
                 ], 200);
             }

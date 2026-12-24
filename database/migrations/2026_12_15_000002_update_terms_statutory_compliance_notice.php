@@ -17,13 +17,13 @@ return new class extends Migration
         }
 
         $complianceHtml = self::SECTION_MARKER
-            . '<h3>Age Eligibility &amp; International Statutory Compliance</h3>'
-            . '<p>Participation on this community requires meeting the configured Minimum Joining Age (with a platform-wide 13+ hard floor, and 16+ or 18+ thresholds where configured for mature themes). '
-            . 'These age-gating and content-governance safeguards are designed to support international online safety, child privacy, and age-assurance frameworks — including the <strong>UK Online Safety Act &amp; UK GDPR</strong>, '
-            . '<strong>US federal (COPPA) and applicable state-level age-verification laws</strong>, the <strong>EU Digital Services Act (DSA) &amp; GDPR</strong>, '
-            . '<strong>Australia\'s Online Safety Act</strong>, and other applicable regional regulations.</p>'
-            . '<p>Ineligible applicants are rejected prior to account or petition creation with zero personal data retention. '
-            . '<em>Disclaimer:</em> This platform provides zero-retention age gating and content-tier controls as a technical baseline; site Webmasters and community operators remain solely responsible for verifying whether their jurisdiction or content profile requires additional age-verification or statutory compliance measures.</p>';
+            .'<h3>Age Eligibility &amp; International Statutory Compliance</h3>'
+            .'<p>Participation on this community requires meeting the configured Minimum Joining Age (with a platform-wide 13+ hard floor, and 16+ or 18+ thresholds where configured for mature themes). '
+            .'These age-gating and content-governance safeguards are designed to support international online safety, child privacy, and age-assurance frameworks — including the <strong>UK Online Safety Act &amp; UK GDPR</strong>, '
+            .'<strong>US federal (COPPA) and applicable state-level age-verification laws</strong>, the <strong>EU Digital Services Act (DSA) &amp; GDPR</strong>, '
+            .'<strong>Australia\'s Online Safety Act</strong>, and other applicable regional regulations.</p>'
+            .'<p>Ineligible applicants are rejected prior to account or petition creation with zero personal data retention. '
+            .'<em>Disclaimer:</em> This platform provides zero-retention age gating and content-tier controls as a technical baseline; site Webmasters and community operators remain solely responsible for verifying whether their jurisdiction or content profile requires additional age-verification or statutory compliance measures.</p>';
 
         $termsBook = DB::table('books')->where('book_url', '/terms')->first();
 
@@ -95,13 +95,13 @@ return new class extends Migration
         $currentContent = (string) ($config['content'] ?? '');
         if (str_contains($currentContent, self::SECTION_MARKER)) {
             $updatedContent = preg_replace(
-                '/' . preg_quote(self::SECTION_MARKER, '/') . '.*$/s',
+                '/'.preg_quote(self::SECTION_MARKER, '/').'.*$/s',
                 $complianceHtml,
                 $currentContent
-            ) ?? ($currentContent . $complianceHtml);
+            ) ?? ($currentContent.$complianceHtml);
         } else {
             $updatedContent = trim($currentContent) !== ''
-                ? $currentContent . "\n" . $complianceHtml
+                ? $currentContent."\n".$complianceHtml
                 : $complianceHtml;
         }
 

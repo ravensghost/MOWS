@@ -26,12 +26,15 @@ class ThematicBindingCssParser
         }
 
         $content = (string) file_get_contents($cssPath);
-        $cleanContent = (string) preg_replace('/\/\*.*?\*\//s', '',$content);
+        $cleanContent = (string) preg_replace('/\/\*.*?\*\//s', '', $content);
 
-        if (preg_match_all('/(--[a-zA-Z0-9\-]+)\s*:\s*([^;]+);/', $cleanContent,$matches)) {
-            foreach ($matches[1] as$index => $key) {$rawVal = trim($matches[2][$index]);
-                if (preg_match('/^url\([\'\"]?(.*?)[\'\"]?\)$/i', $rawVal,$urlMatches)) {
-                    $savedVariables[trim($key)] = $urlMatches[1]; } else {$savedVariables[trim($key)] =$rawVal;
+        if (preg_match_all('/(--[a-zA-Z0-9\-]+)\s*:\s*([^;]+);/', $cleanContent, $matches)) {
+            foreach ($matches[1] as $index => $key) {
+                $rawVal = trim($matches[2][$index]);
+                if (preg_match('/^url\([\'\"]?(.*?)[\'\"]?\)$/i', $rawVal, $urlMatches)) {
+                    $savedVariables[trim($key)] = $urlMatches[1];
+                } else {
+                    $savedVariables[trim($key)] = $rawVal;
                 }
             }
         }
@@ -49,21 +52,25 @@ class ThematicBindingCssParser
     {
         $cssFiles = [];
 
-        $resolvedSourceDir =$sourceDir ?? resource_path('css');
-        if (is_dir($resolvedSourceDir)) {$iterator = new \RecursiveIteratorIterator(
+        $resolvedSourceDir = $sourceDir ?? resource_path('css');
+        if (is_dir($resolvedSourceDir)) {
+            $iterator = new \RecursiveIteratorIterator(
                 new \RecursiveDirectoryIterator($resolvedSourceDir, \RecursiveDirectoryIterator::SKIP_DOTS)
             );
 
-            foreach ($iterator as$file) {
-                if ($file->getExtension() !== 'css' || $file->getFilename() === 'bootstrap-icons.min.css') { continue; }$cssFiles[$file->getFilename()] = (string)$file->getRealPath();
+            foreach ($iterator as $file) {
+                if ($file->getExtension() !== 'css' || $file->getFilename() === 'bootstrap-icons.min.css') {
+                    continue;
+                }$cssFiles[$file->getFilename()] = (string) $file->getRealPath();
             }
         }
 
         // Production / shared-hosting fallback: scan compiled Vite CSS in public/build/assets/
         if (empty($cssFiles)) {
-            $resolvedBuildDir =$buildAssetsDir ?? public_path('build/assets');
+            $resolvedBuildDir = $buildAssetsDir ?? public_path('build/assets');
             if (is_dir($resolvedBuildDir)) {
-                foreach (glob($resolvedBuildDir . DIRECTORY_SEPARATOR . '*.css') ?: [] as $compiledPath) {$cssFiles[basename($compiledPath)] =$compiledPath;
+                foreach (glob($resolvedBuildDir.DIRECTORY_SEPARATOR.'*.css') ?: [] as $compiledPath) {
+                    $cssFiles[basename($compiledPath)] = $compiledPath;
                 }
             }
         }
@@ -72,29 +79,34 @@ class ThematicBindingCssParser
             return [[], []];
         }
 
-        $usage = [];$defaults = [];
+        $usage = [];
+        $defaults = [];
 
-        foreach ($cssFiles as $fileName =>$realPath) {
+        foreach ($cssFiles as $fileName => $realPath) {
             $content = @file_get_contents($realPath);
-            if ($content === false ||$content === '') {
+            if ($content === false || $content === '') {
                 continue;
             }
 
-            $cleanContent = (string) preg_replace('/\/\*.*?\*\//s', '',$content);
+            $cleanContent = (string) preg_replace('/\/\*.*?\*\//s', '', $content);
 
-            if (preg_match_all('/([^{}]+)\{([^{}]+)\}/s', $cleanContent,$blocks, PREG_SET_ORDER)) {
-                foreach ($blocks as$block) {
-                    $selector = trim((string) preg_replace('/\s+/', ' ',$block[1]));
-                    $body =$block[2];
+            if (preg_match_all('/([^{}]+)\{([^{}]+)\}/s', $cleanContent, $blocks, PREG_SET_ORDER)) {
+                foreach ($blocks as $block) {
+                    $selector = trim((string) preg_replace('/\s+/', ' ', $block[1]));
+                    $body = $block[2];
 
-                    if (preg_match_all('/var\(\s*(--theme-[a-zA-Z0-9\-]+)\s*(?:,\s*((?:[^()]+|\([^()]*\))*))?\)/', $body,$varMatches, PREG_SET_ORDER)) {
-                        foreach ($varMatches as $match) {$varName = trim($match[1]);$fallback = isset($match[2]) ? trim($match[2]) : '';
+                    if (preg_match_all('/var\(\s*(--theme-[a-zA-Z0-9\-]+)\s*(?:,\s*((?:[^()]+|\([^()]*\))*))?\)/', $body, $varMatches, PREG_SET_ORDER)) {
+                        foreach ($varMatches as $match) {
+                            $varName = trim($match[1]);
+                            $fallback = isset($match[2]) ? trim($match[2]) : '';
 
-                            $usage[$varName][$fileName][] =$selector;
+                            $usage[$varName][$fileName][] = $selector;
 
                             if (! isset($defaults[$varName]) && $fallback !== '' && ! str_starts_with($fallback, 'var(')) {
-                                if (preg_match('/^url\([\'"]?(.*?)[\'"]?\)$/i', $fallback,$urlMatches)) {
-                                    $defaults[$varName] = $urlMatches[1]; } else {$defaults[$varName] =$fallback;
+                                if (preg_match('/^url\([\'"]?(.*?)[\'"]?\)$/i', $fallback, $urlMatches)) {
+                                    $defaults[$varName] = $urlMatches[1];
+                                } else {
+                                    $defaults[$varName] = $fallback;
                                 }
                             } elseif (! isset($defaults[$varName])) {
                                 $defaults[$varName] = '';
@@ -105,13 +117,13 @@ class ThematicBindingCssParser
             }
         }
 
-        return [$usage,$defaults];
+        return [$usage, $defaults];
     }
 
     /**
      * Build the categorised and pre-formatted array of theme variables for the Blade view.
      */
-    public function buildGroupedVariables(array $themeVariables, array$themeUsage): array
+    public function buildGroupedVariables(array $themeVariables, array $themeUsage): array
     {
         $categoryMap = [
             'font' => lexicon('label_ThematicBindings_GroupTypography', 'Typography & Fonts'),
@@ -141,22 +153,28 @@ class ThematicBindingCssParser
             'transition' => lexicon('label_ThematicBindings_GroupBorders', 'Borders & Styling'),
         ];
 
-        $defaultGroup = lexicon('label_ThematicBindings_GroupMisc', 'Colours & Misc Variables');$groupedVars = [];
+        $defaultGroup = lexicon('label_ThematicBindings_GroupMisc', 'Colours & Misc Variables');
+        $groupedVars = [];
 
-        foreach ($themeVariables as $key =>$value) {
-            $stripped = str_replace('--theme-', '', (string)$key);
-            $prefix = explode('-',$stripped)[0];
-            $groupName =$categoryMap[$prefix] ?? $defaultGroup;
+        foreach ($themeVariables as $key => $value) {
+            $stripped = str_replace('--theme-', '', (string) $key);
+            $prefix = explode('-', $stripped)[0];
+            $groupName = $categoryMap[$prefix] ?? $defaultGroup;
 
-            $label = ucwords(str_replace(['--', '-'], ['', ' '], (string) $key));$isHex = $this->isValidHexColour((string)$value);
+            $label = ucwords(str_replace(['--', '-'], ['', ' '], (string) $key));
+            $isHex = $this->isValidHexColour((string) $value);
 
             $varUsage = $themeUsage[$key] ?? [];
-            $shortParts = [];$fullParts = [];
+            $shortParts = [];
+            $fullParts = [];
 
-            foreach ($varUsage as$cssFile => $selectors) {$uniqueSel = array_unique($selectors);$fullParts[] = $cssFile . ': ' . implode(', ', $uniqueSel);
+            foreach ($varUsage as $cssFile => $selectors) {
+                $uniqueSel = array_unique($selectors);
+                $fullParts[] = $cssFile.': '.implode(', ', $uniqueSel);
 
                 $shownSel = array_slice($uniqueSel, 0, 2);
-                $moreCount = count($uniqueSel) - count($shownSel);$shortParts[] = $cssFile . ' (' . implode(', ', $shownSel) . ($moreCount > 0 ? " +{$moreCount}" : '') . ')';
+                $moreCount = count($uniqueSel) - count($shownSel);
+                $shortParts[] = $cssFile.' ('.implode(', ', $shownSel).($moreCount > 0 ? " +{$moreCount}" : '').')';
             }
 
             $shortUsageText = ! empty($shortParts)
@@ -234,11 +252,15 @@ class ThematicBindingCssParser
             return 'UNUSED in resources/css';
         }
 
-        ksort($fileMap);$parts = [];
+        ksort($fileMap);
+        $parts = [];
 
-        foreach ($fileMap as$file => $selectors) {$uniqueSelectors = array_unique($selectors);$shown = array_slice($uniqueSelectors, 0, 3);$extraCount = count($uniqueSelectors) - count($shown);
+        foreach ($fileMap as $file => $selectors) {
+            $uniqueSelectors = array_unique($selectors);
+            $shown = array_slice($uniqueSelectors, 0, 3);
+            $extraCount = count($uniqueSelectors) - count($shown);
 
-            $selectorList = implode(', ',$shown);
+            $selectorList = implode(', ', $shown);
             if ($extraCount > 0) {
                 $selectorList .= " +{$extraCount} more";
             }
@@ -246,18 +268,18 @@ class ThematicBindingCssParser
             $parts[] = "{$file} ({$selectorList})";
         }
 
-        return 'Used in: ' . implode(' | ', $parts);
+        return 'Used in: '.implode(' | ', $parts);
     }
 
     /**
      * Compile a sanitised :root CSS block for theme.css from submitted variables.
      */
-    public function compileRootCss(array $themeVars, array$usageMap): string
+    public function compileRootCss(array $themeVars, array $usageMap): string
     {
         $cssContent = ":root {\n    /* Auto-generated by MOWS Theme Engine */\n";
 
-        foreach ($themeVars as $key =>$value) {
-            $safeKey = (string) preg_replace('/[^a-zA-Z0-9\-]/', '', (string)$key);
+        foreach ($themeVars as $key => $value) {
+            $safeKey = (string) preg_replace('/[^a-zA-Z0-9\-]/', '', (string) $key);
             if ($safeKey === '' || ! str_starts_with($safeKey, '--theme-')) {
                 continue;
             }
@@ -267,16 +289,16 @@ class ThematicBindingCssParser
                 continue;
             }
 
-            $safeValue = trim(strip_tags((string)$value));
+            $safeValue = trim(strip_tags((string) $value));
 
-            if (str_contains(strtolower($safeKey), 'image') &&$safeValue !== 'none') {
+            if (str_contains(strtolower($safeKey), 'image') && $safeValue !== 'none') {
                 // Strip any partial or existing url(...) wrapper and quotes, then re-wrap cleanly
                 $cleanUrl = preg_replace('/^url\(/i', '', $safeValue);
-                $cleanUrl = trim((string)$cleanUrl, " \t\n\r\0\x0B)\"'");
+                $cleanUrl = trim((string) $cleanUrl, " \t\n\r\0\x0B)\"'");
                 $safeValue = "url('{$cleanUrl}')";
             }
 
-            $comment =$this->formatUsageComment($usageMap[$safeKey] ?? []);
+            $comment = $this->formatUsageComment($usageMap[$safeKey] ?? []);
 
             $cssContent .= "    {$safeKey}: {$safeValue}; /* {$comment} */\n";
         }
