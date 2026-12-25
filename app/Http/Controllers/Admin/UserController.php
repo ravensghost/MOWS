@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\PingUserRequest;
+use App\Http\Requests\Admin\UpdateUserLoaRequest;
+use App\Http\Requests\Admin\UpdateUserRoleRequest;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\EmergencyAccessService;
@@ -14,7 +17,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Role;
 
@@ -60,22 +62,9 @@ class UserController extends Controller
     /**
      * Synchronise a member's assigned Spatie role (self-modification is blocked).
      */
-    public function updateRole(Request $request, User $user): JsonResponse
+    public function updateRole(UpdateUserRoleRequest $request, User $user): JsonResponse
     {
-        $this->authoriseAccess(
-            'manage_users',
-            'msg_Users_Unauthorised',
-            'Unauthorised access to User Management.'
-        );
-
-        $validated = $request->validate([
-            'role' => [
-                'required',
-                'string',
-                'max:255',
-                Rule::exists('roles', 'name')->where('guard_name', 'web'),
-            ],
-        ]);
+        $validated = $request->validated();
 
         if ((int) $user->id === (int) auth()->id()) {
             return $this->jsonError(
@@ -96,20 +85,9 @@ class UserController extends Controller
     /**
      * Update a member's Leave of Absence (LOA / ELOA) status on their behalf.
      */
-    public function updateLoa(Request $request, User $user): JsonResponse
+    public function updateLoa(UpdateUserLoaRequest $request, User $user): JsonResponse
     {
-        $this->authoriseAccess(
-            ['manage_users', 'access_admin'],
-            'msg_Users_Unauthorised',
-            'Unauthorised access to User Management.'
-        );
-
-        $validated = $request->validate([
-            'is_on_loa' => 'required|boolean',
-            'loa_return_date' => 'nullable|required_if:is_on_loa,1,true|date',
-            'reason' => 'nullable|string|max:255',
-        ]);
-
+        $validated = $request->validated();
         $isOnLoa = (bool) $validated['is_on_loa'];
 
         $statusLabel = $user->syncLoaStatus(
@@ -130,21 +108,12 @@ class UserController extends Controller
     /**
      * Send an administrative check-in ping to a member regarding inactivity or expired LOA.
      */
-    public function pingPlayer(Request $request, User $user): JsonResponse
+    public function pingPlayer(PingUserRequest $request, User $user): JsonResponse
     {
-        $this->authoriseAccess(
-            ['manage_users', 'access_admin'],
-            'msg_Users_Unauthorised',
-            'Unauthorised access to User Management.'
-        );
-
-        $validated = $request->validate([
-            'context' => 'nullable|string|in:loa,inactivity',
-            'note' => 'nullable|string|max:500',
-        ]);
+        $validated = $request->validated();
 
         $context = $validated['context'] ?? 'inactivity';
-        $customNote = trim((string) ($validated['note'] ?? ''));
+        $customNote = (string) ($validated['note'] ?? '');
 
         $subject = $context === 'loa'
             ? lexicon('msg_AdminDashboard_LoaPingSubject', 'Leave of Absence Status Check-In')

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ModerateContentReportRequest;
 use App\Models\ContentReport;
 use App\Models\CorrespondenceEntry;
 use App\Models\CorrespondenceThread;
@@ -193,23 +194,16 @@ class ContentReportController extends Controller
      * Execute an audited one-click staff moderation action on a ContentReport.
      */
     public function moderate(
-        Request $request,
+        ModerateContentReportRequest $request,
         ContentReport $contentReport,
         AuditLogService $auditLogService
     ): JsonResponse {
-        $this->authoriseModeration();
+        $validated = $request->validated();
 
-        $validated = $request->validate([
-            'action' => 'required|in:mark_reviewing,dismiss,quarantine,delete_content,lock_persona,mute_user,suspend_user',
-            'mute_hours' => 'nullable|integer|min:1|max:720',
-            'resolution_notes' => 'nullable|string|max:2000',
-            'notify_reporter' => 'nullable|boolean',
-        ]);
-
-        $action = $validated['action'];
+        $action = (string) $validated['action'];
         $muteHours = (int) ($validated['mute_hours'] ?? 24);
-        $notes = isset($validated['resolution_notes']) && trim($validated['resolution_notes']) !== ''
-            ? trim($validated['resolution_notes'])
+        $notes = isset($validated['resolution_notes']) && $validated['resolution_notes'] !== ''
+            ? (string) $validated['resolution_notes']
             : null;
         $notifyReporter = $request->boolean('notify_reporter', false);
         $staffUser = $request->user();
