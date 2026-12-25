@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreBookRequest;
+use App\Http\Requests\Admin\UpdateBookModuleConfigRequest;
+use App\Http\Requests\Admin\UpdateBookRequest;
 use App\Models\Book;
 use App\Models\Grid;
 use App\Models\Metadata;
@@ -119,23 +122,12 @@ class BookController extends Controller
     /**
      * Store a newly created book in storage.
      */
-    public function store(Request $request, AuditLogService $auditLogService): JsonResponse
+    public function store(StoreBookRequest $request, AuditLogService $auditLogService): JsonResponse
     {
-        $this->authoriseAccess(
-            ['manage_books', 'manage_pages', 'access_admin'],
-            'msg_Book_Unauthorised',
-            'Unauthorised access to Book Management.'
-        );
-
-        $validated = $request->validate([
-            'book_title' => 'required|string|max:255',
-            'book_url' => 'nullable|string|max:255',
-            'grid_id' => 'nullable|exists:grids,id',
-            'is_published' => 'nullable|boolean',
-        ]);
+        $validated = $request->validated();
 
         $bookUrl = $this->normaliseBookUrl(
-            $request->filled('book_url') ? (string) $request->input('book_url') : $validated['book_title']
+            $request->filled('book_url') ? (string) $validated['book_url'] : (string) $validated['book_title']
         );
 
         if ($this->isReservedBookUrl($bookUrl)) {
@@ -180,27 +172,16 @@ class BookController extends Controller
     /**
      * Update the specified book in storage.
      */
-    public function update(Request $request, Book $book, AuditLogService $auditLogService): JsonResponse
+    public function update(UpdateBookRequest $request, Book $book, AuditLogService $auditLogService): JsonResponse
     {
-        $this->authoriseAccess(
-            ['manage_books', 'manage_pages', 'access_admin'],
-            'msg_Book_Unauthorised',
-            'Unauthorised access to Book Management.'
-        );
-
         if ($conflict = $this->checkOptimisticConcurrency($request, $book)) {
             return $conflict;
         }
 
-        $validated = $request->validate([
-            'book_title' => 'required|string|max:255',
-            'book_url' => 'nullable|string|max:255',
-            'grid_id' => 'nullable|exists:grids,id',
-            'is_published' => 'nullable|boolean',
-        ]);
+        $validated = $request->validated();
 
         $bookUrl = $this->normaliseBookUrl(
-            $request->filled('book_url') ? (string) $request->input('book_url') : $validated['book_title']
+            $request->filled('book_url') ? (string) $validated['book_url'] : (string) $validated['book_title']
         );
 
         $existingNormalised = strtolower(Book::normaliseUrl((string) $book->book_url));
@@ -311,17 +292,11 @@ class BookController extends Controller
      * Directly update an attached module's book_config payload for a Book.
      */
     public function updateModuleConfig(
-        Request $request,
+        UpdateBookModuleConfigRequest $request,
         Book $book,
         Module $module,
         AuditLogService $auditLogService
     ): JsonResponse {
-        $this->authoriseAccess(
-            ['manage_books', 'manage_pages', 'access_admin'],
-            'msg_Book_Unauthorised',
-            'Unauthorised access to Book Management.'
-        );
-
         if ($conflict = $this->checkOptimisticConcurrency($request, $book)) {
             return $conflict;
         }

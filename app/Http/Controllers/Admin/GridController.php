@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreGridRequest;
+use App\Http\Requests\Admin\UpdateGridRequest;
 use App\Models\Book;
 use App\Models\Grid;
 use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -42,23 +43,9 @@ class GridController extends Controller
     /**
      * Store a newly created grid and synchronise its grid modules.
      */
-    public function store(Request $request, AuditLogService $auditLogService): JsonResponse
+    public function store(StoreGridRequest $request, AuditLogService $auditLogService): JsonResponse
     {
-        $this->authoriseAccess(
-            ['manage_books', 'manage_pages', 'manage_thematic_bindings', 'manage_themes', 'access_admin'],
-            'msg_Grid_Unauthorised',
-            'Unauthorised access to Grid Builder.'
-        );
-
-        $validated = $request->validate([
-            'grid_title' => 'required|string|max:255',
-            'grid_synopsis' => 'nullable|string|max:255',
-            'grid_modules' => 'nullable|array',
-            'grid_modules.*.id' => 'nullable|integer',
-            'grid_modules.*.grid_module_title' => 'nullable|string|max:255',
-            'grid_modules.*.column_span' => 'nullable|integer|min:1|max:12',
-            'grid_modules.*.row_span' => 'nullable|integer|min:1|max:12',
-        ]);
+        $validated = $request->validated();
 
         $grid = DB::transaction(function () use ($validated): Grid {
             $grid = Grid::create([
@@ -87,27 +74,13 @@ class GridController extends Controller
     /**
      * Update the specified grid and synchronise its grid modules.
      */
-    public function update(Request $request, Grid $grid, AuditLogService $auditLogService): JsonResponse
+    public function update(UpdateGridRequest $request, Grid $grid, AuditLogService $auditLogService): JsonResponse
     {
-        $this->authoriseAccess(
-            ['manage_books', 'manage_pages', 'manage_thematic_bindings', 'manage_themes', 'access_admin'],
-            'msg_Grid_Unauthorised',
-            'Unauthorised access to Grid Builder.'
-        );
-
         if ($conflict = $this->checkOptimisticConcurrency($request, $grid)) {
             return $conflict;
         }
 
-        $validated = $request->validate([
-            'grid_title' => 'required|string|max:255',
-            'grid_synopsis' => 'nullable|string|max:255',
-            'grid_modules' => 'nullable|array',
-            'grid_modules.*.id' => 'nullable|integer',
-            'grid_modules.*.grid_module_title' => 'nullable|string|max:255',
-            'grid_modules.*.column_span' => 'nullable|integer|min:1|max:12',
-            'grid_modules.*.row_span' => 'nullable|integer|min:1|max:12',
-        ]);
+        $validated = $request->validated();
 
         $incomingModules = $validated['grid_modules'] ?? [];
         $incomingTitles = collect($incomingModules)
