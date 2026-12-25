@@ -13,7 +13,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Validates and authenticates login credentials with rate-limiting protection.
+ * Validates and authenticates login credentials with rate-limiting protection
+ * and database-driven Lexicon error messages.
  */
 class LoginRequest extends FormRequest
 {
@@ -23,6 +24,18 @@ class LoginRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    /**
+     * Normalise incoming login credentials prior to validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('email')) {
+            $this->merge([
+                'email' => trim((string) $this->input('email', '')),
+            ]);
+        }
     }
 
     /**
@@ -39,6 +52,20 @@ class LoginRequest extends FormRequest
     }
 
     /**
+     * Return localised validation error messages via the Lexicon Codex.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'email.required' => lexicon('val_Auth_EmailRequired', 'Please enter your email address.'),
+            'email.email' => lexicon('val_Auth_EmailInvalid', 'Please enter a valid email address.'),
+            'password.required' => lexicon('val_Auth_PasswordRequired', 'Please enter your password.'),
+        ];
+    }
+
+    /**
      * Attempt to authenticate the request's credentials.
      *
      * @throws ValidationException
@@ -51,7 +78,7 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                'email' => lexicon('msg_Auth_Failed', 'These credentials do not match our records.'),
             ]);
         }
 
@@ -72,12 +99,21 @@ class LoginRequest extends FormRequest
         event(new Lockout($this));
 
         $seconds = RateLimiter::availableIn($this->throttleKey());
+        $minutes = (int) ceil($seconds / 60);
+
+        $template = lexicon(
+            'msg_Auth_Throttle',
+            'Too many login attempts. Please try again in :seconds seconds.'
+        );
+
+        $message = str_replace(
+            [':seconds', ':minutes'],
+            [(string) $seconds, (string) $minutes],
+            $template
+        );
 
         throw ValidationException::withMessages([
-            'email' => trans('auth.throttle', [
-                'seconds' => $seconds,
-                'minutes' => ceil($seconds / 60),
-            ]),
+            'email' => $message,
         ]);
     }
 
