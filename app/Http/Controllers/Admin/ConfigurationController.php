@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\SendTestEmailRequest;
+use App\Http\Requests\Admin\UpdateConfigurationRequest;
 use App\Mail\MowsNotificationMail;
 use App\Models\ChronologicalEngine;
 use App\Models\Configuration;
@@ -107,14 +109,8 @@ class ConfigurationController extends Controller
         ]);
     }
 
-    public function update(Request $request, AuditLogService $auditLogService, AiCore $aiCore): JsonResponse
+    public function update(UpdateConfigurationRequest $request, AuditLogService $auditLogService, AiCore $aiCore): JsonResponse
     {
-        $this->authoriseAccess(
-            ['manage_configurations', 'manage_settings', 'access_admin', 'access-admin'],
-            'msg_Configurations_Unauthorised',
-            'Unauthorised access to Global Configurations.'
-        );
-
         $settings = $request->input('settings', []);
 
         $isRsvPillarsUpdate = (string) $request->input('configuration_token') === 'ai_policy_rating'
@@ -521,17 +517,9 @@ class ConfigurationController extends Controller
      * Dispatch a diagnostic test email using the configured mail driver to verify
      * SMTP, PHP mail(), or log transport settings from Global Configurations.
      */
-    public function sendTestEmail(Request $request, AuditLogService $auditLogService): JsonResponse
+    public function sendTestEmail(SendTestEmailRequest $request, AuditLogService $auditLogService): JsonResponse
     {
-        $this->authoriseAccess(
-            ['manage_configurations', 'manage_settings', 'access_admin', 'access-admin'],
-            'msg_Configurations_Unauthorised',
-            'Unauthorised access to Global Configurations.'
-        );
-
-        $validated = $request->validate([
-            'test_email' => ['nullable', 'email', 'max:255'],
-        ]);
+        $validated = $request->validated();
 
         $recipient = trim((string) ($validated['test_email'] ?? $request->user()?->email ?? ''));
         if ($recipient === '') {
