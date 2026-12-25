@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\UpdateThematicBindingCssRequest;
+use App\Http\Requests\Admin\UploadThematicBindingRequest;
 use App\Models\ThematicBinding;
 use App\Services\SvgSanitisationService;
 use App\Services\ThematicBindingCssParser;
@@ -84,19 +86,8 @@ class ThematicBindingController extends Controller
      * Compile and save active skin CSS variables and custom head injection
      * with optimistic concurrency protection.
      */
-    public function updateCss(Request $request): JsonResponse|RedirectResponse
+    public function updateCss(UpdateThematicBindingCssRequest $request): JsonResponse|RedirectResponse
     {
-        $this->authoriseAccess(
-            ['manage_thematic_bindings', 'manage_themes'],
-            'msg_ThematicBindings_Unauthorised',
-            'Unauthorised access to the Theme & Skin Engine.'
-        );
-
-        $request->validate([
-            'theme_vars' => 'nullable|array',
-            'custom_head_injection' => 'nullable|string',
-        ]);
-
         $defaultSkin = ThematicBinding::where('is_global_default', 1)->first();
 
         if (! $defaultSkin) {
@@ -110,8 +101,10 @@ class ThematicBindingController extends Controller
             return $conflict;
         }
 
+        $validated = $request->validated();
+
         $defaultSkin->update([
-            'custom_head_injection' => $request->input('custom_head_injection'),
+            'custom_head_injection' => $validated['custom_head_injection'] ?? null,
         ]);
 
         $cssPath = public_path('skins/'.$defaultSkin->directory_name.'/css/theme.css');
@@ -121,7 +114,7 @@ class ThematicBindingController extends Controller
         }
 
         [$usageMap] = $this->cssParser->scanThemeVariableUsage();
-        $cssContent = $this->cssParser->compileRootCss((array) $request->input('theme_vars', []), $usageMap);
+        $cssContent = $this->cssParser->compileRootCss((array) ($validated['theme_vars'] ?? []), $usageMap);
 
         file_put_contents($cssPath, $cssContent);
 
@@ -142,18 +135,8 @@ class ThematicBindingController extends Controller
     /**
      * Upload, sanitise, and register a Skin ZIP package.
      */
-    public function upload(Request $request, SvgSanitisationService $svgSanitiser): JsonResponse|RedirectResponse
+    public function upload(UploadThematicBindingRequest $request, SvgSanitisationService $svgSanitiser): JsonResponse|RedirectResponse
     {
-        $this->authoriseAccess(
-            ['manage_thematic_bindings', 'manage_themes'],
-            'msg_ThematicBindings_Unauthorised',
-            'Unauthorised access to the Theme & Skin Engine.'
-        );
-
-        $request->validate([
-            'skin_package' => 'required|file|mimes:zip|max:10240',
-        ]);
-
         $zip = new ZipArchive;
         $file = $request->file('skin_package');
 
