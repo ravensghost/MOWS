@@ -23,8 +23,10 @@ class MowsNotificationMail extends Mailable
     public function __construct(
         public string $customSubject,
         public string $viewName,
-        public array $viewData = []
-    ) {}
+        array $viewData = []
+    ) {
+        $this->viewData = $viewData;
+    }
 
     /**
      * Build the message with the configured subject, view, and payload.
