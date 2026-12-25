@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreAccessClearanceRoleRequest;
 use App\Models\TableOfContent;
 use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -53,33 +52,10 @@ class AccessClearanceRoleController extends Controller
     /**
      * Create or update a Spatie role and synchronise its assigned permissions.
      */
-    public function store(Request $request, AuditLogService $auditLogService): JsonResponse
+    public function store(StoreAccessClearanceRoleRequest $request, AuditLogService $auditLogService): JsonResponse
     {
-        $this->authoriseAccess(
-            'manage_access_clearance_roles',
-            'msg_AccessClearanceRoles_Unauthorised',
-            'Unauthorised access to Role Management.'
-        );
-
-        $roleId = $request->input('role_id');
-
-        $request->merge([
-            'name' => strtolower(trim((string) $request->input('name', ''))),
-        ]);
-
-        $validated = $request->validate([
-            'role_id' => 'nullable|exists:roles,id',
-            'name' => [
-                'required',
-                'string',
-                'max:255',
-                Rule::unique('roles', 'name')
-                    ->where('guard_name', 'web')
-                    ->ignore($roleId),
-            ],
-            'permissions' => 'nullable|array',
-            'permissions.*' => 'exists:permissions,id',
-        ]);
+        $validated = $request->validated();
+        $roleId = $validated['role_id'] ?? null;
 
         $permissionIds = $validated['permissions'] ?? [];
         $permissionModels = Permission::whereIn('id', $permissionIds)->get();

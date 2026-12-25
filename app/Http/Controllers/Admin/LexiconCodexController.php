@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\UpdateLexiconCodexRequest;
 use App\Models\Configuration;
 use App\Models\LexiconCodex;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -69,15 +69,10 @@ class LexiconCodexController extends Controller
     /**
      * Perform a bulk table update or single-term create/update on the Lexicon Codex.
      */
-    public function update(Request $request): JsonResponse
+    public function update(UpdateLexiconCodexRequest $request): JsonResponse
     {
-        $this->authoriseAccess(
-            ['manage_lexicon_codex', 'manage_lexicon', 'access_admin', 'access-admin'],
-            'msg_Lexicon_Unauthorised',
-            'Unauthorised access to Lexicon Codex Manager.'
-        );
-
-        $data = $request->input('lexicon_entries');
+        $validated = $request->validated();
+        $data = $validated['lexicon_entries'] ?? null;
         $model = null;
 
         // 1. Bulk Table Update
@@ -107,13 +102,13 @@ class LexiconCodexController extends Controller
             $this->forgetCaches('lexicon_codex');
         }
         // 2. Single Entry Create / Edit Modal Support
-        elseif ($request->filled('semantic_token')) {
-            $semanticToken = trim((string) $request->input('semantic_token'));
-            $incomingPayloads = $request->input('translation_payloads', []);
+        elseif (! empty($validated['semantic_token'])) {
+            $semanticToken = (string) $validated['semantic_token'];
+            $incomingPayloads = $validated['translation_payloads'] ?? [];
             [$defaultPrefixGroup, $defaultGroup] = $this->resolveTokenGroups($semanticToken);
 
-            $entry = $request->filled('id')
-                ? LexiconCodex::find($request->input('id'))
+            $entry = ! empty($validated['id'])
+                ? LexiconCodex::find($validated['id'])
                 : LexiconCodex::where('semantic_token', $semanticToken)->first();
 
             $payloads = $entry ? ($entry->translation_payloads ?? []) : [];
@@ -129,8 +124,8 @@ class LexiconCodexController extends Controller
 
             $attributes = [
                 'semantic_token' => $semanticToken,
-                'prefix_group_title' => $request->input('prefix_group_title') ?: $defaultPrefixGroup,
-                'group_title' => $request->input('group_title') ?: $defaultGroup,
+                'prefix_group_title' => ($validated['prefix_group_title'] ?? null) ?: $defaultPrefixGroup,
+                'group_title' => ($validated['group_title'] ?? null) ?: $defaultGroup,
                 'default_lexicon_string' => $defaultLexiconString,
                 'translation_payloads' => $payloads,
             ];

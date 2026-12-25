@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\DestroyAssetRequest;
+use App\Http\Requests\Admin\StoreAssetRequest;
 use App\Services\SvgSanitisationService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
@@ -53,18 +54,8 @@ class AssetController extends Controller
     /**
      * Upload a new general site asset into /public/images/general/.
      */
-    public function store(Request $request, SvgSanitisationService $svgSanitiser): JsonResponse
+    public function store(StoreAssetRequest $request, SvgSanitisationService $svgSanitiser): JsonResponse
     {
-        $this->authoriseAccess(
-            ['manage_thematic_bindings', 'manage_books', 'manage_themes', 'manage_pages', 'access_admin', 'access-admin'],
-            'msg_GeneralImage_Unauthorised',
-            'Unauthorised access to Asset Management.'
-        );
-
-        $request->validate([
-            'file' => ['required', 'file', 'mimes:jpeg,png,jpg,gif,webp,svg', 'max:10240'], // Capped at 10 MB per hosting limit
-        ]);
-
         $destinationPath = public_path('images/general');
         if (! File::exists($destinationPath)) {
             File::makeDirectory($destinationPath, 0755, true);
@@ -95,19 +86,9 @@ class AssetController extends Controller
     /**
      * Delete a general site asset from /public/images/general/.
      */
-    public function destroy(Request $request): JsonResponse
+    public function destroy(DestroyAssetRequest $request): JsonResponse
     {
-        $this->authoriseAccess(
-            ['manage_thematic_bindings', 'manage_books', 'manage_themes', 'manage_pages', 'access_admin', 'access-admin'],
-            'msg_GeneralImage_Unauthorised',
-            'Unauthorised access to Asset Management.'
-        );
-
-        $request->validate([
-            'filename' => ['required', 'string'],
-        ]);
-
-        $filename = basename((string) $request->input('filename'));
+        $filename = basename((string) $request->validated('filename'));
         $filePath = public_path('images/general/'.$filename);
 
         if (File::exists($filePath)) {

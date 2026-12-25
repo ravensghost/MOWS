@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ImportSemanticLanguageRequest;
+use App\Http\Requests\Admin\StoreSemanticLanguageRequest;
+use App\Http\Requests\Admin\UpdateSemanticLanguageRequest;
 use App\Models\Configuration;
 use App\Models\LexiconCodex;
 use App\Models\UserAttribute;
@@ -30,32 +33,25 @@ class SemanticLanguageController extends Controller
         );
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(StoreSemanticLanguageRequest $request): JsonResponse
     {
-        $this->authoriseLexiconAccess();
+        $validated = $request->validated();
 
-        $request->validate([
-            'lang_type' => 'required|in:common,custom',
-            'common_lang_code' => 'required_if:lang_type,common|nullable|string|max:5',
-            'custom_lang_code' => 'required_if:lang_type,custom|nullable|string|max:10',
-            'custom_lang_name' => 'nullable|string|max:255',
-        ]);
-
-        $locale = strtolower(trim((string) ($request->input('lang_type') === 'common'
-            ? $request->input('common_lang_code')
-            : $request->input('custom_lang_code'))));
+        $locale = (string) ($validated['lang_type'] === 'common'
+            ? $validated['common_lang_code']
+            : $validated['custom_lang_code']);
 
         $model = ['locale' => $locale];
 
-        if ($request->input('lang_type') === 'custom' && $request->filled('custom_lang_name')) {
+        if ($validated['lang_type'] === 'custom' && ! empty($validated['custom_lang_name'])) {
             $model = Configuration::updateOrCreate(
                 ['configuration_token' => 'lexicon_label_'.$locale],
-                ['configuration_payload' => trim((string) $request->input('custom_lang_name'))]
+                ['configuration_payload' => (string) $validated['custom_lang_name']]
             );
             $this->forgetCaches('global_settings');
         }
 
-        if ($request->input('lang_type') === 'common') {
+        if ($validated['lang_type'] === 'common') {
             $baseEntries = LexiconCodex::pluck('translation_payloads', 'semantic_token')
                 ->map(fn ($t) => $t['gb'] ?? '')
                 ->toArray();
@@ -104,17 +100,12 @@ class SemanticLanguageController extends Controller
         );
     }
 
-    public function update(Request $request): JsonResponse
+    public function update(UpdateSemanticLanguageRequest $request): JsonResponse
     {
-        $this->authoriseLexiconAccess();
-
-        $validated = $request->validate([
-            'lang_code' => 'required|string',
-            'lang_label' => 'required|string|max:255',
-        ]);
+        $validated = $request->validated();
 
         $model = Configuration::updateOrCreate(
-            ['configuration_token' => 'lexicon_label_'.strtolower(trim((string) $validated['lang_code']))],
+            ['configuration_token' => 'lexicon_label_'.$validated['lang_code']],
             ['configuration_payload' => $validated['lang_label']]
         );
 
@@ -266,16 +257,9 @@ class SemanticLanguageController extends Controller
         ]);
     }
 
-    public function import(Request $request): JsonResponse
+    public function import(ImportSemanticLanguageRequest $request): JsonResponse
     {
-        $this->authoriseLexiconAccess();
-
         try {
-            $request->validate([
-                'import_file' => 'required|file|mimes:json,txt|max:10240',
-                'import_lang_code' => 'nullable|string|max:10',
-            ]);
-
             $file = $request->file('import_file');
             $fileContent = file_get_contents((string) $file->getRealPath());
             $importedData = json_decode((string) $fileContent, true);
@@ -309,7 +293,7 @@ class SemanticLanguageController extends Controller
             }
 
             if (empty($langCode)) {
-                $langCode = strtolower(trim((string) $request->input('import_lang_code')));
+                $langCode = (string) ($request->validated('import_lang_code') ?? '');
             }
 
             if (empty($langCode)) {

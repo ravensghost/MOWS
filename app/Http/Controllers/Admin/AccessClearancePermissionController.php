@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreAccessClearancePermissionRequest;
 use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Permission;
 
 /**
@@ -20,26 +19,9 @@ class AccessClearancePermissionController extends Controller
     /**
      * Create a new web-guard Spatie permission.
      */
-    public function store(Request $request, AuditLogService $auditLogService): JsonResponse
+    public function store(StoreAccessClearancePermissionRequest $request, AuditLogService $auditLogService): JsonResponse
     {
-        $this->authoriseAccess(
-            'manage_access_clearance_roles',
-            'msg_AccessClearanceRoles_Unauthorised',
-            'Unauthorised access to Permission Management.'
-        );
-
-        $request->merge([
-            'name' => strtolower(trim((string) $request->input('name', ''))),
-        ]);
-
-        $validated = $request->validate([
-            'name' => [
-                'required',
-                'string',
-                'max:255',
-                Rule::unique('permissions', 'name')->where('guard_name', 'web'),
-            ],
-        ]);
+        $validated = $request->validated();
 
         $model = Permission::create([
             'name' => $validated['name'],
