@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Mail\Transport;
 
 use Symfony\Component\Mailer\SentMessage;
@@ -7,7 +9,12 @@ use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\MessageConverter;
+use Throwable;
 
+/**
+ * Custom Symfony Mailer transport that dispatches MIME-formatted emails
+ * using PHP's native mail() function for shared-hosting environments.
+ */
 class PhpMailTransport extends AbstractTransport
 {
     /**
@@ -19,20 +26,20 @@ class PhpMailTransport extends AbstractTransport
 
         try {
             $email = MessageConverter::toEmail($originalMessage);
-        } catch (\Throwable $e) {
+        } catch (Throwable) {
             $email = $originalMessage instanceof Email ? $originalMessage : null;
         }
 
         // Extract recipient(s)
         if ($email instanceof Email && count($email->getTo()) > 0) {
             $toAddresses = array_map(
-                fn (Address $address) => $address->toString(),
+                static fn (Address $address): string => $address->toString(),
                 $email->getTo()
             );
             $to = implode(', ', $toAddresses);
         } else {
             $envelopeRecipients = array_map(
-                fn (Address $address) => $address->toString(),
+                static fn (Address $address): string => $address->toString(),
                 $message->getEnvelope()->getRecipients()
             );
             $to = implode(', ', $envelopeRecipients);
@@ -59,12 +66,12 @@ class PhpMailTransport extends AbstractTransport
 
             $cc = $email->getCc();
             if (! empty($cc)) {
-                $headers[] = 'Cc: '.implode(', ', array_map(fn (Address $a) => $a->toString(), $cc));
+                $headers[] = 'Cc: '.implode(', ', array_map(static fn (Address $a): string => $a->toString(), $cc));
             }
 
             $bcc = $email->getBcc();
             if (! empty($bcc)) {
-                $headers[] = 'Bcc: '.implode(', ', array_map(fn (Address $a) => $a->toString(), $bcc));
+                $headers[] = 'Bcc: '.implode(', ', array_map(static fn (Address $a): string => $a->toString(), $bcc));
             }
 
             $htmlBody = $email->getHtmlBody();

@@ -1,9 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
 
+/**
+ * Bootstraps a fresh `.env`, `APP_KEY`, and file-backed session/cache drivers
+ * on uninstalled zero-SSH environments before web middleware executes.
+ */
 class InstallerServiceProvider extends ServiceProvider
 {
     /**

@@ -1,29 +1,35 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Generic notification Mailable dispatched by MultiChannelNotificationService
+ * with a dynamic subject, Blade view, and template payload.
+ */
 class MowsNotificationMail extends Mailable
 {
-    use Queueable, SerializesModels;
+    use Queueable;
+    use SerializesModels;
 
-    public string $customSubject;
+    /**
+     * @param  array<string, mixed>  $viewData
+     */
+    public function __construct(
+        public string $customSubject,
+        public string $viewName,
+        public array $viewData = []
+    ) {}
 
-    public string $viewName;
-
-    public $viewData = [];
-
-    public function __construct(string $customSubject, string $viewName, array $viewData = [])
-    {
-        $this->customSubject = $customSubject;
-        $this->viewName = $viewName;
-        $this->viewData = $viewData;
-    }
-
-    public function build()
+    /**
+     * Build the message with the configured subject, view, and payload.
+     */
+    public function build(): self
     {
         return $this->subject($this->customSubject)
             ->view($this->viewName)

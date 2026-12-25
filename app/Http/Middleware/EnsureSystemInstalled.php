@@ -1,11 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Gates application routes until `storage/framework/installed.lock` exists,
+ * redirecting unconfigured installations to `/setup` and returning 404 on
+ * `/setup` once installation is complete.
+ */
 class EnsureSystemInstalled
 {
     /**

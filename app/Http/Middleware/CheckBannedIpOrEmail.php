@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use App\Models\Configuration;
@@ -8,6 +10,10 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
+/**
+ * Blocks incoming registration and candidate petition requests whose client IP
+ * or email matches any rule in the `banned_emails_and_ips` configuration.
+ */
 class CheckBannedIpOrEmail
 {
     /**
@@ -75,7 +81,7 @@ class CheckBannedIpOrEmail
     }
 
     /**
-     * Normalize a newline, comma, or semicolon-delimited string into lowercase tokens.
+     * Normalise a newline, comma, or semicolon-delimited string into lowercase tokens.
      *
      * @return array<int, string>
      */
@@ -102,16 +108,16 @@ class CheckBannedIpOrEmail
      */
     protected function isMatched(string $clientIp, string $email, array $entries): bool
     {
-        $normalizedIp = strtolower(trim($clientIp));
+        $normalisedIp = strtolower(trim($clientIp));
 
         foreach ($entries as $rule) {
             // 1. Exact IP or wildcard IP prefix match (e.g., 203.0.113.*)
-            if ($normalizedIp !== '') {
-                if ($rule === $normalizedIp) {
+            if ($normalisedIp !== '') {
+                if ($rule === $normalisedIp) {
                     return true;
                 }
 
-                if (str_contains($rule, '*') && ! str_contains($rule, '@') && fnmatch($rule, $normalizedIp)) {
+                if (str_contains($rule, '*') && ! str_contains($rule, '@') && fnmatch($rule, $normalisedIp)) {
                     return true;
                 }
             }
