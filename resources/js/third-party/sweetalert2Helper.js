@@ -29,12 +29,12 @@ window.Swal = {
             confirmButtonColor: resolveColour('--theme-bg-primary-colour', '#3b82f6'),
             cancelButtonColor: resolveColour('--theme-bg-secondary-colour', '#4b5563'),
             customClass: {
-                popup: 'mows-swal-popup border-panel border-rounded shadow-lg',
-                title: 'mows-swal-title text-h font-bold',
-                htmlContainer: 'mows-swal-text text-p',
-                confirmButton: 'mows-swal-confirm-btn',
-                cancelButton: 'mows-swal-cancel-btn'
-            }
+                popup: 'swal-popup border-panel border-rounded shadow-lg',
+                title: 'swal-title text-h font-bold',
+                htmlContainer: 'swal-text text-p',
+                confirmButton: 'swal-confirm-btn',
+                cancelButton: 'swal-cancel-btn',
+            },
         };
     },
 
@@ -53,7 +53,7 @@ window.Swal = {
             didOpen: (toastEl) => {
                 toastEl.addEventListener('mouseenter', Swal.stopTimer);
                 toastEl.addEventListener('mouseleave', Swal.resumeTimer);
-            }
+            },
         });
     },
 
@@ -65,7 +65,7 @@ window.Swal = {
             showCancelButton: true,
             confirmButtonText: confirmButtonText,
             cancelButtonText: 'Cancel',
-            ...this.themeConfig()
+            ...this.themeConfig(),
         });
     },
 
@@ -74,7 +74,7 @@ window.Swal = {
             icon: 'error',
             title: title,
             text: text,
-            ...this.themeConfig()
+            ...this.themeConfig(),
         });
     },
 
@@ -87,9 +87,9 @@ window.Swal = {
             didOpen: () => {
                 Swal.showLoading();
             },
-            ...this.themeConfig()
+            ...this.themeConfig(),
         });
-    }
+    },
 };
 
 window.swal = window.Swal;
@@ -107,6 +107,6 @@ export default function sweetalert2Helper() {
         },
         loading(title, html) {
             return window.Swal.loading(title, html);
-        }
+        },
     };
 }

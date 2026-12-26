@@ -179,9 +179,8 @@ export default function tiptapHelper(initialContent = '', placeholder = '') {
                 }
                 return;
             }
-            // [FUTURE: Track 1 | Cross-Stack Naming] Rename .mows-lexicon-tag to .lexicon-tag alongside CSS & purifyHelper pass.
             rawEditor.chain().focus().insertContent(
-                `<span class="mows-lexicon-tag" data-lexicon-lang="dialect" data-lexicon-register="standard">${selectedText}</span>`
+                `<span class="lexicon-tag" data-lexicon-lang="dialect" data-lexicon-register="standard">${selectedText}</span>`
             ).run();
         },
 
