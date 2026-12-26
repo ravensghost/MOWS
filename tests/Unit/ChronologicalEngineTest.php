@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Unit;
 
 use Carbon\Carbon;
@@ -17,7 +19,7 @@ class ChronologicalEngineTest extends TestCase
 
     protected function tearDown(): void
     {
-        Cache::forget('active_time_system');
+        Cache::forget('chronology_active');
         parent::tearDown();
     }
 
@@ -38,7 +40,7 @@ class ChronologicalEngineTest extends TestCase
     #[Test]
     public function world_date_uses_fallback_format_for_real_world_algorithm(): void
     {
-        Cache::put('active_time_system', [
+        Cache::put('chronology_active', [
             'engine_title' => 'Standard Gregorian',
             'calculation_algorithm' => 'real_world',
         ], 3600);
@@ -52,7 +54,7 @@ class ChronologicalEngineTest extends TestCase
     #[Test]
     public function world_date_calculates_fractional_chronology_with_prefix_and_suffix(): void
     {
-        Cache::put('active_time_system', [
+        Cache::put('chronology_active', [
             'engine_title' => 'Fractional Epoch',
             'calculation_algorithm' => 'fractional',
             'date_prefix' => 'Epoch',
@@ -71,7 +73,7 @@ class ChronologicalEngineTest extends TestCase
     #[Test]
     public function world_date_calculates_offset_chronology_and_replaces_day_placeholder(): void
     {
-        Cache::put('active_time_system', [
+        Cache::put('chronology_active', [
             'engine_title' => 'Imperial Offset',
             'calculation_algorithm' => 'offset',
             'date_prefix' => 'Year ',
@@ -90,7 +92,7 @@ class ChronologicalEngineTest extends TestCase
     #[Test]
     public function real_date_converts_fractional_value_back_to_lore_era_gregorian_date(): void
     {
-        Cache::put('active_time_system', [
+        Cache::put('chronology_active', [
             'engine_title' => 'Fractional Epoch',
             'calculation_algorithm' => 'fractional',
             'date_prefix' => 'Epoch',
@@ -108,7 +110,7 @@ class ChronologicalEngineTest extends TestCase
     #[Test]
     public function real_date_converts_offset_value_back_to_gregorian_year(): void
     {
-        Cache::put('active_time_system', [
+        Cache::put('chronology_active', [
             'engine_title' => 'Imperial Offset',
             'calculation_algorithm' => 'offset',
             'date_prefix' => 'Year ',
