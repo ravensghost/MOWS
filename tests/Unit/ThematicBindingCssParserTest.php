@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Unit;
 
 use App\Services\ThematicBindingCssParser;
@@ -8,7 +10,7 @@ use Tests\TestCase;
 
 /**
  * Unit tests for App\Services\ThematicBindingCssParser covering live CSS scanning,
- * 8-digit hex (#RRGGBBAA) validation, variable categorisation, and :root compilation.
+ * 8-digit hex (#RRGGBBAA) validation, variable categorisation, and @layer skin :root compilation.
  */
 class ThematicBindingCssParserTest extends TestCase
 {
@@ -107,7 +109,7 @@ class ThematicBindingCssParserTest extends TestCase
     }
 
     #[Test]
-    public function compile_root_css_formats_variables_wraps_image_urls_and_skips_non_theme_keys(): void
+    public function compile_root_css_wraps_output_in_layer_skin_formats_variables_and_round_trips(): void
     {
         $usageMap = [
             '--theme-bg-primary' => ['visual.css' => ['.card']],
@@ -121,10 +123,23 @@ class ThematicBindingCssParserTest extends TestCase
             '--theme-legacy-var' => '#111111FF',
         ], $usageMap);
 
+        $this->assertStringStartsWith('@layer skin {', $css);
         $this->assertStringContainsString('--theme-bg-primary: #0F172AFF; /* Used in: visual.css (.card) */', $css);
         $this->assertStringContainsString("--theme-bg-image: url('/images/general/starfield.webp'); /* Used in: visual.css (.hero) */", $css);
         $this->assertStringNotContainsString('--not-a-theme-var', $css);
         $this->assertStringNotContainsString('--theme-legacy-var', $css);
+
+        // Verify parseSavedVariables() cleanly reads back @layer skin wrapped tokens
+        $tempCss = storage_path('framework/testing_layer_skin_'.uniqid().'.css');
+        file_put_contents($tempCss, $css);
+
+        try {
+            $parsed = $this->parser->parseSavedVariables($tempCss);
+            $this->assertSame('#0F172AFF', $parsed['--theme-bg-primary'] ?? null);
+            $this->assertSame('/images/general/starfield.webp', $parsed['--theme-bg-image'] ?? null);
+        } finally {
+            @unlink($tempCss);
+        }
     }
 
     #[Test]

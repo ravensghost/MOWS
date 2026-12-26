@@ -42,7 +42,7 @@ body {
 }
 
 .bg-transparent {
-    background-color: transparent !important;
+    background-color: transparent;
 }
 
 .bg-table-head {

@@ -1,13 +1,25 @@
+/* ==========================================================================
+   MASTER STYLESHEET ENTRY (Native CSS Cascade Layers)
+   Cascade precedence: base < layout < visual < skin < utilities
+   ========================================================================== */
+
+@layer base, layout, visual, skin, utilities;
+
 /* --------------------------------------------------------------------------
-   1. LIBRARY IMPORTS
+   1. LIBRARY & BASE IMPORTS (Lowest Precedence — layer(base))
    -------------------------------------------------------------------------- */
 
-@import 'tom-select/dist/css/tom-select.default.css';
-@import 'flatpickr/dist/flatpickr.min.css';
-@import 'tippy.js/dist/tippy.css';
-@import 'dropzone/dist/dropzone.css';
-@import 'glightbox/dist/css/glightbox.css';
-@import './bootstrap-icons.min.css';
-@import './layout.css';
-@import './visual.css';
-@import './fonts.css';
+@import 'tom-select/dist/css/tom-select.default.css' layer(base);
+@import 'flatpickr/dist/flatpickr.min.css' layer(base);
+@import 'tippy.js/dist/tippy.css' layer(base);
+@import 'dropzone/dist/dropzone.css' layer(base);
+@import 'glightbox/dist/css/glightbox.css' layer(base);
+@import url('bootstrap-icons.min.css') layer(base);
+@import url('fonts.css') layer(base);
+
+/* --------------------------------------------------------------------------
+   2. CORE ENGINE LAYERS (layout < visual < skin < utilities)
+   -------------------------------------------------------------------------- */
+
+@import url('layout.css') layer(layout);
+@import url('visual.css') layer(visual);
