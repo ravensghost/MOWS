@@ -2,6 +2,18 @@
 
 All notable changes of the PHPUnit 13.5 release series are documented in this file using the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## [13.5.6] - 2026-12-25
+
+### Fixed
+
+* [#7277](https://github.com/sebastianbergmann/phpunit/issues/7277): Wildcard in `<source>` directory excludes all files when the project is located below a hidden directory
+* The stack trace of an exception that is thrown while a class is loaded contains the class loader of Composer when the PHAR of PHPUnit is used
+* When `backupStaticProperties="true"` is configured, the class loader of Composer is replaced with a copy after a test: `vendor/autoload.php` and `Composer\Autoload\ClassLoader::getRegisteredLoaders()` then return an object that is not registered as an autoloader, and a test that looks for a class that does not exist, for instance using `class_exists()`, is considered risky when `beStrictAboutChangesToGlobalState="true"` is configured, too
+* When `beStrictAboutChangesToGlobalState="true"` is configured, a test that does not modify global state is considered risky when a global variable or static property that is backed up references an object: when static properties are backed up and the autoloader of Composer is used, this is the case for every test
+* When `backupStaticProperties="true"` and `beStrictAboutChangesToGlobalState="true"` are configured, a test is considered risky when a class that has static properties is loaded while the test is running, even when these static properties still have their default values
+* When `backupStaticProperties="true"` and `beStrictAboutChangesToGlobalState="true"` are configured, every test that uses `Composer\InstalledVersions` is considered risky
+* A deprecation that is triggered by third-party code when Composer's class loader loads a class is always considered to be indirect, and is therefore not reported when `ignoreIndirectDeprecations="true"` is configured, even when the class is used by first-party code or test code
+
 ## [13.5.5] - 2026-12-22
 
 ### Added
@@ -143,6 +155,7 @@ All notable changes of the PHPUnit 13.5 release series are documented in this fi
 * A test run history that cannot be written, for instance because the directory of the XML configuration file is read-only and no cache directory is configured, leads to a PHP warning that is printed as it is (`fopen(): Failed to open stream: Permission denied`) instead of a test runner warning
 * The test runner crashes (`An error occurred inside PHPUnit.`) when code coverage is collected and the directory in which the result of the static analysis is cached cannot be created: a test runner warning is now triggered and the result of the static analysis is not cached, and `--warm-coverage-cache` reports the directory it cannot use
 
+[13.5.6]: https://github.com/sebastianbergmann/phpunit/compare/13.5.5...13.5.6
 [13.5.5]: https://github.com/sebastianbergmann/phpunit/compare/13.5.4...13.5.5
 [13.5.4]: https://github.com/sebastianbergmann/phpunit/compare/13.5.3...13.5.4
 [13.5.3]: https://github.com/sebastianbergmann/phpunit/compare/13.5.2...13.5.3
