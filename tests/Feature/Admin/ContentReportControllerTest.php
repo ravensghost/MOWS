@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Mail\MowsNotificationMail;
+use App\Mail\NotificationMail;
 use App\Models\Book;
 use App\Models\Configuration;
 use App\Models\ContentReport;
@@ -282,7 +282,7 @@ class ContentReportControllerTest extends TestCase
             'reporter_notified' => 1,
         ]);
 
-        Mail::assertSent(MowsNotificationMail::class, function (MowsNotificationMail $mail) use ($reporter, $secretInternalNote): bool {
+        Mail::assertSent(NotificationMail::class, function (NotificationMail $mail) use ($reporter, $secretInternalNote): bool {
             $renderedContent = (string) ($mail->viewData['content'] ?? '');
 
             return $mail->hasTo($reporter->email)
