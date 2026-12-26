@@ -1,4 +1,4 @@
-// resources/js/third-party/tooltip.js
+// resources/js/third-party/tooltipHelper.js
 import tippy from 'tippy.js';
 import 'tippy.js/dist/tippy.css';
 
@@ -19,7 +19,7 @@ window.TooltipHelper = {
             placement: 'top',
             animation: 'fade',
             arrow: true,
-            ...options
+            ...options,
         };
 
         const tippyInstances = tippy(elements, defaultOptions);
@@ -34,12 +34,12 @@ window.TooltipHelper = {
             ? document.querySelectorAll(selectorOrEl)
             : (selectorOrEl instanceof HTMLElement ? [selectorOrEl] : []);
 
-        elements.forEach(el => {
+        elements.forEach((el) => {
             if (el._tippy) {
                 el._tippy.destroy();
             }
         });
-    }
+    },
 };
 
 window.tippy = tippy;
