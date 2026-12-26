@@ -96,7 +96,7 @@ class AppServiceProvider extends ServiceProvider
             'errors.minimal',
         ], function ($view) {
             $request = app()->bound('request') ? request() : null;
-            $memoKey = '_mows_shell_globals';
+            $memoKey = '_shell_globals';
 
             if ($request && $request->attributes->has($memoKey)) {
                 $view->with($request->attributes->get($memoKey));
@@ -472,9 +472,9 @@ class AppServiceProvider extends ServiceProvider
                 ->response($buildTooManyAttemptsResponse);
         });
 
-        // 5. Inbound webhooks & Federation relays: 30 per minute per paired-site key or IP
+        // 5. Inbound webhooks & Satellite Directory relays: 30 per minute per paired-site key or IP
         RateLimiter::for('api-inbound', function (Request $request) use ($buildTooManyAttemptsResponse) {
-            $siteKey = trim((string) $request->header('X-Mows-Site-Key', ''));
+            $siteKey = trim((string) ($request->header('X-Site-Key') ?: $request->header('X-Mows-Site-Key', '')));
             $throttleKey = $siteKey !== '' ? 'site:'.$siteKey : 'ip:'.$request->ip();
 
             return Limit::perMinute(30)

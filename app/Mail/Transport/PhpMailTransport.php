@@ -78,7 +78,7 @@ class PhpMailTransport extends AbstractTransport
             $textBody = $email->getTextBody();
 
             if (! empty($htmlBody) && ! empty($textBody)) {
-                $boundary = '=_mows_part_'.md5((string) microtime(true));
+                $boundary = '=_mail_part_'.md5((string) microtime(true));
                 $headers[] = 'Content-Type: multipart/alternative; boundary="'.$boundary.'"';
 
                 $body = "--{$boundary}\r\n"

@@ -53,6 +53,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Core Platform Security, Sandbox & Packaging Flags
+    |--------------------------------------------------------------------------
+    |
+    | Exposed via config() so `php artisan config:cache` works reliably on
+    | zero-SSH shared hosts without calling env() inside services or middleware.
+    |
+    */
+
+    'demo_mode' => (bool) env('APP_DEMO_MODE', false),
+
+    'allow_unsigned_zips' => (bool) env('ALLOW_UNSIGNED_ZIPS', false),
+
+    'master_public_key' => (string) env('MASTER_PUBLIC_KEY', ''),
+
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------
     |

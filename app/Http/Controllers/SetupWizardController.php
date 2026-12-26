@@ -1092,11 +1092,13 @@ class SetupWizardController extends Controller
 
     private function readStarterManifest(): array
     {
-        $manifestPath = base_path('mows_manifest.json');
-        if (! File::exists($manifestPath)) {
-            return [];
+        foreach (['pack_manifest.json', 'mows_manifest.json'] as $filename) {
+            $manifestPath = base_path($filename);
+            if (File::exists($manifestPath)) {
+                return json_decode((string) File::get($manifestPath), true) ?: [];
+            }
         }
 
-        return json_decode((string) File::get($manifestPath), true) ?: [];
+        return [];
     }
 }
