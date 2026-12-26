@@ -1,63 +1,68 @@
 {{-- resources/views/emails/folio_published.blade.php --}}
+@extends('emails.layout')
+
 @php
     $personaName = $folio->activePersona->persona_name ?? lexicon('label_common_UnknownPersona', 'Unknown Persona');
     $volumeTitle = $folio->volume->volume_title ?? lexicon('label_common_UnknownVolume', 'Unknown Volume');
     $location = $folio->scene_location ?? lexicon('label_common_UnknownLocation', 'Unknown Location');
+    $folioUrl = function_exists('helper_url') ? helper_url('/folio/'.($folio->id ?? '')) : url('/folio/'.($folio->id ?? ''));
 @endphp
-<!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ lexicon('email_FolioPublished_Subject', 'New Story Folio Published') }}</title>
-</head>
-<body class="bg-body text-p font-base p-6">
-    <div class="max-w-lg mx-auto bg-panel-body border-panel border-rounded shadow-panel p-panel-body flex flex-col gap-md">
-        <div class="border-b-panel pb-3 flex flex-row items-center justify-between">
-            <span class="text-lg font-bold text-h">{{ lexicon('email_FolioPublished_Heading', 'New Story Folio Published') }}</span>
-            <span class="text-xs text-muted">{{ config('app.name', 'MOWS') }}</span>
-        </div>
 
-        <div class="flex flex-col gap-sm text-sm text-p">
-            <p class="m-0">
-                {{ lexicon('email_FolioPublished_Intro', 'A new story folio has been published and is now live.') }}
-            </p>
+@section('title', lexicon('email_FolioPublished_Subject', 'New Story Folio Published'))
+@section('heading', lexicon('email_FolioPublished_Heading', 'New Story Folio Published'))
 
-            <div class="bg-panel-sub border-panel border-rounded p-3 flex flex-col gap-xs">
-                <div>
-                    <strong class="text-h">{{ lexicon('label_Folio_Volume', 'Volume') }}:</strong>
-                    <span class="text-muted">{{ $volumeTitle }}</span>
-                </div>
-                <div>
-                    <strong class="text-h">{{ lexicon('label_Folio_AuthorPersona', 'Posting As') }}:</strong>
-                    <span class="text-muted">{{ $personaName }}</span>
-                </div>
-                <div>
-                    <strong class="text-h">{{ lexicon('label_Folio_Timeline', 'In-Universe Timeline') }}:</strong>
-                    <span class="text-muted">Day {{ $folio->ic_day ?? 1 }}, {{ $folio->ic_time ?? '0800' }}</span>
-                </div>
-                <div>
-                    <strong class="text-h">{{ lexicon('label_Folio_Location', 'Scene Location') }}:</strong>
-                    <span class="text-muted">{{ $location }}</span>
-                </div>
-                <div>
-                    <strong class="text-h">{{ lexicon('label_Folio_ContentTiers', 'Content Tiers (L-S-V)') }}:</strong>
-                    <span class="text-muted">{{ $folio->content_tier_l ?? 0 }}-{{ $folio->content_tier_s ?? 0 }}-{{ $folio->content_tier_v ?? 0 }}</span>
-                </div>
-            </div>
+@section('content')
+    <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #F3F4F6;">
+        {{ lexicon('email_FolioPublished_Intro', 'A new story folio has been published and is now live.') }}
+    </p>
 
-            @if(!empty($folio->folio_text))
-                <div class="bg-panel-sub border-panel border-rounded p-3 text-muted font-italic">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width: 100%; border-collapse: collapse; background-color: #162032; border: 1px solid #374151; border-radius: 6px; margin-bottom: 16px;">
+        <tr>
+            <td style="padding: 12px 14px; font-size: 13px; color: #F3F4F6;">
+                <div style="margin-bottom: 6px;">
+                    <strong style="color: #FFFFFF;">{{ lexicon('label_Folio_Volume', 'Volume') }}:</strong>
+                    <span style="color: #9CA3AF;">{{ $volumeTitle }}</span>
+                </div>
+                <div style="margin-bottom: 6px;">
+                    <strong style="color: #FFFFFF;">{{ lexicon('label_Folio_AuthorPersona', 'Posting As') }}:</strong>
+                    <span style="color: #9CA3AF;">{{ $personaName }}</span>
+                </div>
+                <div style="margin-bottom: 6px;">
+                    <strong style="color: #FFFFFF;">{{ lexicon('label_Folio_Timeline', 'In-Universe Timeline') }}:</strong>
+                    <span style="color: #9CA3AF;">Day {{ $folio->ic_day ?? 1 }}, {{ $folio->ic_time ?? '0800' }}</span>
+                </div>
+                <div style="margin-bottom: 6px;">
+                    <strong style="color: #FFFFFF;">{{ lexicon('label_Folio_Location', 'Scene Location') }}:</strong>
+                    <span style="color: #9CA3AF;">{{ $location }}</span>
+                </div>
+                <div>
+                    <strong style="color: #FFFFFF;">{{ lexicon('label_Folio_ContentTiers', 'Content Tiers (L-S-V)') }}:</strong>
+                    <span style="color: #9CA3AF;">{{ $folio->content_tier_l ?? 0 }}-{{ $folio->content_tier_s ?? 0 }}-{{ $folio->content_tier_v ?? 0 }}</span>
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    @if(! empty($folio->folio_text))
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width: 100%; border-collapse: collapse; background-color: #162032; border-left: 3px solid #3B82F6; border-top: 1px solid #374151; border-right: 1px solid #374151; border-bottom: 1px solid #374151;">
+            <tr>
+                <td style="padding: 12px 14px; font-size: 13px; font-style: italic; color: #9CA3AF; line-height: 1.6;">
                     {{ \Illuminate\Support\Str::limit(strip_tags($folio->folio_text), 350) }}
-                </div>
-            @endif
-        </div>
+                </td>
+            </tr>
+        </table>
+    @endif
+@endsection
 
-        <div class="border-t-actions pt-2 flex flex-row items-center justify-between">
-            <a href="{{ url('/folio/' . ($folio->id ?? '')) }}" class="text-accent font-bold no-underline">
-                {{ lexicon('btn_Folio_ReadFull', 'Read Full Folio') }} &rarr;
-            </a>
-        </div>
-    </div>
-</body>
-</html>
+@section('action')
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse;">
+        <tr>
+            <td align="center" style="border-radius: 6px; background-color: #3B82F6;">
+                <a href="{{ $folioUrl }}"
+                   style="display: inline-block; padding: 10px 18px; font-size: 14px; font-weight: 700; color: #FFFFFF; text-decoration: none; border-radius: 6px;">
+                    {{ lexicon('btn_Folio_ReadFull', 'Read Full Folio') }} &rarr;
+                </a>
+            </td>
+        </tr>
+    </table>
+@endsection

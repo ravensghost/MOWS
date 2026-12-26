@@ -781,7 +781,7 @@ class ComposerStaticInitcda2add6397422fb1a2eb5b9207f1575
         'App\\Http\\Requests\\DeleteAccountRequest' => __DIR__ . '/../..' . '/app/Http/Requests/DeleteAccountRequest.php',
         'App\\Http\\Requests\\ProfileUpdateRequest' => __DIR__ . '/../..' . '/app/Http/Requests/ProfileUpdateRequest.php',
         'App\\Mail\\LockPingMail' => __DIR__ . '/../..' . '/app/Mail/LockPingMail.php',
-        'App\\Mail\\MowsNotificationMail' => __DIR__ . '/../..' . '/app/Mail/MowsNotificationMail.php',
+        'App\\Mail\\NotificationMail' => __DIR__ . '/../..' . '/app/Mail/NotificationMail.php',
         'App\\Mail\\Transport\\PhpMailTransport' => __DIR__ . '/../..' . '/app/Mail/Transport/PhpMailTransport.php',
         'App\\Models\\Assignment' => __DIR__ . '/../..' . '/app/Models/Assignment.php',
         'App\\Models\\AuditLog' => __DIR__ . '/../..' . '/app/Models/AuditLog.php',

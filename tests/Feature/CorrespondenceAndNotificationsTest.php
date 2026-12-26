@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Mail\MowsNotificationMail;
+use App\Mail\NotificationMail;
 use App\Models\Configuration;
 use App\Models\CorrespondenceThread;
 use App\Models\Persona;
@@ -146,7 +146,7 @@ class CorrespondenceAndNotificationsTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('status', 'success');
 
-        Mail::assertSent(MowsNotificationMail::class, function ($mail) use ($recipient): bool {
+        Mail::assertSent(NotificationMail::class, function ($mail) use ($recipient): bool {
             return $mail->hasTo($recipient->email);
         });
 

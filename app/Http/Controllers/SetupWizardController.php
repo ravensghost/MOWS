@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Mail\MowsNotificationMail;
+use App\Mail\NotificationMail;
 use App\Models\Book;
 use App\Models\Configuration;
 use App\Models\Grid;
@@ -339,7 +339,7 @@ class SetupWizardController extends Controller
         }
 
         try {
-            Mail::mailer($mailer)->to($recipient)->send(new MowsNotificationMail(
+            Mail::mailer($mailer)->to($recipient)->send(new NotificationMail(
                 '[MOWS Setup] Diagnostic Test Email',
                 'emails.notification',
                 [

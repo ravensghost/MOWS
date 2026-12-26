@@ -119,7 +119,7 @@ return array(
     'App\\Http\\Requests\\DeleteAccountRequest' => $baseDir . '/app/Http/Requests/DeleteAccountRequest.php',
     'App\\Http\\Requests\\ProfileUpdateRequest' => $baseDir . '/app/Http/Requests/ProfileUpdateRequest.php',
     'App\\Mail\\LockPingMail' => $baseDir . '/app/Mail/LockPingMail.php',
-    'App\\Mail\\MowsNotificationMail' => $baseDir . '/app/Mail/MowsNotificationMail.php',
+    'App\\Mail\\NotificationMail' => $baseDir . '/app/Mail/NotificationMail.php',
     'App\\Mail\\Transport\\PhpMailTransport' => $baseDir . '/app/Mail/Transport/PhpMailTransport.php',
     'App\\Models\\Assignment' => $baseDir . '/app/Models/Assignment.php',
     'App\\Models\\AuditLog' => $baseDir . '/app/Models/AuditLog.php',

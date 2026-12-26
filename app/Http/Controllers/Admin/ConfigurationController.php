@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SendTestEmailRequest;
 use App\Http\Requests\Admin\UpdateConfigurationRequest;
-use App\Mail\MowsNotificationMail;
+use App\Mail\NotificationMail;
 use App\Models\ChronologicalEngine;
 use App\Models\Configuration;
 use App\Models\User;
@@ -560,7 +560,7 @@ class ConfigurationController extends Controller
         $subject = trim($prefix.' '.lexicon('email_Configurations_TestSubject', 'Diagnostic Test Email'));
 
         try {
-            Mail::mailer($mailer)->to($recipient)->send(new MowsNotificationMail(
+            Mail::mailer($mailer)->to($recipient)->send(new NotificationMail(
                 $subject,
                 'emails.notification',
                 [

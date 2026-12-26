@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Mail\MowsNotificationMail;
+use App\Mail\NotificationMail;
 use App\Models\Configuration;
 use App\Models\CorrespondenceThread;
 use App\Models\Folio;
@@ -95,7 +95,7 @@ class MultiChannelNotificationService
             ->value('configuration_payload') ?? '[MOWS Engine]';
         $fullSubject = trim($prefix.' '.$subject);
 
-        Mail::mailer($mailer)->to($to)->send(new MowsNotificationMail($fullSubject, $view, $data));
+        Mail::mailer($mailer)->to($to)->send(new NotificationMail($fullSubject, $view, $data));
 
         return true;
     }
@@ -175,7 +175,7 @@ class MultiChannelNotificationService
         $plainAsciiBody = wordwrap(trim(html_entity_decode(strip_tags($htmlContent))), 76, "\r\n");
 
         Mail::mailer($mailer)->to((string) $mailingListAddress)->send(
-            new MowsNotificationMail($fullSubject, 'emails.notification', array_merge($metadata, [
+            new NotificationMail($fullSubject, 'emails.notification', array_merge($metadata, [
                 'title' => $subject,
                 'body' => $htmlContent,
                 'plain_text' => $plainAsciiBody,

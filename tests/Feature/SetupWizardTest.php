@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Http\Controllers\SetupWizardController;
-use App\Mail\MowsNotificationMail;
+use App\Mail\NotificationMail;
 use App\Models\User;
 use App\Services\ErrorDiagnosticsService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -138,7 +138,7 @@ class SetupWizardTest extends TestCase
                 ->assertJsonPath('data.recipient', 'webmaster@example.test')
                 ->assertJsonPath('data.mailer', 'log');
 
-            Mail::assertSent(MowsNotificationMail::class, function (MowsNotificationMail $mail): bool {
+            Mail::assertSent(NotificationMail::class, function (NotificationMail $mail): bool {
                 return $mail->hasTo('webmaster@example.test');
             });
         });

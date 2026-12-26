@@ -1,4 +1,6 @@
 {{-- resources/views/emails/folio_lock_ping.blade.php --}}
+@extends('emails.layout')
+
 @php
     $target = $lockable ?? $folio ?? null;
     $requesterName = $requester->name ?? lexicon('label_common_AnotherWriter', 'Another writer');
@@ -7,60 +9,60 @@
     $isFolio = $target instanceof \App\Models\Folio;
     $location = $isFolio ? ($target->scene_location ?? lexicon('label_common_UnknownLocation', 'Unknown Location')) : null;
     $category = (! $isFolio && $target) ? ($target->article_category ?? null) : null;
+    $dashboardUrl = function_exists('helper_url') ? helper_url('/dashboard') : url('/dashboard');
 @endphp
-<!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ lexicon('email_EditLockPing_Subject', 'Collaborative Edit Lock Request') }}</title>
-</head>
-<body class="bg-body text-p font-base p-6">
-    <div class="max-w-lg mx-auto bg-panel-body border-panel border-rounded shadow-panel p-panel-body flex flex-col gap-md">
-        <div class="border-b-panel pb-3 flex flex-row items-center justify-between">
-            <span class="text-lg font-bold text-h">{{ lexicon('email_EditLockPing_Heading', 'Collaborative Edit Lock Ping') }}</span>
-            <span class="text-xs text-muted">{{ config('app.name', 'MOWS') }}</span>
-        </div>
 
-        <div class="flex flex-col gap-sm text-sm text-p">
-            <p class="m-0">
-                <strong>{{ $requesterName }}</strong> {{ lexicon('email_EditLockPing_Body', 'is requesting access to edit a record that is currently locked under your session.') }}
-            </p>
+@section('title', lexicon('email_EditLockPing_Subject', 'Collaborative Edit Lock Request'))
+@section('heading', lexicon('email_EditLockPing_Heading', 'Collaborative Edit Lock Ping'))
 
-            <div class="bg-panel-sub border-panel border-rounded p-3 flex flex-col gap-xs">
-                <div>
-                    <strong class="text-h">{{ lexicon('label_EditLock_Resource', 'Locked Item') }}:</strong>
-                    <span class="text-muted">{{ $resolvedLabel }} ({{ $resolvedType }})</span>
+@section('content')
+    <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #F3F4F6;">
+        <strong style="color: #FFFFFF;">{{ $requesterName }}</strong>
+        {{ lexicon('email_EditLockPing_Body', 'is requesting access to edit a record that is currently locked under your session.') }}
+    </p>
+
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width: 100%; border-collapse: collapse; background-color: #162032; border: 1px solid #374151; border-radius: 6px; margin-bottom: 16px;">
+        <tr>
+            <td style="padding: 12px 14px; font-size: 13px; color: #F3F4F6;">
+                <div style="margin-bottom: 6px;">
+                    <strong style="color: #FFFFFF;">{{ lexicon('label_EditLock_Resource', 'Locked Item') }}:</strong>
+                    <span style="color: #9CA3AF;">{{ $resolvedLabel }} ({{ $resolvedType }})</span>
                 </div>
                 @if($isFolio && $location)
-                    <div>
-                        <strong class="text-h">{{ lexicon('label_Folio_Location', 'Scene Location') }}:</strong>
-                        <span class="text-muted">{{ $location }}</span>
+                    <div style="margin-bottom: 6px;">
+                        <strong style="color: #FFFFFF;">{{ lexicon('label_Folio_Location', 'Scene Location') }}:</strong>
+                        <span style="color: #9CA3AF;">{{ $location }}</span>
                     </div>
                 @elseif($category)
-                    <div>
-                        <strong class="text-h">{{ lexicon('label_EncyclopediaCodex_Category', 'Category') }}:</strong>
-                        <span class="text-muted">{{ $category }}</span>
+                    <div style="margin-bottom: 6px;">
+                        <strong style="color: #FFFFFF;">{{ lexicon('label_EncyclopediaCodex_Category', 'Category') }}:</strong>
+                        <span style="color: #9CA3AF;">{{ $category }}</span>
                     </div>
                 @endif
                 @if(! empty($target?->locked_at))
                     <div>
-                        <strong class="text-h">{{ lexicon('label_Folio_LockedSince', 'Locked Since') }}:</strong>
-                        <span class="text-muted">{{ $target->locked_at->diffForHumans() }}</span>
+                        <strong style="color: #FFFFFF;">{{ lexicon('label_Folio_LockedSince', 'Locked Since') }}:</strong>
+                        <span style="color: #9CA3AF;">{{ $target->locked_at->diffForHumans() }}</span>
                     </div>
                 @endif
-            </div>
+            </td>
+        </tr>
+    </table>
 
-            <p class="m-0 text-xs text-muted">
-                {{ lexicon('email_EditLockPing_FooterNote', 'If you have finished your current edits, please save or close the editor so the editing lock is released for your collaborators.') }}
-            </p>
-        </div>
+    <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #9CA3AF;">
+        {{ lexicon('email_EditLockPing_FooterNote', 'If you have finished your current edits, please save or close the editor so the editing lock is released for your collaborators.') }}
+    </p>
+@endsection
 
-        <div class="border-t-actions pt-2 flex flex-row items-center justify-between">
-            <a href="{{ url('/dashboard') }}" class="text-accent font-bold no-underline">
-                {{ lexicon('btn_common_ReturnToDashboard', 'Return to Dashboard') }} &rarr;
-            </a>
-        </div>
-    </div>
-</body>
-</html>
+@section('action')
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse;">
+        <tr>
+            <td align="center" style="border-radius: 6px; background-color: #3B82F6;">
+                <a href="{{ $dashboardUrl }}"
+                   style="display: inline-block; padding: 10px 18px; font-size: 14px; font-weight: 700; color: #FFFFFF; text-decoration: none; border-radius: 6px;">
+                    {{ lexicon('btn_common_ReturnToDashboard', 'Return to Dashboard') }} &rarr;
+                </a>
+            </td>
+        </tr>
+    </table>
+@endsection
