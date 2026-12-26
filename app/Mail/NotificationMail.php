@@ -20,14 +20,14 @@ class NotificationMail extends Mailable
     use SerializesModels;
 
     /**
-     * @param array<string, mixed> $viewData
+     * @param  array<string, mixed>  $viewData
      */
     public function __construct(
         public string $customSubject,
         public string $viewName,
         array $viewData = []
     ) {
-        $this->viewData =$viewData;
+        $this->viewData = $viewData;
     }
 
     /**
