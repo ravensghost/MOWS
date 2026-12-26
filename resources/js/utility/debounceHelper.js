@@ -1,4 +1,4 @@
-// resources/js/utils/debounce.js
+// resources/js/utility/debounceHelper.js
 
 /**
  * Global Debounce Utility

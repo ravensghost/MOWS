@@ -1,4 +1,4 @@
-// resources/js/utility/storage.js
+// resources/js/utility/storageHelper.js
 
 /**
  * Global Local Storage Utility
@@ -29,7 +29,7 @@ window.Storage = {
         } catch (e) {
             console.error('[Storage] Remove Error:', e);
         }
-    }
+    },
 };
 
 window.appStorage = window.Storage;

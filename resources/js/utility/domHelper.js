@@ -1,4 +1,4 @@
-// resources/js/utility/DOM.js
+// resources/js/utility/domHelper.js
 
 /**
  * Safely replace an element's inner HTML without breaking parent Alpine.js x-data scopes
@@ -19,9 +19,14 @@ function swapElementHtml(targetEl, rawHtml, sanitize = false) {
         }
     });
 
-    const safeHtml = (sanitize && window.DOMPurify)
-        ? window.DOMPurify.clean(rawHtml)
-        : rawHtml;
+    let safeHtml = rawHtml;
+    if (sanitize) {
+        if (window.PurifyHelper && typeof window.PurifyHelper.clean === 'function') {
+            safeHtml = window.PurifyHelper.clean(rawHtml);
+        } else if (window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
+            safeHtml = window.DOMPurify.sanitize(rawHtml);
+        }
+    }
 
     const performSwap = () => {
         if (window.Alpine && typeof window.Alpine.destroyTree === 'function') {
@@ -104,7 +109,7 @@ window.syncGlobalNavigation = syncGlobalNavigation;
  * @param {Object} componentRefs - Component $refs object
  * @param {Array<string>} refNames - Array of ref names to update
  * @param {Function|null} [onSuccess=null] - Optional callback (doc) => {}
- * @param {boolean} [sanitize=false] - Whether to apply window.DOMPurify.clean()
+ * @param {boolean} [sanitize=false] - Whether to apply window.PurifyHelper.clean()
  */
 window.updateDOM = async function (componentRefs, refNames = [], onSuccess = null, sanitize = false) {
     try {
@@ -135,7 +140,7 @@ window.updateDOM = async function (componentRefs, refNames = [], onSuccess = nul
  *
  * @param {string} [targetSelector='.table-wrapper'] - CSS selector for target element
  * @param {Function|null} [onSuccess=null] - Optional callback (doc) => {}
- * @param {boolean} [sanitize=false] - Whether to apply window.DOMPurify.clean()
+ * @param {boolean} [sanitize=false] - Whether to apply window.PurifyHelper.clean()
  */
 window.refreshDOM = async function (targetSelector = '.table-wrapper', onSuccess = null, sanitize = false) {
     try {

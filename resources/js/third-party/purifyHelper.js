@@ -2,10 +2,13 @@
 import DOMPurify from 'dompurify';
 
 /**
- * Global DOMPurify Helper Wrapper & MOWS Unified Sanitisation Pass
+ * Global DOMPurify Helper Wrapper & Unified Sanitisation Pass
  * Preserves safe custom web font spans, in-universe communication headers,
- * server-signed dice/tarot badges, conlang dialect tags (.mows-lexicon-tag),
- * and x-tooltip attributes while stripping unsafe inline styles and XSS vectors.
+ * server-signed dice/tarot badges, conlang dialect tags (.lexicon-tag),
+ * scene-split markers, inline placeholder markers, and x-tooltip attributes
+ * whilst stripping unsafe inline styles and XSS vectors.
+ *
+ * [FUTURE: Track 2 | Editor Add-Ons] Keep ADD_ATTR synchronised with purify_html() in app/helpers.php.
  */
 const SAFE_FONT_STYLE_REGEX = /^font-family:\s*[a-zA-Z0-9\s,"'-]+;?$/i;
 
@@ -34,19 +37,24 @@ window.PurifyHelper = {
             'data-lexicon-register',
             'data-lexicon-translated',
             'data-lexicon-font',
-            'data-roll-signature',
+            'data-roll-id',
+            'data-roll-formula',
             'data-roll-type',
-            'data-roll-result'
-        ]
+            'data-roll-result',
+            'data-roll-total',
+            'data-roll-signature',
+            'data-placeholder-type',
+            'data-placeholder-key',
+        ],
     },
 
     clean(dirtyHtml, customConfig = {}) {
         if (!dirtyHtml || typeof dirtyHtml !== 'string') return '';
         return DOMPurify.sanitize(dirtyHtml, {
             ...this.config,
-            ...customConfig
+            ...customConfig,
         });
-    }
+    },
 };
 
 window.DOMPurify = DOMPurify;

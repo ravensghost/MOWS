@@ -1,4 +1,4 @@
-// resources/js/utility/themeColour.js
+// resources/js/utility/themeColourHelper.js
 
 /**
  * Global Theme Colour Utility

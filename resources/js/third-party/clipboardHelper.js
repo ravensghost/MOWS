@@ -1,4 +1,4 @@
-// resources/js/third-party/clipboard.js
+// resources/js/third-party/clipboardHelper.js
 
 /**
  * Resolve a localised fallback error message from <body> data-i18n-error.

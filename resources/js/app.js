@@ -13,16 +13,16 @@ import './third-party/flatpickrHelper';
 import './third-party/autosizeHelper';
 import './third-party/lightboxHelper';
 import './third-party/chartHelper';
-import './third-party/tooltip';
-import './third-party/clipboard';
+import './third-party/tooltipHelper';
+import './third-party/clipboardHelper';
 
 // 2. Custom Vanilla Utilities
-import './utility/DOM';
-import './utility/debounce';
-import './utility/storage';
+import './utility/domHelper';
+import './utility/debounceHelper';
+import './utility/storageHelper';
 import './utility/fetchHelper';
 import './utility/modalHelper';
-import './utility/themeColour';
+import './utility/themeColourHelper';
 
 // 3. Alpine Component & Manager Registry (Initialises Alpine)
 import './components/registry';
