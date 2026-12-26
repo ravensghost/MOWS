@@ -692,7 +692,6 @@ class SetupWizardController extends Controller
             'publish_volume',
             'edit_shelf',
             'publish_shelf',
-            'content_shield',
             'bypass_content_shield',
             'manage_books',
             'manage_metadata',

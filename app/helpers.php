@@ -17,6 +17,54 @@ use League\CommonMark\GithubFlavoredMarkdownConverter;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
+if (! function_exists('helper_url')) {
+    /**
+     * Resolve a canonical internal path into its outbound URL.
+     * Passes external http/https URLs and in-page # anchors through untouched.
+     *
+     * [FUTURE: Track 1 | RouteAliasService] Resolve cached route_aliases reverse map here for thematic route masking.
+     */
+    function helper_url(string $path = '/'): string
+    {
+        $trimmed = trim($path);
+
+        if ($trimmed === '' || $trimmed === '/') {
+            return url('/');
+        }
+
+        if (str_starts_with($trimmed, '#') || preg_match('#^https?://#i', $trimmed)) {
+            return $trimmed;
+        }
+
+        $normalised = '/'.ltrim($trimmed, '/');
+
+        return url($normalised);
+    }
+}
+
+if (! function_exists('helper_media_url')) {
+    /**
+     * Resolve a stored media path into its public asset or media URL.
+     * Passes external http/https URLs and already-rooted paths through untouched.
+     *
+     * [FUTURE: Track 1 | MediaStorageService] Resolve S3/R2 object URLs and permission-gated /media/secure/* paths here.
+     */
+    function helper_media_url(?string $path): string
+    {
+        $trimmed = trim((string) $path);
+
+        if ($trimmed === '') {
+            return '';
+        }
+
+        if (preg_match('#^https?://#i', $trimmed) || str_starts_with($trimmed, '/')) {
+            return $trimmed;
+        }
+
+        return asset(ltrim($trimmed, '/'));
+    }
+}
+
 if (! function_exists('lexicon')) {
     /**
      * Resolve a semantic token into its localised translation string, auto-seeding missing tokens.
@@ -166,7 +214,10 @@ if (! function_exists('lexicon')) {
 if (! function_exists('purify_html')) {
     /**
      * Execute the unified backend HTML sanitisation pass via symfony/html-sanitizer,
-     * preserving safe authoring spans, dialect tags, roll badges, and TipTap formatting.
+     * preserving safe authoring spans, dialect tags, roll badges, scene splits,
+     * comms classes, inline placeholder markers, and TipTap formatting.
+     *
+     * [FUTURE: Track 2 | Editor Add-Ons] Keep this allowlist synchronised with resources/js/third-party/purifyHelper.js.
      */
     function purify_html(?string $dirtyHtml): string
     {
@@ -192,6 +243,8 @@ if (! function_exists('purify_html')) {
                 ->allowAttribute('data-roll-result', ['span', 'div'])
                 ->allowAttribute('data-roll-total', ['span', 'div'])
                 ->allowAttribute('data-roll-signature', ['span', 'div'])
+                ->allowAttribute('data-placeholder-type', ['span', 'div'])
+                ->allowAttribute('data-placeholder-key', ['span', 'div'])
                 ->dropElement('script')
                 ->dropElement('style')
                 ->dropElement('iframe')
@@ -407,6 +460,8 @@ if (! function_exists('get_module_manifest')) {
 if (! function_exists('active_time_system')) {
     /**
      * Retrieve the active chronological engine configuration from cache (memoised per request).
+     *
+     * [FUTURE: Track 2 | chronology_timelines] Delegate resolution to the installed chronology package when active; returns null safely in Pure Blank Core.
      */
     function active_time_system(): ?array
     {
