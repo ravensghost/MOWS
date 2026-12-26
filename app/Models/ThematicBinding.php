@@ -15,8 +15,6 @@ class ThematicBinding extends Model
 {
     public const CACHE_KEY = 'skin_default';
 
-    public const LEGACY_CACHE_KEY = 'active_skin_default_array';
-
     protected $table = 'thematic_bindings';
 
     /**
@@ -49,7 +47,6 @@ class ThematicBinding extends Model
     {
         $flushCache = static function (): void {
             Cache::forget(self::CACHE_KEY);
-            Cache::forget(self::LEGACY_CACHE_KEY);
         };
 
         static::saved($flushCache);

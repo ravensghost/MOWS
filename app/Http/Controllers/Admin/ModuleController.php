@@ -87,7 +87,7 @@ class ModuleController extends Controller
             }
         });
 
-        Cache::forever('mows_widget_manifest', $discoveredModules);
+        Cache::forever(Module::CACHE_KEY, $discoveredModules);
 
         $schemaSummary = '';
         $tablesCount = count($schemaChanges['tables_created']);

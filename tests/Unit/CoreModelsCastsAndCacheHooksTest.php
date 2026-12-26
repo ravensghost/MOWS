@@ -30,10 +30,9 @@ class CoreModelsCastsAndCacheHooksTest extends TestCase
     }
 
     #[Test]
-    public function thematic_binding_flushes_skin_caches_on_save_and_delete(): void
+    public function thematic_binding_flushes_skin_cache_on_save_and_delete(): void
     {
         Cache::forever(ThematicBinding::CACHE_KEY, ['directory_name' => 'cached']);
-        Cache::forever(ThematicBinding::LEGACY_CACHE_KEY, ['directory_name' => 'cached']);
 
         $binding = ThematicBinding::create([
             'binding_title' => 'Cache Hook Skin',
@@ -44,15 +43,12 @@ class CoreModelsCastsAndCacheHooksTest extends TestCase
         ]);
 
         $this->assertFalse(Cache::has(ThematicBinding::CACHE_KEY));
-        $this->assertFalse(Cache::has(ThematicBinding::LEGACY_CACHE_KEY));
 
         Cache::forever(ThematicBinding::CACHE_KEY, ['directory_name' => 'cached-again']);
-        Cache::forever(ThematicBinding::LEGACY_CACHE_KEY, ['directory_name' => 'cached-again']);
 
         $binding->delete();
 
         $this->assertFalse(Cache::has(ThematicBinding::CACHE_KEY));
-        $this->assertFalse(Cache::has(ThematicBinding::LEGACY_CACHE_KEY));
     }
 
     #[Test]
@@ -77,10 +73,9 @@ class CoreModelsCastsAndCacheHooksTest extends TestCase
     }
 
     #[Test]
-    public function module_flushes_manifest_caches_on_save_and_delete(): void
+    public function module_flushes_manifest_cache_on_save_and_delete(): void
     {
         Cache::forever(Module::CACHE_KEY, ['cached' => true]);
-        Cache::forever(Module::LEGACY_CACHE_KEY, ['cached' => true]);
 
         $module = Module::create([
             'module_title' => 'Cache Hook Module',
@@ -89,15 +84,12 @@ class CoreModelsCastsAndCacheHooksTest extends TestCase
         ]);
 
         $this->assertFalse(Cache::has(Module::CACHE_KEY));
-        $this->assertFalse(Cache::has(Module::LEGACY_CACHE_KEY));
 
         Cache::forever(Module::CACHE_KEY, ['cached' => true]);
-        Cache::forever(Module::LEGACY_CACHE_KEY, ['cached' => true]);
 
         $module->delete();
 
         $this->assertFalse(Cache::has(Module::CACHE_KEY));
-        $this->assertFalse(Cache::has(Module::LEGACY_CACHE_KEY));
     }
 
     #[Test]

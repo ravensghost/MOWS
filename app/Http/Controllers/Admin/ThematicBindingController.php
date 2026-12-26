@@ -46,8 +46,8 @@ class ThematicBindingController extends Controller
         $systemBook = $this->loadSystemBook('/admin/thematic-bindings');
         $skins = ThematicBinding::orderBy('binding_title')->get();
 
-        // Reuse the exact same cache key as AppServiceProvider
-        $activeSkinArray = Cache::rememberForever('active_skin_default_array', function (): ?array {
+        // Reuse the canonical default-skin cache key shared with AppServiceProvider
+        $activeSkinArray = Cache::rememberForever(ThematicBinding::CACHE_KEY, function (): ?array {
             $skin = ThematicBinding::where('is_global_default', 1)->first();
 
             return $skin ? $skin->toArray() : null;
@@ -121,7 +121,7 @@ class ThematicBindingController extends Controller
         // Always advance updated_at so concurrent theme.css edits are detected even when custom_head_injection is unchanged.
         $defaultSkin->touch();
 
-        $this->forgetCaches(['active_skin_default_array', 'widget_active_skin_folder']);
+        $this->forgetCaches(ThematicBinding::CACHE_KEY);
 
         $message = lexicon('msg_ThematicBindings_CssUpdated', 'Visual theme settings updated successfully.');
 
@@ -162,7 +162,7 @@ class ThematicBindingController extends Controller
                 return back()->with('error', $errorMessage);
             }
 
-            $this->forgetCaches('mows_fonts_manifest');
+            $this->forgetCaches('fonts_manifest');
 
             $model = ThematicBinding::create([
                 'binding_title' => 'Imported Skin ('.date('M d, Y').')',
@@ -204,7 +204,7 @@ class ThematicBindingController extends Controller
         ThematicBinding::query()->update(['is_global_default' => 0]);
         $thematicBinding->update(['is_global_default' => 1]);
 
-        $this->forgetCaches(['active_skin_default_array', 'widget_active_skin_folder']);
+        $this->forgetCaches(ThematicBinding::CACHE_KEY);
 
         $message = lexicon('msg_ThematicBindings_SkinActivated', 'Skin is now the global default.')." ({$thematicBinding->binding_title})";
 

@@ -355,7 +355,7 @@ if (! function_exists('get_module_manifest')) {
      */
     function get_module_manifest(): array
     {
-        return Cache::rememberForever('module_manifest', function () {
+        return Cache::rememberForever(Module::CACHE_KEY, function () {
             $modulePath = resource_path('views/modules');
 
             if (! File::exists($modulePath)) {
@@ -423,7 +423,7 @@ if (! function_exists('active_time_system')) {
         }
 
         $resolved = true;
-        $cachedSystem = Cache::remember('active_time_system', 3600, function () {
+        $cachedSystem = Cache::remember('chronology_active', 3600, function () {
             try {
                 $activeId = Configuration::where('configuration_token', 'universe_time_system')
                     ->pluck('configuration_payload')

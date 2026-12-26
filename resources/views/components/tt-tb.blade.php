@@ -6,7 +6,7 @@
 ])
 
 @php
-    $availableFonts = \Illuminate\Support\Facades\Cache::rememberForever('mows_fonts_manifest', function () {
+    $availableFonts = \Illuminate\Support\Facades\Cache::rememberForever('fonts_manifest', function () {
         $jsonPath = public_path('fonts/fonts.json');
 
         if (\Illuminate\Support\Facades\File::exists($jsonPath)) {

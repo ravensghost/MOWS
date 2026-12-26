@@ -441,11 +441,8 @@ class ConfigurationController extends Controller
 
         $this->forgetCaches([
             'global_lexicon_setting',
-            'global_settings',
             'configurations_global',
-            'active_time_system',
             'chronology_active',
-            'mows_lexicon',
             'lexicon_codex',
             DatabaseHealthService::HEALTH_CACHE_KEY,
         ]);

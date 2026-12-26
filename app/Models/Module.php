@@ -18,8 +18,6 @@ class Module extends Model
 
     public const CACHE_KEY = 'modules_manifest';
 
-    public const LEGACY_CACHE_KEY = 'mows_modules_manifest';
-
     protected $table = 'modules';
 
     /**
@@ -48,7 +46,6 @@ class Module extends Model
     {
         $flushCache = static function (): void {
             Cache::forget(self::CACHE_KEY);
-            Cache::forget(self::LEGACY_CACHE_KEY);
         };
 
         static::saved($flushCache);

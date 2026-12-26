@@ -14,6 +14,7 @@ use App\Models\CorrespondenceThread;
 use App\Models\Folio;
 use App\Models\Persona;
 use App\Models\TableOfContent;
+use App\Models\ThematicBinding;
 use App\Models\User;
 use App\Models\Volume;
 use App\Services\EmergencyAccessService;
@@ -45,10 +46,10 @@ class AppServiceProvider extends ServiceProvider
         Route::aliasMiddleware('antibot', VerifyAntiBotGuard::class);
         Route::aliasMiddleware('not.muted', EnsureNotMuted::class);
 
-        // Register named shared-hosting RateLimiter profiles (Priority 4 — Section 5.2B)
+        // Register named shared-hosting RateLimiter profiles
         $this->configureRateLimiters();
 
-        // 2. Register Global Chronological Eloquent Macros (Gold Standard Section 6.3)
+        // 2. Register Global Chronological Eloquent Macros
         Builder::macro('worldDateFor', function (string $column = 'created_at', string $format = 'M d, Y H:i'): string {
             /** @var Builder $this */
             $model = $this->getModel();
@@ -108,7 +109,7 @@ class AppServiceProvider extends ServiceProvider
                 $batched = Cache::many([
                     'configurations_global',
                     'skin_settings',
-                    'active_skin_default_array',
+                    ThematicBinding::CACHE_KEY,
                     'table_of_contents_all_array',
                     'toc_group_parameter_titles',
                 ]);
@@ -129,9 +130,9 @@ class AppServiceProvider extends ServiceProvider
                             ->toArray();
                     });
 
-                $activeSkinArray = array_key_exists('active_skin_default_array', $batched) && $batched['active_skin_default_array'] !== null
-                    ? $batched['active_skin_default_array']
-                    : Cache::rememberForever('active_skin_default_array', function () {
+                $activeSkinArray = array_key_exists(ThematicBinding::CACHE_KEY, $batched) && $batched[ThematicBinding::CACHE_KEY] !== null
+                    ? $batched[ThematicBinding::CACHE_KEY]
+                    : Cache::rememberForever(ThematicBinding::CACHE_KEY, function () {
                         $skin = DB::table('thematic_bindings')->where('is_global_default', 1)->first();
 
                         return $skin ? (array) $skin : [];
@@ -457,7 +458,7 @@ class AppServiceProvider extends ServiceProvider
                 ->response($buildTooManyAttemptsResponse);
         });
 
-        // 3. Public submissions (Candidate Petitions & future Content Reports): 10 per minute per IP
+        // 3. Public submissions (Candidate Petitions & Content Reports): 10 per minute per IP
         RateLimiter::for('public-submissions', function (Request $request) use ($buildTooManyAttemptsResponse) {
             return Limit::perMinute(10)
                 ->by((string) $request->ip())
