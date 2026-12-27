@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureSystemInstalled;
 use App\Http\Middleware\SyncAdminDiagnosticsCookie;
 use App\Http\Middleware\TrackBookHits;
+use App\Http\Middleware\VerifySignedPayload;
 use App\Services\ErrorDiagnosticsService;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -40,6 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'admin.access' => EnsureAdminAccess::class,
+            'signed.payload' => VerifySignedPayload::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
