@@ -3,14 +3,17 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\ApplySemanticLocale;
+use App\Http\Middleware\EnforceRouteAliasPolicy;
 use App\Http\Middleware\EnsureAdminAccess;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureSystemInstalled;
+use App\Http\Middleware\RewriteAliasedRoute;
 use App\Http\Middleware\SyncAdminDiagnosticsCookie;
 use App\Http\Middleware\TrackBookHits;
 use App\Http\Middleware\VerifySignedPayload;
 use App\Services\ErrorDiagnosticsService;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -27,12 +30,20 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(RewriteAliasedRoute::class);
+
+        $middleware->prependToPriorityList(
+            AuthenticatesRequests::class,
+            EnforceRouteAliasPolicy::class
+        );
+
         $middleware->encryptCookies(except: [
             ErrorDiagnosticsService::COOKIE_NAME,
         ]);
 
         $middleware->web(append: [
             EnsureSystemInstalled::class,
+            EnforceRouteAliasPolicy::class,
             ApplySemanticLocale::class,
             TrackBookHits::class,
             EnsurePasswordChanged::class,
