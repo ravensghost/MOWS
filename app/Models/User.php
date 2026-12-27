@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Models\Traits\HasNormalisedAttributes;
 use Carbon\Carbon;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -38,7 +39,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable;
+    use HasFactory, HasNormalisedAttributes, HasRoles, Notifiable;
 
     /**
      * Eager-load user_attributes and Spatie roles by default to prevent N+1 queries.
@@ -50,9 +51,9 @@ class User extends Authenticatable
     /**
      * Keys stored in the relational `user_attributes` table rather than `users` columns.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
-    public const NORMALIZED_ATTRIBUTES = [
+    public const NORMALISED_ATTRIBUTES = [
         'twitter_handle',
         'facebook_handle',
         'discord_id',
@@ -66,9 +67,16 @@ class User extends Authenticatable
     ];
 
     /**
+     * Backwards-compatible alias for NORMALISED_ATTRIBUTES.
+     *
+     * @var list<string>
+     */
+    public const NORMALIZED_ATTRIBUTES = self::NORMALISED_ATTRIBUTES;
+
+    /**
      * Internal security and moderation attribute keys blocked from UI/AJAX attribute writers and GDPR exports.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     public const PROTECTED_ATTRIBUTE_KEYS = [
         'emergency_webmaster_bypass',
@@ -76,13 +84,6 @@ class User extends Authenticatable
         'muted_until',
         'mute_reason',
     ];
-
-    /**
-     * Pending normalised attributes queued during fill() / property assignment before save().
-     *
-     * @var array<string, mixed>
-     */
-    protected array $pendingNormalizedAttributes = [];
 
     /**
      * Pending Spatie role queued via legacy $user->role assignment or fill().
@@ -200,24 +201,6 @@ class User extends Authenticatable
     }
 
     /**
-     * Persist a protected internal attribute key and keep the in-memory relation in sync.
-     */
-    protected function writeProtectedAttribute(string $key, string $value): void
-    {
-        $record = $this->attributes()->updateOrCreate(
-            ['attribute_key' => $key],
-            ['attribute_value' => $value]
-        );
-
-        if ($this->relationLoaded('attributes')) {
-            $collection = $this->getRelation('attributes')
-                ->reject(static fn ($item): bool => $item->attribute_key === $key);
-            $collection->push($record);
-            $this->setRelation('attributes', $collection);
-        }
-    }
-
-    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -231,33 +214,19 @@ class User extends Authenticatable
     }
 
     /**
-     * Boot model lifecycle hooks so legacy mass-assignment or property assignment
-     * automatically routes normalised attributes to `user_attributes` and `roles`.
+     * Boot Spatie role sync hooks for legacy `$user->role` assignment or fill().
+     * Normalised `user_attributes` staging and flushing is handled by HasNormalisedAttributes.
      */
     protected static function booted(): void
     {
-        static::saving(function (User $user): void {
-            foreach (self::NORMALIZED_ATTRIBUTES as $key) {
-                if (array_key_exists($key, $user->attributes)) {
-                    $user->pendingNormalizedAttributes[$key] = $user->attributes[$key];
-                    unset($user->attributes[$key]);
-                }
-            }
-
+        static::saving(static function (User $user): void {
             if (array_key_exists('role', $user->attributes)) {
                 $user->pendingSpatieRole = $user->attributes['role'];
                 unset($user->attributes['role']);
             }
         });
 
-        static::saved(function (User $user): void {
-            if (! empty($user->pendingNormalizedAttributes)) {
-                foreach ($user->pendingNormalizedAttributes as $key => $val) {
-                    $user->setAttr($key, $val);
-                }
-                $user->pendingNormalizedAttributes = [];
-            }
-
+        static::saved(static function (User $user): void {
             if ($user->pendingSpatieRole !== null) {
                 $roleName = $user->pendingSpatieRole;
                 $user->pendingSpatieRole = null;
@@ -315,69 +284,6 @@ class User extends Authenticatable
         return $this->hasMany(UserAttribute::class, 'user_id');
     }
 
-    /**
-     * Retrieve a normalised user attribute from the eager-loaded `attributes` relationship.
-     */
-    public function getAttr(string $key, mixed $default = null): mixed
-    {
-        if (array_key_exists($key, $this->pendingNormalizedAttributes)) {
-            return $this->pendingNormalizedAttributes[$key];
-        }
-
-        if (! $this->exists) {
-            return $default;
-        }
-
-        $relations = $this->getRelations();
-        if (! isset($relations['attributes'])) {
-            $this->load('attributes');
-            $relations = $this->getRelations();
-        }
-
-        $found = $relations['attributes']->firstWhere('attribute_key', $key);
-
-        return $found !== null && $found->attribute_value !== null ? $found->attribute_value : $default;
-    }
-
-    /**
-     * Persist a normalised user attribute into `user_attributes` and refresh the in-memory relation.
-     * Protected security keys (such as `emergency_webmaster_bypass` and `muted_until`) are strictly blocked here.
-     */
-    public function setAttr(string $key, mixed $value): void
-    {
-        if (self::isProtectedAttributeKey($key)) {
-            return;
-        }
-
-        if ($value instanceof Carbon) {
-            $storedValue = $value->toDateString();
-        } elseif (is_bool($value)) {
-            $storedValue = $value ? '1' : '0';
-        } elseif ($value === null) {
-            $storedValue = null;
-        } else {
-            $storedValue = (string) $value;
-        }
-
-        if (! $this->exists) {
-            $this->pendingNormalizedAttributes[$key] = $storedValue;
-
-            return;
-        }
-
-        $record = $this->attributes()->updateOrCreate(
-            ['attribute_key' => $key],
-            ['attribute_value' => $storedValue]
-        );
-
-        $relations = $this->getRelations();
-        if (isset($relations['attributes'])) {
-            $collection = $relations['attributes']->reject(fn ($item) => $item->attribute_key === $key);
-            $collection->push($record);
-            $this->setRelation('attributes', $collection);
-        }
-    }
-
     // -------------------------------------------------------------------------
     // Transparent Eloquent Accessors & Mutators for Normalised Attributes
     // -------------------------------------------------------------------------
@@ -386,8 +292,8 @@ class User extends Authenticatable
     {
         return Attribute::make(
             get: fn () => $this->getAttr('twitter_handle'),
-            set: function ($value) {
-                $this->pendingNormalizedAttributes['twitter_handle'] = $value;
+            set: function ($value): array {
+                $this->stageNormalisedAttribute('twitter_handle', $value);
 
                 return [];
             }
@@ -398,8 +304,8 @@ class User extends Authenticatable
     {
         return Attribute::make(
             get: fn () => $this->getAttr('facebook_handle'),
-            set: function ($value) {
-                $this->pendingNormalizedAttributes['facebook_handle'] = $value;
+            set: function ($value): array {
+                $this->stageNormalisedAttribute('facebook_handle', $value);
 
                 return [];
             }
@@ -410,8 +316,8 @@ class User extends Authenticatable
     {
         return Attribute::make(
             get: fn () => $this->getAttr('discord_id'),
-            set: function ($value) {
-                $this->pendingNormalizedAttributes['discord_id'] = $value;
+            set: function ($value): array {
+                $this->stageNormalisedAttribute('discord_id', $value);
 
                 return [];
             }
@@ -422,8 +328,8 @@ class User extends Authenticatable
     {
         return Attribute::make(
             get: fn () => $this->getAttr('selected_skin'),
-            set: function ($value) {
-                $this->pendingNormalizedAttributes['selected_skin'] = $value;
+            set: function ($value): array {
+                $this->stageNormalisedAttribute('selected_skin', $value);
 
                 return [];
             }
@@ -434,8 +340,8 @@ class User extends Authenticatable
     {
         return Attribute::make(
             get: fn () => $this->getAttr('lexicon_version'),
-            set: function ($value) {
-                $this->pendingNormalizedAttributes['lexicon_version'] = $value;
+            set: function ($value): array {
+                $this->stageNormalisedAttribute('lexicon_version', $value);
 
                 return [];
             }
@@ -446,8 +352,8 @@ class User extends Authenticatable
     {
         return Attribute::make(
             get: fn () => filter_var($this->getAttr('is_on_loa', false), FILTER_VALIDATE_BOOLEAN),
-            set: function ($value) {
-                $this->pendingNormalizedAttributes['is_on_loa'] = $value ? '1' : '0';
+            set: function ($value): array {
+                $this->stageNormalisedAttribute('is_on_loa', $value ? '1' : '0');
 
                 return [];
             }
@@ -462,10 +368,13 @@ class User extends Authenticatable
 
                 return $val ? Carbon::parse($val) : null;
             },
-            set: function ($value) {
-                $this->pendingNormalizedAttributes['loa_return_date'] = $value instanceof Carbon
-                    ? $value->toDateString()
-                    : ($value ? Carbon::parse($value)->toDateString() : null);
+            set: function ($value): array {
+                $this->stageNormalisedAttribute(
+                    'loa_return_date',
+                    $value instanceof Carbon
+                        ? $value->toDateString()
+                        : ($value ? Carbon::parse($value)->toDateString() : null)
+                );
 
                 return [];
             }
@@ -476,8 +385,8 @@ class User extends Authenticatable
     {
         return Attribute::make(
             get: fn () => $this->getAttr('app_status', 'pending'),
-            set: function ($value) {
-                $this->pendingNormalizedAttributes['app_status'] = $value ?? 'pending';
+            set: function ($value): array {
+                $this->stageNormalisedAttribute('app_status', $value ?? 'pending');
 
                 return [];
             }
@@ -488,8 +397,8 @@ class User extends Authenticatable
     {
         return Attribute::make(
             get: fn () => filter_var($this->getAttr('content_shield_bypass', false), FILTER_VALIDATE_BOOLEAN),
-            set: function ($value) {
-                $this->pendingNormalizedAttributes['content_shield_bypass'] = $value ? '1' : '0';
+            set: function ($value): array {
+                $this->stageNormalisedAttribute('content_shield_bypass', $value ? '1' : '0');
 
                 return [];
             }
@@ -504,10 +413,13 @@ class User extends Authenticatable
 
                 return $val ? Carbon::parse($val) : null;
             },
-            set: function ($value) {
-                $this->pendingNormalizedAttributes['last_login_at'] = $value instanceof Carbon
-                    ? $value->toDateTimeString()
-                    : ($value ? Carbon::parse($value)->toDateTimeString() : null);
+            set: function ($value): array {
+                $this->stageNormalisedAttribute(
+                    'last_login_at',
+                    $value instanceof Carbon
+                        ? $value->toDateTimeString()
+                        : ($value ? Carbon::parse($value)->toDateTimeString() : null)
+                );
 
                 return [];
             }
@@ -527,7 +439,7 @@ class User extends Authenticatable
 
                 return $this->roles->first()?->name ?? 'user';
             },
-            set: function ($value) {
+            set: function ($value): array {
                 $this->pendingSpatieRole = $value;
 
                 return [];
