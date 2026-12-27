@@ -8,6 +8,7 @@ use App\Http\Controllers\SetupWizardController;
 use App\Mail\NotificationMail;
 use App\Models\User;
 use App\Services\ErrorDiagnosticsService;
+use App\Services\SetupInstallerService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
@@ -181,17 +182,11 @@ class SetupWizardTest extends TestCase
     #[Test]
     public function fresh_baseline_seeding_provisions_missing_permissions_books_toc_and_user_defaults(): void
     {
-        // Invoke the private seeding helpers directly inside the transaction so we verify
+        // Invoke SetupInstallerService directly inside the transaction so we verify
         // every required permission, Book, ToC entry, and configuration without wiping existing webmasters.
-        $controller = app(SetupWizardController::class);
-
-        $seedRoles = new \ReflectionMethod($controller, 'seedRolesAndPermissions');
-        $seedRoles->setAccessible(true);
-        $seedRoles->invoke($controller);
-
-        $seedBaseline = new \ReflectionMethod($controller, 'seedBlankCoreBaseline');
-        $seedBaseline->setAccessible(true);
-        $seedBaseline->invoke($controller, [
+        $installer = app(SetupInstallerService::class);
+        $installer->seedRolesAndPermissions();
+        $installer->seedBlankCoreBaseline([
             'minimum_joining_age' => '16',
             'rating_language_max' => '3',
             'rating_sex_max' => '2',
