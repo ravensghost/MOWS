@@ -174,6 +174,48 @@ trait HasNormalisedAttributes
     }
 
     /**
+     * Synchronise the model's normalised attributes to match `$attributes`,
+     * removing stale non-protected keys not present in `$attributes` or `$preserveKeys`.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @param  list<string>  $preserveKeys
+     */
+    public function syncAttrs(array $attributes, array $preserveKeys = []): void
+    {
+        if (! $this->exists) {
+            foreach ($attributes as $key => $value) {
+                $this->writeNormalisedAttribute((string) $key, $value, allowProtected: false);
+            }
+
+            return;
+        }
+
+        $keepKeys = array_values(array_unique(array_merge(
+            array_map('strval', array_keys($attributes)),
+            $preserveKeys
+        )));
+
+        DB::transaction(function () use ($attributes, $keepKeys): void {
+            $relationName = $this->normalisedAttributesRelationName();
+
+            $existingKeys = $this->{$relationName}()
+                ->pluck('attribute_key')
+                ->all();
+
+            foreach ($existingKeys as $existingKey) {
+                $keyString = (string) $existingKey;
+                if (! in_array($keyString, $keepKeys, true) && ! static::isProtectedAttributeKey($keyString)) {
+                    $this->removeAttr($keyString);
+                }
+            }
+
+            foreach ($attributes as $key => $value) {
+                $this->writeNormalisedAttribute((string) $key, $value, allowProtected: false);
+            }
+        });
+    }
+
+    /**
      * Delete a normalised attribute row (unless protected) and keep the in-memory relation in sync.
      */
     public function removeAttr(string $key): void

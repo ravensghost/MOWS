@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Book;
+use App\Models\BookModule;
 use App\Models\Configuration;
 use App\Models\Grid;
 use App\Models\GridModule;
@@ -424,14 +425,15 @@ class SetupInstallerService
 
         $documentModule = Module::firstOrCreate(
             ['module_token' => 'document'],
-            [
-                'module_title' => 'Rich Text Document',
-                'module_default_settings' => [
-                    'title' => '',
-                    'content' => '<p>Start typing here...</p>',
-                ],
-            ]
+            ['module_title' => 'Rich Text Document']
         );
+
+        if ($documentModule->getAttrsArray() === []) {
+            $documentModule->setAttrs([
+                'title' => '',
+                'content' => '<p>Start typing here...</p>',
+            ]);
+        }
 
         $landingBook = Book::updateOrCreate(
             ['book_url' => '/'],
@@ -442,24 +444,21 @@ class SetupInstallerService
             ]
         );
 
-        $hasLandingModule = DB::table('book_modules')
-            ->where('book_id', $landingBook->id)
-            ->exists();
+        $hasLandingModule = BookModule::where('book_id', $landingBook->id)->exists();
 
         if (! $hasLandingModule) {
-            DB::table('book_modules')->insert([
+            $landingModule = BookModule::create([
                 'book_id' => $landingBook->id,
                 'module_id' => $documentModule->id,
                 'grid_module_id' => $fullWidthContentSlot->id,
                 'module_sort_order' => 0,
-                'book_config' => json_encode([
-                    'title' => $siteTitle,
-                    'content' => '<h2>Welcome to '.e($siteTitle).'</h2><p>Your MOWS Engine installation is online. Open the navigation menu to access the Command Centre and customise your Books, Grids, and Thematic Bindings.</p>',
-                ]),
-                'access_clearance' => null,
-                'is_visible' => 1,
-                'created_at' => now(),
-                'updated_at' => now(),
+                'is_visible' => true,
+            ]);
+
+            $landingModule->setAttrs([
+                'access_clearance' => 'public',
+                'title' => $siteTitle,
+                'content' => '<h2>Welcome to '.e($siteTitle).'</h2><p>Your MOWS Engine installation is online. Open the navigation menu to access the Command Centre and customise your Books, Grids, and Thematic Bindings.</p>',
             ]);
         }
 
@@ -487,7 +486,7 @@ class SetupInstallerService
             ['/admin/volumes', 'Publications Manager', $threeBlockGrid->id],
             ['/admin/chronological-registers', 'Chronological Registers', $threeBlockGrid->id],
             ['/admin/encyclopedia-codex', 'Encyclopedia Codex', $threeBlockGrid->id],
-            ['/admin/lineage-catalogues', 'Lineage Catalogues', $threeBlockGrid->id],
+            ['/admin/lineage-catalogues', 'Lineage Catalogues', $fullWidthGrid->id],
             ['/admin/assets', 'Assets', $fullWidthGrid->id],
         ];
 

@@ -96,12 +96,13 @@ class ModuleController extends Controller
         $module = Module::create([
             'module_title' => $validated['module_title'],
             'module_token' => $validated['module_token'],
-            'module_default_settings' => $settings,
         ]);
+
+        $module->syncAttrs($settings);
 
         return $this->jsonSuccess(
             lexicon('msg_Module_Created', 'Module template created successfully!'),
-            $module
+            $module->load('attributes')
         );
     }
 
@@ -137,12 +138,13 @@ class ModuleController extends Controller
         $module->update([
             'module_title' => $validated['module_title'],
             'module_token' => $validated['module_token'],
-            'module_default_settings' => $settings,
         ]);
+
+        $module->syncAttrs($settings);
 
         return $this->jsonSuccess(
             lexicon('msg_Module_Updated', 'Module template updated successfully!'),
-            $module
+            $module->fresh()?->load('attributes')
         );
     }
 

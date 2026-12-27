@@ -9,12 +9,14 @@ use App\Http\Requests\Admin\StoreBookRequest;
 use App\Http\Requests\Admin\UpdateBookModuleConfigRequest;
 use App\Http\Requests\Admin\UpdateBookRequest;
 use App\Models\Book;
+use App\Models\BookModule;
 use App\Models\Grid;
 use App\Models\Metadata;
 use App\Models\Module;
 use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Permission;
@@ -22,7 +24,7 @@ use Spatie\Permission\Models\Permission;
 /**
  * Manages database-driven Books (pages) and their attached Grid modules
  * with codeless-first ownership guardrails, optimistic concurrency checks,
- * and audit trail logging.
+ * normalised key-value module attributes, and audit trail logging.
  */
 class BookController extends Controller
 {
@@ -289,7 +291,7 @@ class BookController extends Controller
     }
 
     /**
-     * Directly update an attached module's book_config payload for a Book.
+     * Directly update an attached module's normalised `book_module_attributes` payload for a Book.
      */
     public function updateModuleConfig(
         UpdateBookModuleConfigRequest $request,
@@ -306,32 +308,39 @@ class BookController extends Controller
 
         if (is_array($rawConfig)) {
             foreach ($rawConfig as $key => $value) {
+                $keyName = (string) $key;
+                if (in_array($keyName, BookModule::CLEARANCE_ATTRIBUTE_KEYS, true)) {
+                    continue;
+                }
+
                 if (is_scalar($value) || $value === null) {
                     $stringVal = (string) ($value ?? '');
-                    if ($key === 'content') {
+                    if ($keyName === 'content') {
                         $stringVal = purify_html($stringVal);
                     }
-                    $payloads[(string) $key] = $stringVal;
+                    $payloads[$keyName] = $stringVal;
                 }
             }
         }
 
-        $encoded = empty($payloads) ? null : json_encode($payloads);
+        DB::transaction(function () use ($book, $module, $payloads): void {
+            $bookModule = BookModule::where('book_id', $book->id)
+                ->where('module_id', $module->id)
+                ->first();
 
-        // [FUTURE: Track 1 | Full-Page 7-Slot Grid] Persist per-book module overrides into normalised book_module_attributes via BookModule pivot model.
-        if ($book->modules()->where('modules.id', $module->id)->exists()) {
-            $book->modules()->updateExistingPivot($module->id, [
-                'book_config' => $encoded,
-            ]);
-        } else {
-            $defaultCellId = $book->grid?->gridModules()->orderBy('id')->value('id');
-            $book->modules()->attach($module->id, [
-                'grid_module_id' => $defaultCellId,
-                'module_sort_order' => 0,
-                'book_config' => $encoded,
-                'is_visible' => true,
-            ]);
-        }
+            if (! $bookModule) {
+                $defaultCellId = $book->grid?->gridModules()->orderBy('id')->value('id');
+                $bookModule = BookModule::create([
+                    'book_id' => $book->id,
+                    'module_id' => $module->id,
+                    'grid_module_id' => $defaultCellId,
+                    'module_sort_order' => 0,
+                    'is_visible' => true,
+                ]);
+            }
+
+            $bookModule->syncAttrs($payloads, preserveKeys: BookModule::CLEARANCE_ATTRIBUTE_KEYS);
+        });
 
         $book->touch();
 
@@ -366,33 +375,78 @@ class BookController extends Controller
     }
 
     /**
-     * Synchronise the modules attached to the book.
+     * Synchronise the modules attached to the book and persist their normalised
+     * `book_module_attributes` (config overrides + two-part access clearance).
      */
     private function syncBookModules(Book $book, Request $request): void
     {
-        $syncData = [];
         $modulesInput = $request->input('modules', []);
+        $selectedModuleIds = [];
 
-        if (is_array($modulesInput)) {
-            foreach ($modulesInput as $moduleId => $data) {
-                if (isset($data['selected']) && (string) $data['selected'] === '1') {
-                    $payloads = $data['book_config'] ?? [];
-
-                    if (isset($payloads['content']) && is_string($payloads['content'])) {
-                        $payloads['content'] = purify_html($payloads['content']);
+        DB::transaction(function () use ($book, $modulesInput, &$selectedModuleIds): void {
+            if (is_array($modulesInput)) {
+                foreach ($modulesInput as $moduleId => $data) {
+                    if (! is_array($data) || ! isset($data['selected']) || (string) $data['selected'] !== '1') {
+                        continue;
                     }
 
-                    $syncData[$moduleId] = [
-                        'grid_module_id' => $data['grid_module_id'] ?? null,
-                        'module_sort_order' => $data['module_sort_order'] ?? 0,
-                        'book_config' => empty($payloads) ? null : json_encode($payloads),
-                        'access_clearance' => $data['access_clearance'] ?? null,
-                        'is_visible' => filter_var($data['is_visible'] ?? false, FILTER_VALIDATE_BOOLEAN),
-                    ];
+                    $intModuleId = (int) $moduleId;
+                    $selectedModuleIds[] = $intModuleId;
+
+                    $bookModule = BookModule::updateOrCreate(
+                        [
+                            'book_id' => $book->id,
+                            'module_id' => $intModuleId,
+                        ],
+                        [
+                            'grid_module_id' => $data['grid_module_id'] ?? null,
+                            'module_sort_order' => (int) ($data['module_sort_order'] ?? 0),
+                            'is_visible' => filter_var($data['is_visible'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                        ]
+                    );
+
+                    $attrs = [];
+                    $payloads = $data['book_config'] ?? [];
+                    if (is_array($payloads)) {
+                        foreach ($payloads as $key => $val) {
+                            $keyName = (string) $key;
+                            if (in_array($keyName, BookModule::CLEARANCE_ATTRIBUTE_KEYS, true)) {
+                                continue;
+                            }
+                            if (is_scalar($val) || $val === null) {
+                                $stringVal = (string) ($val ?? '');
+                                $attrs[$keyName] = $keyName === 'content' ? purify_html($stringVal) : $stringVal;
+                            }
+                        }
+                    }
+
+                    // Normalise two-part clearance (supporting legacy permission strings cleanly)
+                    $rawClearance = trim((string) ($data['access_clearance'] ?? ''));
+                    $rawPermission = trim((string) ($data['required_permission'] ?? ''));
+                    $lowerClearance = strtolower($rawClearance);
+
+                    if ($rawClearance === '') {
+                        $attrs['access_clearance'] = 'public';
+                    } elseif (in_array($lowerClearance, ['public', 'guest', 'auth'], true)) {
+                        $attrs['access_clearance'] = $lowerClearance;
+                    } else {
+                        $attrs['access_clearance'] = 'auth';
+                        $rawPermission = $rawClearance;
+                    }
+
+                    if ($rawPermission !== '') {
+                        $attrs['required_permission'] = $rawPermission;
+                    }
+
+                    $bookModule->syncAttrs($attrs);
                 }
             }
-        }
 
-        $book->modules()->sync($syncData);
+            $pruneQuery = BookModule::where('book_id', $book->id);
+            if ($selectedModuleIds !== []) {
+                $pruneQuery->whereNotIn('module_id', $selectedModuleIds);
+            }
+            $pruneQuery->delete();
+        });
     }
 }

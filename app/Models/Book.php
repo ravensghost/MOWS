@@ -4,20 +4,41 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Traits\HasNormalisedAttributes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Represents a database-driven page layout shell (Book) within the Hybrid Grid CMS.
  *
  * Books with a NULL pack_slug belong to Pure Blank Core; package-owned Books
  * store their owning package slug so Core can gate them automatically.
+ * Per-page layout flags and two-part access clearance live in `book_attributes`.
  */
 class Book extends Model
 {
+    use HasNormalisedAttributes;
+
     protected $table = 'books';
+
+    /**
+     * Canonical layout and access-clearance keys stored in `book_attributes`.
+     *
+     * @var list<string>
+     */
+    public const NORMALISED_ATTRIBUTES = [
+        'container_width',
+        'nav_orientation',
+        'dock_edge',
+        'mobile_nav_mode',
+        'drawer_button_pos',
+        'drawer_open_edge',
+        'access_clearance',
+        'required_permission',
+    ];
 
     /**
      * @var list<string>
@@ -72,16 +93,18 @@ class Book extends Model
     }
 
     /**
-     * Scope to published books with eager-loaded grid blocks and visible ordered modules.
+     * Scope to published books with eager-loaded grid blocks, book attributes,
+     * and visible ordered modules with their default attributes.
      */
     public function scopePublishedWithLayout(Builder $query): Builder
     {
-        // [FUTURE: Track 1 | Full-Page 7-Slot Grid] Eager-load 'attributes' here once book_attributes lands.
         // [FUTURE: Track 1 | PackBridgeService] Filter out disabled package books via pack_slug once Feature Pack Loader lands.
         return $query->where('is_published', true)->with([
+            'attributes',
             'grid.gridModules',
             'modules' => function ($moduleQuery): void {
-                $moduleQuery->wherePivot('is_visible', true)
+                $moduleQuery->with('attributes')
+                    ->wherePivot('is_visible', true)
                     ->orderBy('book_modules.module_sort_order');
             },
         ]);
@@ -98,6 +121,14 @@ class Book extends Model
     }
 
     /**
+     * Normalised key-value layout and clearance attributes belonging to this Book.
+     */
+    public function attributes(): HasMany
+    {
+        return $this->hasMany(BookAttribute::class, 'book_id');
+    }
+
+    /**
      * The grid assigned to this book.
      */
     public function grid(): BelongsTo
@@ -106,17 +137,16 @@ class Book extends Model
     }
 
     /**
-     * The modules assigned to this book's grid modules.
+     * The modules assigned to this book's grid modules via the BookModule pivot model.
      */
     public function modules(): BelongsToMany
     {
         return $this->belongsToMany(Module::class, 'book_modules', 'book_id', 'module_id')
+            ->using(BookModule::class)
             ->withPivot([
                 'id',
                 'grid_module_id',
                 'module_sort_order',
-                'book_config',
-                'access_clearance',
                 'is_visible',
             ])
             ->orderByPivot('module_sort_order', 'asc')

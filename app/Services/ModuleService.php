@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\BookModule;
 use App\Models\Module;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Cache;
@@ -73,7 +74,9 @@ class ModuleService
             'columns_added' => [],
         ];
 
-        DB::transaction(function () use ($moduleFiles, &$discoveredModules, &$syncedCount, &$schemaChanges): void {
+        $pendingSchemas = [];
+
+        DB::transaction(function () use ($moduleFiles, &$discoveredModules, &$syncedCount, &$pendingSchemas): void {
             foreach ($moduleFiles as $file) {
                 $content = File::get($file->getRealPath());
 
@@ -99,23 +102,29 @@ class ModuleService
                     }
                 }
 
-                Module::updateOrCreate(
+                $module = Module::updateOrCreate(
                     ['module_token' => $moduleToken],
                     [
                         'module_title' => $manifest['module_title']
                             ?? $manifest['name']
                             ?? Str::title(str_replace('_', ' ', $moduleToken)),
-                        'module_default_settings' => $defaultSettings,
                     ]
                 );
 
+                $module->syncAttrs($defaultSettings);
+
                 if (isset($manifest['schema']) && is_array($manifest['schema'])) {
-                    $this->syncModuleSchema($manifest['schema'], $schemaChanges);
+                    $pendingSchemas[] = $manifest['schema'];
                 }
 
                 $syncedCount++;
             }
         });
+
+        // Execute declared drop-in DDL outside the transaction so MySQL implicit commits never invalidate savepoints.
+        foreach ($pendingSchemas as $schema) {
+            $this->syncModuleSchema($schema, $schemaChanges);
+        }
 
         Cache::forever(Module::CACHE_KEY, $discoveredModules);
 
@@ -128,16 +137,13 @@ class ModuleService
 
     /**
      * Resolve a Book-attached Module for rendering inside <x-grid-wrapper>,
-     * enforcing Spatie access_clearance, view existence, and merged settings.
+     * enforcing two-part access clearance, view existence, and merged key-value settings.
      *
      * @return array{view: string, settings: array<string, mixed>, hydrated: array<string, mixed>}|null
      */
     public function resolveForRender(object $module): ?array
     {
-        $clearance = $module->pivot->access_clearance ?? null;
-        $canView = empty($clearance) || (auth()->check() && auth()->user()->can((string) $clearance));
-
-        if (! $canView) {
+        if (! $this->canViewModule($module)) {
             return null;
         }
 
@@ -147,8 +153,14 @@ class ModuleService
             return null;
         }
 
-        $defaultSettings = $this->decodeSettings($module->module_default_settings ?? []);
-        $bookConfig = $this->decodeSettings($module->pivot->book_config ?? []);
+        $defaultSettings = $module instanceof Module
+            ? $module->getAttrsArray()
+            : $this->decodeSettings($module->module_default_settings ?? []);
+
+        $pivot = $module->pivot ?? null;
+        $bookConfig = $pivot instanceof BookModule
+            ? $pivot->configAttributesArray()
+            : $this->decodeSettings($pivot->book_config ?? []);
 
         // [FUTURE: Track 1 | PackBridgeService] Hydrate module data via PackBridgeService::moduleHydrators here.
         return [
@@ -156,6 +168,57 @@ class ModuleService
             'settings' => array_merge($defaultSettings, $bookConfig),
             'hydrated' => [],
         ];
+    }
+
+    /**
+     * Evaluate two-part Module Access Clearance (`access_clearance: public|guest|auth`
+     * + optional Spatie `required_permission`), supporting both BookModule models and mocks.
+     */
+    public function canViewModule(object $module): bool
+    {
+        $pivot = $module->pivot ?? null;
+
+        if ($pivot instanceof BookModule) {
+            $audience = $pivot->access_clearance;
+            $requiredPermission = (string) ($pivot->required_permission ?? '');
+        } else {
+            $rawClearance = trim((string) ($pivot->access_clearance ?? ''));
+            $rawPermission = trim((string) ($pivot->required_permission ?? ''));
+            $lowerClearance = strtolower($rawClearance);
+
+            if ($rawClearance === '') {
+                $audience = 'public';
+                $requiredPermission = $rawPermission;
+            } elseif (in_array($lowerClearance, ['public', 'guest', 'auth'], true)) {
+                $audience = $lowerClearance;
+                $requiredPermission = $rawPermission;
+            } else {
+                // Legacy permission string directly in access_clearance (e.g. unit/feature mocks)
+                $audience = 'auth';
+                $requiredPermission = $rawClearance;
+            }
+        }
+
+        $isAuthed = auth()->check();
+
+        if ($audience === 'guest') {
+            return ! $isAuthed;
+        }
+
+        if ($audience === 'auth') {
+            if (! $isAuthed) {
+                return false;
+            }
+
+            return $requiredPermission === '' || (bool) auth()->user()?->can($requiredPermission);
+        }
+
+        // 'public' audience (still honours an explicit required_permission if set)
+        if ($requiredPermission !== '') {
+            return $isAuthed && (bool) auth()->user()?->can($requiredPermission);
+        }
+
+        return true;
     }
 
     /**
