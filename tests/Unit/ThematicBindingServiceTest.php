@@ -61,8 +61,8 @@ class ThematicBindingServiceTest extends TestCase
         Cache::forever(Configuration::CACHE_KEY, ['site_title' => 'Cached']);
 
         $config = Configuration::updateOrCreate(
-            ['config_key' => 'test_booted_cache_key'],
-            ['config_value' => '1']
+            ['configuration_token' => 'test_booted_cache_key'],
+            ['configuration_payload' => '1']
         );
 
         $this->assertNull(Cache::get(Configuration::CACHE_KEY));

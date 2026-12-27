@@ -132,7 +132,7 @@ class ModuleService
      *
      * @return array{view: string, settings: array<string, mixed>, hydrated: array<string, mixed>}|null
      */
-    public function resolveForRender(Module $module): ?array
+    public function resolveForRender(object $module): ?array
     {
         $clearance = $module->pivot->access_clearance ?? null;
         $canView = empty($clearance) || (auth()->check() && auth()->user()->can((string) $clearance));
