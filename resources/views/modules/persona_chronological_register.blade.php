@@ -10,7 +10,7 @@
 
     $rawTitle = trim((string) ($options['title'] ?? ''));
     $title = $rawTitle !== '' ? $rawTitle : lexicon('label_PersonaRegister_DefaultTitle', 'Chronological Register');
-    $scopeTarget = trim((string) ($options['scope_target'] ?? $options['display_target'] ?? ''));
+    $scopeTarget = trim((string) ($options['scope_target'] ?? ''));
     $eventTypesRaw = trim((string) ($options['event_types'] ?? ''));
     $limit = max(1, (int) trim((string) ($options['limit'] ?? '15')));
 

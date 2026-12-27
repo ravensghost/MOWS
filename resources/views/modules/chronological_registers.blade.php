@@ -11,7 +11,7 @@
     $rawTitle = trim($options['title'] ?? '');
     $title = $rawTitle !== '' ? $rawTitle : lexicon('label_ChronologicalRegisters_DefaultWidgetTitle', 'Service Log');
     $mode = trim($options['mode'] ?? 'auto');
-    $scopeTarget = trim($options['scope_target'] ?? $options['display_target'] ?? '');
+    $scopeTarget = trim($options['scope_target'] ?? '');
     $eventTypesRaw = trim($options['event_types'] ?? '');
     $limit = max(1, (int) trim($options['limit'] ?? '10'));
 
