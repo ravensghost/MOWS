@@ -1,0 +1,44 @@
+/* ==========================================================================
+   LAYOUT: CROSS-OS & SAFARI / WEBKIT PARITY GUARDRAILS (_cross_os.css)
+   ========================================================================== */
+
+/* Prevent horizontal layout shift on Windows when modals lock body scrolling */
+html {
+    scrollbar-gutter: stable;
+}
+
+/* Full-viewport height parity (100vh fallback + 100dvh for iOS Safari dynamic toolbar) */
+.h-screen {
+    height: 100vh;
+    height: 100dvh;
+}
+
+/* Full-viewport mobile modal sheet parity (100vh fallback + 100dvh + notch safe-area insets) */
+.modal-sheet-mobile {
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100vh;
+    max-height: 100dvh;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Restrict Side Dock hover fly-outs strictly to fine-pointer desktop devices */
+@media (hover: hover) and (pointer: fine) {
+    .hover-flyout-trigger:hover>.dock-flyout {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+}
+
+/* Prevent iOS Safari automatic zoom on input/editor focus below tablet breakpoint */
+@media (max-width: 767.98px) {
+
+    input,
+    textarea,
+    select,
+    .ProseMirror {
+        font-size: 1rem;
+    }
+}
