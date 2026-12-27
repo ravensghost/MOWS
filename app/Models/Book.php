@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use RuntimeException;
 
 /**
  * Represents a database-driven page layout shell (Book) within the Hybrid Grid CMS.
@@ -38,6 +39,46 @@ class Book extends Model
         'drawer_open_edge',
         'access_clearance',
         'required_permission',
+    ];
+
+    /**
+     * Universal 7-Slot Layout Architecture cell names (6 visual Grid slots + 1 non-visual code slot).
+     *
+     * @var list<string>
+     */
+    public const RESERVED_SHELL_SLOTS = [
+        'header',
+        'nav',
+        'page_header',
+        'page_action',
+        'content',
+        'footer',
+        'code',
+    ];
+
+    /**
+     * Permitted values for all six per-page layout flags stored in `book_attributes`.
+     *
+     * @var array<string, list<string>>
+     */
+    public const LAYOUT_FLAG_RULES = [
+        'container_width' => ['w-full', 'max-w-container'],
+        'nav_orientation' => ['horizontal', 'vertical', 'dock'],
+        'dock_edge' => ['left', 'right'],
+        'mobile_nav_mode' => ['drawer', 'bottom_bar'],
+        'drawer_button_pos' => ['start', 'end'],
+        'drawer_open_edge' => ['left', 'right', 'top', 'bottom'],
+    ];
+
+    /**
+     * Permitted audience values for two-part Book Access Clearance.
+     *
+     * @var list<string>
+     */
+    public const ACCESS_CLEARANCE_MODES = [
+        'public',
+        'guest',
+        'auth',
     ];
 
     /**
@@ -74,6 +115,163 @@ class Book extends Model
         }
 
         return '/'.ltrim($trimmed, '/');
+    }
+
+    /**
+     * Return canonical baseline layout flags for a Book URL following the Zone Layout Profiles:
+     * - Public Portal (`/`): full-width, horizontal nav, end drawer trigger, right drawer
+     * - Story Reader (`/folios*`): boxed container, vertical nav, end trigger, left drawer
+     * - Admin Command Centre (`/admin*`): full-width, vertical nav, start trigger, right drawer
+     * - Standard Public / Member Pages: boxed container, horizontal nav, end trigger, right drawer
+     *
+     * @return array<string, string>
+     */
+    public static function defaultLayoutAttributesForUrl(string $url): array
+    {
+        $normalised = strtolower(self::normaliseUrl($url));
+
+        if ($normalised === '/admin' || str_starts_with($normalised, '/admin/')) {
+            return [
+                'container_width' => 'w-full',
+                'nav_orientation' => 'vertical',
+                'dock_edge' => 'left',
+                'mobile_nav_mode' => 'drawer',
+                'drawer_button_pos' => 'start',
+                'drawer_open_edge' => 'right',
+            ];
+        }
+
+        if ($normalised === '/folios' || str_starts_with($normalised, '/folios/')) {
+            return [
+                'container_width' => 'max-w-container',
+                'nav_orientation' => 'vertical',
+                'dock_edge' => 'left',
+                'mobile_nav_mode' => 'drawer',
+                'drawer_button_pos' => 'end',
+                'drawer_open_edge' => 'left',
+            ];
+        }
+
+        if ($normalised === '/') {
+            return [
+                'container_width' => 'w-full',
+                'nav_orientation' => 'horizontal',
+                'dock_edge' => 'left',
+                'mobile_nav_mode' => 'drawer',
+                'drawer_button_pos' => 'end',
+                'drawer_open_edge' => 'right',
+            ];
+        }
+
+        return [
+            'container_width' => 'max-w-container',
+            'nav_orientation' => 'horizontal',
+            'dock_edge' => 'left',
+            'mobile_nav_mode' => 'drawer',
+            'drawer_button_pos' => 'end',
+            'drawer_open_edge' => 'right',
+        ];
+    }
+
+    /**
+     * Resolve and validate all six per-page layout flags from `book_attributes`.
+     *
+     * When `$strict` is true (Strict No-Fallback Rule), missing flags throw a
+     * RuntimeException instead of falling back to Zone Layout Profile defaults.
+     * Invalid non-empty values always throw a RuntimeException.
+     *
+     * @return array{
+     *     container_width: string,
+     *     nav_orientation: string,
+     *     dock_edge: string,
+     *     mobile_nav_mode: string,
+     *     drawer_button_pos: string,
+     *     drawer_open_edge: string
+     * }
+     *
+     * @throws RuntimeException
+     */
+    public function resolveLayoutFlags(bool $strict = false): array
+    {
+        $defaults = self::defaultLayoutAttributesForUrl((string) ($this->book_url ?? '/'));
+        $resolved = [];
+
+        foreach (self::LAYOUT_FLAG_RULES as $flag => $permittedValues) {
+            $raw = $this->getAttr($flag);
+            $value = $raw !== null ? trim((string) $raw) : '';
+
+            if ($value === '') {
+                if ($strict) {
+                    throw new RuntimeException(
+                        "Book [{$this->book_url}] is missing required layout flag [{$flag}] in book_attributes."
+                    );
+                }
+
+                $value = $defaults[$flag];
+            }
+
+            if (! in_array($value, $permittedValues, true)) {
+                throw new RuntimeException(
+                    "Book [{$this->book_url}] has invalid layout flag [{$flag}] value '{$value}'. Permitted values: ".implode(', ', $permittedValues).'.'
+                );
+            }
+
+            $resolved[$flag] = $value;
+        }
+
+        return $resolved;
+    }
+
+    /**
+     * Return the Book's normalised audience (`public`, `guest`, or `auth`).
+     */
+    public function accessClearance(): string
+    {
+        $raw = strtolower(trim((string) $this->getAttr('access_clearance', 'public')));
+
+        return in_array($raw, self::ACCESS_CLEARANCE_MODES, true) ? $raw : 'public';
+    }
+
+    /**
+     * Return the Book's optional Spatie permission gate, or null if none is set.
+     */
+    public function requiredPermission(): ?string
+    {
+        $perm = trim((string) ($this->getAttr('required_permission') ?? ''));
+
+        return $perm !== '' ? $perm : null;
+    }
+
+    /**
+     * Evaluate two-part Book Access Clearance (`access_clearance` + optional `required_permission`)
+     * for the given user (or guest when null).
+     *
+     * @return array{allowed: bool, reason: 'ok'|'guest_required'|'auth_required'|'permission_denied'}
+     */
+    public function evaluateAccessFor(?User $user): array
+    {
+        $audience = $this->accessClearance();
+        $requiredPermission = $this->requiredPermission();
+
+        if ($audience === 'guest') {
+            return $user === null
+                ? ['allowed' => true, 'reason' => 'ok']
+                : ['allowed' => false, 'reason' => 'guest_required'];
+        }
+
+        if ($audience === 'auth' || $requiredPermission !== null) {
+            if ($user === null) {
+                return ['allowed' => false, 'reason' => 'auth_required'];
+            }
+
+            if ($requiredPermission !== null && ! $user->can($requiredPermission)) {
+                return ['allowed' => false, 'reason' => 'permission_denied'];
+            }
+
+            return ['allowed' => true, 'reason' => 'ok'];
+        }
+
+        return ['allowed' => true, 'reason' => 'ok'];
     }
 
     /**
@@ -126,6 +324,15 @@ class Book extends Model
     public function attributes(): HasMany
     {
         return $this->hasMany(BookAttribute::class, 'book_id');
+    }
+
+    /**
+     * Direct HasMany access to this Book's attached BookModule pivot rows.
+     */
+    public function bookModules(): HasMany
+    {
+        return $this->hasMany(BookModule::class, 'book_id')
+            ->orderBy('module_sort_order');
     }
 
     /**

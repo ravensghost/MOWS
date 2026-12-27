@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Models\Book;
 use App\Models\CorrespondenceEntry;
 use App\Models\Folio;
 use Illuminate\Http\JsonResponse;
@@ -43,9 +42,7 @@ class DashboardController extends Controller
             ->take(10)
             ->get();
 
-        $systemBook = Book::forUrl('/dashboard')
-            ->publishedWithLayout()
-            ->first();
+        $systemBook = $this->loadSystemBook('/dashboard');
 
         $user = auth()->user();
 

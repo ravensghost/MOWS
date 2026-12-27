@@ -8,6 +8,11 @@ use App\Models\Book;
 use App\Models\Bulletin;
 use App\Models\Folio;
 use App\Models\Persona;
+use App\Models\User;
+use App\Services\ModuleService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
@@ -15,26 +20,39 @@ use Illuminate\Support\Str;
 use Illuminate\View\View as ViewContract;
 
 /**
- * Resolves and renders published CMS Books and public Persona biography pages.
+ * Resolves and renders published CMS Books and public Persona biography pages
+ * with server-side two-part Book and Module Access Clearance enforcement.
  */
 class PortalController extends Controller
 {
+    public function __construct(
+        protected ModuleService $moduleService
+    ) {}
+
     /**
      * Display a published Book by its URL slug.
      */
-    public function showBook(string $bookUrl = '/'): ViewContract
+    public function showBook(Request $request, string $bookUrl = '/'): ViewContract|RedirectResponse|JsonResponse
     {
-        $payload = $this->resolvePublishedBook(Book::normaliseUrl($bookUrl));
+        $resolved = $this->resolvePublishedBook($request, Book::normaliseUrl($bookUrl));
 
-        return view('book', $payload);
+        if ($resolved instanceof RedirectResponse || $resolved instanceof JsonResponse) {
+            return $resolved;
+        }
+
+        return view('book', $resolved);
     }
 
     /**
      * Display a Persona biography within the '/bio' Book layout.
      */
-    public function showBio(Persona $persona): ViewContract
+    public function showBio(Request $request, Persona $persona): ViewContract|RedirectResponse|JsonResponse
     {
-        $payload = $this->resolvePublishedBook('/bio', 'public_label_Bio');
+        $resolved = $this->resolvePublishedBook($request, '/bio', 'public_label_Bio');
+
+        if ($resolved instanceof RedirectResponse || $resolved instanceof JsonResponse) {
+            return $resolved;
+        }
 
         $persona->load([
             'user',
@@ -68,36 +86,41 @@ class PortalController extends Controller
         }
 
         View::share('persona', $persona);
-        $payload['persona'] = $persona;
+        $resolved['persona'] = $persona;
 
-        return view('book', $payload);
+        return view('book', $resolved);
     }
 
     /**
-     * Resolve a published Book, filter its modules by user clearance, and build the view payload.
+     * Resolve a published Book, enforce two-part Book & Module Access Clearance,
+     * and build the view payload.
      *
-     * @return array<string, mixed>
+     * @return array<string, mixed>|RedirectResponse|JsonResponse
      */
-    protected function resolvePublishedBook(string $bookUrl, ?string $fallbackBookKey = null): array
-    {
+    protected function resolvePublishedBook(
+        Request $request,
+        string $bookUrl,
+        ?string $fallbackBookKey = null
+    ): array|RedirectResponse|JsonResponse {
         $book = Book::forUrl($bookUrl)
             ->publishedWithLayout()
             ->firstOrFail();
 
-        $user = auth()->user();
+        $user = $request->user();
+        $access = $book->evaluateAccessFor($user instanceof User ? $user : null);
 
-        $filteredModules = ($book->modules ?? collect())->filter(static function ($module) use ($user): bool {
+        if (! $access['allowed']) {
+            return $this->handleBookAccessDenied($request, $access['reason']);
+        }
+
+        $moduleService = $this->moduleService;
+
+        $filteredModules = ($book->modules ?? collect())->filter(static function ($module) use ($moduleService): bool {
             if (! ($module->pivot->is_visible ?? true)) {
                 return false;
             }
 
-            $required = $module->pivot->access_clearance;
-
-            if (empty($required)) {
-                return true;
-            }
-
-            return $user ? $user->can($required) : false;
+            return $moduleService->canViewModule($module);
         })->values();
 
         $book->setRelation('modules', $filteredModules);
@@ -151,5 +174,40 @@ class PortalController extends Controller
             'folios' => $folios,
             'storyPosts' => $folios,
         ];
+    }
+
+    /**
+     * Handle denied two-part Book Access Clearance consistently across browser and AJAX requests.
+     */
+    protected function handleBookAccessDenied(Request $request, string $reason): RedirectResponse|JsonResponse
+    {
+        if ($reason === 'auth_required') {
+            $message = lexicon('msg_Book_AuthRequired', 'Please sign in to view this page.');
+
+            if ($request->expectsJson() || $request->ajax()) {
+                return $this->jsonError($message, 403, null, route('login', absolute: false));
+            }
+
+            return redirect()->guest(route('login', absolute: false))
+                ->with('open_auth_modal', 'login');
+        }
+
+        if ($reason === 'guest_required') {
+            $message = lexicon('msg_Book_GuestOnly', 'This page is only available to guests.');
+
+            if ($request->expectsJson() || $request->ajax()) {
+                return $this->jsonError($message, 403, null, route('dashboard', absolute: false));
+            }
+
+            return redirect()->to(route('dashboard', absolute: false));
+        }
+
+        $message = lexicon('msg_Book_ClearanceDenied', 'You do not have the required access clearance to view this page.');
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return $this->jsonError($message, 403);
+        }
+
+        abort(403, $message);
     }
 }

@@ -444,6 +444,11 @@ class SetupInstallerService
             ]
         );
 
+        $landingBook->setAttrs(array_merge(
+            Book::defaultLayoutAttributesForUrl('/'),
+            ['access_clearance' => 'public']
+        ));
+
         $hasLandingModule = BookModule::where('book_id', $landingBook->id)->exists();
 
         if (! $hasLandingModule) {
@@ -491,7 +496,7 @@ class SetupInstallerService
         ];
 
         foreach ($coreBooks as [$bookUrl, $bookTitle, $gridId]) {
-            Book::firstOrCreate(
+            $seededBook = Book::firstOrCreate(
                 ['book_url' => $bookUrl],
                 [
                     'book_title' => $bookTitle,
@@ -499,6 +504,34 @@ class SetupInstallerService
                     'grid_id' => $gridId,
                 ]
             );
+
+            $seededBook->setAttrs(array_merge(
+                Book::defaultLayoutAttributesForUrl($bookUrl),
+                ['access_clearance' => 'public']
+            ));
+        }
+
+        // Ensure baseline grids include the 7 reserved shell slots
+        foreach ([$fullWidthGrid, $twoBlockGrid, $threeBlockGrid, $dashboardGrid] as $baselineGrid) {
+            $existingSlotTitles = GridModule::where('grid_id', $baselineGrid->id)
+                ->pluck('grid_module_title')
+                ->map(static fn ($t): string => strtolower(trim((string) $t)))
+                ->all();
+            $nextSort = (int) (GridModule::where('grid_id', $baselineGrid->id)->max('grid_module_sort_order') ?? -1);
+
+            foreach (Book::RESERVED_SHELL_SLOTS as $slotTitle) {
+                if (in_array(strtolower($slotTitle), $existingSlotTitles, true)) {
+                    continue;
+                }
+                $nextSort++;
+                GridModule::create([
+                    'grid_id' => $baselineGrid->id,
+                    'grid_module_title' => $slotTitle,
+                    'column_span' => 12,
+                    'row_span' => 1,
+                    'grid_module_sort_order' => $nextSort,
+                ]);
+            }
         }
 
         $tocParameters = [

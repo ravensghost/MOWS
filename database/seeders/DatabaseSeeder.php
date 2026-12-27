@@ -158,7 +158,6 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        // [FUTURE: Track 1 | Full-Page 7-Slot Grid] Seed default book_attributes layout flags once book_attributes lands.
         $systemBooks = [
             '/' => 'Landing',
             '/search' => 'Global Search',
@@ -185,7 +184,7 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($systemBooks as $bookUrl => $bookTitle) {
-            Book::updateOrCreate(
+            $book = Book::updateOrCreate(
                 ['book_url' => $bookUrl],
                 [
                     'book_title' => $bookTitle,
@@ -194,6 +193,11 @@ class DatabaseSeeder extends Seeder
                     'pack_slug' => null,
                 ]
             );
+
+            $book->setAttrs(array_merge(
+                Book::defaultLayoutAttributesForUrl($bookUrl),
+                ['access_clearance' => 'public']
+            ));
         }
 
         // 6. Baseline L-S-V Content Tiers (0-3)

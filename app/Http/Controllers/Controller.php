@@ -217,8 +217,9 @@ abstract class Controller
     /**
      * Load the published system Book and its full Grid layout for an administrative view.
      *
-     * Self-heals with an in-memory fallback Book and 12-column Grid if the database record
-     * or its assigned Grid was accidentally removed or unpublished, preventing Command Centre lockouts.
+     * Self-heals with an in-memory fallback Book, 7-slot Grid, and canonical Zone Layout Profile
+     * if the database record or its assigned Grid was accidentally removed or unpublished,
+     * preventing Command Centre lockouts.
      *
      * @param  string|array<int, string>  $urls
      */
@@ -244,10 +245,16 @@ abstract class Controller
         ]);
 
         $fallbackSlots = collect([
-            new GridModule(['grid_module_title' => 'Top', 'column_span' => 12, 'row_span' => 1, 'grid_module_sort_order' => 0]),
-            new GridModule(['grid_module_title' => 'Content', 'column_span' => 12, 'row_span' => 12, 'grid_module_sort_order' => 1]),
-            new GridModule(['grid_module_title' => 'Middle', 'column_span' => 12, 'row_span' => 4, 'grid_module_sort_order' => 2]),
-            new GridModule(['grid_module_title' => 'Bottom', 'column_span' => 12, 'row_span' => 1, 'grid_module_sort_order' => 3]),
+            new GridModule(['grid_module_title' => 'header', 'column_span' => 12, 'row_span' => 1, 'grid_module_sort_order' => 0]),
+            new GridModule(['grid_module_title' => 'nav', 'column_span' => 12, 'row_span' => 1, 'grid_module_sort_order' => 1]),
+            new GridModule(['grid_module_title' => 'page_header', 'column_span' => 12, 'row_span' => 1, 'grid_module_sort_order' => 2]),
+            new GridModule(['grid_module_title' => 'page_action', 'column_span' => 12, 'row_span' => 1, 'grid_module_sort_order' => 3]),
+            new GridModule(['grid_module_title' => 'Top', 'column_span' => 12, 'row_span' => 1, 'grid_module_sort_order' => 4]),
+            new GridModule(['grid_module_title' => 'content', 'column_span' => 12, 'row_span' => 12, 'grid_module_sort_order' => 5]),
+            new GridModule(['grid_module_title' => 'Middle', 'column_span' => 12, 'row_span' => 4, 'grid_module_sort_order' => 6]),
+            new GridModule(['grid_module_title' => 'Bottom', 'column_span' => 12, 'row_span' => 1, 'grid_module_sort_order' => 7]),
+            new GridModule(['grid_module_title' => 'footer', 'column_span' => 12, 'row_span' => 1, 'grid_module_sort_order' => 8]),
+            new GridModule(['grid_module_title' => 'code', 'column_span' => 12, 'row_span' => 1, 'grid_module_sort_order' => 9]),
         ]);
 
         $fallbackGrid->setRelation('gridModules', $fallbackSlots);
@@ -263,6 +270,7 @@ abstract class Controller
             'book_url' => $primaryUrl,
             'is_published' => true,
         ]);
+        $fallbackBook->setAttrs(Book::defaultLayoutAttributesForUrl($primaryUrl));
         $fallbackBook->setRelation('grid', $fallbackGrid);
         $fallbackBook->setRelation('modules', collect());
 
