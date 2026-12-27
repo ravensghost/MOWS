@@ -12,6 +12,8 @@ use App\Models\CorrespondenceEntry;
 use App\Models\CorrespondenceParticipant;
 use App\Models\CorrespondenceThread;
 use App\Models\Folio;
+use App\Models\Grid;
+use App\Models\GridModule;
 use App\Models\Persona;
 use App\Models\PublicationState;
 use App\Models\Shelf;
@@ -193,13 +195,34 @@ class ContentReportControllerTest extends TestCase
     #[Test]
     public function locking_persona_blocks_public_bio_for_standard_users_and_allows_moderators(): void
     {
-        Book::firstOrCreate(
+        $grid = Grid::whereHas('gridModules')->first();
+        if (! $grid) {
+            $grid = Grid::create(['grid_title' => 'Bio Test Grid '.uniqid()]);
+            foreach (Book::RESERVED_SHELL_SLOTS as $idx => $slot) {
+                GridModule::create([
+                    'grid_id' => $grid->id,
+                    'grid_module_title' => $slot,
+                    'column_span' => 12,
+                    'row_span' => 1,
+                    'grid_module_sort_order' => $idx,
+                ]);
+            }
+        }
+
+        $bioBook = Book::firstOrCreate(
             ['book_url' => '/bio'],
             [
                 'book_title' => 'Persona Bio',
                 'is_published' => true,
+                'grid_id' => $grid->id,
             ]
         );
+
+        if (! $bioBook->grid || $bioBook->grid->gridModules->isEmpty()) {
+            $bioBook->update(['grid_id' => $grid->id]);
+        }
+
+        $bioBook->setAttrs(Book::defaultLayoutAttributesForUrl('/bio'));
         $owner = User::factory()->member()->create();
         $visitor = User::factory()->member()->create();
         $moderator = User::factory()->webmaster()->create();
