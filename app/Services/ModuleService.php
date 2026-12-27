@@ -18,8 +18,8 @@ use Symfony\Component\Finder\SplFileInfo;
  * Central Blank Core Site-to-Grid-Module interface.
  *
  * Handles owner-scoped @ModuleManifest discovery, allowlisted drop-in schema
- * synchronisation, Spatie access_clearance gating, normalised $moduleSettings
- * merging, and safe missing-view skipping.
+ * synchronisation, two-part access_clearance gating, normalised $moduleSettings
+ * merging, PackBridgeService moduleHydrators execution, and safe missing-view skipping.
  */
 class ModuleService
 {
@@ -137,7 +137,8 @@ class ModuleService
 
     /**
      * Resolve a Book-attached Module for rendering inside <x-grid-wrapper>,
-     * enforcing two-part access clearance, view existence, and merged key-value settings.
+     * enforcing two-part access clearance, view existence, merged key-value settings,
+     * and PackBridgeService module hydration.
      *
      * @return array{view: string, settings: array<string, mixed>, hydrated: array<string, mixed>}|null
      */
@@ -162,11 +163,14 @@ class ModuleService
             ? $pivot->configAttributesArray()
             : $this->decodeSettings($pivot->book_config ?? []);
 
-        // [FUTURE: Track 1 | PackBridgeService] Hydrate module data via PackBridgeService::moduleHydrators here.
+        $mergedSettings = array_merge($defaultSettings, $bookConfig);
+        $canonicalToken = self::MODULE_ALIASES[(string) $module->module_token] ?? (string) $module->module_token;
+        $hydrated = app(PackBridgeService::class)->hydrateModule($canonicalToken, $mergedSettings, $module);
+
         return [
             'view' => $viewName,
-            'settings' => array_merge($defaultSettings, $bookConfig),
-            'hydrated' => [],
+            'settings' => $mergedSettings,
+            'hydrated' => $hydrated,
         ];
     }
 
@@ -275,8 +279,7 @@ class ModuleService
     {
         $files = [];
         $scanDirectories = [$basePath.DIRECTORY_SEPARATOR.'core',
-            $basePath.DIRECTORY_SEPARATOR.'custom',
-            $basePath,
+            $basePath.DIRECTORY_SEPARATOR.'custom', $basePath,
         ];
 
         // [FUTURE: Track 1 | PackBridgeService] Append active installed `{package_slug}` subdirectories here.

@@ -15,6 +15,7 @@ use App\Models\TableOfContentParameter;
 use App\Models\ThematicBinding;
 use App\Models\User;
 use App\Models\Volume;
+use App\Services\PackBridgeService;
 use App\Services\TableOfContentsService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -37,13 +38,17 @@ class ViewComposerServiceProvider extends ServiceProvider
     }
 
     /**
-     * Inject global settings, active skin, and filtered Table of Contents navigation
-     * into the root layout shell (1 batched cache read per request).
+     * Inject global settings, centralised shell variables (`$siteTitle`, `$currentSkin`,
+     * `$globalSkinName`, `$userSkinName`), PackBridgeService layout-shell sockets,
+     * and filtered Table of Contents navigation into the root shell and standalone Grid slots
+     * (1 batched cache read per request).
      */
     protected function registerShellComposer(): void
     {
         View::composer([
             'layouts.app',
+            'layouts.partials.header',
+            'layouts.partials.footer',
             'layouts.partials.table_of_contents',
             'layouts.partials.navigation',
             'errors.minimal',
@@ -94,16 +99,42 @@ class ViewComposerServiceProvider extends ServiceProvider
                 $activeSkin = ! empty($activeSkinArray) ? (object) $activeSkinArray : null;
 
                 $user = auth()->user();
+                $resolvedUser = $user instanceof User ? $user : null;
+
+                $siteTitle = trim((string) ($globalSettings['site_title'] ?? '')) ?: (string) config('app.name', 'MOWS Engine');
+                $globalSkinName = basename(trim((string) ($activeSkin?->directory_name ?? ($skinSettings['active_skin'] ?? 'default')))) ?: 'default';
+                $themeGovernance = strtolower(trim((string) ($globalSettings['theme_governance'] ?? 'user_choice')));
+
+                $userSkinName = null;
+                if ($resolvedUser && $themeGovernance === 'user_choice') {
+                    $candidateSkin = basename(trim((string) ($resolvedUser->getAttr('selected_skin') ?? '')));
+                    if ($candidateSkin !== '' && is_dir(public_path('skins/'.$candidateSkin))) {
+                        $userSkinName = $candidateSkin;
+                    }
+                }
+
+                $currentSkin = $userSkinName ?: $globalSkinName;
+
                 $navPayload = app(TableOfContentsService::class)->buildNavigationForUser(
-                    $user instanceof User ? $user : null,
+                    $resolvedUser,
                     is_array($batched[TableOfContent::CACHE_KEY] ?? null) ? $batched[TableOfContent::CACHE_KEY] : null,
                     is_array($batched[TableOfContentParameter::CACHE_KEY] ?? null) ? $batched[TableOfContentParameter::CACHE_KEY] : null
                 );
+
+                $packBridge = app(PackBridgeService::class);
 
                 $payload = array_merge([
                     'globalSettings' => $globalSettings,
                     'skinSettings' => $skinSettings,
                     'activeSkin' => $activeSkin,
+                    'siteTitle' => $siteTitle,
+                    'globalSkinName' => $globalSkinName,
+                    'userSkinName' => $userSkinName,
+                    'currentSkin' => $currentSkin,
+                    'htmlAttributes' => $packBridge->resolveHtmlAttributes($resolvedUser),
+                    'headAssets' => $packBridge->resolveHeadAssets($resolvedUser),
+                    'globalOverlays' => $packBridge->resolveGlobalOverlays($resolvedUser),
+                    'footerSegments' => $packBridge->resolveFooterSegments($resolvedUser),
                 ], $navPayload);
             } catch (Throwable $e) {
                 logger()->error('ViewComposerServiceProvider Shell Error: '.$e->getMessage());
@@ -111,6 +142,14 @@ class ViewComposerServiceProvider extends ServiceProvider
                     'globalSettings' => [],
                     'skinSettings' => [],
                     'activeSkin' => null,
+                    'siteTitle' => (string) config('app.name', 'MOWS Engine'),
+                    'globalSkinName' => 'default',
+                    'userSkinName' => null,
+                    'currentSkin' => 'default',
+                    'htmlAttributes' => [],
+                    'headAssets' => [],
+                    'globalOverlays' => [],
+                    'footerSegments' => [],
                     'tocGroupLabelMap' => [],
                     'primaryNav' => collect(),
                     'drawerNav' => collect(),

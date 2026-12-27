@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\ConfigurationService;
 use App\Services\EmergencyAccessService;
 use App\Services\LexiconService;
+use App\Services\PackBridgeService;
 use App\Services\RouteAliasService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(ConfigurationService::class);
         $this->app->singleton(LexiconService::class);
         $this->app->singleton(RouteAliasService::class);
+        $this->app->singleton(PackBridgeService::class);
     }
 
     public function boot(): void

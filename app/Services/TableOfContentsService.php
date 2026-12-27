@@ -16,14 +16,15 @@ use Illuminate\Support\Facades\DB;
  *
  * Loads cached Table of Contents entries and group titles, filters them by
  * Spatie permissions, access clearance, and active emergency sessions, resolves
- * outbound display URLs via RouteAliasService, and prepares primary/drawer
- * collections for ViewComposerServiceProvider.
+ * outbound display URLs via RouteAliasService, collects PackBridgeService
+ * navActions items, and prepares primary/drawer collections for ViewComposerServiceProvider.
  */
 class TableOfContentsService
 {
     public function __construct(
         protected EmergencyAccessService $emergencyAccessService,
-        protected ?RouteAliasService $routeAliasService = null
+        protected ?RouteAliasService $routeAliasService = null,
+        protected ?PackBridgeService $packBridgeService = null
     ) {}
 
     /**
@@ -133,7 +134,9 @@ class TableOfContentsService
                 return $link;
             });
 
-        // [FUTURE: Track 1 | PackBridgeService] Collect Package navActions items (with optional top_left / bottom_right badges) here.
+        $packBridge = $this->packBridgeService ?? app(PackBridgeService::class);
+        $navActions = $packBridge->resolveNavActions($user);
+
         return [
             'tocGroupLabelMap' => $tocGroupLabelMap,
             'primaryNav' => $visibleLinks->filter(
@@ -142,7 +145,7 @@ class TableOfContentsService
             'drawerNav' => $visibleLinks->filter(
                 static fn (object $link): bool => strtolower(trim((string) ($link->display_location ?? ''))) === 'drawer'
             ),
-            'navActions' => [],
+            'navActions' => $navActions,
             'emergencySessionActive' => $emergencySessionActive,
             'emergencySessionRemainingMinutes' => $emergencySessionRemainingMinutes,
         ];
