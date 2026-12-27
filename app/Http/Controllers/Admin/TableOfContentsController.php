@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Admin\StoreTableOfContentParameterRequest;
 use App\Http\Requests\Admin\StoreTableOfContentRequest;
-use App\Http\Requests\Admin\UpdateTableOfContentParameterRequest;
 use App\Http\Requests\Admin\UpdateTableOfContentRequest;
 use App\Models\Book;
 use App\Models\TableOfContent;
@@ -18,24 +16,11 @@ use Illuminate\View\View;
 use Spatie\Permission\Models\Permission;
 
 /**
- * Manages Table of Contents navigation entries and parameter lookup options
- * with codeless-first structural guardrails, optimistic concurrency checks,
- * and audit logging.
- *
- * [FUTURE: Track 1 | Service Extraction] Delegate navigation tree/cache orchestration to TableOfContentsService and split parameter methods into TableOfContentParameterController.
+ * Manages Table of Contents navigation entries with codeless-first structural
+ * guardrails, optimistic concurrency checks, and audit logging.
  */
 class TableOfContentsController extends Controller
 {
-    /**
-     * Core navigation parameter modes whose values are required by the rendering shell.
-     *
-     * @var array<int, string>
-     */
-    private const LOCKED_PARAMETER_MODES = [
-        'display_location',
-        'access_clearance',
-    ];
-
     /**
      * Display the Table of Contents navigation manager.
      */
@@ -103,9 +88,8 @@ class TableOfContentsController extends Controller
         if (! empty($validated['group_title'])) {
             TableOfContent::where('group_title', $validated['group_title'])
                 ->update(['group_sort_order' => $validated['group_sort_order']]);
+            $this->forgetCaches(TableOfContent::CACHE_KEY);
         }
-
-        $this->forgetCaches('table_of_contents_all_array');
 
         $auditLogService->record(
             $request->user(),
@@ -182,9 +166,8 @@ class TableOfContentsController extends Controller
         if (! empty($validated['group_title'])) {
             TableOfContent::where('group_title', $validated['group_title'])
                 ->update(['group_sort_order' => $validated['group_sort_order']]);
+            $this->forgetCaches(TableOfContent::CACHE_KEY);
         }
-
-        $this->forgetCaches('table_of_contents_all_array');
 
         $auditLogService->record(
             $request->user(),
@@ -226,8 +209,6 @@ class TableOfContentsController extends Controller
 
         $entry->delete();
 
-        $this->forgetCaches('table_of_contents_all_array');
-
         $auditLogService->record(
             auth()->user(),
             'toc.deleted',
@@ -242,144 +223,8 @@ class TableOfContentsController extends Controller
     }
 
     /**
-     * Display the Table of Contents parameter options manager.
-     */
-    public function parametersIndex(): View
-    {
-        $this->authoriseAccess(
-            ['manage_table_of_contents', 'manage_navigation'],
-            'msg_TableOfContents_Unauthorised',
-            'Unauthorised access to Navigation Management.'
-        );
-
-        $systemBook = $this->loadSystemBook('/admin/table-of-contents/options');
-
-        $parameters = TableOfContentParameter::orderBy('parameter_mode')
-            ->orderBy('parameter_sort_order')
-            ->get();
-
-        return view('admin.table_of_content_parameters', [
-            'parameters' => $parameters,
-            'systemBook' => $systemBook,
-        ]);
-    }
-
-    /**
-     * Store a newly created navigation parameter option.
-     */
-    public function storeParameter(StoreTableOfContentParameterRequest $request, AuditLogService $auditLogService): JsonResponse
-    {
-        $parameter = TableOfContentParameter::create($request->validated());
-
-        $this->forgetCaches(['table_of_contents_all_array', 'toc_group_parameter_titles']);
-
-        $auditLogService->record(
-            $request->user(),
-            'toc_parameter.created',
-            $parameter,
-            "Created navigation parameter [{$parameter->parameter_mode}] '{$parameter->parameter_value}'."
-        );
-
-        return $this->jsonSuccess(
-            lexicon('msg_TableOfContents_OptionAdded', 'Navigation parameter added successfully.'),
-            $parameter
-        );
-    }
-
-    /**
-     * Update an existing navigation parameter option with optimistic concurrency protection.
-     */
-    public function updateParameter(
-        UpdateTableOfContentParameterRequest $request,
-        TableOfContentParameter $parameter,
-        AuditLogService $auditLogService
-    ): JsonResponse {
-        if ($conflict = $this->checkOptimisticConcurrency($request, $parameter)) {
-            return $conflict;
-        }
-
-        $validated = $request->validated();
-
-        if ($this->isLockedCoreParameter($parameter)) {
-            $modeChanged = strtolower(trim((string) $validated['parameter_mode'])) !== strtolower(trim((string) $parameter->parameter_mode));
-            $valueChanged = strtolower(trim((string) $validated['parameter_value'])) !== strtolower(trim((string) $parameter->parameter_value));
-
-            if ($modeChanged || $valueChanged) {
-                return $this->jsonError(
-                    lexicon(
-                        'msg_TableOfContents_CoreParameterLocked',
-                        'Core display_location and access_clearance parameter keys are locked and cannot be renamed or reassigned.'
-                    ),
-                    422
-                );
-            }
-        }
-
-        $parameter->update($validated);
-
-        $this->forgetCaches(['table_of_contents_all_array', 'toc_group_parameter_titles']);
-
-        $auditLogService->record(
-            $request->user(),
-            'toc_parameter.updated',
-            $parameter,
-            "Updated navigation parameter [{$parameter->parameter_mode}] '{$parameter->parameter_value}'."
-        );
-
-        return $this->jsonSuccess(
-            lexicon('msg_TableOfContents_OptionUpdated', 'Navigation parameter updated successfully.'),
-            $parameter->fresh()
-        );
-    }
-
-    /**
-     * Remove a navigation parameter option from storage.
-     */
-    public function destroyParameter(
-        TableOfContentParameter $parameter,
-        AuditLogService $auditLogService
-    ): JsonResponse {
-        $this->authoriseAccess(
-            ['manage_table_of_contents', 'manage_navigation'],
-            'msg_TableOfContents_Unauthorised',
-            'Unauthorised access to Navigation Management.'
-        );
-
-        if ($this->isLockedCoreParameter($parameter)) {
-            return $this->jsonError(
-                lexicon(
-                    'msg_TableOfContents_CoreParameterLockedDelete',
-                    'Core display_location and access_clearance navigation parameters are protected and cannot be deleted.'
-                ),
-                422
-            );
-        }
-
-        $model = $parameter;
-        $mode = $parameter->parameter_mode;
-        $value = $parameter->parameter_value;
-
-        $parameter->delete();
-
-        $this->forgetCaches(['table_of_contents_all_array', 'toc_group_parameter_titles']);
-
-        $auditLogService->record(
-            auth()->user(),
-            'toc_parameter.deleted',
-            $model,
-            "Deleted navigation parameter [{$mode}] '{$value}'."
-        );
-
-        return $this->jsonSuccess(
-            lexicon('msg_TableOfContents_OptionDeleted', 'Navigation parameter deleted successfully.'),
-            $model
-        );
-    }
-
-    /**
      * Reject dangerous URI schemes (javascript:, data:, vbscript:) including
-     * control-character or whitespace obfuscation, permitting only safe relative
-     * paths, anchor links, or http/https URLs.
+     * control-character or whitespace obfuscation.
      */
     private function isSafeDestinationUrl(string $rawUrl): bool
     {
@@ -388,7 +233,6 @@ class TableOfContentsController extends Controller
             return false;
         }
 
-        // Strip ASCII control characters and spaces before inspecting any scheme prefix
         $compact = preg_replace('/[\x00-\x20\x7F]+/', '', strtolower($trimmed)) ?? '';
 
         if (preg_match('/^(?:javascript|data|vbscript|file):/i', $compact)) {
@@ -431,13 +275,5 @@ class TableOfContentsController extends Controller
         }
 
         return false;
-    }
-
-    /**
-     * Determine whether a parameter row belongs to a locked Blank Core mode.
-     */
-    private function isLockedCoreParameter(TableOfContentParameter $parameter): bool
-    {
-        return in_array(strtolower(trim((string) $parameter->parameter_mode)), self::LOCKED_PARAMETER_MODES, true);
     }
 }
