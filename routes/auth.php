@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Auth\AuthModalRedirectController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
@@ -26,13 +27,13 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware('guest')->group(function (): void {
-    Route::get('login', fn () => redirect('/')->with('open_auth_modal', 'login'))
+    Route::get('login', [AuthModalRedirectController::class, 'login'])
         ->name('login');
 
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
 
-    Route::get('forgot-password', fn () => redirect('/')->with('open_auth_modal', 'forgot'))
+    Route::get('forgot-password', [AuthModalRedirectController::class, 'forgotPassword'])
         ->name('password.request');
 
     Route::post('register', [RegisteredUserController::class, 'store'])

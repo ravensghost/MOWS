@@ -13,6 +13,7 @@ use App\Services\EmergencyAccessService;
 use App\Services\LexiconService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
@@ -31,6 +32,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $trustedProxies = config('app.trusted_proxies');
+        if (! empty($trustedProxies)) {
+            TrustProxies::at($trustedProxies);
+        }
+
         // 1. Register native PHP mail() custom transport driver & reusable security/moderation middleware aliases
         Mail::extend('phpmail', fn () => new PhpMailTransport);
         Route::aliasMiddleware('antibot', VerifyAntiBotGuard::class);

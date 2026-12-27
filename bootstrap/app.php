@@ -25,13 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(at: [
-            '127.0.0.1',
-            '192.168.1.200',
-        ]);
-
         $middleware->encryptCookies(except: [
             ErrorDiagnosticsService::COOKIE_NAME,
         ]);
@@ -50,15 +44,12 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (Throwable $e, Request $request) {
-            // 0. Pass pre-built HttpResponseException responses (e.g. custom 429 RateLimiter JSON) straight through
             if ($e instanceof HttpResponseException) {
                 return $e->getResponse();
             }
 
             $isAjax = $request->expectsJson() || $request->ajax();
 
-            // 1. Standardise ValidationException (422) onto the 4-key AJAX contract
-            //    (retaining top-level `errors` for Laravel's assertJsonValidationErrors compatibility)
             if ($e instanceof ValidationException && $isAjax) {
                 $errors = $e->errors();
                 $firstMessage = collect($errors)->flatten()->first()
@@ -73,7 +64,6 @@ return Application::configure(basePath: dirname(__DIR__))
                 ], $e->status);
             }
 
-            // 2. Standardise AuthenticationException (401) onto the 4-key AJAX contract
             if ($e instanceof AuthenticationException && $isAjax) {
                 return response()->json([
                     'status' => 'error',
@@ -94,7 +84,6 @@ return Application::configure(basePath: dirname(__DIR__))
                 $request->attributes->set('error_diagnostic', $diagnosticPayload);
             }
 
-            // 3. Standardise all other AJAX / JSON HTTP and server exceptions onto the 4-key contract
             if ($isAjax) {
                 $defaultMessages = [
                     401 => 'Unauthorised. Please sign in to continue.',
@@ -119,7 +108,6 @@ return Application::configure(basePath: dirname(__DIR__))
                 ], $statusCode);
             }
 
-            // Let Laravel render our custom resources/views/errors/{code}.blade.php views for HTML requests
             return null;
         });
     })

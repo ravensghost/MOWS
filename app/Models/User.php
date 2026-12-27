@@ -91,10 +91,27 @@ class User extends Authenticatable
 
     /**
      * Determine whether an attribute key is protected from UI/AJAX writes and GDPR exports.
+     * Enforces Core keys plus reserved `sys_` and `secret_` prefixes so Track 2 packages
+     * never need to edit User.php.
      */
     public static function isProtectedAttributeKey(string $key): bool
     {
-        return in_array(strtolower(trim($key)), self::PROTECTED_ATTRIBUTE_KEYS, true);
+        $normalised = strtolower(trim($key));
+
+        if ($normalised === '') {
+            return false;
+        }
+
+        if (
+            in_array($normalised, self::PROTECTED_ATTRIBUTE_KEYS, true)
+            || str_starts_with($normalised, 'sys_')
+            || str_starts_with($normalised, 'secret_')
+        ) {
+            return true;
+        }
+
+        // [FUTURE: Track 1 | PackBridgeService] Check pack.json `protected_user_attributes` via PackBridgeService here.
+        return false;
     }
 
     /**
