@@ -13,10 +13,10 @@
             : null;
     @endphp
 
-    <!-- Top Page Header Bar -->
-    <x-page-header :title="lexicon('public_label_dashboard', 'Dashboard & Profile')" icon="bi-person-lines-fill" />
-
-    <x-grid-wrapper :book="$systemBook">
+<x-grid-wrapper :book="$systemBook">
+    <x-slot:page_header>
+        <x-page-header :title="lexicon('public_label_dashboard', 'Dashboard & Profile')" icon="bi-person-lines-fill" />
+    </x-slot:page_header>
 
         <!-- BLOCK: Profile Information & Leave of Absence (LOA) -->
         <x-slot:profileinformation>

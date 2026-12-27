@@ -7,14 +7,15 @@
     <div x-data="{}"
          x-ref="bookContentWrapper"
          @ajax-success.window="if (window.updateDOM) { window.updateDOM($refs, ['bookContentWrapper'], null, false); }">
-        @if($book->book_url !== '/')
-            <x-page-header :title="lexicon($bookKey ?? 'book_title', $book->book_title)" />
-        @endif
-
         <x-grid-wrapper
             :book="$book"
             :newsItems="$bulletins ?? null"
-            :storyPosts="$folios ?? null"
-        />
+            :storyPosts="$folios ?? null">
+            @if($book->book_url !== '/')
+                <x-slot:page_header>
+                    <x-page-header :title="lexicon($bookKey ?? 'book_title', $book->book_title)" />
+                </x-slot:page_header>
+            @endif
+        </x-grid-wrapper>
     </div>
 @endsection

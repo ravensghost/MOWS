@@ -11,17 +11,19 @@
 @section('title', lexicon($formKey, $formTitle))
 
 @section('content')
-    <x-page-header :title="lexicon($formKey, $formTitle)" icon="bi-file-earmark-text" />
-
     <x-grid-wrapper :book="$systemBook">
+        <x-slot:page_header>
+            <x-page-header :title="lexicon($formKey, $formTitle)" icon="bi-file-earmark-text" />
+        </x-slot:page_header>
+
         <x-slot:content>
             <x-tab type="accordion"
-                   :title="lexicon($formKey, $formTitle)"
-                   icon="bi-ui-checks"
-                   :open="true">
+                :title="lexicon($formKey, $formTitle)"
+                icon="bi-ui-checks"
+                :open="true">
                 <x-meta type="dynamic"
-                        :activeMode="$activeMode"
-                        :fields="$fields ?? collect()" />
+                    :activeMode="$activeMode"
+                    :fields="$fields ?? collect()" />
             </x-tab>
         </x-slot:content>
     </x-grid-wrapper>

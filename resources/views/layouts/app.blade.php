@@ -1,6 +1,17 @@
 {{-- resources/views/layouts/app.blade.php --}}
+@php
+    $resolvedSkin = $currentSkin ?? 'default';
+    $resolvedSiteTitle = $siteTitle ?? config('app.name', 'MOWS Engine');
+    $baseInsigniaCssPath = public_path('css/insignia.css');
+    $baseDistinctionsCssPath = public_path('css/distinctions.css');
+    $skinInsigniaCssPath = public_path('skins/' . $resolvedSkin . '/css/insignia.css');
+    $skinDistinctionsCssPath = public_path('skins/' . $resolvedSkin . '/css/distinctions.css');
+@endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
+    @foreach($htmlAttributes ?? [] as $attrName => $attrValue)
+        {{ $attrName }}="{{ $attrValue }}"
+    @endforeach>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,66 +19,55 @@
 
     @stack('meta')
 
-    <!-- Lexicon-Integrated Book Title with Fallback -->
-    <title>@hasSection('title') @yield('title') - {{ config('app.name', 'MOWS') }} @else {{ config('app.name', 'MOWS') }} @endif</title>
+    <title>@hasSection('title') @yield('title') - {{ $resolvedSiteTitle }} @else {{ $resolvedSiteTitle }} @endif</title>
 
-    @php
-        $currentSkin = $activeSkin?->directory_name ?? ($skinSettings['active_skin'] ?? 'default');
-        $themeCssPath = public_path('skins/' . $currentSkin . '/css/theme.css');
-        $themeVersion = file_exists($themeCssPath) ? filemtime($themeCssPath) : time();
+    <link rel="icon" type="image/png" href="{{ asset('skins/' . $resolvedSkin . '/images/site/favicon.png') }}">
 
-        $baseInsigniaCssPath = public_path('css/insignia.css');
-        $baseDistinctionsCssPath = public_path('css/distinctions.css');
-        $skinInsigniaCssPath = public_path('skins/' . $currentSkin . '/css/insignia.css');
-        $skinDistinctionsCssPath = public_path('skins/' . $currentSkin . '/css/distinctions.css');
-    @endphp
-
-    <!-- Dynamic Skin Favicon -->
-    <link rel="icon" type="image/png" href="{{ asset('skins/' . $currentSkin . '/images/site/favicon.png') }}">
-
-    <!-- Skin CSS (Ready to uncomment when building is complete) -->
-    <!-- <link rel="stylesheet" href="{{ asset('skins/' . $currentSkin . '/css/theme.css') }}?v={{ $themeVersion }}"> -->
-
-    <!-- Vite handles 3rd-party vendor styles & core CSS/JS -->
+    {{-- Vite handles 3rd-party vendor styles & core CSS/JS --}}
     @vite([
         'resources/css/app.css',
         'resources/js/app.js',
     ])
 
-    {{-- [FUTURE: Track 1 | Full-Page 7-Slot Grid & PackBridgeService] Render PackBridgeService::headAssets socket here (replacing hardcoded insignia.css and distinctions.css links when rpg_simming is extracted). --}}
-    <!-- Global Badge & Insignia Base Stylesheets -->
+    {{-- PackBridgeService::headAssets Socket --}}
+    @foreach($headAssets ?? [] as $asset)
+        @if(($asset['type'] ?? '') === 'stylesheet' && ! empty($asset['href']))
+            <link rel="stylesheet" href="{{ $asset['href'] }}">
+        @elseif(($asset['type'] ?? '') === 'script' && ! empty($asset['src']))
+            <script src="{{ $asset['src'] }}" defer></script>
+        @endif
+    @endforeach
+
+    {{-- [FUTURE: Track 2 | rpg_simming] Move insignia.css & distinctions.css into PackBridgeService::headAssets upon physical extraction. --}}
     @if(file_exists($baseInsigniaCssPath))
         <link rel="stylesheet" href="{{ asset('css/insignia.css') }}?v={{ filemtime($baseInsigniaCssPath) }}">
     @endif
     @if(file_exists($baseDistinctionsCssPath))
         <link rel="stylesheet" href="{{ asset('css/distinctions.css') }}?v={{ filemtime($baseDistinctionsCssPath) }}">
     @endif
-
-    <!-- Optional Active Skin Badge & Insignia Overrides -->
     @if(file_exists($skinInsigniaCssPath))
-        <link rel="stylesheet" href="{{ asset('skins/' . $currentSkin . '/css/insignia.css') }}?v={{ filemtime($skinInsigniaCssPath) }}">
+        <link rel="stylesheet" href="{{ asset('skins/' . $resolvedSkin . '/css/insignia.css') }}?v={{ filemtime($skinInsigniaCssPath) }}">
     @endif
     @if(file_exists($skinDistinctionsCssPath))
-        <link rel="stylesheet" href="{{ asset('skins/' . $currentSkin . '/css/distinctions.css') }}?v={{ filemtime($skinDistinctionsCssPath) }}">
+        <link rel="stylesheet" href="{{ asset('skins/' . $resolvedSkin . '/css/distinctions.css') }}?v={{ filemtime($skinDistinctionsCssPath) }}">
     @endif
 
-    <!-- Dynamic Skin Dependencies (Fonts, Icons, etc.) -->
-    @if(!empty($activeSkin?->custom_head_injection))
+    @if(! empty($activeSkin?->custom_head_injection))
         {!! $activeSkin->custom_head_injection !!}
     @endif
 </head>
 <body class="bg-body text-p font-base min-h-screen flex flex-col"
-    data-swal-success="{{ lexicon('label_common_Success', 'Success!') }}"
-    data-i18n-success="{{ lexicon('label_common_Success', 'Success!') }}"
-    data-i18n-error="{{ lexicon('label_common_Error', 'Error') }}"
-    data-i18n-confirm="{{ lexicon('btn_common_Confirm', 'Yes, proceed') }}"
-    data-i18n-cancel="{{ lexicon('btn_common_Cancel', 'Cancel') }}"
-    data-i18n-network-error="{{ lexicon('msg_common_NetworkError', 'An unexpected network error occurred.') }}"
-    data-i18n-please-wait="{{ lexicon('msg_common_PleaseWait', 'Please wait...') }}"
-    data-client-error-reporting="{{ in_array(strtolower(trim((string) ($globalSettings['client_error_reporting_enabled'] ?? '0'))), ['1', 'true', 'yes', 'enabled', 'on'], true) ? '1' : '0' }}">
+      data-swal-success="{{ lexicon('label_common_Success', 'Success!') }}"
+      data-i18n-success="{{ lexicon('label_common_Success', 'Success!') }}"
+      data-i18n-error="{{ lexicon('label_common_Error', 'Error') }}"
+      data-i18n-confirm="{{ lexicon('btn_common_Confirm', 'Yes, proceed') }}"
+      data-i18n-cancel="{{ lexicon('btn_common_Cancel', 'Cancel') }}"
+      data-i18n-network-error="{{ lexicon('msg_common_NetworkError', 'An unexpected network error occurred.') }}"
+      data-i18n-please-wait="{{ lexicon('msg_common_PleaseWait', 'Please wait...') }}"
+      data-client-error-reporting="{{ in_array(strtolower(trim((string) ($globalSettings['client_error_reporting_enabled'] ?? '0'))), ['1', 'true', 'yes', 'enabled', 'on'], true) ? '1' : '0' }}">
 
     @auth
-        @if(!empty($emergencySessionActive))
+        @if(! empty($emergencySessionActive))
             <div class="w-full max-w-container mx-auto px-container pt-4">
                 <x-alert type="warning"
                     icon="bi-shield-exclamation"
@@ -123,20 +123,20 @@
         @endif
     @endauth
 
-    {{-- [FUTURE: Track 1 | Full-Page 7-Slot Grid] Move header, nav, and footer partials into <x-grid-wrapper> reserved shell slots under the Strict No-Fallback Rule. --}}
-    <div class="min-h-screen flex flex-col">
-        @includeIf('layouts.partials.header')
-        @includeFirst(['layouts.partials.table_of_contents', 'layouts.partials.navigation'])
+    {{-- Full-Page 7-Slot Grid Mount Point (Strict No-Fallback Rule: zero hardcoded shell includes) --}}
+    @yield('content')
 
-        <main class="w-full max-w-container mx-auto px-container pt-6 pb-4 flex-grow mb-lg mt-lg">
-            @yield('content')
-        </main>
-    </div>
-
-    @includeIf('layouts.partials.footer')
+    {{-- Global Position-Fixed Overlays --}}
     @includeIf('layouts.partials.alerts')
 
-    {{-- [FUTURE: Track 1 | PackBridgeService] Render PackBridgeService::globalOverlays socket here (replacing hardcoded correspondence and folio modals when Packages are extracted). --}}
+    {{-- PackBridgeService::globalOverlays Socket --}}
+    @foreach($globalOverlays ?? [] as $overlay)
+        @if(! empty($overlay['view']))
+            @include($overlay['view'], $overlay['data'] ?? [])
+        @endif
+    @endforeach
+
+    {{-- [FUTURE: Track 2 | correspondence_studio & writing_studio] Move correspondence and folio modals into PackBridgeService::globalOverlays upon physical extraction. --}}
     @auth
         <x-modal type="correspondence"
             :myCharacters="$myCharacters ?? collect()"
@@ -162,7 +162,7 @@
                     : 'login';
             @endphp
             <div x-data
-                x-init="$nextTick(() => $dispatch('open-auth', { view: '{{ $requestedAuthView }}' }))"></div>
+                 x-init="$nextTick(() => $dispatch('open-auth', { view: '{{ $requestedAuthView }}' }))"></div>
         @endif
     @endguest
 
