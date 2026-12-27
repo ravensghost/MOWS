@@ -44,7 +44,7 @@ class DivisionControllerTest extends TestCase
         // 1. Create Division
         $divisionResponse = $this->actingAs($admin)->postJson('/admin/divisions', [
             'division_title' => 'Engineering '.uniqid(),
-            'division_description' => 'Maintains station technical systems and warp drives.',
+            'division_synopsis' => 'Maintains station technical systems and warp drives.',
             'division_base_colour' => '#10b981',
             'division_sort_order' => 2,
             'is_visible' => true,

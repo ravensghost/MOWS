@@ -96,10 +96,10 @@ class DistinctionControllerTest extends TestCase
             'catalogue_title' => 'Campaign Ribbons '.uniqid(),
         ]);
 
-        // 1. Create Distinction (verifying legacy distinction_description -> distinction_synopsis mapping)
+        // 1. Create Distinction (verifying legacy distinction_synopsis -> distinction_synopsis mapping)
         $createResponse = $this->actingAs($admin)->postJson('/admin/distinctions', [
             'distinction_title' => 'Medal of Valor',
-            'distinction_description' => 'For outstanding bravery in the line of duty.',
+            'distinction_synopsis' => 'For outstanding bravery in the line of duty.',
             'scope_target' => 'IC',
             'distinction_catalogue_id' => $catalogue->id,
             'distinction_base_colour' => '#1a1a1aFF',

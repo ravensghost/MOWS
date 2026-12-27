@@ -94,7 +94,7 @@
         @php
             $divisionColour = $division->division_base_colour ?? '#374151FF';
             $baseLayerColour = $skinSettings['theme_base_colour'] ?? '#1a1a1aFF';
-            $divisionSynopsis = $division->division_synopsis ?? $division->division_description ?? '';
+            $divisionSynopsis = $division->division_synopsis ?? $division->division_synopsis ?? '';
             $divisionCatId = ! empty($division->division_catalogue_id) ? (int) $division->division_catalogue_id : null;
         @endphp
 

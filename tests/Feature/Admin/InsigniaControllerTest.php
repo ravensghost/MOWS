@@ -133,7 +133,7 @@ class InsigniaControllerTest extends TestCase
             'insignia_catalogue_id' => $catalogue->id,
             'insignia_title' => 'Lieutenant',
             'abbreviated_title' => 'LT',
-            'insignia_description' => 'Junior bridge officer.',
+            'insignia_synopsis' => 'Junior bridge officer.',
             'mid_layer_mode' => 'css',
             'mid_layer_modifier' => 'insignia-mid-original',
             'mid_layer_hue' => '#1a1a1aFF',

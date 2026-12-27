@@ -24,7 +24,7 @@
 <div class="flex flex-col gap-md w-full">
     @forelse($divisions as $division)
         @php
-            $divisionSynopsis = $division->division_synopsis ?? $division->division_description ?? '';
+            $divisionSynopsis = $division->division_synopsis ?? '';
         @endphp
         <x-tab type="accordion"
                :title="$division->division_title"
@@ -42,7 +42,7 @@
                 <div class="grid grid-cols-1 md-grid-cols-2 gap-md w-full">
                     @foreach($division->assignments as $assignment)
                         @php
-                            $assignmentSynopsis = $assignment->assignment_synopsis ?? $assignment->assignment_description ?? '';
+                            $assignmentSynopsis = $assignment->assignment_synopsis ?? '';
                         @endphp
                         <x-tab type="sub"
                                :title="$assignment->assignment_title"

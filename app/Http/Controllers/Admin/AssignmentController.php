@@ -44,21 +44,19 @@ class AssignmentController extends Controller
             'division_id' => 'required|exists:divisions,id',
             'assignment_title' => 'required|string|max:255',
             'assignment_synopsis' => 'nullable|string',
-            'assignment_description' => 'nullable|string',
             'assignment_sort_order' => 'nullable|integer',
             'maximum_occupants' => 'nullable|integer|min:1|max:999',
             'is_recruitment_open' => 'nullable|boolean',
             'is_visible' => 'nullable|boolean',
         ]);
 
-        $synopsis = $validated['assignment_synopsis'] ?? $validated['assignment_description'] ?? null;
         $sortOrder = $validated['assignment_sort_order']
             ?? ((Assignment::where('division_id', $validated['division_id'])->max('assignment_sort_order') ?? 0) + 1);
 
         $model = Assignment::create([
             'division_id' => $validated['division_id'],
             'assignment_title' => $validated['assignment_title'],
-            'assignment_synopsis' => $synopsis,
+            'assignment_synopsis' => $validated['assignment_synopsis'] ?? null,
             'assignment_sort_order' => $sortOrder,
             'maximum_occupants' => $validated['maximum_occupants'] ?? 1,
             'is_recruitment_open' => $request->boolean('is_recruitment_open', false),
@@ -88,7 +86,6 @@ class AssignmentController extends Controller
             'division_id' => 'required|exists:divisions,id',
             'assignment_title' => 'required|string|max:255',
             'assignment_synopsis' => 'nullable|string',
-            'assignment_description' => 'nullable|string',
             'assignment_sort_order' => 'nullable|integer',
             'maximum_occupants' => 'nullable|integer|min:1|max:999',
             'is_recruitment_open' => 'nullable|boolean',
@@ -97,7 +94,7 @@ class AssignmentController extends Controller
 
         $synopsis = array_key_exists('assignment_synopsis', $validated)
             ? $validated['assignment_synopsis']
-            : ($validated['assignment_description'] ?? $assignment->assignment_synopsis);
+            : $assignment->assignment_synopsis;
 
         $assignment->update([
             'division_id' => $validated['division_id'],

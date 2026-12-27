@@ -187,7 +187,6 @@ class DistinctionController extends Controller
         $validated = $request->validate([
             'distinction_title' => 'required|string|max:255',
             'distinction_synopsis' => 'nullable|string',
-            'distinction_description' => 'nullable|string',
             'scope_target' => 'required|in:BOTH,IC,OOC',
             'distinction_catalogue_id' => 'nullable|exists:distinction_catalogues,id',
             'distinction_base_colour' => 'required|string|max:50',
@@ -201,12 +200,9 @@ class DistinctionController extends Controller
             'top_layer_hue' => 'nullable|string|max:50',
         ]);
 
-        $synopsis = array_key_exists('distinction_synopsis', $validated)
+        $validated['distinction_synopsis'] = array_key_exists('distinction_synopsis', $validated)
             ? $validated['distinction_synopsis']
-            : ($validated['distinction_description'] ?? $existing?->distinction_synopsis);
-
-        unset($validated['distinction_description']);
-        $validated['distinction_synopsis'] = $synopsis;
+            : $existing?->distinction_synopsis;
 
         return $validated;
     }

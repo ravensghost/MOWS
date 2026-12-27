@@ -68,7 +68,7 @@
             @foreach($earnedDistinctions as $record)
                 @if($record->distinction)
                     @php
-                        $distinctionSynopsis = $record->distinction->distinction_synopsis ?? $record->distinction->distinction_description ?? '';
+                        $distinctionSynopsis = $record->distinction->distinction_synopsis ?? '';
                         $citation = $record->chronicle_text ?: $distinctionSynopsis;
                         $badgeTooltip = $citation
                             ? $record->distinction->distinction_title . ' — ' . $citation

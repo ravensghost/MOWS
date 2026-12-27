@@ -344,7 +344,7 @@
                                                     name="insignia_synopsis"
                                                     xModel="modals.insignia.insignia_synopsis"
                                                     :label="lexicon('label_common_Synopsis', 'Synopsis')"
-                                                    :tooltip="lexicon('tooltip_Insignia_Description', 'Optional synopsis of this insignia')" />
+                                                    :tooltip="lexicon('tooltip_insignia_synopsis', 'Optional synopsis of this insignia')" />
                                     </div>
                                     <div>
                                         <x-metadata type="number"

@@ -85,18 +85,15 @@ class DivisionController extends Controller
             'division_title' => 'required|string|max:255',
             'division_base_colour' => 'nullable|string|max:9',
             'division_synopsis' => 'nullable|string',
-            'division_description' => 'nullable|string',
             'division_sort_order' => 'nullable|integer',
             'is_visible' => 'nullable|boolean',
             'division_catalogue_id' => 'nullable|exists:division_catalogues,id',
             'insignia_catalogue_id' => 'nullable|exists:insignia_catalogues,id',
         ]);
 
-        $synopsis = $validated['division_synopsis'] ?? $validated['division_description'] ?? null;
-
         $model = Division::create([
             'division_title' => $validated['division_title'],
-            'division_synopsis' => $synopsis,
+            'division_synopsis' => $validated['division_synopsis'] ?? null,
             'division_base_colour' => $validated['division_base_colour'] ?? '#374151FF',
             'division_sort_order' => $validated['division_sort_order'] ?? 0,
             'is_visible' => $request->boolean('is_visible', false),
@@ -127,7 +124,6 @@ class DivisionController extends Controller
             'division_title' => 'required|string|max:255',
             'division_base_colour' => 'required|string|max:9',
             'division_synopsis' => 'nullable|string',
-            'division_description' => 'nullable|string',
             'division_sort_order' => 'required|integer',
             'is_visible' => 'nullable|boolean',
             'division_catalogue_id' => 'nullable|exists:division_catalogues,id',
@@ -136,7 +132,7 @@ class DivisionController extends Controller
 
         $synopsis = array_key_exists('division_synopsis', $validated)
             ? $validated['division_synopsis']
-            : ($validated['division_description'] ?? $division->division_synopsis);
+            : $division->division_synopsis;
 
         $division->update([
             'division_title' => $validated['division_title'],
@@ -367,7 +363,7 @@ class DivisionController extends Controller
                 $division = Division::updateOrCreate(
                     ['division_title' => $divData['division_title']],
                     [
-                        'division_synopsis' => $divData['division_synopsis'] ?? ($divData['division_description'] ?? null),
+                        'division_synopsis' => $divData['division_synopsis'] ?? null,
                         'division_base_colour' => $divData['division_base_colour'] ?? '#374151FF',
                         'division_sort_order' => $divData['division_sort_order'] ?? 0,
                         'is_visible' => $divData['is_visible'] ?? true,
@@ -384,7 +380,7 @@ class DivisionController extends Controller
                                 'assignment_title' => $assignData['assignment_title'],
                             ],
                             [
-                                'assignment_synopsis' => $assignData['assignment_synopsis'] ?? ($assignData['assignment_description'] ?? null),
+                                'assignment_synopsis' => $assignData['assignment_synopsis'] ?? null,
                                 'assignment_sort_order' => $assignData['assignment_sort_order'] ?? ($index + 1),
                                 'maximum_occupants' => $assignData['maximum_occupants'] ?? 1,
                                 'is_recruitment_open' => $assignData['is_recruitment_open'] ?? true,

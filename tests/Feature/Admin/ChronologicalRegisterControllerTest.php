@@ -278,7 +278,7 @@ class ChronologicalRegisterControllerTest extends TestCase
 
         $distinctionResponse = $this->actingAs($admin)->postJson('/admin/distinctions', [
             'distinction_title' => 'Star of Valour',
-            'distinction_description' => 'For conspicuous bravery.',
+            'distinction_synopsis' => 'For conspicuous bravery.',
             'scope_target' => 'IC',
             'distinction_base_colour' => '#1a1a1a',
         ])->assertOk();

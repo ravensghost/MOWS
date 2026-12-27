@@ -381,7 +381,7 @@ class InsigniaController extends Controller
                             ],
                             [
                                 'abbreviated_title' => $insigniaData['abbreviated_title'] ?? '',
-                                'insignia_synopsis' => $insigniaData['insignia_synopsis'] ?? ($insigniaData['insignia_description'] ?? null),
+                                'insignia_synopsis' => $insigniaData['insignia_synopsis'] ?? null,
                                 'insignia_sort_order' => $insigniaData['insignia_sort_order'] ?? 0, 'is_visible' => $insigniaData['is_visible'] ?? true,
                                 'mid_layer_mode' => $insigniaData['mid_layer_mode'] ?? 'css',
                                 'mid_layer_asset' => $insigniaData['mid_layer_asset'] ?? null,
@@ -425,17 +425,13 @@ class InsigniaController extends Controller
             'top_layer_modifier' => 'nullable|string',
             'top_layer_hue' => 'nullable|string|max:50',
             'insignia_synopsis' => 'nullable|string',
-            'insignia_description' => 'nullable|string',
             'insignia_sort_order' => 'nullable|integer',
             'is_visible' => 'nullable|boolean',
         ]);
 
-        $synopsis = array_key_exists('insignia_synopsis', $validated)
+        $validated['insignia_synopsis'] = array_key_exists('insignia_synopsis', $validated)
             ? $validated['insignia_synopsis']
-            : ($validated['insignia_description'] ?? $existing?->insignia_synopsis);
-
-        unset($validated['insignia_description']);
-        $validated['insignia_synopsis'] = $synopsis;
+            : $existing?->insignia_synopsis;
         $validated['is_visible'] = $request->boolean('is_visible', false);
 
         return $validated;

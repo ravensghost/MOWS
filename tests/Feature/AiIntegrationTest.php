@@ -43,7 +43,7 @@ class AiIntegrationTest extends TestCase
     }
 
     #[Test]
-    public function admin_can_generate_a_division_description(): void
+    public function admin_can_generate_a_division_synopsis(): void
     {
         $admin = User::factory()->webmaster()->create();
 
@@ -64,7 +64,7 @@ class AiIntegrationTest extends TestCase
     }
 
     #[Test]
-    public function admin_can_generate_a_division_description_without_prompt_hint(): void
+    public function admin_can_generate_a_division_synopsis_without_prompt_hint(): void
     {
         $admin = User::factory()->webmaster()->create();
 
@@ -84,7 +84,7 @@ class AiIntegrationTest extends TestCase
     }
 
     #[Test]
-    public function standard_user_cannot_generate_a_division_description(): void
+    public function standard_user_cannot_generate_a_division_synopsis(): void
     {
         $member = User::factory()->member()->create();
 
@@ -99,7 +99,7 @@ class AiIntegrationTest extends TestCase
     }
 
     #[Test]
-    public function guest_cannot_generate_a_division_description(): void
+    public function guest_cannot_generate_a_division_synopsis(): void
     {
         $aiLoreService = Mockery::mock(AiLoreService::class);
         $aiLoreService->shouldNotReceive('generateSectionDescription');
