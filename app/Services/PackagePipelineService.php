@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\User;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -149,6 +151,145 @@ class PackagePipelineService
     {
         if ($stagingPath !== '' && is_dir($stagingPath)) {
             File::deleteDirectory($stagingPath);
+        }
+    }
+
+    /**
+     * Atomically swap a validated staged package into `$targetDirectory` with
+     * maintenance-mode protection, automatic `.bak_{uuid}` rollback on failure,
+     * optional additive migrations, guarded `opcache_reset()`, and audit logging.
+     *
+     * @param  array<string, mixed>  $stagedResult  Return value from stageAndValidate()
+     * @param  callable(string): void|null  $postSwapHook  Optional post-swap verification or registration callback
+     * @return array{
+     *     installed_path: string,
+     *     pack_slug: string,
+     *     signed: bool,
+     *     opcache_reset: bool
+     * }
+     *
+     * @throws RuntimeException|Throwable
+     */
+    public function installStagedPackage(
+        array $stagedResult,
+        string $targetDirectory,
+        ?User $actor = null,
+        bool $toggleMaintenance = true,
+        bool $runMigrations = false,
+        ?callable $postSwapHook = null
+    ): array {
+        $stagingPath = (string) ($stagedResult['staging_path'] ?? '');
+        if ($stagingPath === '' || ! is_dir($stagingPath)) {
+            throw new RuntimeException('Staged package directory does not exist.');
+        }
+
+        // [FUTURE: Track 1 | DatabaseBackupService] Verify preceding-AJAX SQL snapshot_token before DDL migrations here.
+        $packSlug = (string) ($stagedResult['manifest']['pack_slug'] ?? basename($targetDirectory));
+        $parentDir = dirname($targetDirectory);
+        File::ensureDirectoryExists($parentDir);
+
+        $backupDirectory = null;
+        $swapped = false;
+        $enteredMaintenance = false;
+
+        if ($toggleMaintenance && ! app()->isDownForMaintenance()) {
+            Artisan::call('down');
+            $enteredMaintenance = true;
+        }
+
+        try {
+            if (is_dir($targetDirectory)) {
+                $backupDirectory = $targetDirectory.'.bak_'.Str::uuid()->toString();
+                if (! @rename($targetDirectory, $backupDirectory)) {
+                    throw new RuntimeException("Failed to create atomic backup for target directory: {$targetDirectory}");
+                }
+            }
+
+            if (! @rename($stagingPath, $targetDirectory)) {
+                throw new RuntimeException("Failed to swap staged package into target directory: {$targetDirectory}");
+            }
+
+            $swapped = true;
+
+            if ($runMigrations) {
+                Artisan::call('migrate', ['--force' => true]);
+            }
+
+            // [FUTURE: Track 1 | FeaturePackLoaderService] Register installed_packs record and seed pack Spatie permissions here.
+            if ($postSwapHook !== null) {
+                $postSwapHook($targetDirectory);
+            }
+
+            $this->clearFrameworkManifestCaches();
+            $opcacheReset = $this->resetOpcacheSafely();
+
+            if ($backupDirectory !== null && is_dir($backupDirectory)) {
+                File::deleteDirectory($backupDirectory);
+            }
+
+            $this->auditLogService->record(
+                $actor,
+                'package.installed',
+                null,
+                "Installed package '{$packSlug}' (signed: ".(! empty($stagedResult['signed']) ? 'yes' : 'no').').'
+            );
+
+            return [
+                'installed_path' => $targetDirectory,
+                'pack_slug' => $packSlug,
+                'signed' => (bool) ($stagedResult['signed'] ?? false),
+                'opcache_reset' => $opcacheReset,
+            ];
+        } catch (Throwable $e) {
+            if ($swapped && is_dir($targetDirectory)) {
+                File::deleteDirectory($targetDirectory);
+            }
+
+            if ($backupDirectory !== null && is_dir($backupDirectory)) {
+                @rename($backupDirectory, $targetDirectory);
+            }
+
+            $this->cleanupStaging($stagingPath);
+
+            throw $e;
+        } finally {
+            if ($enteredMaintenance && app()->isDownForMaintenance()) {
+                Artisan::call('up');
+            }
+        }
+    }
+
+    /**
+     * Clear cached route and config manifests after a package swap if present.
+     */
+    protected function clearFrameworkManifestCaches(): void
+    {
+        try {
+            if (app()->routesAreCached()) {
+                Artisan::call('route:clear');
+            }
+
+            if (app()->configurationIsCached()) {
+                Artisan::call('config:clear');
+            }
+        } catch (Throwable) {
+            // Non-fatal on restricted shared hosts
+        }
+    }
+
+    /**
+     * Reset PHP OPcache safely when available on the host.
+     */
+    public function resetOpcacheSafely(): bool
+    {
+        if (! function_exists('opcache_reset')) {
+            return false;
+        }
+
+        try {
+            return (bool) @opcache_reset();
+        } catch (Throwable) {
+            return false;
         }
     }
 

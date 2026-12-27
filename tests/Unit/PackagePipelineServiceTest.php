@@ -182,4 +182,92 @@ class PackagePipelineServiceTest extends TestCase
 
         return $path;
     }
+
+    #[Test]
+    public function install_staged_package_performs_atomic_swap_and_replaces_existing_version(): void
+    {
+        $targetDir = $this->tempDir.DIRECTORY_SEPARATOR.'installed_demo_pack';
+        File::ensureDirectoryExists($targetDir);
+        File::put($targetDir.DIRECTORY_SEPARATOR.'version.txt', 'old-version');
+
+        $phpContent = "<?php\nreturn 'v2';\n";
+        $manifest = [
+            'pack_slug' => 'demo_pack',
+            'version' => '2.0.0',
+            'checksums' => [
+                'src/boot.php' => hash('sha256', $phpContent),
+            ],
+        ];
+        $manifestJson = (string) json_encode($manifest);
+        $signature = base64_encode(sodium_crypto_sign_detached($manifestJson, $this->secretKey));
+
+        $zipPath = $this->buildZip('upgrade_v2.zip', [
+            'pack_manifest.json' => $manifestJson,
+            'package.sig' => $signature,
+            'src/boot.php' => $phpContent,
+        ]);
+
+        $staged = $this->pipeline->stageAndValidate($zipPath);
+
+        $installed = $this->pipeline->installStagedPackage(
+            $staged,
+            $targetDir,
+            null,
+            toggleMaintenance: false,
+            runMigrations: false
+        );
+
+        $this->assertSame($targetDir, $installed['installed_path']);
+        $this->assertTrue($installed['signed']);
+        $this->assertFileExists($targetDir.DIRECTORY_SEPARATOR.'src'.DIRECTORY_SEPARATOR.'boot.php');
+        $this->assertFileDoesNotExist($targetDir.DIRECTORY_SEPARATOR.'version.txt');
+        $this->assertDirectoryDoesNotExist($staged['staging_path']);
+    }
+
+    #[Test]
+    public function install_staged_package_rolls_back_atomically_when_post_swap_hook_fails(): void
+    {
+        $targetDir = $this->tempDir.DIRECTORY_SEPARATOR.'rollback_demo_pack';
+        File::ensureDirectoryExists($targetDir);
+        File::put($targetDir.DIRECTORY_SEPARATOR.'stable.txt', 'keep-me');
+
+        $phpContent = "<?php\nreturn 'broken';\n";
+        $manifest = [
+            'pack_slug' => 'rollback_pack',
+            'checksums' => [
+                'src/broken.php' => hash('sha256', $phpContent),
+            ],
+        ];
+        $manifestJson = (string) json_encode($manifest);
+        $signature = base64_encode(sodium_crypto_sign_detached($manifestJson, $this->secretKey));
+
+        $zipPath = $this->buildZip('broken_upgrade.zip', [
+            'pack_manifest.json' => $manifestJson,
+            'package.sig' => $signature,
+            'src/broken.php' => $phpContent,
+        ]);
+
+        $staged = $this->pipeline->stageAndValidate($zipPath);
+
+        try {
+            $this->pipeline->installStagedPackage(
+                $staged,
+                $targetDir,
+                null,
+                toggleMaintenance: false,
+                runMigrations: false,
+                postSwapHook: static function (): void {
+                    throw new RuntimeException('Simulated post-swap failure.');
+                }
+            );
+            $this->fail('Expected post-swap exception to trigger rollback.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('Simulated post-swap failure.', $e->getMessage());
+        }
+
+        // Previous stable version must be restored intact, and broken file must be gone
+        $this->assertFileExists($targetDir.DIRECTORY_SEPARATOR.'stable.txt');
+        $this->assertSame('keep-me', File::get($targetDir.DIRECTORY_SEPARATOR.'stable.txt'));
+        $this->assertFileDoesNotExist($targetDir.DIRECTORY_SEPARATOR.'src'.DIRECTORY_SEPARATOR.'broken.php');
+    }
 }
