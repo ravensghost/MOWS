@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mail\Transport;
 
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Symfony\Component\Mime\Address;
@@ -22,6 +23,11 @@ class PhpMailTransport extends AbstractTransport
      */
     protected function doSend(SentMessage $message): void
     {
+        if (filter_var(config('app.demo_mode', false), FILTER_VALIDATE_BOOLEAN)) {
+            Log::info('PhpMailTransport suppressed outbound email in Demo Mode.');
+
+            return;
+        }
         $originalMessage = $message->getOriginalMessage();
 
         try {

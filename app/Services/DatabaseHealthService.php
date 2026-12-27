@@ -90,6 +90,7 @@ class DatabaseHealthService
         $agentStats = $this->pruneAgentConversations($settings['agent_conversations_retention_days']);
         $expiredCachePruned = $this->pruneDatabaseCache();
         $expiredSessionsPruned = $this->pruneDatabaseSessions();
+        // [FUTURE: Track 1 | PackBridgeService] Execute Package-registered cleanup tasks via MaintenanceTaskProvider here.
 
         // Refresh the cached health readout if any rows were removed
         $totalRemoved = $folioRevisionsPruned

@@ -11,14 +11,25 @@ use App\Models\Folio;
 use App\Models\User;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 /**
  * Dispatches multi-channel notifications across Email, on-site Correspondence (PM),
  * Discord webhooks, and PBEM mailing lists based on Global Configuration toggles.
+ *
+ * Automatically suppresses external outbound dispatches when `config('app.demo_mode')` is true.
  */
 class MultiChannelNotificationService
 {
+    /**
+     * Determine whether Demo Mode is active (external outbound notifications are suppressed).
+     */
+    public static function isDemoMode(): bool
+    {
+        return filter_var(config('app.demo_mode', false), FILTER_VALIDATE_BOOLEAN);
+    }
+
     /**
      * Check whether a specific notification channel is enabled in Global Configurations.
      * Defaults to false ('0') so all notifications remain off until explicitly enabled.
@@ -90,6 +101,15 @@ class MultiChannelNotificationService
             return false;
         }
 
+        if (self::isDemoMode()) {
+            Log::info('MultiChannelNotificationService suppressed outbound email in Demo Mode.', [
+                'to' => $to,
+                'subject' => $subject,
+            ]);
+
+            return false;
+        }
+
         $mailer = self::applyMailConfig();
         $prefix = Configuration::where('configuration_token', 'email_subject_prefix')
             ->value('configuration_payload') ?? '[MOWS Engine]';
@@ -115,6 +135,7 @@ class MultiChannelNotificationService
             return null;
         }
 
+        // [FUTURE: Track 2 | correspondence_studio] Route on-site PM dispatch through PackBridgeService when extracted.
         return CorrespondenceThread::createSystemMessage($sender, $recipients, $body, $subject);
     }
 
@@ -129,6 +150,15 @@ class MultiChannelNotificationService
             return false;
         }
 
+        if (self::isDemoMode()) {
+            Log::info('MultiChannelNotificationService suppressed outbound Discord webhook in Demo Mode.', [
+                'type' => $type,
+            ]);
+
+            return false;
+        }
+
+        // [FUTURE: Track 2 | social_studio] Delegate outbound Discord & webhook broadcasting to PackBridgeService::NotificationChannelProvider.
         $webhookKey = match (strtolower(trim($type))) {
             'folios', 'chapters' => 'discord_webhook_chapters',
             'bulletins', 'news' => 'discord_webhook_news',
@@ -157,6 +187,14 @@ class MultiChannelNotificationService
     public static function sendPbemDispatch(string $subject, string $htmlContent, array $metadata = []): bool
     {
         if (! self::isChannelEnabled('pbem')) {
+            return false;
+        }
+
+        if (self::isDemoMode()) {
+            Log::info('MultiChannelNotificationService suppressed outbound PBEM dispatch in Demo Mode.', [
+                'subject' => $subject,
+            ]);
+
             return false;
         }
 
