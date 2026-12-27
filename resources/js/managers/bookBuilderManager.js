@@ -1,9 +1,51 @@
 // resources/js/managers/bookBuilderManager.js
 
 /**
+ * Default per-page layout flag & clearance state for Book modals.
+ */
+function createDefaultBookState() {
+    return {
+        isOpen: false,
+        open: false,
+        mode: 'create',
+        id: '',
+        book_title: '',
+        book_url: '',
+        grid_id: '',
+        is_published: true,
+        expected_updated_at: '',
+        container_width: 'max-w-container',
+        nav_orientation: 'horizontal',
+        dock_edge: 'left',
+        mobile_nav_mode: 'drawer',
+        drawer_button_pos: 'end',
+        drawer_open_edge: 'right',
+        access_clearance: 'public',
+        required_permission: '',
+        action: '/admin/books',
+        method: 'POST',
+    };
+}
+
+/**
+ * Canonical 6 visual shell slot blueprint (the 7th `code` slot renders outside the CSS Grid).
+ */
+function createSevenSlotCells() {
+    return [
+        { id: '', grid_module_title: 'header', column_span: 12, row_span: 1 },
+        { id: '', grid_module_title: 'nav', column_span: 12, row_span: 1 },
+        { id: '', grid_module_title: 'page_header', column_span: 12, row_span: 1 },
+        { id: '', grid_module_title: 'page_action', column_span: 12, row_span: 1 },
+        { id: '', grid_module_title: 'content', column_span: 12, row_span: 1 },
+        { id: '', grid_module_title: 'footer', column_span: 12, row_span: 1 },
+    ];
+}
+
+/**
  * Books & Hybrid Grids Builder Manager
- * Manages Portal Books, 12-column Hybrid Grids, module manifest syncing,
- * optimistic concurrency timestamps, and per-book module content editing.
+ * Manages Portal Books, 12-column Full-Page 7-Slot Grids, per-page layout flags,
+ * two-part Book/Module Access Clearance, module manifest syncing, optimistic
+ * concurrency timestamps, and per-book module content editing.
  *
  * @param {Array<Object>} [initialGrids=[]]
  * @param {Array<Object>} [availableModules=[]]
@@ -27,25 +69,11 @@ export default function bookBuilderManager(
                 grid_title: '',
                 grid_synopsis: '',
                 expected_updated_at: '',
-                grid_modules: [
-                    { id: '', grid_module_title: 'content', column_span: 12, row_span: 1 },
-                ],
+                grid_modules: createSevenSlotCells(),
                 action: '/admin/grids',
                 method: 'POST',
             },
-            book: {
-                isOpen: false,
-                open: false,
-                mode: 'create',
-                id: '',
-                book_title: '',
-                book_url: '',
-                grid_id: '',
-                is_published: true,
-                expected_updated_at: '',
-                action: '/admin/books',
-                method: 'POST',
-            },
+            book: createDefaultBookState(),
             module: {
                 isOpen: false,
                 open: false,
@@ -53,7 +81,8 @@ export default function bookBuilderManager(
                 id: '',
                 module_title: '',
                 module_token: '',
-                access_clearance: '',
+                access_clearance: 'public',
+                required_permission: '',
                 is_visible: true,
                 book_config: {},
                 action: '/admin/modules',
@@ -73,9 +102,12 @@ export default function bookBuilderManager(
         expectedUpdatedAt: String(builderConfig.expectedUpdatedAt ?? ''),
         moduleData: Object.keys(moduleRegistry || {}).length > 0 ? moduleRegistry : (availableModules || {}),
         selectedGridId: String(builderConfig.selectedGridId ?? ''),
+        bookNavOrientation: String(builderConfig.navOrientation ?? 'horizontal'),
+        bookAccessClearance: String(builderConfig.accessClearance ?? 'public'),
         gridCellMap: builderConfig.gridCellMap || {},
         moduleConfigs: builderConfig.moduleConfigs || {},
         moduleManifests: builderConfig.moduleManifests || {},
+        shellSlots: ['header', 'nav', 'page_header', 'page_action', 'content', 'footer'],
         isSyncing: false,
         searchQuery: '',
         searchHelperInstance: null,
@@ -132,13 +164,13 @@ export default function bookBuilderManager(
         },
 
         // 4. Modal & Action Handlers (Using window.Modal & window.Fetch)
-        addGridModule() {
+        addGridModule(slotTitle = '') {
             if (!Array.isArray(this.modals.grid.grid_modules)) {
                 this.modals.grid.grid_modules = [];
             }
             this.modals.grid.grid_modules.push({
                 id: '',
-                grid_module_title: '',
+                grid_module_title: slotTitle,
                 column_span: 12,
                 row_span: 1,
             });
@@ -150,13 +182,35 @@ export default function bookBuilderManager(
             }
         },
 
+        hasShellSlot(slotTitle) {
+            const target = String(slotTitle || '').toLowerCase();
+            return (this.modals.grid.grid_modules || []).some(
+                (cell) => String(cell.grid_module_title || '').trim().toLowerCase() === target
+            );
+        },
+
+        toggleShellSlot(slotTitle) {
+            const target = String(slotTitle || '').toLowerCase();
+            const list = this.modals.grid.grid_modules || [];
+            const existingIndex = list.findIndex(
+                (cell) => String(cell.grid_module_title || '').trim().toLowerCase() === target
+            );
+
+            if (existingIndex !== -1) {
+                if (list.length > 1) {
+                    list.splice(existingIndex, 1);
+                }
+            } else {
+                this.addGridModule(slotTitle);
+            }
+        },
+
+        applySevenSlotPreset() {
+            this.modals.grid.grid_modules = createSevenSlotCells();
+        },
+
         applyThreeSlotPreset() {
-            // [FUTURE: Track 1 | Full-Page 7-Slot Grid] Replace 3-slot preset with canonical 7-slot shell preset.
-            this.modals.grid.grid_modules = [
-                { id: '', grid_module_title: 'top', column_span: 12, row_span: 1 },
-                { id: '', grid_module_title: 'middle', column_span: 12, row_span: 1 },
-                { id: '', grid_module_title: 'bottom', column_span: 12, row_span: 1 },
-            ];
+            this.applySevenSlotPreset();
         },
 
         openModuleContentModal(moduleId, moduleTitle, moduleToken) {
@@ -258,27 +312,28 @@ export default function bookBuilderManager(
         openModal(mode = 'create', data = {}, target = 'grid') {
             if (target === 'book') {
                 const baseUrl = '/admin/books';
+                const defaults = createDefaultBookState();
                 if (mode === 'edit') {
                     window.Modal.edit(
                         this.modals.book,
                         {
+                            ...defaults,
                             ...data,
+                            grid_id: data.grid_id !== null && data.grid_id !== undefined ? String(data.grid_id) : '',
                             expected_updated_at: data.expected_updated_at ?? '',
+                            container_width: data.container_width || defaults.container_width,
+                            nav_orientation: data.nav_orientation || defaults.nav_orientation,
+                            dock_edge: data.dock_edge || defaults.dock_edge,
+                            mobile_nav_mode: data.mobile_nav_mode || defaults.mobile_nav_mode,
+                            drawer_button_pos: data.drawer_button_pos || defaults.drawer_button_pos,
+                            drawer_open_edge: data.drawer_open_edge || defaults.drawer_open_edge,
+                            access_clearance: data.access_clearance || defaults.access_clearance,
+                            required_permission: data.required_permission ?? '',
                         },
                         (id) => `${baseUrl}/${id}`
                     );
                 } else {
-                    window.Modal.create(
-                        this.modals.book,
-                        {
-                            book_title: '',
-                            book_url: '',
-                            grid_id: '',
-                            is_published: true,
-                            expected_updated_at: '',
-                        },
-                        baseUrl
-                    );
+                    window.Modal.create(this.modals.book, defaults, baseUrl);
                 }
                 return;
             }
@@ -292,13 +347,15 @@ export default function bookBuilderManager(
             const baseUrl = '/admin/grids';
             if (mode === 'edit') {
                 const clonedCells = Array.isArray(data.grid_modules) && data.grid_modules.length > 0
-                    ? data.grid_modules.map((cell) => ({
-                        id: cell.id ?? '',
-                        grid_module_title: cell.grid_module_title ?? '',
-                        column_span: Number(cell.column_span ?? 12),
-                        row_span: Number(cell.row_span ?? 1),
-                    }))
-                    : [{ id: '', grid_module_title: 'content', column_span: 12, row_span: 1 }];
+                    ? data.grid_modules
+                        .filter((cell) => String(cell.grid_module_title || '').trim().toLowerCase() !== 'code')
+                        .map((cell) => ({
+                            id: cell.id ?? '',
+                            grid_module_title: cell.grid_module_title ?? '',
+                            column_span: Number(cell.column_span ?? 12),
+                            row_span: Number(cell.row_span ?? 1),
+                        }))
+                    : createSevenSlotCells();
 
                 window.Modal.edit(
                     this.modals.grid,
@@ -316,9 +373,7 @@ export default function bookBuilderManager(
                         grid_title: '',
                         grid_synopsis: '',
                         expected_updated_at: '',
-                        grid_modules: [
-                            { id: '', grid_module_title: 'content', column_span: 12, row_span: 1 },
-                        ],
+                        grid_modules: createSevenSlotCells(),
                     },
                     baseUrl
                 );

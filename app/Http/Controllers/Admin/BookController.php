@@ -22,9 +22,9 @@ use Illuminate\View\View;
 use Spatie\Permission\Models\Permission;
 
 /**
- * Manages database-driven Books (pages) and their attached Grid modules
- * with codeless-first ownership guardrails, optimistic concurrency checks,
- * normalised key-value module attributes, and audit trail logging.
+ * Manages database-driven Books (pages), their normalised per-page layout flags
+ * and two-part access clearance, and attached Grid modules with codeless-first
+ * guardrails, optimistic concurrency checks, and audit trail logging.
  */
 class BookController extends Controller
 {
@@ -41,7 +41,7 @@ class BookController extends Controller
 
         $systemBook = $this->loadSystemBook('/admin/books');
 
-        $books = Book::with(['modules', 'grid'])->orderBy('book_title')->get();
+        $books = Book::with(['modules', 'grid', 'attributes'])->orderBy('book_title')->get();
         $grids = Grid::with('gridModules')->orderBy('grid_title')->get();
         $modules = Module::orderBy('module_title')->get();
         $availableModules = get_module_manifest();
@@ -103,7 +103,7 @@ class BookController extends Controller
 
         $systemBook = $this->loadSystemBook('/admin/books-grid-builder');
 
-        $book->load('modules');
+        $book->load(['modules', 'attributes']);
         $grids = Grid::with('gridModules')->orderBy('grid_title')->get();
         $modules = Module::orderBy('module_title')->get();
         $availableModules = get_module_manifest();
@@ -128,8 +128,7 @@ class BookController extends Controller
     {
         $validated = $request->validated();
 
-        $bookUrl = $this->normaliseBookUrl(
-            $request->filled('book_url') ? (string) $validated['book_url'] : (string) $validated['book_title']
+        $bookUrl = $this->normaliseBookUrl($request->filled('book_url') ? (string) $validated['book_url'] : (string) $validated['book_title']
         );
 
         if ($this->isReservedBookUrl($bookUrl)) {
@@ -156,10 +155,10 @@ class BookController extends Controller
             'grid_id' => $validated['grid_id'] ?? null,
         ]);
 
+        $this->syncBookAttributes($book, $request, isCreate: true);
         $this->syncBookModules($book, $request);
 
-        $auditLogService->record(
-            $request->user(),
+        $auditLogService->record($request->user(),
             'book.created',
             $book,
             "Created book '{$book->book_title}' ({$book->book_url})."
@@ -167,7 +166,7 @@ class BookController extends Controller
 
         return $this->jsonSuccess(
             lexicon('msg_Book_Created', 'Book created successfully.'),
-            $book->load('modules')
+            $book->fresh()->load(['modules', 'attributes'])
         );
     }
 
@@ -182,8 +181,7 @@ class BookController extends Controller
 
         $validated = $request->validated();
 
-        $bookUrl = $this->normaliseBookUrl(
-            $request->filled('book_url') ? (string) $validated['book_url'] : (string) $validated['book_title']
+        $bookUrl = $this->normaliseBookUrl($request->filled('book_url') ? (string) $validated['book_url'] : (string) $validated['book_title']
         );
 
         $existingNormalised = strtolower(Book::normaliseUrl((string) $book->book_url));
@@ -234,11 +232,11 @@ class BookController extends Controller
             'grid_id' => $validated['grid_id'] ?? null,
         ]);
 
+        $this->syncBookAttributes($book, $request, isCreate: false);
         $this->syncBookModules($book, $request);
         $book->touch();
 
-        $auditLogService->record(
-            $request->user(),
+        $auditLogService->record($request->user(),
             'book.updated',
             $book,
             "Updated book '{$book->book_title}' ({$book->book_url})."
@@ -246,7 +244,7 @@ class BookController extends Controller
 
         return $this->jsonSuccess(
             lexicon('msg_Book_Updated', 'Book updated successfully.'),
-            $book->fresh()->load('modules')
+            $book->fresh()->load(['modules', 'attributes'])
         );
     }
 
@@ -344,8 +342,7 @@ class BookController extends Controller
 
         $book->touch();
 
-        $auditLogService->record(
-            $request->user(),
+        $auditLogService->record($request->user(),
             'book.module_config_updated',
             $book,
             "Updated module '{$module->module_title}' content on book '{$book->book_title}' ({$book->book_url})."
@@ -372,6 +369,47 @@ class BookController extends Controller
             ->implode('/');
 
         return ($rawUrl === '/' || $slugPath === '') ? '/' : '/'.$slugPath;
+    }
+
+    /**
+     * Persist per-page layout flags and two-part Book Access Clearance into `book_attributes`.
+     */
+    private function syncBookAttributes(Book $book, Request $request, bool $isCreate): void
+    {
+        $defaults = Book::defaultLayoutAttributesForUrl((string) $book->book_url);
+        $attrsToSave = [];
+
+        foreach (array_keys(Book::LAYOUT_FLAG_RULES) as $flagKey) {
+            if ($request->filled($flagKey)) {
+                $attrsToSave[$flagKey] = trim((string) $request->input($flagKey));
+            } elseif ($isCreate || $book->getAttr($flagKey) === null) {
+                $attrsToSave[$flagKey] = $defaults[$flagKey];
+            }
+        }
+
+        if ($request->has('access_clearance') || $isCreate || $book->getAttr('access_clearance') === null) {
+            $audience = strtolower(trim((string) $request->input('access_clearance', '')));
+            $attrsToSave['access_clearance'] = in_array($audience, Book::ACCESS_CLEARANCE_MODES, true)
+                ? $audience
+                : ($book->getAttr('access_clearance') ?: 'public');
+        }
+
+        $effectiveAudience = $attrsToSave['access_clearance'] ?? $book->accessClearance();
+
+        if ($request->has('required_permission')) {
+            $perm = trim((string) ($request->input('required_permission') ?? ''));
+            if ($perm !== '' && $effectiveAudience !== 'guest') {
+                $attrsToSave['required_permission'] = $perm;
+            } else {
+                $book->removeAttr('required_permission');
+            }
+        } elseif ($effectiveAudience === 'guest') {
+            $book->removeAttr('required_permission');
+        }
+
+        if ($attrsToSave !== []) {
+            $book->setAttrs($attrsToSave);
+        }
     }
 
     /**
@@ -434,7 +472,7 @@ class BookController extends Controller
                         $rawPermission = $rawClearance;
                     }
 
-                    if ($rawPermission !== '') {
+                    if ($rawPermission !== '' && $attrs['access_clearance'] !== 'guest') {
                         $attrs['required_permission'] = $rawPermission;
                     }
 
