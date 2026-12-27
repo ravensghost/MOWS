@@ -39,11 +39,15 @@ class CrossOsAndBrowserParityTest extends TestCase
     public function css_files_include_cross_os_and_safari_parity_rules(): void
     {
         $layoutCss = (string) file_get_contents(resource_path('css/layout.css'));
-        $this->assertStringContainsString('scrollbar-gutter: stable;', $layoutCss);
-        $this->assertStringContainsString('.modal-sheet-mobile', $layoutCss);
-        $this->assertStringContainsString('100dvh', $layoutCss);
-        $this->assertStringContainsString('env(safe-area-inset-bottom', $layoutCss);
-        $this->assertStringContainsString('@media (max-width: 767px)', $layoutCss);
+        $this->assertStringContainsString('layout/_cross_os.css', $layoutCss);
+        $this->assertStringContainsString('layout/_nav_mode.css', $layoutCss);
+
+        $crossOsCss = (string) file_get_contents(resource_path('css/layout/_cross_os.css'));
+        $this->assertStringContainsString('scrollbar-gutter: stable;', $crossOsCss);
+        $this->assertStringContainsString('.modal-sheet-mobile', $crossOsCss);
+        $this->assertStringContainsString('100dvh', $crossOsCss);
+        $this->assertStringContainsString('env(safe-area-inset-bottom', $crossOsCss);
+        $this->assertStringContainsString('@media (max-width: 767.98px)', $crossOsCss);
 
         $spacingCss = (string) file_get_contents(resource_path('css/layout/_spacing.css'));
         $this->assertStringContainsString('100dvh', $spacingCss);
