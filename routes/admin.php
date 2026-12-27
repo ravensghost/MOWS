@@ -20,6 +20,7 @@ Route::middleware(['auth', 'admin.access'])->prefix('admin')->name('admin.')->gr
     require __DIR__.'/admin/configurations.php';
     require __DIR__.'/admin/thematic_bindings.php';
     require __DIR__.'/admin/table_of_contents.php';
+    require __DIR__.'/admin/route_aliases.php';
     require __DIR__.'/admin/chronological_engines.php';
     require __DIR__.'/admin/assets.php';
     require __DIR__.'/admin/lexicon_codex.php';
