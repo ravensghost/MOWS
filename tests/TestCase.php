@@ -190,6 +190,10 @@ abstract class TestCase extends BaseTestCase
             );
 
             $gridModuleTitles = [
+                'header',
+                'nav',
+                'page_header',
+                'page_action',
                 'Content',
                 'Top',
                 'Middle',
@@ -201,6 +205,8 @@ abstract class TestCase extends BaseTestCase
                 'ProfileInformation',
                 'UpdatePassword',
                 'DeleteAccount',
+                'footer',
+                'code',
             ];
 
             foreach ($gridModuleTitles as $sortOrder => $title) {
@@ -270,7 +276,7 @@ abstract class TestCase extends BaseTestCase
             ];
 
             foreach ($books as $bookUrl => $bookTitle) {
-                Book::firstOrCreate(
+                $book = Book::firstOrCreate(
                     ['book_url' => $bookUrl],
                     [
                         'book_title' => $bookTitle,
@@ -278,6 +284,19 @@ abstract class TestCase extends BaseTestCase
                         'grid_id' => $grid->id,
                     ]
                 );
+
+                $existingFlags = $book->getAttrsArray();
+                $missingFlags = [];
+
+                foreach (Book::defaultLayoutAttributesForUrl($bookUrl) as $flagKey => $flagDefault) {
+                    if (! isset($existingFlags[$flagKey]) || trim((string) $existingFlags[$flagKey]) === '') {
+                        $missingFlags[$flagKey] = $flagDefault;
+                    }
+                }
+
+                if ($missingFlags !== []) {
+                    $book->setAttrs($missingFlags);
+                }
             }
         });
 
