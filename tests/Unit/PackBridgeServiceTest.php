@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Contracts\MediaGovernanceProvider;
+use App\Models\MediaCredit;
 use App\Models\User;
 use App\Services\ModuleService;
 use App\Services\PackBridgeService;
@@ -134,5 +136,101 @@ class PackBridgeServiceTest extends TestCase
         $segments = $bridge->resolveFooterSegments();
         $this->assertCount(1, $segments);
         $this->assertSame('Status', $segments[0]['label']);
+    }
+
+    #[Test]
+    public function media_governance_provider_socket_degrades_null_safely_and_enforces_explicit_deny(): void
+    {
+        $bridge = app(PackBridgeService::class);
+
+        // Zero-provider null-safe defaults
+        $this->assertNull($bridge->canAccessPrivateMedia(null, 'confidential/secret.webp'));
+        $this->assertSame([], $bridge->protectedMediaPaths());
+        $this->assertSame(0, $bridge->rewriteMediaPathReferences('images/old.png', 'images/old.webp'));
+        $this->assertNull($bridge->resolveMediaFocalPoint('/tmp/sample.webp'));
+
+        $grantingProvider = new class implements MediaGovernanceProvider
+        {
+            public function canAccessPrivatePath(?User $user, string $relativePath): ?bool
+            {
+                return str_starts_with($relativePath, 'story/') ? true : null;
+            }
+
+            public function protectedMediaPaths(): array
+            {
+                return ['images/general/keep.webp', '/images/general/shared.webp'];
+            }
+
+            public function rewriteMediaPathReferences(string $oldPath, string $newPath): int
+            {
+                return 2;
+            }
+
+            public function resolveFocalPoint(string $absolutePath, array $context = []): ?array
+            {
+                return ['x' => 120, 'y' => 80, 'width' => 400, 'height' => 400];
+            }
+        };
+
+        $denyingProvider = new class implements MediaGovernanceProvider
+        {
+            public function canAccessPrivatePath(?User $user, string $relativePath): ?bool
+            {
+                return $relativePath === 'story/redacted.webp' ? false : null;
+            }
+
+            public function protectedMediaPaths(): array
+            {
+                return ['images\\general\\shared.webp', 'images/general/other.webp'];
+            }
+
+            public function rewriteMediaPathReferences(string $oldPath, string $newPath): int
+            {
+                return 3;
+            }
+
+            public function resolveFocalPoint(string $absolutePath, array $context = []): ?array
+            {
+                return null;
+            }
+        };
+
+        $bridge->registerMediaGovernanceProvider($grantingProvider, 'story_library');
+        $bridge->registerMediaGovernanceProvider($denyingProvider, 'content_shield');
+
+        // Explicit grant vs explicit deny override vs abstain
+        $this->assertTrue($bridge->canAccessPrivateMedia(null, 'story/open.webp'));
+        $this->assertFalse($bridge->canAccessPrivateMedia(null, 'story/redacted.webp'));
+        $this->assertNull($bridge->canAccessPrivateMedia(null, 'unowned/file.webp'));
+
+        // Deduplicated normalised protected paths
+        $this->assertSame(
+            ['images/general/keep.webp', 'images/general/shared.webp', 'images/general/other.webp'],
+            $bridge->protectedMediaPaths()
+        );
+
+        // Aggregated DB rewrite count and focal-point resolution
+        $this->assertSame(5, $bridge->rewriteMediaPathReferences('images/a.png', 'images/a.webp'));
+        $this->assertSame(
+            ['x' => 120, 'y' => 80, 'width' => 400, 'height' => 400],
+            $bridge->resolveMediaFocalPoint('/tmp/sample.webp')
+        );
+
+        // Flush clears providers cleanly
+        $bridge->flush();
+        $this->assertSame([], $bridge->mediaGovernanceProviders());
+    }
+
+    #[Test]
+    public function media_credit_persists_accessible_alt_text(): void
+    {
+        $credit = MediaCredit::create([
+            'media_uri' => 'images/general/bridge_'.uniqid().'.webp',
+            'alt_text' => 'Main command bridge overlooking a nebula',
+            'credit_status' => MediaCredit::STATUS_USER_PROVIDED,
+            'is_private' => false,
+        ]);
+
+        $this->assertSame('Main command bridge overlooking a nebula', $credit->fresh()->alt_text);
     }
 }

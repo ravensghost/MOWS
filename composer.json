@@ -8,11 +8,13 @@
     "require": {
         "php": "^8.5",
         "enshrined/svg-sanitize": "^1.1",
+        "intervention/image": "^4.4",
         "laravel/ai": "^1.4",
         "laravel/framework": "^13.17",
         "laravel/socialite": "^5.33",
         "laravel/tinker": "^3.0",
         "league/commonmark": "^2.10",
+        "league/flysystem-aws-s3-v3": "^3.35",
         "socialiteproviders/discord": "^4.2",
         "socialiteproviders/patreon": "^5.0",
         "spatie/laravel-honeypot": "^4.7",

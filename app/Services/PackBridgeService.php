@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Contracts\MediaGovernanceProvider;
 use App\Models\User;
 
 /**
@@ -49,6 +50,11 @@ class PackBridgeService
      * @var array<int, callable(?User): array<int, array<string, mixed>>>
      */
     protected array $footerSegmentResolvers = [];
+
+    /**
+     * @var array<int|string, MediaGovernanceProvider>
+     */
+    protected array $mediaGovernanceProviders = [];
 
     /**
      * Register a resolver projecting `data-*` attributes onto the root `<html>` tag.
@@ -382,6 +388,140 @@ class PackBridgeService
     }
 
     /**
+     * Register a Track 2 MediaGovernanceProvider for private-path clearance,
+     * orphan-pruner protection, WebP path rewrites, and optional focal-point cropping.
+     */
+    public function registerMediaGovernanceProvider(
+        MediaGovernanceProvider $provider,
+        ?string $packSlug = null
+    ): void {
+        $key = $packSlug !== null ? strtolower(trim($packSlug)) : '';
+
+        if ($key !== '') {
+            $this->mediaGovernanceProviders[$key] = $provider;
+
+            return;
+        }
+
+        $this->mediaGovernanceProviders[] = $provider;
+    }
+
+    /**
+     * Return all registered MediaGovernanceProvider instances.
+     *
+     * @return list<MediaGovernanceProvider>
+     */
+    public function mediaGovernanceProviders(): array
+    {
+        return array_values($this->mediaGovernanceProviders);
+    }
+
+    /**
+     * Evaluate private Dual-Zone media access across all registered providers.
+     *
+     * An explicit false from any provider denies access immediately. Otherwise,
+     * returns true if at least one provider grants access, or null if all abstain.
+     */
+    public function canAccessPrivateMedia(?User $user, string $relativePath): ?bool
+    {
+        $normalised = ltrim(str_replace('\\', '/', trim($relativePath)), '/');
+        $granted = false;
+
+        foreach ($this->mediaGovernanceProviders as $provider) {
+            $decision = $provider->canAccessPrivatePath($user, $normalised);
+
+            if ($decision === false) {
+                return false;
+            }
+
+            if ($decision === true) {
+                $granted = true;
+            }
+        }
+
+        return $granted ? true : null;
+    }
+
+    /**
+     * Collect and deduplicate all relative media paths protected by active packages
+     * so Core's Orphaned Media Pruner skips them safely.
+     *
+     * @return list<string>
+     */
+    public function protectedMediaPaths(): array
+    {
+        $paths = [];
+
+        foreach ($this->mediaGovernanceProviders as $provider) {
+            foreach ($provider->protectedMediaPaths() as $path) {
+                $normalised = ltrim(str_replace('\\', '/', trim((string) $path)), '/');
+                if ($normalised !== '') {
+                    $paths[$normalised] = true;
+                }
+            }
+        }
+
+        return array_keys($paths);
+    }
+
+    /**
+     * Notify all registered providers to rewrite references after a legacy image
+     * is converted to .webp, returning the total number of updated records.
+     */
+    public function rewriteMediaPathReferences(string $oldPath, string $newPath): int
+    {
+        $normalisedOld = ltrim(str_replace('\\', '/', trim($oldPath)), '/');
+        $normalisedNew = ltrim(str_replace('\\', '/', trim($newPath)), '/');
+
+        if ($normalisedOld === '' || $normalisedNew === '' || $normalisedOld === $normalisedNew) {
+            return 0;
+        }
+
+        $updated = 0;
+
+        foreach ($this->mediaGovernanceProviders as $provider) {
+            $updated += max(0, $provider->rewriteMediaPathReferences($normalisedOld, $normalisedNew));
+        }
+
+        return $updated;
+    }
+
+    /**
+     * Resolve the first valid focal-point / smart-crop bounding box from active providers,
+     * or null when no provider supplies focal-point coordinates.
+     *
+     * @param  array<string, mixed>  $context
+     * @return array{x: int, y: int, width?: int, height?: int}|null
+     */
+    public function resolveMediaFocalPoint(string $absolutePath, array $context = []): ?array
+    {
+        foreach ($this->mediaGovernanceProviders as $provider) {
+            $focal = $provider->resolveFocalPoint($absolutePath, $context);
+
+            if (! is_array($focal) || ! isset($focal['x'], $focal['y'])) {
+                continue;
+            }
+
+            $normalised = [
+                'x' => (int) $focal['x'],
+                'y' => (int) $focal['y'],
+            ];
+
+            if (isset($focal['width'])) {
+                $normalised['width'] = max(1, (int) $focal['width']);
+            }
+
+            if (isset($focal['height'])) {
+                $normalised['height'] = max(1, (int) $focal['height']);
+            }
+
+            return $normalised;
+        }
+
+        return null;
+    }
+
+    /**
      * Clear all registered hooks (primarily for isolated automated test teardown).
      */
     public function flush(): void
@@ -392,6 +532,7 @@ class PackBridgeService
         $this->globalOverlayResolvers = [];
         $this->moduleHydrators = [];
         $this->footerSegmentResolvers = [];
+        $this->mediaGovernanceProviders = [];
     }
 
     /**

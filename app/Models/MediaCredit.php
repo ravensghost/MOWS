@@ -42,6 +42,7 @@ class MediaCredit extends Model
         'art_style',
         'source_url',
         'credit_notes',
+        'alt_text',
         'credit_status',
         'is_private',
     ];
