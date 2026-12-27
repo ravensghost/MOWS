@@ -8,28 +8,23 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateThematicBindingCssRequest;
 use App\Http\Requests\Admin\UploadThematicBindingRequest;
 use App\Models\ThematicBinding;
-use App\Services\SvgSanitisationService;
-use App\Services\ThematicBindingCssParser;
+use App\Services\ThematicBindingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\File;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use ZipArchive;
 
 /**
- * Manages Thematic Bindings (Skins), CSS token compilation, and skin ZIP
- * import/export with optimistic concurrency protection.
- *
- * [FUTURE: Track 1 | Service Extraction] Delegate CSS token compilation and skin folder operations to ThematicBindingService.
+ * Manages Thematic Bindings (Skins), delegating CSS token compilation and
+ * skin package operations to ThematicBindingService.
  */
 class ThematicBindingController extends Controller
 {
     public function __construct(
-        private readonly ThematicBindingCssParser $cssParser
+        private readonly ThematicBindingService $thematicBindingService
     ) {}
 
     /**
@@ -45,40 +40,12 @@ class ThematicBindingController extends Controller
 
         $systemBook = $this->loadSystemBook('/admin/thematic-bindings');
         $skins = ThematicBinding::orderBy('binding_title')->get();
+        $defaultSkin = $this->thematicBindingService->getDefaultSkin();
+        $editorPayload = $this->thematicBindingService->buildEditorPayload($defaultSkin);
 
-        // Reuse the canonical default-skin cache key shared with AppServiceProvider
-        $activeSkinArray = Cache::rememberForever(ThematicBinding::CACHE_KEY, function (): ?array {
-            $skin = ThematicBinding::where('is_global_default', 1)->first();
-
-            return $skin ? $skin->toArray() : null;
-        });
-        $defaultSkin = $activeSkinArray ? (object) $activeSkinArray : null;
-
-        // 1. Scan resources/css/ for all active --theme-* variables, their usage, and their default fallbacks
-        [$themeUsage, $discoveredDefaults] = $this->cssParser->scanThemeVariableUsage();
-
-        // 2. Read saved custom values from theme.css (if it exists)
-        $savedVariables = $defaultSkin
-            ? $this->cssParser->parseSavedVariables(public_path('skins/'.$defaultSkin->directory_name.'/css/theme.css'))
-            : [];
-
-        // 3. Merge active variables with saved values or CSS fallbacks
-        $themeVariables = [];
-        foreach ($discoveredDefaults as $varName => $defaultFallback) {
-            $themeVariables[$varName] = $savedVariables[$varName] ?? $defaultFallback;
-        }
-
-        $structuralOptions = $this->cssParser->getStructuralOptions();
-        $groupedVars = $this->cssParser->buildGroupedVariables($themeVariables, $themeUsage);
-
-        return view('admin.thematic_bindings', compact(
-            'skins',
-            'defaultSkin',
-            'themeVariables',
-            'themeUsage',
-            'groupedVars',
-            'structuralOptions',
-            'systemBook'
+        return view('admin.thematic_bindings', array_merge(
+            compact('skins', 'defaultSkin', 'systemBook'),
+            $editorPayload
         ));
     }
 
@@ -103,30 +70,16 @@ class ThematicBindingController extends Controller
 
         $validated = $request->validated();
 
-        $defaultSkin->update([
-            'custom_head_injection' => $validated['custom_head_injection'] ?? null,
-        ]);
-
-        $cssPath = public_path('skins/'.$defaultSkin->directory_name.'/css/theme.css');
-        $dir = dirname($cssPath);
-        if (! is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
-
-        [$usageMap] = $this->cssParser->scanThemeVariableUsage();
-        $cssContent = $this->cssParser->compileRootCss((array) ($validated['theme_vars'] ?? []), $usageMap);
-
-        file_put_contents($cssPath, $cssContent);
-
-        // Always advance updated_at so concurrent theme.css edits are detected even when custom_head_injection is unchanged.
-        $defaultSkin->touch();
-
-        $this->forgetCaches(ThematicBinding::CACHE_KEY);
+        $updatedSkin = $this->thematicBindingService->saveActiveSkinCss(
+            $defaultSkin,
+            (array) ($validated['theme_vars'] ?? []),
+            $validated['custom_head_injection'] ?? null
+        );
 
         $message = lexicon('msg_ThematicBindings_CssUpdated', 'Visual theme settings updated successfully.');
 
         if ($request->ajax() || $request->wantsJson()) {
-            return $this->jsonSuccess($message, $defaultSkin->fresh());
+            return $this->jsonSuccess($message, $updatedSkin);
         }
 
         return redirect('/admin/thematic-bindings')->with('status', $message);
@@ -135,59 +88,34 @@ class ThematicBindingController extends Controller
     /**
      * Upload, sanitise, and register a Skin ZIP package.
      */
-    public function upload(UploadThematicBindingRequest $request, SvgSanitisationService $svgSanitiser): JsonResponse|RedirectResponse
+    public function upload(UploadThematicBindingRequest $request): JsonResponse|RedirectResponse
     {
-        $zip = new ZipArchive;
-        $file = $request->file('skin_package');
-
-        if ($zip->open((string) $file->getRealPath()) === true) {
-            $directoryName = 'skin_'.time();
-            $extractPath = public_path('skins/'.$directoryName);
-
-            $zip->extractTo($extractPath);
-            $zip->close();
-
-            try {
-                $svgSanitiser->sanitiseDirectory($extractPath, 'skin_package');
-            } catch (ValidationException $e) {
-                File::deleteDirectory($extractPath);
-
-                $errorMessage = $e->validator->errors()->first()
-                    ?: lexicon('msg_Security_InvalidSvg', 'The uploaded skin package contains a malformed or unsafe SVG file and was rejected.');
-
-                if ($request->ajax() || $request->wantsJson()) {
-                    return $this->jsonError($errorMessage, 422);
-                }
-
-                return back()->with('error', $errorMessage);
-            }
-
-            $this->forgetCaches('fonts_manifest');
-
-            $model = ThematicBinding::create([
-                'binding_title' => 'Imported Skin ('.date('M d, Y').')',
-                'directory_name' => $directoryName,
-                'package_version' => '1.0',
-                'is_active' => 1,
-                'is_global_default' => 0,
-            ]);
-
-            $message = lexicon('msg_ThematicBindings_SkinUploaded', 'Skin package uploaded and installed successfully.');
+        try {
+            $model = $this->thematicBindingService->uploadSkinPackage($request->file('skin_package'));
+        } catch (ValidationException $e) {
+            $errorMessage = $e->validator->errors()->first()
+                ?: lexicon('msg_Security_InvalidSvg', 'The uploaded skin package contains a malformed or unsafe SVG file and was rejected.');
 
             if ($request->ajax() || $request->wantsJson()) {
-                return $this->jsonSuccess($message, $model);
+                return $this->jsonError($errorMessage, 422);
             }
 
-            return redirect('/admin/thematic-bindings')->with('status', $message);
+            return back()->with('error', $errorMessage);
+        } catch (RuntimeException $e) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return $this->jsonError($e->getMessage(), 422);
+            }
+
+            return back()->with('error', $e->getMessage());
         }
 
-        $errorMessage = lexicon('msg_ThematicBindings_ZipExtractError', 'Failed to extract the zip archive.');
+        $message = lexicon('msg_ThematicBindings_SkinUploaded', 'Skin package uploaded and installed successfully.');
 
         if ($request->ajax() || $request->wantsJson()) {
-            return $this->jsonError($errorMessage, 422);
+            return $this->jsonSuccess($message, $model);
         }
 
-        return back()->with('error', $errorMessage);
+        return redirect('/admin/thematic-bindings')->with('status', $message);
     }
 
     /**
@@ -201,15 +129,11 @@ class ThematicBindingController extends Controller
             'Unauthorised access to the Theme & Skin Engine.'
         );
 
-        ThematicBinding::query()->update(['is_global_default' => 0]);
-        $thematicBinding->update(['is_global_default' => 1]);
-
-        $this->forgetCaches(ThematicBinding::CACHE_KEY);
-
-        $message = lexicon('msg_ThematicBindings_SkinActivated', 'Skin is now the global default.')." ({$thematicBinding->binding_title})";
+        $activated = $this->thematicBindingService->activateSkin($thematicBinding);
+        $message = lexicon('msg_ThematicBindings_SkinActivated', 'Skin is now the global default.')." ({$activated->binding_title})";
 
         if ($request->ajax() || $request->wantsJson()) {
-            return $this->jsonSuccess($message, $thematicBinding);
+            return $this->jsonSuccess($message, $activated);
         }
 
         return redirect('/admin/thematic-bindings')->with('status', $message);
@@ -226,30 +150,10 @@ class ThematicBindingController extends Controller
             'Unauthorised access to the Theme & Skin Engine.'
         );
 
-        $folderPath = public_path('skins/'.$thematicBinding->directory_name);
+        $zipFilePath = $this->thematicBindingService->exportSkinPackage($thematicBinding);
 
-        if (! is_dir($folderPath)) {
+        if ($zipFilePath === null) {
             return back()->with('error', lexicon('msg_ThematicBindings_DirNotFound', 'Skin directory not found on the server.'));
-        }
-
-        $zipFileName = $thematicBinding->directory_name.'_export.zip';
-        $zipFilePath = storage_path('app/public/'.$zipFileName);
-
-        $zip = new ZipArchive;
-        if ($zip->open($zipFilePath, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {
-            $files = new \RecursiveIteratorIterator(
-                new \RecursiveDirectoryIterator($folderPath),
-                \RecursiveIteratorIterator::LEAVES_ONLY
-            );
-
-            foreach ($files as $file) {
-                if (! $file->isDir()) {
-                    $filePath = $file->getRealPath();
-                    $relativePath = substr((string) $filePath, strlen($folderPath) + 1);
-                    $zip->addFile((string) $filePath, $relativePath);
-                }
-            }
-            $zip->close();
         }
 
         return response()->download($zipFilePath)->deleteFileAfterSend(true);

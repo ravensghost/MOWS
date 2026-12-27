@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Stores a database-driven semantic lexicon token and its multi-locale translation payloads.
  */
 class LexiconCodex extends Model
 {
+    public const CACHE_KEY_PREFIX = 'lexicon_codex_';
+
     protected $table = 'lexicon_codex';
 
     /**
@@ -40,5 +43,29 @@ class LexiconCodex extends Model
         return [
             'translation_payloads' => 'array',
         ];
+    }
+
+    /**
+     * Automatically flush cached lexicon dictionaries whenever a token changes.
+     */
+    protected static function booted(): void
+    {
+        $flushCaches = static function (self $entry): void {
+            Cache::forget(self::CACHE_KEY_PREFIX.'gb');
+
+            $activeLocale = app()->getLocale();
+            if ($activeLocale !== '' && $activeLocale !== 'gb') {
+                Cache::forget(self::CACHE_KEY_PREFIX.$activeLocale);
+            }
+
+            if (is_array($entry->translation_payloads)) {
+                foreach (array_keys($entry->translation_payloads) as $locale) {
+                    Cache::forget(self::CACHE_KEY_PREFIX.$locale);
+                }
+            }
+        };
+
+        static::saved($flushCaches);
+        static::deleted($flushCaches);
     }
 }

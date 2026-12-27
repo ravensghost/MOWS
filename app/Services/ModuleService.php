@@ -1,0 +1,373 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Models\Module;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Symfony\Component\Finder\SplFileInfo;
+
+/**
+ * Central Blank Core Site-to-Grid-Module interface.
+ *
+ * Handles owner-scoped @ModuleManifest discovery, allowlisted drop-in schema
+ * synchronisation, Spatie access_clearance gating, normalised $moduleSettings
+ * merging, and safe missing-view skipping.
+ */
+class ModuleService
+{
+    /**
+     * Legacy module token aliases mapped to their canonical Digital Library tokens.
+     *
+     * @var array<string, string>
+     */
+    public const MODULE_ALIASES = [
+        'news' => 'bulletins',
+        'posts' => 'folio',
+        'folios' => 'folio',
+        'roster' => 'personae_table',
+        'user_drafts' => 'user_folio_drafts',
+        'awards' => 'distinctions',
+        'service_records' => 'chronological_registers',
+        'character_demographics' => 'persona_metadata_summary',
+        'character_biography' => 'persona_biography',
+        'character_avatar' => 'persona_portrait',
+    ];
+
+    /**
+     * Synchronise @ModuleManifest declarations across owner-scoped module
+     * directories and execute allowlisted drop-in schema changes safely.
+     *
+     * @return array{
+     *     synced_count: int,
+     *     modules: array<string, array<string, mixed>>,
+     *     schema_changes: array{tables_created: array<int, string>, columns_added: array<int, string>}
+     * }
+     */
+    public function syncFromDisk(?string $basePath = null): array
+    {
+        $modulePath = $basePath ?? resource_path('views/modules');
+
+        if (! File::exists($modulePath)) {
+            return [
+                'synced_count' => 0,
+                'modules' => [],
+                'schema_changes' => [
+                    'tables_created' => [],
+                    'columns_added' => [],
+                ],
+            ];
+        }
+
+        $moduleFiles = $this->collectScannableModuleFiles($modulePath);
+        $discoveredModules = [];
+        $syncedCount = 0;
+        $schemaChanges = [
+            'tables_created' => [],
+            'columns_added' => [],
+        ];
+
+        DB::transaction(function () use ($moduleFiles, &$discoveredModules, &$syncedCount, &$schemaChanges): void {
+            foreach ($moduleFiles as $file) {
+                $content = File::get($file->getRealPath());
+
+                // Support both canonical @ModuleManifest and legacy @WidgetManifest
+                if (! preg_match('/@(?:Module|Widget)Manifest\s*\(?\s*(\{.*?\})\s*\)?\s*--\}/s', $content, $matches)) {
+                    continue;
+                }
+
+                $manifest = json_decode(trim($matches[1]), true);
+                if (json_last_error() !== JSON_ERROR_NONE || ! is_array($manifest)) {
+                    continue;
+                }
+
+                $moduleToken = str_replace('.blade.php', '', $file->getFilename());
+                $discoveredModules[$moduleToken] = $manifest;
+
+                $defaultSettings = [];
+                if (isset($manifest['fields']) && is_array($manifest['fields'])) {
+                    foreach ($manifest['fields'] as $key => $field) {
+                        if (is_array($field) && array_key_exists('default', $field)) {
+                            $defaultSettings[$key] = $field['default'];
+                        }
+                    }
+                }
+
+                Module::updateOrCreate(
+                    ['module_token' => $moduleToken],
+                    [
+                        'module_title' => $manifest['module_title']
+                            ?? $manifest['name']
+                            ?? Str::title(str_replace('_', ' ', $moduleToken)),
+                        'module_default_settings' => $defaultSettings,
+                    ]
+                );
+
+                if (isset($manifest['schema']) && is_array($manifest['schema'])) {
+                    $this->syncModuleSchema($manifest['schema'], $schemaChanges);
+                }
+
+                $syncedCount++;
+            }
+        });
+
+        Cache::forever(Module::CACHE_KEY, $discoveredModules);
+
+        return [
+            'synced_count' => $syncedCount,
+            'modules' => $discoveredModules,
+            'schema_changes' => $schemaChanges,
+        ];
+    }
+
+    /**
+     * Resolve a Book-attached Module for rendering inside <x-grid-wrapper>,
+     * enforcing Spatie access_clearance, view existence, and merged settings.
+     *
+     * @return array{view: string, settings: array<string, mixed>, hydrated: array<string, mixed>}|null
+     */
+    public function resolveForRender(Module $module): ?array
+    {
+        $clearance = $module->pivot->access_clearance ?? null;
+        $canView = empty($clearance) || (auth()->check() && auth()->user()->can((string) $clearance));
+
+        if (! $canView) {
+            return null;
+        }
+
+        // [FUTURE: Track 1 | PackBridgeService] Gate package-owned modules via PackBridgeService::isFeatureEnabled() here.
+        $viewName = $this->resolveViewName((string) $module->module_token);
+        if ($viewName === null) {
+            return null;
+        }
+
+        $defaultSettings = $this->decodeSettings($module->module_default_settings ?? []);
+        $bookConfig = $this->decodeSettings($module->pivot->book_config ?? []);
+
+        // [FUTURE: Track 1 | PackBridgeService] Hydrate module data via PackBridgeService::moduleHydrators here.
+        return [
+            'view' => $viewName,
+            'settings' => array_merge($defaultSettings, $bookConfig),
+            'hydrated' => [],
+        ];
+    }
+
+    /**
+     * Resolve a module token (or legacy alias) to its Blade view name across
+     * owner-scoped folders (`core/`, `custom/`) with a flat-folder fallback.
+     */
+    public function resolveViewName(string $moduleToken): ?string
+    {
+        $canonicalToken = self::MODULE_ALIASES[$moduleToken] ?? $moduleToken;
+
+        $candidates = [
+            'modules.core.'.$canonicalToken,
+            'modules.custom.'.$canonicalToken,
+            // [FUTURE: Track 1 | PackBridgeService] Check active installed package folders `modules.{pack_slug}.{token}` here.
+            'modules.'.$canonicalToken,
+        ];
+
+        foreach ($candidates as $viewName) {
+            if (view()->exists($viewName)) {
+                return $viewName;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Safely unwrap single- or double-encoded JSON settings into a plain PHP array.
+     *
+     * @return array<string, mixed>
+     */
+    public function decodeSettings(mixed $raw): array
+    {
+        $value = $raw;
+
+        while (is_string($value)) {
+            $decoded = json_decode($value, true);
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                return [];
+            }
+            $value = $decoded;
+        }
+
+        return is_array($value) ? $value : [];
+    }
+
+    /**
+     * Collect scannable module Blade files from `core/`, `custom/`, and the
+     * legacy flat `modules/` root (excluding inactive package subfolders).
+     *
+     * @return array<int, SplFileInfo>
+     */
+    protected function collectScannableModuleFiles(string $basePath): array
+    {
+        $files = [];
+        $scanDirectories = [$basePath.DIRECTORY_SEPARATOR.'core',
+            $basePath.DIRECTORY_SEPARATOR.'custom',
+            $basePath,
+        ];
+
+        // [FUTURE: Track 1 | PackBridgeService] Append active installed `{package_slug}` subdirectories here.
+        foreach ($scanDirectories as $directory) {
+            if (! is_dir($directory)) {
+                continue;
+            }
+
+            foreach (File::files($directory) as $file) {
+                if (str_ends_with($file->getFilename(), '.blade.php')) {
+                    $files[] = $file;
+                }
+            }
+        }
+
+        return $files;
+    }
+
+    /**
+     * Evaluate a module's schema declaration and execute Schema::create() or Schema::table() safely.
+     *
+     * @param  array<string, mixed>  $schema
+     * @param  array{tables_created: array<int, string>, columns_added: array<int, string>}  $schemaChanges
+     */
+    protected function syncModuleSchema(array $schema, array &$schemaChanges): void
+    {
+        if (! empty($schema['tables']) && is_array($schema['tables'])) {
+            foreach ($schema['tables'] as $tableName => $tableSpec) {
+                if (! is_string($tableName) || ! $this->isValidIdentifier($tableName) || ! is_array($tableSpec)) {
+                    continue;
+                }
+
+                if (! Schema::hasTable($tableName)) {
+                    Schema::create($tableName, function (Blueprint $table) use ($tableSpec): void {
+                        $table->id();
+
+                        $columns = $tableSpec['columns'] ?? [];
+                        if (is_array($columns)) {
+                            foreach ($columns as $colName => $colSpec) {
+                                if (is_string($colName) && $this->isValidIdentifier($colName) && is_array($colSpec)) {
+                                    $this->applyColumnDefinition($table, $colName, $colSpec);
+                                }
+                            }
+                        }
+
+                        if (($tableSpec['timestamps'] ?? true) === true) {
+                            $table->timestamps();
+                        }
+                    });
+
+                    $schemaChanges['tables_created'][] = $tableName;
+                } else {
+                    $columns = $tableSpec['columns'] ?? [];
+                    if (is_array($columns)) {
+                        $this->syncTableColumns($tableName, $columns, $schemaChanges);
+                    }
+                }
+            }
+        }
+
+        if (! empty($schema['alter']) && is_array($schema['alter'])) {
+            foreach ($schema['alter'] as $tableName => $columns) {
+                if (! is_string($tableName) || ! $this->isValidIdentifier($tableName) || ! is_array($columns)) {
+                    continue;
+                }
+
+                if (Schema::hasTable($tableName)) {
+                    $this->syncTableColumns($tableName, $columns, $schemaChanges);
+                }
+            }
+        }
+    }
+
+    /**
+     * Add missing columns to an existing table via Schema::table().
+     *
+     * @param  array<string, mixed>  $columns
+     * @param  array{tables_created: array<int, string>, columns_added: array<int, string>}  $schemaChanges
+     */
+    protected function syncTableColumns(string $tableName, array $columns, array &$schemaChanges): void
+    {
+        $missingColumns = [];
+
+        foreach ($columns as $colName => $colSpec) {
+            if (
+                is_string($colName)
+                && $this->isValidIdentifier($colName)
+                && is_array($colSpec)
+                && ! Schema::hasColumn($tableName, $colName)
+            ) {
+                $missingColumns[$colName] = $colSpec;
+            }
+        }
+
+        if (! empty($missingColumns)) {
+            Schema::table($tableName, function (Blueprint $table) use ($missingColumns): void {
+                foreach ($missingColumns as $colName => $colSpec) {
+                    $this->applyColumnDefinition($table, $colName, $colSpec);
+                }
+            });
+
+            foreach (array_keys($missingColumns) as $colName) {
+                $schemaChanges['columns_added'][] = "{$tableName}.{$colName}";
+            }
+        }
+    }
+
+    /**
+     * Map a declarative column specification onto Laravel's Blueprint builder using a strict allowlist.
+     *
+     * @param  array<string, mixed>  $colSpec
+     */
+    protected function applyColumnDefinition(Blueprint $table, string $colName, array $colSpec): void
+    {
+        $type = strtolower((string) ($colSpec['type'] ?? 'string'));
+
+        $column = match ($type) {
+            'string' => $table->string($colName, (int) ($colSpec['length'] ?? 255)),
+            'text' => $table->text($colName),
+            'longtext' => $table->longText($colName),
+            'integer', 'int' => $table->integer($colName),
+            'unsignedbiginteger', 'foreignid' => $table->unsignedBigInteger($colName),
+            'boolean', 'bool' => $table->boolean($colName),
+            'json' => $table->json($colName),
+            'timestamp' => $table->timestamp($colName),
+            'date' => $table->date($colName),
+            'decimal' => $table->decimal($colName,
+                (int) ($colSpec['precision'] ?? 8), (int) ($colSpec['scale'] ?? 2)
+            ),
+            default => $table->string($colName),
+        };
+
+        if (! empty($colSpec['nullable'])) {
+            $column->nullable();
+        }
+
+        if (array_key_exists('default', $colSpec)) {
+            $column->default($colSpec['default']);
+        }
+
+        if (! empty($colSpec['unique'])) {
+            $column->unique();
+        }
+
+        if (! empty($colSpec['index'])) {
+            $column->index();
+        }
+    }
+
+    /**
+     * Validate SQL table and column identifiers against a strict alphanumeric/underscore pattern.
+     */
+    public function isValidIdentifier(string $identifier): bool
+    {
+        return (bool) preg_match('/^[a-zA-Z_][a-zA-Z0-9_]{0,62}$/', $identifier);
+    }
+}
