@@ -8,6 +8,7 @@ use App\Models\Module;
 use App\Services\ConfigurationService;
 use App\Services\LexiconService;
 use App\Services\ModuleService;
+use App\Services\RouteAliasService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use League\CommonMark\GithubFlavoredMarkdownConverter;
@@ -16,10 +17,8 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 if (! function_exists('helper_url')) {
     /**
-     * Resolve a canonical internal path into its outbound URL.
+     * Resolve a canonical internal path into its outbound URL via RouteAliasService.
      * Passes external http/https URLs and in-page # anchors through untouched.
-     *
-     * [FUTURE: Track 1 | RouteAliasService] Resolve cached route_aliases reverse map here for thematic route masking.
      */
     function helper_url(string $path = '/'): string
     {
@@ -33,9 +32,13 @@ if (! function_exists('helper_url')) {
             return $trimmed;
         }
 
-        $normalised = '/'.ltrim($trimmed, '/');
+        try {
+            $resolved = app(RouteAliasService::class)->resolveOutbound($trimmed);
+        } catch (Throwable) {
+            $resolved = '/'.ltrim($trimmed, '/');
+        }
 
-        return url($normalised);
+        return url($resolved);
     }
 }
 

@@ -15,13 +15,15 @@ use Illuminate\Support\Facades\DB;
  * Central Blank Core navigation service.
  *
  * Loads cached Table of Contents entries and group titles, filters them by
- * Spatie permissions, access clearance, and active emergency sessions, and
- * prepares primary/drawer collections for ViewComposerServiceProvider.
+ * Spatie permissions, access clearance, and active emergency sessions, resolves
+ * outbound display URLs via RouteAliasService, and prepares primary/drawer
+ * collections for ViewComposerServiceProvider.
  */
 class TableOfContentsService
 {
     public function __construct(
-        protected EmergencyAccessService $emergencyAccessService
+        protected EmergencyAccessService $emergencyAccessService,
+        protected ?RouteAliasService $routeAliasService = null
     ) {}
 
     /**
@@ -103,23 +105,33 @@ class TableOfContentsService
             || $user->hasRole('webmaster')
         );
 
-        $visibleLinks = $allLinks->filter(static function (object $link) use ($user, $isAuthed, $isAdmin, $isSuperAdmin): bool {
-            // [FUTURE: Track 1 | PackBridgeService] Filter out disabled package entries via $link->pack_slug here.
-            if (! empty($link->required_permission)) {
-                return $isAuthed && $user->can((string) $link->required_permission);
-            }
+        $routeAliasService = $this->routeAliasService ?? app(RouteAliasService::class);
 
-            $clearance = strtolower(trim((string) ($link->access_clearance ?? 'public')));
+        $visibleLinks = $allLinks
+            ->filter(static function (object $link) use ($user, $isAuthed, $isAdmin, $isSuperAdmin): bool {
+                // [FUTURE: Track 1 | PackBridgeService] Filter out disabled package entries via $link->pack_slug here.
+                if (! empty($link->required_permission)) {
+                    return $isAuthed && $user->can((string) $link->required_permission);
+                }
 
-            return match ($clearance) {
-                'public' => true,
-                'guest' => ! $isAuthed,
-                'auth' => $isAuthed,
-                'admin' => $isAdmin,
-                'super_admin' => $isSuperAdmin,
-                default => false,
-            };
-        });
+                $clearance = strtolower(trim((string) ($link->access_clearance ?? 'public')));
+
+                return match ($clearance) {
+                    'public' => true,
+                    'guest' => ! $isAuthed,
+                    'auth' => $isAuthed,
+                    'admin' => $isAdmin,
+                    'super_admin' => $isSuperAdmin,
+                    default => false,
+                };
+            })
+            ->map(static function (object $link) use ($routeAliasService): object {
+                $canonicalUrl = (string) ($link->destination_url ?? '/');
+                $link->canonical_url = $canonicalUrl;
+                $link->destination_url = $routeAliasService->resolveOutbound($canonicalUrl);
+
+                return $link;
+            });
 
         // [FUTURE: Track 1 | PackBridgeService] Collect Package navActions items (with optional top_left / bottom_right badges) here.
         return [
