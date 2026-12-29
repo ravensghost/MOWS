@@ -2,6 +2,14 @@
 
 All notable changes are documented in this file using the [Keep a CHANGELOG](http://keepachangelog.com/) principles.
 
+## [14.7.3] - 2026-12-29
+
+### Fixed
+
+* When the name of a data set contains a line that begins with `END_OF_COVERAGE_SERIALIZATION`, the file that code coverage data is serialized to cannot be loaded or code that is contained in the name is executed when the file is loaded
+* When the name of a source file contains a character that has a special meaning in HTML, such as `"`, links between the pages for this file in the HTML report do not work or JavaScript code that is contained in the name is executed when such a page is opened
+* When the name of a source file or directory contains a colon, links to it in the HTML report do not work or, when the name begins with `javascript:`, execute code that is contained in the name
+
 ## [14.7.2] - 2026-12-25
 
 ### Fixed
@@ -40,6 +48,7 @@ All notable changes are documented in this file using the [Keep a CHANGELOG](htt
 
 * [#1446](https://github.com/sebastianbergmann/php-code-coverage/pull/1446): First line of the condition of an `if` or `elseif` statement is reported as not covered when the condition spans multiple lines, PHP attributes no code to that line, and the executable lines are determined from the syntax
 
+[14.7.3]: https://github.com/sebastianbergmann/php-code-coverage/compare/14.7.2...14.7.3
 [14.7.2]: https://github.com/sebastianbergmann/php-code-coverage/compare/14.7.1...14.7.2
 [14.7.1]: https://github.com/sebastianbergmann/php-code-coverage/compare/14.7.0...14.7.1
 [14.7.0]: https://github.com/sebastianbergmann/php-code-coverage/compare/14.6.4...14.7.0

@@ -2,7 +2,7 @@
 
 namespace Aws\S3\S3Transfer\Models;
 
-final class S3TransferManagerConfig
+final readonly class S3TransferManagerConfig
 {
     public const DEFAULT_TARGET_PART_SIZE_BYTES = 8388608; // 8MB
     public const DEFAULT_MULTIPART_UPLOAD_THRESHOLD_BYTES = 16777216; // 16MB
@@ -12,40 +12,16 @@ final class S3TransferManagerConfig
     public const DEFAULT_CONCURRENCY = 5;
     private const DEFAULT_TRACK_PROGRESS = false;
 
-    private int $targetPartSizeBytes;
-
-    private int $multipartUploadThresholdBytes;
-
-    private string $requestChecksumCalculation;
-
-    private string $responseChecksumValidation;
-
-    private string $multipartDownloadType;
-
-    private int $concurrency;
-
-    private bool $trackProgress;
-
-    private ?string $defaultRegion;
-
     public function __construct(
-        int $targetPartSizeBytes,
-        int $multipartUploadThresholdBytes,
-        string $requestChecksumCalculation,
-        string $responseChecksumValidation,
-        string $multipartDownloadType,
-        int $concurrency,
-        bool $trackProgress,
-        ?string $defaultRegion
+        private int $targetPartSizeBytes,
+        private int $multipartUploadThresholdBytes,
+        private string $requestChecksumCalculation,
+        private string $responseChecksumValidation,
+        private string $multipartDownloadType,
+        private int $concurrency,
+        private bool $trackProgress,
+        private ?string $defaultRegion,
     ) {
-        $this->targetPartSizeBytes = $targetPartSizeBytes;
-        $this->multipartUploadThresholdBytes = $multipartUploadThresholdBytes;
-        $this->requestChecksumCalculation = $requestChecksumCalculation;
-        $this->responseChecksumValidation = $responseChecksumValidation;
-        $this->multipartDownloadType = $multipartDownloadType;
-        $this->concurrency = $concurrency;
-        $this->trackProgress = $trackProgress;
-        $this->defaultRegion = $defaultRegion;
     }
 
     /** $config:

@@ -48,9 +48,6 @@ use Psr\Http\Message\RequestInterface;
  */
 class ClientResolver
 {
-    /** @var array */
-    private $argDefinitions;
-
     /**
      * When using this option as default please make sure that, your config
      * has at least one data type defined in `valid` otherwise it will be
@@ -400,9 +397,9 @@ class ClientResolver
     /**
      * @param array $argDefinitions Client arguments.
      */
-    public function __construct(array $argDefinitions)
-    {
-        $this->argDefinitions = $argDefinitions;
+    public function __construct(
+        private array $argDefinitions,
+    ) {
     }
 
     /**
@@ -607,9 +604,7 @@ class ClientResolver
                 $args['s3_us_east_1_regional_endpoint'] = ['mode' => $config->getS3UsEast1RegionalEndpoints()];
             }
 
-            if (!isset($args['http'])) {
-                $args['http'] = [];
-            }
+            $args['http'] ??= [];
             if (
                 !isset($args['http']['connect_timeout'])
                 && !is_null($config->getConnectTimeoutInMillis())
@@ -1057,7 +1052,7 @@ class ClientResolver
             if (!is_array($inputUserAgent)) {
                 $inputUserAgent = [$inputUserAgent];
             }
-            $inputUserAgent = array_map('strval', $inputUserAgent);
+            $inputUserAgent = array_map(strval(...), $inputUserAgent);
             $userAgent = array_merge($userAgent, $inputUserAgent);
         }
 

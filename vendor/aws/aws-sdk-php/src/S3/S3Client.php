@@ -2484,7 +2484,7 @@ class S3Client extends AwsClient implements S3ClientInterface
                     'doc'     => 'Set to true to allow passed in ARNs to override'
                         . ' client region. Accepts...',
                     'fn' => [__CLASS__, '_apply_use_arn_region'],
-                    'default' => [UseArnRegionConfigurationProvider::class, 'defaultProvider'],
+                    'default' => UseArnRegionConfigurationProvider::defaultProvider(...),
                 ],
                 'use_accelerate_endpoint' => [
                     'type' => 'config',
@@ -2600,7 +2600,6 @@ class S3Client extends AwsClient implements S3ClientInterface
         $this->addBuiltIns($args);
         parent::__construct($args);
         $stack = $this->getHandlerList();
-        $config = $this->getConfig();
         $stack->appendInit(SSECMiddleware::wrap($this->getEndpoint()->getScheme()), 's3.ssec');
         $stack->appendBuild(
             ApplyChecksumMiddleware::wrap($this->getApi(), $this->getConfig()),

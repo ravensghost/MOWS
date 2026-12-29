@@ -183,7 +183,7 @@ class CredentialProvider
 
         return self::memoize(
             call_user_func_array(
-                [CredentialProvider::class, 'chain'],
+                CredentialProvider::chain(...),
                 array_values($defaultChain)
             )
         );
@@ -757,7 +757,7 @@ class CredentialProvider
 
         try {
             trigger_error($message, E_USER_WARNING);
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             error_log($message);
         }
     }
@@ -921,7 +921,7 @@ class CredentialProvider
         $filename = null,
         $config = []
     ) {
-        $filename = $filename ?? self::getConfigFileName();
+        $filename ??= self::getConfigFileName();
 
         return function () use ($ssoProfileName, $filename, $config) {
             if (!@is_readable($filename)) {
@@ -1212,7 +1212,7 @@ class CredentialProvider
             if (isset($processData['Expiration'])) {
                 try {
                     $expiration = new DateTimeResult($processData['Expiration']);
-                } catch (\Exception $e) {
+                } catch (\Exception) {
                     return self::reject("credential_process returned invalid expiration");
                 }
                 $now = new DateTimeResult();
@@ -1573,10 +1573,8 @@ class CredentialProvider
      */
     public static function getCredentialsFileName($filename): string
     {
-        if (!isset($filename)) {
-            $filename = getenv(self::ENV_SHARED_CREDENTIALS_FILE) ?:
-                (self::getHomeDir() . '/.aws/credentials');
-        }
+        $filename ??= getenv(self::ENV_SHARED_CREDENTIALS_FILE) ?:
+            (self::getHomeDir() . '/.aws/credentials');
 
         return $filename;
     }
@@ -1706,7 +1704,7 @@ class CredentialProvider
         }
         try {
             $expiration = (new DateTimeResult($tokenData['expiresAt']))->getTimestamp();
-        } catch (\Exception $e) {
+        } catch (\Exception) {
             return self::rejectNonRecoverable("Cached SSO credentials returned an invalid expiration");
         }
         $now = time();

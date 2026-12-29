@@ -21,11 +21,11 @@ final class DownloadRequest extends AbstractTransferRequest
         'target_part_size_bytes' => 'int',
     ];
 
-    private string|array|null $source;
+    private readonly string|array|null $source;
 
-    private array $downloadRequestArgs;
+    private readonly array $downloadRequestArgs;
 
-    private ?AbstractDownloadHandler $downloadHandler;
+    private readonly ?AbstractDownloadHandler $downloadHandler;
 
     /**
      * @param string|array|null $source The object to be downloaded from S3.
@@ -65,9 +65,7 @@ final class DownloadRequest extends AbstractTransferRequest
         $this->source = $source;
         $this->downloadRequestArgs = $downloadRequestArgs;
         $this->config = $config;
-        if ($downloadHandler === null) {
-            $downloadHandler = new StreamDownloadHandler();
-        }
+        $downloadHandler ??= new StreamDownloadHandler();
         $this->downloadHandler = $downloadHandler;
     }
 

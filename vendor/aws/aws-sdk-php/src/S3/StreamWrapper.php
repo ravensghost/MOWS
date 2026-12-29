@@ -307,7 +307,7 @@ class StreamWrapper
 
                 // Attempt to stat and cache regular object
                 return $this->formatUrlStat($result->toArray());
-            } catch (S3Exception $e) {
+            } catch (S3Exception) {
                 // Maybe this isn't an actual key, but a prefix. Do a prefix
                 // listing of objects to determine.
                 $result = $this->getClient()->listObjects([
@@ -415,9 +415,7 @@ class StreamWrapper
         $op = ['Bucket' => $params['Bucket']];
         $this->openedBucket = $params['Bucket'];
 
-        if ($delimiter === null) {
-            $delimiter = '/';
-        }
+        $delimiter ??= '/';
 
         if ($delimiter) {
             $op['Delimiter'] = $delimiter;
@@ -761,7 +759,7 @@ class StreamWrapper
             $this->body = $client->getObject($this->getOptions(true))['Body'];
             $this->body->seek(0, SEEK_END);
             return true;
-        } catch (S3Exception $e) {
+        } catch (S3Exception) {
             // The object does not exist, so use a simple write stream
             return $this->openWriteStream();
         }

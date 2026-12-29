@@ -214,9 +214,7 @@ class S3EncryptionClientV2 extends AbstractCryptoClientV2
         )->then(
             function ($putObjectContents) use ($strategy, $envelope) {
                 list($bodyStream, $args) = $putObjectContents;
-                if ($strategy === null) {
-                    $strategy = self::getDefaultStrategy();
-                }
+                $strategy ??= self::getDefaultStrategy();
 
                 $updatedArgs = $strategy->save($envelope, $args);
                 $updatedArgs['Body'] = $bodyStream;
@@ -345,7 +343,7 @@ class S3EncryptionClientV2 extends AbstractCryptoClientV2
         $provider = $this->getMaterialsProvider($args);
         unset($args['@MaterialsProvider']);
 
-        $keyCommitmentPolicy = $this->getKeyCommitmentPolicy($args);
+        $this->getKeyCommitmentPolicy($args);
 
         $instructionFileSuffix = $this->getInstructionFileSuffix($args);
         unset($args['@InstructionFileSuffix']);
@@ -387,12 +385,10 @@ class S3EncryptionClientV2 extends AbstractCryptoClientV2
                     $strategy,
                     $args
                 ) {
-                    if ($strategy === null) {
-                        $strategy = $this->determineGetObjectStrategy(
-                            $result,
-                            $instructionFileSuffix
-                        );
-                    }
+                    $strategy ??= $this->determineGetObjectStrategy(
+                        $result,
+                        $instructionFileSuffix
+                    );
 
                     $envelope = $strategy->load($args + [
                         'Metadata' => $result['Metadata']

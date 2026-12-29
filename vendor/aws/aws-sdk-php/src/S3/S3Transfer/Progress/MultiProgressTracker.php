@@ -8,37 +8,17 @@ final class MultiProgressTracker extends AbstractTransferListener implements Pro
 {
     private const CLEAR_ASCII_CODE = "\033[2J\033[H";
 
-    private array $singleProgressTrackers;
-
-    /** @var resource */
-    private mixed $output;
-
-    private int $transferCount;
-
-    private int $completed;
-
-    private int $failed;
-
-    private readonly ProgressBarFactoryInterface|Closure|null $progressBarFactory;
-
     /**
      * @param mixed|false|resource $output
      */
     public function __construct(
-        array $singleProgressTrackers = [],
-        mixed $output = STDOUT,
-        int $transferCount = 0,
-        int $completed = 0,
-        int $failed = 0,
-        ProgressBarFactoryInterface|Closure|null $progressBarFactory = null
-    )
-    {
-        $this->singleProgressTrackers = $singleProgressTrackers;
-        $this->output = $output;
-        $this->transferCount = $transferCount;
-        $this->completed = $completed;
-        $this->failed = $failed;
-        $this->progressBarFactory = $progressBarFactory;
+        private array $singleProgressTrackers = [],
+        private readonly mixed $output = STDOUT,
+        private int $transferCount = 0,
+        private int $completed = 0,
+        private int $failed = 0,
+        private readonly ProgressBarFactoryInterface|Closure|null $progressBarFactory = null,
+    ) {
     }
 
     public function getSingleProgressTrackers(): array
@@ -148,7 +128,7 @@ final class MultiProgressTracker extends AbstractTransferListener implements Pro
     {
         fwrite($this->output, self::CLEAR_ASCII_CODE);
         $percentsSum = 0;
-        foreach ($this->singleProgressTrackers as $_ => $progressTracker) {
+        foreach ($this->singleProgressTrackers as $progressTracker) {
             $progressTracker->showProgress();
             $percentsSum += $progressTracker->getProgressBar()->getPercentCompleted();
         }

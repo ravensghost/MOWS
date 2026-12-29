@@ -158,7 +158,7 @@ final readonly class JobRunner
         $deadline = TimeLimitHandler::deadlineForChildProcess();
 
         // a process can only be terminated at a deadline while it is waited
-        // for when its output does not have to be read from pipes
+        // for when its output does not have to be read from a pipe
         $running = $this->startProcess($job, $temporaryFile, $deadline !== null);
 
         $running->write($job->code());
@@ -199,7 +199,7 @@ final readonly class JobRunner
      *
      * @throws PhpProcessException
      */
-    private function startProcess(Job $job, ?string $temporaryFile, bool $writeOutputToFiles): RunningJob
+    private function startProcess(Job $job, ?string $temporaryFile, bool $writeStdoutToFile): RunningJob
     {
         $environmentVariables = null;
 
@@ -225,9 +225,16 @@ final readonly class JobRunner
                 1 => $mergedOutputStream,
                 2 => $mergedOutputStream,
             ];
-        } elseif ($writeOutputToFiles) {
-            $stdoutFile = tmpfile();
+        } else {
+            // The standard error is never written to a pipe: when both streams
+            // are pipes that are read one after the other then the process
+            // blocks once the buffer of the pipe that is not being read from
+            // is full. It never blocks on a file.
             $stderrFile = tmpfile();
+
+            if ($writeStdoutToFile) {
+                $stdoutFile = tmpfile();
+            }
 
             if ($stdoutFile === false || $stderrFile === false) {
                 // @codeCoverageIgnoreStart
@@ -237,15 +244,13 @@ final readonly class JobRunner
 
             $pipeSpec = [
                 0 => ['pipe', 'r'],
-                1 => $stdoutFile,
+                1 => ['pipe', 'w'],
                 2 => $stderrFile,
             ];
-        } else {
-            $pipeSpec = [
-                0 => ['pipe', 'r'],
-                1 => ['pipe', 'w'],
-                2 => ['pipe', 'w'],
-            ];
+
+            if ($stdoutFile !== null) {
+                $pipeSpec[1] = $stdoutFile;
+            }
         }
 
         $process = proc_open(
