@@ -33,14 +33,6 @@
 }
 
 @font-face {
-    font-family: "Aurebesh Af Canon";
-    src: url('/fonts/aurebesh-af-canon.woff2') format('woff2');
-    font-weight: normal;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
     font-family: "Babylon5";
     src: url('/fonts/babylon5-regular.woff2') format('woff2');
     font-weight: normal;
@@ -618,25 +610,9 @@
 
 @font-face {
     font-family: "Notoserifdisplay";
-    src: url('/fonts/notoserifdisplay-blackitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay";
     src: url('/fonts/notoserifdisplay-bold.woff2') format('woff2');
     font-weight: bold;
     font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay";
-    src: url('/fonts/notoserifdisplay-bolditalic.woff2') format('woff2');
-    font-weight: bold;
-    font-style: italic;
     font-display: swap;
 }
 
@@ -650,57 +626,9 @@
 
 @font-face {
     font-family: "Notoserifdisplay Condensed";
-    src: url('/fonts/notoserifdisplay-condensed-blackitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Condensed";
     src: url('/fonts/notoserifdisplay-condensed-bold.woff2') format('woff2');
     font-weight: bold;
     font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Condensed";
-    src: url('/fonts/notoserifdisplay-condensed-bolditalic.woff2') format('woff2');
-    font-weight: bold;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Condensed Extra";
-    src: url('/fonts/notoserifdisplay-condensed-extrabold.woff2') format('woff2');
-    font-weight: bold;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Condensed Extra";
-    src: url('/fonts/notoserifdisplay-condensed-extrabolditalic.woff2') format('woff2');
-    font-weight: bold;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Condensed Extra";
-    src: url('/fonts/notoserifdisplay-condensed-extralight.woff2') format('woff2');
-    font-weight: normal;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Condensed Extra";
-    src: url('/fonts/notoserifdisplay-condensed-extralightitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
     font-display: swap;
 }
 
@@ -722,25 +650,9 @@
 
 @font-face {
     font-family: "Notoserifdisplay Condensed";
-    src: url('/fonts/notoserifdisplay-condensed-lightitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Condensed";
     src: url('/fonts/notoserifdisplay-condensed-medium.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Condensed";
-    src: url('/fonts/notoserifdisplay-condensed-mediumitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
     font-display: swap;
 }
 
@@ -753,50 +665,10 @@
 }
 
 @font-face {
-    font-family: "Notoserifdisplay Condensed";
-    src: url('/fonts/notoserifdisplay-condensed-semibold.woff2') format('woff2');
-    font-weight: bold;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Condensed";
-    src: url('/fonts/notoserifdisplay-condensed-semibolditalic.woff2') format('woff2');
-    font-weight: bold;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
     font-family: "Notoserifdisplay Condensed Thin";
     src: url('/fonts/notoserifdisplay-condensed-thin.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Condensed Thin";
-    src: url('/fonts/notoserifdisplay-condensed-thinitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Extra";
-    src: url('/fonts/notoserifdisplay-extrabold.woff2') format('woff2');
-    font-weight: bold;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Extra";
-    src: url('/fonts/notoserifdisplay-extrabolditalic.woff2') format('woff2');
-    font-weight: bold;
-    font-style: italic;
     font-display: swap;
 }
 
@@ -810,57 +682,9 @@
 
 @font-face {
     font-family: "Notoserifdisplay Extracondensed";
-    src: url('/fonts/notoserifdisplay-extracondensed-blackitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Extracondensed";
     src: url('/fonts/notoserifdisplay-extracondensed-bold.woff2') format('woff2');
     font-weight: bold;
     font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Extracondensed";
-    src: url('/fonts/notoserifdisplay-extracondensed-bolditalic.woff2') format('woff2');
-    font-weight: bold;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Extracondensed Extra";
-    src: url('/fonts/notoserifdisplay-extracondensed-extrabold.woff2') format('woff2');
-    font-weight: bold;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Extracondensed Extra";
-    src: url('/fonts/notoserifdisplay-extracondensed-extrabolditalic.woff2') format('woff2');
-    font-weight: bold;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Extracondensed Extra";
-    src: url('/fonts/notoserifdisplay-extracondensed-extralight.woff2') format('woff2');
-    font-weight: normal;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Extracondensed Extra";
-    src: url('/fonts/notoserifdisplay-extracondensed-extralightitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
     font-display: swap;
 }
 
@@ -882,25 +706,9 @@
 
 @font-face {
     font-family: "Notoserifdisplay Extracondensed";
-    src: url('/fonts/notoserifdisplay-extracondensed-lightitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Extracondensed";
     src: url('/fonts/notoserifdisplay-extracondensed-medium.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Extracondensed";
-    src: url('/fonts/notoserifdisplay-extracondensed-mediumitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
     font-display: swap;
 }
 
@@ -913,50 +721,10 @@
 }
 
 @font-face {
-    font-family: "Notoserifdisplay Extracondensed";
-    src: url('/fonts/notoserifdisplay-extracondensed-semibold.woff2') format('woff2');
-    font-weight: bold;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Extracondensed";
-    src: url('/fonts/notoserifdisplay-extracondensed-semibolditalic.woff2') format('woff2');
-    font-weight: bold;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
     font-family: "Notoserifdisplay Extracondensed Thin";
     src: url('/fonts/notoserifdisplay-extracondensed-thin.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Extracondensed Thin";
-    src: url('/fonts/notoserifdisplay-extracondensed-thinitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Extra";
-    src: url('/fonts/notoserifdisplay-extralight.woff2') format('woff2');
-    font-weight: normal;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Extra";
-    src: url('/fonts/notoserifdisplay-extralightitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
     font-display: swap;
 }
 
@@ -978,49 +746,9 @@
 
 @font-face {
     font-family: "Notoserifdisplay";
-    src: url('/fonts/notoserifdisplay-lightitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay";
-    src: url('/fonts/notoserifdisplay-medium.woff2') format('woff2');
-    font-weight: normal;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay";
-    src: url('/fonts/notoserifdisplay-mediumitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay";
     src: url('/fonts/notoserifdisplay-regular.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay";
-    src: url('/fonts/notoserifdisplay-semibold.woff2') format('woff2');
-    font-weight: bold;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay";
-    src: url('/fonts/notoserifdisplay-semibolditalic.woff2') format('woff2');
-    font-weight: bold;
-    font-style: italic;
     font-display: swap;
 }
 
@@ -1034,57 +762,9 @@
 
 @font-face {
     font-family: "Notoserifdisplay Semicondensed";
-    src: url('/fonts/notoserifdisplay-semicondensed-blackitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Semicondensed";
     src: url('/fonts/notoserifdisplay-semicondensed-bold.woff2') format('woff2');
     font-weight: bold;
     font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Semicondensed";
-    src: url('/fonts/notoserifdisplay-semicondensed-bolditalic.woff2') format('woff2');
-    font-weight: bold;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Semicondensed Extra";
-    src: url('/fonts/notoserifdisplay-semicondensed-extrabold.woff2') format('woff2');
-    font-weight: bold;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Semicondensed Extra";
-    src: url('/fonts/notoserifdisplay-semicondensed-extrabolditalic.woff2') format('woff2');
-    font-weight: bold;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Semicondensed Extra";
-    src: url('/fonts/notoserifdisplay-semicondensed-extralight.woff2') format('woff2');
-    font-weight: normal;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Semicondensed Extra";
-    src: url('/fonts/notoserifdisplay-semicondensed-extralightitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
     font-display: swap;
 }
 
@@ -1106,25 +786,9 @@
 
 @font-face {
     font-family: "Notoserifdisplay Semicondensed";
-    src: url('/fonts/notoserifdisplay-semicondensed-lightitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Semicondensed";
     src: url('/fonts/notoserifdisplay-semicondensed-medium.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Semicondensed";
-    src: url('/fonts/notoserifdisplay-semicondensed-mediumitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
     font-display: swap;
 }
 
@@ -1137,22 +801,6 @@
 }
 
 @font-face {
-    font-family: "Notoserifdisplay Semicondensed";
-    src: url('/fonts/notoserifdisplay-semicondensed-semibold.woff2') format('woff2');
-    font-weight: bold;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Semicondensed";
-    src: url('/fonts/notoserifdisplay-semicondensed-semibolditalic.woff2') format('woff2');
-    font-weight: bold;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
     font-family: "Notoserifdisplay Semicondensed Thin";
     src: url('/fonts/notoserifdisplay-semicondensed-thin.woff2') format('woff2');
     font-weight: normal;
@@ -1161,26 +809,10 @@
 }
 
 @font-face {
-    font-family: "Notoserifdisplay Semicondensed Thin";
-    src: url('/fonts/notoserifdisplay-semicondensed-thinitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
     font-family: "Notoserifdisplay Thin";
     src: url('/fonts/notoserifdisplay-thin.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Notoserifdisplay Thin";
-    src: url('/fonts/notoserifdisplay-thinitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
     font-display: swap;
 }
 
@@ -1306,41 +938,9 @@
 
 @font-face {
     font-family: "Playfairdisplay";
-    src: url('/fonts/playfairdisplay-blackitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Playfairdisplay";
     src: url('/fonts/playfairdisplay-bold.woff2') format('woff2');
     font-weight: bold;
     font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Playfairdisplay";
-    src: url('/fonts/playfairdisplay-bolditalic.woff2') format('woff2');
-    font-weight: bold;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Playfairdisplay Extra";
-    src: url('/fonts/playfairdisplay-extrabold.woff2') format('woff2');
-    font-weight: bold;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Playfairdisplay Extra";
-    src: url('/fonts/playfairdisplay-extrabolditalic.woff2') format('woff2');
-    font-weight: bold;
-    font-style: italic;
     font-display: swap;
 }
 
@@ -1354,41 +954,9 @@
 
 @font-face {
     font-family: "Playfairdisplay";
-    src: url('/fonts/playfairdisplay-medium.woff2') format('woff2');
-    font-weight: normal;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Playfairdisplay";
-    src: url('/fonts/playfairdisplay-mediumitalic.woff2') format('woff2');
-    font-weight: normal;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Playfairdisplay";
     src: url('/fonts/playfairdisplay-regular.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Playfairdisplay";
-    src: url('/fonts/playfairdisplay-semibold.woff2') format('woff2');
-    font-weight: bold;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Playfairdisplay";
-    src: url('/fonts/playfairdisplay-semibolditalic.woff2') format('woff2');
-    font-weight: bold;
-    font-style: italic;
     font-display: swap;
 }
 
@@ -1539,14 +1107,6 @@
 @font-face {
     font-family: "Special Elite";
     src: url('/fonts/special-elite-regular.woff2') format('woff2');
-    font-weight: normal;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Specialelite";
-    src: url('/fonts/specialelite-regular.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
     font-display: swap;
