@@ -1,18 +1,210 @@
 /* ==========================================================================
-   MASTER STYLESHEET ENTRY (Native CSS Cascade Layers)
-   Cascade precedence: base < layout < visual < skin < utilities
+   MASTER STYLESHEET ENTRY (Tailwind CSS v4 + Auto-Built Skin Variables)
    ========================================================================== */
 
-@layer base, layout, visual, skin, utilities;
-
-/* --------------------------------------------------------------------------
-   1. LIBRARY & BASE IMPORTS (Lowest Precedence — layer(base))
-   -------------------------------------------------------------------------- */
-
-@import 'tom-select/dist/css/tom-select.default.css' layer(base);
-@import 'flatpickr/dist/flatpickr.min.css' layer(base);
+/* 1. Installed Third-Party Library Styles (Loaded in base layer) */
+@import './bootstrap-icons.min.css' layer(base);
 @import 'tippy.js/dist/tippy.css' layer(base);
-@import 'dropzone/dist/dropzone.css' layer(base);
 @import 'glightbox/dist/css/glightbox.css' layer(base);
-@import url('bootstrap-icons.min.css') layer(base);
-@import url('fonts.css') layer(base);
+
+/* 2. Tailwind CSS v4 Engine */
+@import 'tailwindcss';
+
+/* 3. Semantic @theme Tokens Mapped to Auto-Built public/skins/{slug}/css/theme.css
+      (theme.css is NEVER hand-coded — managed via ThematicBindingService) */
+@theme {
+   /* Typography (Tailwind v4 applies --font-sans to <html> automatically) */
+   --font-sans: var(--theme-font, 'Inter', ui-sans-serif, system-ui, sans-serif);
+   --font-mono: var(--theme-font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+
+   /* Core Surfaces & Panels */
+   --color-body: var(--theme-bg, #111827ff);
+   --color-panel-body: var(--theme-bg-panel-body, var(--theme-bg-panel-colour, #111827ff));
+   --color-panel-header: var(--theme-bg-panel-header, var(--theme-bg-panel-header-colour, #1f2937ff));
+   --color-panel-sub: var(--theme-bg-panel-sub, var(--theme-bg-panel-sub-colour, #1f293766));
+   --color-panel-border: var(--theme-border-panel, var(--theme-border-colour, #374151ff));
+   --color-panel-hover: var(--theme-bg-panel-hover, #37415166);
+   --color-backdrop: var(--theme-bg-backdrop-colour, #00000080);
+
+   /* Typography Colours */
+   --color-text-h: var(--theme-text-h, #ffffffff);
+   --color-text-p: var(--theme-text-p, #f3f4f6ff);
+   --color-text-muted: var(--theme-text-muted, #9ca3afff);
+   --color-accent: var(--theme-text-accent, #3b82f6ff);
+
+   /* Semantic Actions & Statuses */
+   --color-primary: var(--theme-bg-primary, var(--theme-bg-primary-colour, #3b82f6ff));
+   --color-secondary: var(--theme-bg-secondary, var(--theme-bg-secondary-colour, #1f2937ff));
+   --color-success: var(--theme-bg-success, var(--theme-bg-success-colour, #16a34aff));
+   --color-warning: var(--theme-bg-warning, var(--theme-bg-warning-colour, #eab308ff));
+   --color-danger: var(--theme-bg-danger, var(--theme-bg-danger-colour, #ef4444ff));
+   --color-info: var(--theme-border-info-colour, #0ea5e9ff);
+
+   /* Form Controls */
+   --color-input: var(--theme-bg-input-colour, #1f2937ff);
+   --color-input-border: var(--theme-border-input-colour, #4b5563ff);
+   --color-input-text: var(--theme-text-input-colour, #ffffffff);
+
+   /* Layout Container Width */
+   --container-site: var(--theme-width-container-max, 1200px);
+}
+
+/* 4. Base Layer: Cross-OS Parity, Accessibility, Ergonomics & Print */
+@layer base {
+   :root {
+      color-scheme: var(--theme-color-scheme, dark);
+   }
+
+   html {
+      scrollbar-gutter: stable;
+   }
+
+   body {
+      background-color: var(--color-body);
+      color: var(--color-text-p);
+      -webkit-font-smoothing: antialiased;
+   }
+
+   [x-cloak] {
+      display: none !important;
+   }
+
+   /* Per-user root UI font scaling (distance & low-vision reading) */
+   html[data-ui-font-scale='112.5'] {
+      font-size: 112.5%;
+   }
+
+   html[data-ui-font-scale='125'] {
+      font-size: 125%;
+   }
+
+   html[data-ui-font-scale='150'] {
+      font-size: 150%;
+   }
+
+   /* Per-user self-hosted reading font overrides */
+   html[data-reading-font='Open Dyslexic'] body,
+   html[data-reading-font='Open Dyslexic'] .tiptap-content {
+      font-family: 'Open Dyslexic', sans-serif;
+   }
+
+   html[data-reading-font='Inter'] body,
+   html[data-reading-font='Inter'] .tiptap-content {
+      font-family: 'Inter', sans-serif;
+   }
+
+   /* Per-user compact chrome mode */
+   html[data-compact-chrome='1'] header,
+   html[data-compact-chrome='1'] nav {
+      padding-top: 0.35rem;
+      padding-bottom: 0.35rem;
+   }
+
+   /* Per-user high-visibility keyboard & pointer focus ring */
+   html[data-high-visibility-focus='1'] a:focus-visible,
+   html[data-high-visibility-focus='1'] button:focus-visible,
+   html[data-high-visibility-focus='1'] input:focus-visible,
+   html[data-high-visibility-focus='1'] select:focus-visible,
+   html[data-high-visibility-focus='1'] textarea:focus-visible,
+   html[data-high-visibility-focus='1'] [tabindex]:focus-visible {
+      outline: 3px solid var(--color-accent);
+      outline-offset: 2px;
+   }
+
+   /* Per-user opt-out for site-wide Alert Lighting washes & ambient pulses */
+   html[data-disable-alert-tinting='1'][data-site-alert] {
+      --site-alert-ambient-tint: transparent;
+      --site-alert-accent-override: initial;
+   }
+
+   html[data-disable-alert-tinting='1'] [data-site-alert-pulse] {
+      animation: none;
+   }
+
+   /* Preserve native browser spellcheck & selection inside TipTap ProseMirror */
+   .ProseMirror {
+      user-select: text;
+      -webkit-user-select: text;
+   }
+
+   /* Prevent iOS Safari auto-zoom on form inputs below 768px */
+   @media (max-width: 767px) {
+
+      input,
+      select,
+      textarea,
+      .ProseMirror {
+         font-size: 1rem;
+      }
+   }
+
+   /* Short-viewport ergonomics (e.g. 4K displays at 300% OS scaling) */
+   @media (max-height: 700px) {
+
+      header,
+      nav {
+         padding-top: 0.35rem;
+         padding-bottom: 0.35rem;
+      }
+   }
+
+   /* Zero-dependency print stylesheet for Folios, Atlases & Character Sheets */
+   @media print {
+
+      nav,
+      .layout-dock-track,
+      .drawer-panel,
+      .mobile-nav-bottom_bar,
+      .mobile-drawer-fab,
+      [data-print-hide] {
+         display: none !important;
+      }
+
+      body {
+         background: #ffffff !important;
+         color: #111827 !important;
+      }
+   }
+}
+
+/* 5. Component Layer: Third-Party Skin Hooks & Reading Surfaces */
+@layer components {
+
+   /* Tippy.js theme-aware tooltip styling */
+   .tippy-box {
+      background-color: var(--color-panel-header);
+      color: var(--color-text-p);
+      border: 1px solid var(--color-panel-border);
+      border-radius: var(--theme-border-radius, 0.375rem);
+      font-size: 0.75rem;
+   }
+
+   .tippy-content {
+      padding: 0.35rem 0.65rem;
+   }
+
+   .tippy-arrow {
+      color: var(--color-panel-header);
+   }
+
+   /* Full-viewport mobile modal sheet with iOS dynamic toolbar & notch safe areas */
+   .modal-sheet-mobile {
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100vh;
+      max-height: 100dvh;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+   }
+
+   /* Comfortable reading measure for long-form prose */
+   .prose-measure {
+      max-width: 72ch;
+   }
+
+   /* Active paragraph highlight for Dyslexia Read-Aloud TTS */
+   .tts-active-paragraph {
+      background-color: color-mix(in srgb, var(--color-accent) 15%, transparent);
+      border-radius: 0.25rem;
+   }
+}

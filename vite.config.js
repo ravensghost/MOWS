@@ -1,13 +1,15 @@
 // vite.config.js
 import { defineConfig } from 'vitest/config';
 import laravel from 'laravel-vite-plugin';
+import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath, URL } from 'node:url';
 
 const isVitest = Boolean(process.env.VITEST);
 
 export default defineConfig({
     plugins: [
-        // Skip laravel-vite-plugin during Vitest runs so it does not alter module resolution or write a hot file
+        // Skip Vite asset plugins during Vitest runs so they do not alter module resolution or write a hot file
+        !isVitest && tailwindcss(),
         !isVitest &&
         laravel({
             input: [

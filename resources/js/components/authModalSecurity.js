@@ -1,9 +1,40 @@
 // resources/js/components/authModalSecurity.js
-import {
-    arrayBufferToBase64Url,
-    base64UrlToUint8Array,
-    isWebAuthnSupported,
-} from '../managers/accountSecurityManager';
+// resources/js/components/authModalSecurity.js
+
+function isWebAuthnSupported() {
+    return typeof window !== 'undefined'
+        && window.isSecureContext
+        && typeof window.PublicKeyCredential !== 'undefined'
+        && typeof navigator.credentials?.get === 'function';
+}
+
+function base64UrlToUint8Array(base64Url) {
+    const padded = String(base64Url || '')
+        .replace(/-/g, '+')
+        .replace(/_/g, '/')
+        .padEnd(Math.ceil(String(base64Url || '').length / 4) * 4, '=');
+    const binary = window.atob(padded);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+        bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+}
+
+function arrayBufferToBase64Url(buffer) {
+    if (!buffer) {
+        return '';
+    }
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    for (let i = 0; i < bytes.byteLength; i += 1) {
+        binary += String.fromCharCode(bytes[i]);
+    }
+    return window.btoa(binary)
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/g, '');
+}
 
 /**
  * Convert JSON-serialised `lbuchs/webauthn` get arguments into native
