@@ -75,7 +75,11 @@ class ViewComposerServiceProvider extends ServiceProvider
                 $globalSettings = is_array($batched[Configuration::CACHE_KEY] ?? null)
                     ? $batched[Configuration::CACHE_KEY]
                     : Cache::rememberForever(Configuration::CACHE_KEY, static function (): array {
-                        return Configuration::whereNot('configuration_token', 'like', 'theme_%')
+                        return Configuration::query()
+                            ->where(static function ($query): void {
+                                $query->whereNot('configuration_token', 'like', 'theme_%')
+                                    ->orWhere('configuration_token', 'theme_governance');
+                            })
                             ->pluck('configuration_payload', 'configuration_token')
                             ->toArray();
                     });

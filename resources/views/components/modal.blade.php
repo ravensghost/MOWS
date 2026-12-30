@@ -6,6 +6,7 @@
     'maxWidth' => 'max-w-lg',
     'closeOnOutside' => true,
     'backdropClass' => '',
+    'stateKey' => null,
     'activeBooks' => null,
     'allCharacters' => [],
     'languageRatings' => [],
@@ -29,13 +30,19 @@
         }
     }
 
-    $resolvedWidth = match($maxWidth) {
+    $resolvedWidth = match ($maxWidth) {
         '4xl', 'max-w-4xl' => 'max-w-4xl',
         'lg', 'max-w-lg' => 'max-w-lg',
         default => $maxWidth,
     };
 
     $closeExpression = $onClose ?? ($show . ' = false');
+    $cleanStateKey = is_string($stateKey) ? trim($stateKey) : '';
+
+    // Opt-in @alpinejs/persist state key is strictly reserved for `type="drawer"` workspace panels
+    $drawerPersistKey = ($type === 'drawer' && $cleanStateKey !== '')
+        ? 'drawer_state:'.$cleanStateKey
+        : null;
 @endphp
 
 @switch($type)
@@ -111,6 +118,7 @@
             :resolved-width="$resolvedWidth"
             :close-on-outside="$closeOnOutside"
             :backdrop-class="$backdropClass"
+            :persist-key="$drawerPersistKey"
             {{ $attributes }}>
             @if(isset($top))
                 <x-slot:top>{{ $top }}</x-slot:top>

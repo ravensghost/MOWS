@@ -24,8 +24,9 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::post('/dashboard/loa', [DashboardController::class, 'updateLoa'])->name('dashboard.loa');
 
-    // Profile Management
+    // Profile & User Configurations Management
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::patch('/profile/configurations', [ProfileController::class, 'updateConfigurations'])->name('profile.configurations.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     // Story Engine: Folio Authoring & Co-Writing Locks

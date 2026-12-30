@@ -33,6 +33,23 @@
         $layoutFlags = \App\Models\Book::defaultLayoutAttributesForUrl((string) ($activeBook->book_url ?? '/'));
     }
 
+    // Apply per-user container_width_override (full | boxed) unless the Book is width-locked or an explicit prop override is passed
+    $bookUrlNormalised = strtolower(trim((string) ($activeBook->book_url ?? '')));
+    $isContainerWidthLocked = ($activeBook instanceof \App\Models\Book && $activeBook->getAttr('container_width_locked', '0') === '1')
+        || $bookUrlNormalised === '/admin/books-grid-builder';
+
+    if (! $isContainerWidthLocked && ($containerWidth === null || trim((string) $containerWidth) === '')) {
+        $authUser = auth()->user();
+        if ($authUser && method_exists($authUser, 'getAttr')) {
+            $userWidthOverride = strtolower(trim((string) $authUser->getAttr('container_width_override', 'default')));
+            if ($userWidthOverride === 'full') {
+                $layoutFlags['container_width'] = 'w-full';
+            } elseif ($userWidthOverride === 'boxed') {
+                $layoutFlags['container_width'] = 'max-w-container';
+            }
+        }
+    }
+
     $propOverrides = [
         'container_width' => $containerWidth,
         'nav_orientation' => $navOrientation,
@@ -126,9 +143,9 @@
 @endphp
 
 <div class="min-h-screen w-full {{ $isDockMode ? 'layout-shell-dock ' . $dockEdgeClass : 'flex flex-col' }} {{ $bottomBarPaddingClass }}"
-     data-layout-container="{{ $layoutFlags['container_width'] }}"
-     data-nav-orientation="{{ $layoutFlags['nav_orientation'] }}"
-     data-mobile-nav-mode="{{ $layoutFlags['mobile_nav_mode'] }}">
+    data-layout-container="{{ $layoutFlags['container_width'] }}"
+    data-nav-orientation="{{ $layoutFlags['nav_orientation'] }}"
+    data-mobile-nav-mode="{{ $layoutFlags['mobile_nav_mode'] }}">
 
     @if($isDockMode && $layoutFlags['dock_edge'] === 'left')
         <aside class="layout-dock-track">

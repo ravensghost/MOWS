@@ -17,7 +17,8 @@ class ConfigurationService
     public const CACHE_KEY = Configuration::CACHE_KEY;
 
     /**
-     * Retrieve all non-theme global configurations as a plain key-value array.
+     * Retrieve all global configurations as a plain key-value array
+     * (excluding legacy `theme_%` token rows whilst retaining `theme_governance`).
      *
      * @return array<string, mixed>
      */
@@ -25,7 +26,11 @@ class ConfigurationService
     {
         try {
             return Cache::rememberForever(self::CACHE_KEY, static function (): array {
-                return Configuration::whereNot('configuration_token', 'like', 'theme_%')
+                return Configuration::query()
+                    ->where(static function ($query): void {
+                        $query->whereNot('configuration_token', 'like', 'theme_%')
+                            ->orWhere('configuration_token', 'theme_governance');
+                    })
                     ->pluck('configuration_payload', 'configuration_token')
                     ->toArray();
             });

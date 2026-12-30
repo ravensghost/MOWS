@@ -41,6 +41,14 @@
 
     $tocGroupLabelMap = $tocGroupLabelMap ?? [];
     $mobilePrimaryIcons = $topLevelNav->take(4);
+
+    // Resolve per-user accordion/group default state once from eager-loaded user_attributes (zero extra SQL queries)
+    $authUser = auth()->user();
+    $tabDefaultState = ($authUser && method_exists($authUser, 'getAttr'))
+        ? strtolower(trim((string) $authUser->getAttr('tab_default_state', 'default')))
+        : 'default';
+    $rememberNavState = $tabDefaultState === 'remember';
+    $defaultGroupExpanded = $tabDefaultState === 'open' ? 'true' : 'false';
 @endphp
 
 <div x-data="{
@@ -70,11 +78,11 @@
             this.activeFlyout = this.activeFlyout === id ? null : id;
         }
     }"
-     @keydown.escape.window="drawerOpen = false; activeDropdown = null; activeFlyout = null"
-     data-global-sync="navigation"
-     data-nav-orientation="{{ $navOrientation }}"
-     data-mobile-nav-mode="{{ $mobileNavMode }}"
-     class="{{ $isDock ? 'h-full w-full' : 'w-full' }}">
+    @keydown.escape.window="drawerOpen = false; activeDropdown = null; activeFlyout = null"
+    data-global-sync="navigation"
+    data-nav-orientation="{{ $navOrientation }}"
+    data-mobile-nav-mode="{{ $mobileNavMode }}"
+    class="{{ $isDock ? 'h-full w-full' : 'w-full' }}">
 
     @if($isDock)
         {{-- Optional Desktop Side Dock Mode (3 vertical zones: top / scrollable middle / pinned bottom) --}}
@@ -110,25 +118,25 @@
 
                     @if($children->isNotEmpty())
                         <div class="relative hover-flyout-trigger"
-                             @mouseenter="if (supportsHover()) openFlyout({{ $entry->id }})"
-                             @mouseleave="scheduleCloseFlyout({{ $entry->id }})"
-                             @click.outside="if (activeFlyout === {{ $entry->id }}) activeFlyout = null">
+                            @mouseenter="if (supportsHover()) openFlyout({{ $entry->id }})"
+                            @mouseleave="scheduleCloseFlyout({{ $entry->id }})"
+                            @click.outside="if (activeFlyout === {{ $entry->id }}) activeFlyout = null">
                             <button type="button"
-                                    class="dock-item bg-transparent border-none cursor-pointer"
-                                    @click="toggleFlyout({{ $entry->id }})"
-                                    :aria-expanded="activeFlyout === {{ $entry->id }}"
-                                    x-tooltip="'{{ addslashes($entryLabel) }}'"
-                                    title="{{ $entryLabel }}"
-                                    aria-label="{{ $entryLabel }}">
+                                class="dock-item bg-transparent border-none cursor-pointer"
+                                @click="toggleFlyout({{ $entry->id }})"
+                                :aria-expanded="activeFlyout === {{ $entry->id }}"
+                                x-tooltip="'{{ addslashes($entryLabel) }}'"
+                                title="{{ $entryLabel }}"
+                                aria-label="{{ $entryLabel }}">
                                 <i class="bi {{ $entryIcon }} text-lg" aria-hidden="true"></i>
                             </button>
 
                             <div x-show="activeFlyout === {{ $entry->id }}"
-                                 x-transition.opacity.duration.150ms
-                                 x-cloak
-                                 @mouseenter="if (supportsHover()) openFlyout({{ $entry->id }})"
-                                 @mouseleave="scheduleCloseFlyout({{ $entry->id }})"
-                                 class="dock-flyout stack-xs">
+                                x-transition.opacity.duration.150ms
+                                x-cloak
+                                @mouseenter="if (supportsHover()) openFlyout({{ $entry->id }})"
+                                @mouseleave="scheduleCloseFlyout({{ $entry->id }})"
+                                class="dock-flyout stack-xs">
                                 <x-link :href="$entry->destination_url"
                                     :target="$entry->window_target ?: null"
                                     variant="nav"
@@ -235,7 +243,7 @@
     @else
         {{-- Standard Horizontal Bar or Vertical Rail Navigation --}}
         <nav class="bg-panel-header border-b-panel shadow-panel w-full relative z-20 {{ $isVertical ? 'h-full' : '' }}"
-             aria-label="{{ lexicon('label_nav_PrimaryNavigation', 'Primary Navigation') }}">
+            aria-label="{{ lexicon('label_nav_PrimaryNavigation', 'Primary Navigation') }}">
             <div class="w-full {{ $isVertical ? 'p-3 stack-md' : 'max-w-container mx-auto px-container p-2 gap-md' }} {{ $axisClass }}">
 
                 @if($drawerButtonPos === 'start')
@@ -251,7 +259,7 @@
 
                 {{-- Primary Navigation Links --}}
                 <div data-global-nav="primary"
-                     class="{{ $isVertical ? 'stack-xs w-full' : 'flex flex-row flex-wrap items-center gap-md' }}">
+                    class="{{ $isVertical ? 'stack-xs w-full' : 'flex flex-row flex-wrap items-center gap-md' }}">
                     @foreach($topLevelNav as $entry)
                         @php
                             $children = $childNav->get($entry->id, collect());
@@ -260,8 +268,16 @@
 
                         @if($children->isNotEmpty())
                             @if($isVertical)
-                                {{-- Vertical Rail: Inline Collapsible Accordion Group --}}
-                                <div class="stack-xs w-full">
+                                @php
+                                    $verticalGroupPersistKey = 'nav_state:vertical:'.$entry->id;
+                                @endphp
+                                {{-- Vertical Rail: Inline Collapsible Group (honours tab_default_state & @alpinejs/persist) --}}
+                                <div class="stack-xs w-full"
+                                    @if($rememberNavState)
+                                        x-data="{ groupExpanded: $persist({{ $defaultGroupExpanded }}).as('{{ addslashes($verticalGroupPersistKey) }}') }"
+                                    @else
+                                        x-data="{ groupExpanded: {{ $defaultGroupExpanded }} }"
+                                    @endif>
                                     <div class="bar-between w-full">
                                         <x-link :href="$entry->destination_url"
                                             :target="$entry->window_target ?: null"
@@ -270,20 +286,20 @@
                                         </x-link>
 
                                         <button type="button"
-                                                @click.stop="activeDropdown = activeDropdown === {{ $entry->id }} ? null : {{ $entry->id }}"
-                                                class="bg-transparent text-muted border-none cursor-pointer flex items-center justify-center p-1"
-                                                :aria-expanded="activeDropdown === {{ $entry->id }}"
-                                                x-tooltip="'{{ addslashes(lexicon('tooltip_nav_ToggleSubmenu', 'Toggle Submenu')) }}'"
-                                                title="{{ lexicon('tooltip_nav_ToggleSubmenu', 'Toggle Submenu') }}"
-                                                aria-label="{{ lexicon('tooltip_nav_ToggleSubmenu', 'Toggle Submenu') }}">
+                                            @click.stop="groupExpanded = !groupExpanded"
+                                            class="bg-transparent text-muted border-none cursor-pointer flex items-center justify-center p-1"
+                                            :aria-expanded="groupExpanded"
+                                            x-tooltip="'{{ addslashes(lexicon('tooltip_nav_ToggleSubmenu', 'Toggle Submenu')) }}'"
+                                            title="{{ lexicon('tooltip_nav_ToggleSubmenu', 'Toggle Submenu') }}"
+                                            aria-label="{{ lexicon('tooltip_nav_ToggleSubmenu', 'Toggle Submenu') }}">
                                             <i class="bi bi-chevron-down text-xs" aria-hidden="true"></i>
                                         </button>
                                     </div>
 
-                                    <div x-show="activeDropdown === {{ $entry->id }}"
-                                         x-collapse
-                                         x-cloak
-                                         class="pl-2 border-l-2 stack-xs">
+                                    <div x-show="groupExpanded"
+                                        x-collapse
+                                        x-cloak
+                                        class="pl-2 border-l-2 stack-xs">
                                         @foreach($children as $child)
                                             <x-link :href="$child->destination_url"
                                                 :target="$child->window_target ?: null"
@@ -297,7 +313,7 @@
                             @else
                                 {{-- Horizontal Bar: Dropdown Menu --}}
                                 <div class="relative cluster-xs"
-                                     @click.outside="if (activeDropdown === {{ $entry->id }}) activeDropdown = null">
+                                    @click.outside="if (activeDropdown === {{ $entry->id }}) activeDropdown = null">
                                     <x-link :href="$entry->destination_url"
                                         :target="$entry->window_target ?: null"
                                         variant="nav">
@@ -305,19 +321,19 @@
                                     </x-link>
 
                                     <button type="button"
-                                            @click.stop="activeDropdown = activeDropdown === {{ $entry->id }} ? null : {{ $entry->id }}"
-                                            class="bg-transparent text-muted border-none cursor-pointer flex flex-row items-center justify-center p-1"
-                                            :aria-expanded="activeDropdown === {{ $entry->id }}"
-                                            x-tooltip="'{{ addslashes(lexicon('tooltip_nav_ToggleSubmenu', 'Toggle Submenu')) }}'"
-                                            title="{{ lexicon('tooltip_nav_ToggleSubmenu', 'Toggle Submenu') }}"
-                                            aria-label="{{ lexicon('tooltip_nav_ToggleSubmenu', 'Toggle Submenu') }}">
+                                        @click.stop="activeDropdown = activeDropdown === {{ $entry->id }} ? null : {{ $entry->id }}"
+                                        class="bg-transparent text-muted border-none cursor-pointer flex flex-row items-center justify-center p-1"
+                                        :aria-expanded="activeDropdown === {{ $entry->id }}"
+                                        x-tooltip="'{{ addslashes(lexicon('tooltip_nav_ToggleSubmenu', 'Toggle Submenu')) }}'"
+                                        title="{{ lexicon('tooltip_nav_ToggleSubmenu', 'Toggle Submenu') }}"
+                                        aria-label="{{ lexicon('tooltip_nav_ToggleSubmenu', 'Toggle Submenu') }}">
                                         <i class="bi bi-chevron-down text-xs" aria-hidden="true"></i>
                                     </button>
 
                                     <div x-show="activeDropdown === {{ $entry->id }}"
-                                         x-transition.opacity.duration.200ms
-                                         x-cloak
-                                         class="bg-panel-body border-panel border-rounded shadow-panel flex flex-col absolute top-4 z-100 mt-4 w-48 overflow-hidden">
+                                        x-transition.opacity.duration.200ms
+                                        x-cloak
+                                        class="bg-panel-body border-panel border-rounded shadow-panel flex flex-col absolute top-4 z-100 mt-4 w-48 overflow-hidden">
                                         @foreach($children as $child)
                                             <x-link :href="$child->destination_url"
                                                 :target="$child->window_target ?: null"
@@ -444,18 +460,18 @@
             @endforeach
 
             <button type="button"
-                    class="dock-item bg-transparent border-none cursor-pointer text-input-muted"
-                    @click="drawerOpen = true"
-                    aria-label="{{ lexicon('btn_nav_More', 'More') }}">
+                class="dock-item bg-transparent border-none cursor-pointer text-input-muted"
+                @click="drawerOpen = true"
+                aria-label="{{ lexicon('btn_nav_More', 'More') }}">
                 <i class="bi bi-three-dots text-lg" aria-hidden="true"></i>
             </button>
         </nav>
     @else
         <div class="mobile-nav-drawer">
             <button type="button"
-                    class="mobile-drawer-fab hidden border-none cursor-pointer"
-                    @click="drawerOpen = true"
-                    aria-label="{{ lexicon('tooltip_nav_OpenMenu', 'Open Navigation Menu') }}">
+                class="mobile-drawer-fab hidden border-none cursor-pointer"
+                @click="drawerOpen = true"
+                aria-label="{{ lexicon('tooltip_nav_OpenMenu', 'Open Navigation Menu') }}">
                 <i class="bi bi-list text-lg" aria-hidden="true"></i>
             </button>
         </div>
@@ -463,20 +479,20 @@
 
     {{-- Co-Located Off-Canvas Context Drawer --}}
     <div class="fixed inset-0 z-100"
-         x-show="drawerOpen"
-         x-transition.opacity.duration.200ms
-         x-trap.noscroll="drawerOpen"
-         x-cloak>
+        x-show="drawerOpen"
+        x-transition.opacity.duration.200ms
+        x-trap.noscroll="drawerOpen"
+        x-cloak>
 
         <button type="button"
-                class="backdrop-bg backdrop-blur fixed inset-0 cursor-pointer border-none"
-                @click="drawerOpen = false"
-                aria-label="{{ lexicon('tooltip_nav_CloseMenu', 'Close Navigation Menu') }}"
-                tabindex="-1">
+            class="backdrop-bg backdrop-blur fixed inset-0 cursor-pointer border-none"
+            @click="drawerOpen = false"
+            aria-label="{{ lexicon('tooltip_nav_CloseMenu', 'Close Navigation Menu') }}"
+            tabindex="-1">
         </button>
 
         <div class="drawer-panel {{ $drawerEdgeClass }} border-panel shadow-drawer flex flex-col p-panel-body overflow-y-auto"
-             :class="{ 'drawer-open': drawerOpen }">
+            :class="{ 'drawer-open': drawerOpen }">
             <x-button type="button"
                 variant="ghost"
                 size="sm"
@@ -507,16 +523,24 @@
 
                 @foreach($groupedDrawerNav as $group => $entries)
                     @if($group)
-                        <div class="stack-sm mb-4" x-data="{ expanded: false }">
+                        @php
+                            $drawerGroupSlug = \Illuminate\Support\Str::slug((string) $group) ?: 'group';
+                            $drawerGroupPersistKey = 'nav_state:drawer:'.$drawerGroupSlug;
+                            $groupLexiconKey = $tocGroupLabelMap[$group]
+                                ?? ('label_TableOfContents_Group' . \Illuminate\Support\Str::studly($group));
+                        @endphp
+                        <div class="stack-sm mb-4"
+                            @if($rememberNavState)
+                                x-data="{ expanded: $persist({{ $defaultGroupExpanded }}).as('{{ addslashes($drawerGroupPersistKey) }}') }"
+                            @else
+                                x-data="{ expanded: {{ $defaultGroupExpanded }} }"
+                            @endif>
                             <button type="button"
-                                    @click="expanded = !expanded"
-                                    class="text-xs font-bold text-muted uppercase text-wider border-b-panel bg-transparent hover-text-h bar-between w-full p-2 cursor-pointer border-rounded-sm"
-                                    x-tooltip="'{{ addslashes(lexicon('tooltip_common_TogglePanel', 'Click to expand or collapse panel')) }}'"
-                                    title="{{ lexicon('tooltip_common_TogglePanel', 'Click to expand or collapse panel') }}">
-                                @php
-                                    $groupLexiconKey = $tocGroupLabelMap[$group]
-                                        ?? ('label_TableOfContents_Group' . \Illuminate\Support\Str::studly($group));
-                                @endphp
+                                @click="expanded = !expanded"
+                                :aria-expanded="expanded"
+                                class="text-xs font-bold text-muted uppercase text-wider border-b-panel bg-transparent hover-text-h bar-between w-full p-2 cursor-pointer border-rounded-sm"
+                                x-tooltip="'{{ addslashes(lexicon('tooltip_common_TogglePanel', 'Click to expand or collapse panel')) }}'"
+                                title="{{ lexicon('tooltip_common_TogglePanel', 'Click to expand or collapse panel') }}">
                                 <span>{{ lexicon($groupLexiconKey, $group) }}</span>
                                 <span class="text-xs text-muted" x-text="expanded ? '▼' : '▶'"></span>
                             </button>
@@ -528,14 +552,14 @@
                                     @endphp
                                     @if($entry->destination_url === '/folios/create')
                                         <button type="button"
-                                                @click="drawerOpen = false; $dispatch('open-folio-modal')"
-                                                class="font-bold text-sm text-input-muted border-b-table-row hover-text-accent p-2 block w-full text-left bg-transparent border-none cursor-pointer">
+                                            @click="drawerOpen = false; $dispatch('open-folio-modal')"
+                                            class="font-bold text-sm text-input-muted border-b-table-row hover-text-accent p-2 block w-full text-left bg-transparent border-none cursor-pointer">
                                             {{ $drawerEntryLabel }}
                                         </button>
                                     @elseif($entry->destination_url === '/correspondence')
                                         <button type="button"
-                                                @click="drawerOpen = false; $dispatch('open-messenger')"
-                                                class="font-bold text-sm text-input-muted border-b-table-row hover-text-accent p-2 block w-full text-left bg-transparent border-none cursor-pointer">
+                                            @click="drawerOpen = false; $dispatch('open-messenger')"
+                                            class="font-bold text-sm text-input-muted border-b-table-row hover-text-accent p-2 block w-full text-left bg-transparent border-none cursor-pointer">
                                             {{ $drawerEntryLabel }}
                                         </button>
                                     @else
@@ -557,14 +581,14 @@
                                 @endphp
                                 @if($entry->destination_url === '/folios/create')
                                     <button type="button"
-                                            @click="drawerOpen = false; $dispatch('open-folio-modal')"
-                                            class="font-bold text-sm text-input-muted border-b-table-row hover-text-accent p-2 block w-full text-left bg-transparent border-none cursor-pointer">
+                                        @click="drawerOpen = false; $dispatch('open-folio-modal')"
+                                        class="font-bold text-sm text-input-muted border-b-table-row hover-text-accent p-2 block w-full text-left bg-transparent border-none cursor-pointer">
                                         {{ $drawerEntryLabel }}
                                     </button>
                                 @elseif($entry->destination_url === '/correspondence')
                                     <button type="button"
-                                            @click="drawerOpen = false; $dispatch('open-messenger')"
-                                            class="font-bold text-sm text-input-muted border-b-table-row hover-text-accent p-2 block w-full text-left bg-transparent border-none cursor-pointer">
+                                        @click="drawerOpen = false; $dispatch('open-messenger')"
+                                        class="font-bold text-sm text-input-muted border-b-table-row hover-text-accent p-2 block w-full text-left bg-transparent border-none cursor-pointer">
                                         {{ $drawerEntryLabel }}
                                     </button>
                                 @else

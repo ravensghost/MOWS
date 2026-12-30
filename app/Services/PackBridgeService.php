@@ -16,12 +16,12 @@ use Throwable;
  *
  * Exposes six null-safe sockets for Track 2 Packages to extend the Core shell
  * without modifying Core Blade templates or controllers:
- *  1. htmlAttributes  — safe `data-*` attributes projected onto `<html>`
- *  2. headAssets      — stylesheet / script / meta tags injected into `<head>`
- *  3. navActions      — navigation / Side Dock action icons with optional dual-corner badges
- *  4. globalOverlays  — position-fixed overlay/modal Blade partials rendered at end of `<body>`
- *  5. moduleHydrators — per-module data hydration callbacks invoked by ModuleService
- *  6. footerSegments  — Blade views or structured link groups rendered in `layouts.partials.footer`
+ * 1. htmlAttributes — safe `data-*` attributes projected onto `<html>`
+ * 2. headAssets — stylesheet / script / meta tags injected into `<head>`
+ * 3. navActions — navigation / Side Dock action icons with optional dual-corner badges
+ * 4. globalOverlays — position-fixed overlay/modal Blade partials rendered at end of `<body>`
+ * 5. moduleHydrators — per-module data hydration callbacks invoked by ModuleService
+ * 6. footerSegments — Blade views or structured link groups rendered in `layouts.partials.footer`
  */
 class PackBridgeService
 {
@@ -202,8 +202,8 @@ class PackBridgeService
      * Resolve and normalise `navActions` items filtered by clearance and Spatie permissions.
      *
      * Badge contract:
-     *  - `badge_top_left`: uncapped numeric count (hidden when <= 0 or empty)
-     *  - `badge_bottom_right`: single-character status pill such as `Y` / `N` (hidden when empty)
+     * - `badge_top_left`: uncapped numeric count (hidden when <= 0 or empty)
+     * - `badge_bottom_right`: single-character status pill such as `Y` / `N` (hidden when empty)
      *
      * @return array<int, array{
      *     id: string,
@@ -414,6 +414,72 @@ class PackBridgeService
     }
 
     /**
+     * Resolve package-injected preference accordions for the Core `user_configurations`
+     * Grid module via `UserSettingsSectionProvider`, ordered by priority.
+     *
+     * @return array<int, array{
+     *     id: string,
+     *     title: string,
+     *     icon: string,
+     *     view: string,
+     *     data: array<string, mixed>,
+     *     open: bool,
+     *     priority: int,
+     *     pack: ?string
+     * }>
+     */
+    public function resolveUserSettingsSections(?User $user = null): array
+    {
+        if (! $user instanceof User) {
+            return [];
+        }
+
+        $sections = [];
+
+        foreach ($this->getProviders('UserSettingsSectionProvider') as $provider) {
+            if (! method_exists($provider, 'getUserSettingsSections')) {
+                continue;
+            }
+
+            $items = $provider->getUserSettingsSections($user);
+            if (! is_array($items)) {
+                continue;
+            }
+
+            foreach ($items as $item) {
+                if (! is_array($item) || ! $this->passesClearance($item, $user)) {
+                    continue;
+                }
+
+                $viewName = trim((string) ($item['view'] ?? ''));
+                if ($viewName === '' || ! view()->exists($viewName)) {
+                    continue;
+                }
+
+                $title = trim((string) ($item['title'] ?? ''));
+                if ($title === '') {
+                    continue;
+                }
+
+                $sections[] = [
+                    'id' => trim((string) ($item['id'] ?? 'pack_settings_'.count($sections))),
+                    'title' => $title,
+                    'icon' => trim((string) ($item['icon'] ?? 'bi-sliders')) ?: 'bi-sliders',
+                    'view' => $viewName,
+                    'data' => is_array($item['data'] ?? null) ? $item['data'] : [],
+                    'open' => (bool) ($item['open'] ?? false),
+                    'priority' => (int) ($item['priority'] ?? 100),
+                    'pack' => isset($item['pack']) ? (string) $item['pack'] : null,
+                ];
+            }
+        }
+
+        usort($sections, static fn (array $a, array $b): int => $a['priority'] <=> $b['priority']);
+
+        return $sections;
+    }
+
+    /**
      * Register a Track 2 MediaGovernanceProvider for private-path clearance,
      * orphan-pruner protection, WebP path rewrites, and optional focal-point cropping.
      */
@@ -550,7 +616,7 @@ class PackBridgeService
     /**
      * Register a provider object under any canonical contract name or interface
      * (e.g. 'LaunchChecklistProvider', 'MaintenanceTaskProvider', 'ModuleDataSourceProvider',
-     * 'RuntimeOverrideProvider', or any Track 2 cross-pack interface).
+     * 'UserSettingsSectionProvider', 'RuntimeOverrideProvider', or any Track 2 cross-pack interface).
      */
     public function registerProvider(string $contract, object $provider, ?string $packSlug = null): void
     {
