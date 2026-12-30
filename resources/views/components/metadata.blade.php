@@ -153,6 +153,28 @@
             </x-metadata.readonly>
             @break
 
+        @case('tags')
+            <x-metadata.tags
+                :input-id="$inputId"
+                :name="$name"
+                :value="$value"
+                :placeholder="$placeholder"
+                :x-model="$xModel"
+                :required="$required"
+                :tooltip="$resolvedTooltip"
+                {{ $attributes }} />
+            @break
+
+        @case('range')
+            <x-metadata.range
+                :input-id="$inputId"
+                :name="$name"
+                :value="$value"
+                :x-model="$xModel"
+                :tooltip="$resolvedTooltip"
+                {{ $attributes }} />
+            @break
+
         @case('hidden')
             <x-metadata.hidden
                 :input-id="$inputId"
@@ -163,18 +185,33 @@
             @break
 
         @default
-            {{-- [FUTURE: v2 | PackBridgeService] Resolve Feature Pack-registered field sub-components before falling back to <x-metadata.text> --}}
-            <x-metadata.text
-                :type="$resolvedType"
-                :input-id="$inputId"
-                :name="$name"
-                :value="$value"
-                :placeholder="$placeholder"
-                :prefix="$prefix"
-                :x-model="$xModel"
-                :required="$required"
-                :autocomplete="$autocomplete"
-                :tooltip="$resolvedTooltip"
-                {{ $attributes }} />
+            @php
+                $packMetadataView = null;
+                foreach (app(\App\Services\PackBridgeService::class)->getProviders('ComponentViewProvider') as $provider) {
+                    if (method_exists($provider, 'resolveComponentView')) {
+                        $candidate = $provider->resolveComponentView('metadata', (string) $resolvedType);
+                        if (is_string($candidate) && $candidate !== '' && view()->exists($candidate)) {
+                            $packMetadataView = $candidate;
+                            break;
+                        }
+                    }
+                }
+            @endphp
+            @if($packMetadataView)
+                @include($packMetadataView, ['inputId' => $inputId, 'name' => $name, 'value' => $value, 'label' => $resolvedLabel, 'xModel' => $xModel, 'required' => $required, 'tooltip' => $resolvedTooltip, 'attributes' => $attributes, 'slot' => $slot])
+            @else
+                <x-metadata.text
+                    :type="$resolvedType"
+                    :input-id="$inputId"
+                    :name="$name"
+                    :value="$value"
+                    :placeholder="$placeholder"
+                    :prefix="$prefix"
+                    :x-model="$xModel"
+                    :required="$required"
+                    :autocomplete="$autocomplete"
+                    :tooltip="$resolvedTooltip"
+                    {{ $attributes }} />
+            @endif
     @endswitch
 </div>

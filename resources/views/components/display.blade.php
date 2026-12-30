@@ -15,6 +15,18 @@
     'lightbox' => false,
     'gallery' => null,
     'tooltip' => '',
+    'value' => 0,
+    'max' => 100,
+    'variant' => 'primary',
+    'showPercent' => true,
+    'items' => [],
+    'emptyText' => null,
+    'recipient' => '',
+    'issuer' => null,
+    'issuedAt' => null,
+    'verificationCode' => null,
+    'swatches' => [],
+    'fontFamily' => null,
 ])
 
 @php
@@ -122,10 +134,59 @@
                 <x-display.relationship-web>{{ $slot }}</x-display.relationship-web>
                 @break
 
+            @case('progress')
+                <x-display.progress
+                    :value="$value"
+                    :max="$max"
+                    :label="$label"
+                    :variant="$variant"
+                    :show-percent="$showPercent" />
+                @break
+
+            @case('timeline')
+                <x-display.timeline
+                    :items="$items"
+                    :empty-text="$emptyText">{{ $slot }}</x-display.timeline>
+                @break
+
+            @case('certificate')
+                <x-display.certificate
+                    :title="$title ?? ''"
+                    :recipient="$recipient"
+                    :issuer="$issuer"
+                    :issued-at="$issuedAt"
+                    :verification-code="$verificationCode">{{ $slot }}</x-display.certificate>
+                @break
+
+            @case('style')
+                <x-display.style
+                    :title="$title ?? ''"
+                    :swatches="$swatches"
+                    :font-family="$fontFamily">{{ $slot }}</x-display.style>
+                @break
+
             @case('badge')
-            @default
-                {{-- [FUTURE: v2 | PackBridgeService] Resolve Feature Pack-registered display sub-components here before falling back to <x-display.badge>. --}}
                 <x-display.badge>{{ $slot }}</x-display.badge>
+                @break
+
+            @default
+                @php
+                    $packDisplayView = null;
+                    foreach (app(\App\Services\PackBridgeService::class)->getProviders('ComponentViewProvider') as $provider) {
+                        if (method_exists($provider, 'resolveComponentView')) {
+                            $candidate = $provider->resolveComponentView('display', (string) $type);
+                            if (is_string($candidate) && $candidate !== '' && view()->exists($candidate)) {
+                                $packDisplayView = $candidate;
+                                break;
+                            }
+                        }
+                    }
+                @endphp
+                @if($packDisplayView)
+                    @include($packDisplayView, ['slot' => $slot, 'attributes' => $attributes, 'sandbox' => $sandbox, 'url' => $resolvedUrl, 'alt' => $alt, 'title' => $title])
+                @else
+                    <x-display.badge>{{ $slot }}</x-display.badge>
+                @endif
         @endswitch
     </div>
 @endif

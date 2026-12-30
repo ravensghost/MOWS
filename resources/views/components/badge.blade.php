@@ -103,7 +103,6 @@
         @break
 
     @case('pill')
-    @default
         <x-badge.pill
             :variant="$variant"
             :size="$size"
@@ -112,4 +111,31 @@
             {{ $attributes }}>
             {{ $slot }}
         </x-badge.pill>
+        @break
+
+    @default
+        @php
+            $packBadgeView = null;
+            foreach (app(\App\Services\PackBridgeService::class)->getProviders('ComponentViewProvider') as $provider) {
+                if (method_exists($provider, 'resolveComponentView')) {
+                    $candidate = $provider->resolveComponentView('badge', (string) $type);
+                    if (is_string($candidate) && $candidate !== '' && view()->exists($candidate)) {
+                        $packBadgeView = $candidate;
+                        break;
+                    }
+                }
+            }
+        @endphp
+        @if($packBadgeView)
+            @include($packBadgeView, ['variant' => $variant, 'size' => $size, 'icon' => $icon, 'tooltip' => $tooltip, 'slot' => $slot, 'attributes' => $attributes])
+        @else
+            <x-badge.pill
+                :variant="$variant"
+                :size="$size"
+                :icon="$icon"
+                :tooltip="$tooltip"
+                {{ $attributes }}>
+                {{ $slot }}
+            </x-badge.pill>
+        @endif
 @endswitch

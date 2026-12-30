@@ -8,6 +8,7 @@
     'showContext' => false,
     'contextModel' => null,
     'contextName' => 'display_target',
+    'helpSlug' => null,
 ])
 
 @php
@@ -56,6 +57,20 @@
         @isset($actions)
             {{ $actions }}
         @endisset
+
+        @if($helpSlug)
+            @php
+                $masterBase = rtrim((string) setting('master_url', 'https://mows.download'), '/');
+                $helpUrl = $masterBase.'/manual/'.ltrim((string) $helpSlug, '/');
+            @endphp
+            <x-button :href="$helpUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="ghost"
+                size="sm"
+                icon="bi-question-circle"
+                :tooltip="lexicon('tooltip_common_OpenHelpManual', 'Open Help Manual for this page in a new tab')" />
+        @endif
 
         @if($shouldShowBack)
             <x-button variant="warning"

@@ -104,8 +104,25 @@
         </x-modal.ai-system>
         @break
 
+    @case('drawer')
+        <x-modal.drawer
+            :show="$show"
+            :close-expression="$closeExpression"
+            :resolved-width="$resolvedWidth"
+            :close-on-outside="$closeOnOutside"
+            :backdrop-class="$backdropClass"
+            {{ $attributes }}>
+            @if(isset($top))
+                <x-slot:top>{{ $top }}</x-slot:top>
+            @endif
+            {{ $slot }}
+            @if(isset($bottom))
+                <x-slot:bottom>{{ $bottom }}</x-slot:bottom>
+            @endif
+        </x-modal.drawer>
+        @break
+
     @case('default')
-    @default
         <x-modal.default
             :show="$show"
             :close-expression="$closeExpression"
@@ -121,4 +138,38 @@
                 <x-slot:bottom>{{ $bottom }}</x-slot:bottom>
             @endif
         </x-modal.default>
+        @break
+
+    @default
+        @php
+            $packModalView = null;
+            foreach (app(\App\Services\PackBridgeService::class)->getProviders('ComponentViewProvider') as $provider) {
+                if (method_exists($provider, 'resolveComponentView')) {
+                    $candidate = $provider->resolveComponentView('modal', (string) $type);
+                    if (is_string($candidate) && $candidate !== '' && view()->exists($candidate)) {
+                        $packModalView = $candidate;
+                        break;
+                    }
+                }
+            }
+        @endphp
+        @if($packModalView)
+            @include($packModalView, ['show' => $show, 'closeExpression' => $closeExpression, 'resolvedWidth' => $resolvedWidth, 'closeOnOutside' => $closeOnOutside, 'backdropClass' => $backdropClass, 'slot' => $slot, 'top' => $top ?? null, 'bottom' => $bottom ?? null, 'attributes' => $attributes])
+        @else
+            <x-modal.default
+                :show="$show"
+                :close-expression="$closeExpression"
+                :resolved-width="$resolvedWidth"
+                :close-on-outside="$closeOnOutside"
+                :backdrop-class="$backdropClass"
+                {{ $attributes }}>
+                @if(isset($top))
+                    <x-slot:top>{{ $top }}</x-slot:top>
+                @endif
+                {{ $slot }}
+                @if(isset($bottom))
+                    <x-slot:bottom>{{ $bottom }}</x-slot:bottom>
+                @endif
+            </x-modal.default>
+        @endif
 @endswitch
