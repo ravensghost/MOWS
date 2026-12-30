@@ -1,0 +1,27 @@
+name: Check styling
+
+on: [push, pull_request]
+
+permissions:
+    contents: read
+
+jobs:
+    style:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v5
+
+            - name: Setup PHP
+              uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.4'
+                  extensions: curl, dom, mbstring, pdo_sqlite
+                  coverage: none
+
+            - name: Install dependencies
+              run: composer update --prefer-dist --no-interaction
+
+            - name: Check styling
+              run: composer format-test
