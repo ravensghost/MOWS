@@ -63,6 +63,8 @@ return [
 
     'demo_mode' => (bool) env('APP_DEMO_MODE', false),
 
+    'safe_mode' => (bool) env('MOWS_SAFE_MODE', false),
+
     'allow_unsigned_zips' => (bool) env('ALLOW_UNSIGNED_ZIPS', false),
 
     'master_public_key' => (string) env('MASTER_PUBLIC_KEY', ''),

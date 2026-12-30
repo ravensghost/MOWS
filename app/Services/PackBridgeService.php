@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Contracts\MediaGovernanceProvider;
+use App\Models\InstalledPack;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
+use Throwable;
 
 /**
  * Central Blank Core layout-shell integration socket registry.
@@ -55,6 +59,28 @@ class PackBridgeService
      * @var array<int|string, MediaGovernanceProvider>
      */
     protected array $mediaGovernanceProviders = [];
+
+    /**
+     * Generic cross-pack contract registry keyed by contract name (interface or token).
+     * Allows Track 2/3/4 packages to register and resolve providers with zero Core edits.
+     *
+     * @var array<string, array<int|string, object>>
+     */
+    protected array $providers = [];
+
+    /**
+     * Package-registered web middleware classes or callables executed by RunPackMiddleware.
+     *
+     * @var list<string|callable>
+     */
+    protected array $webMiddleware = [];
+
+    /**
+     * Runtime boot failures recorded by FeaturePackServiceProvider for /admin/feature-packs.
+     *
+     * @var array<string, string>
+     */
+    protected array $bootFailures = [];
 
     /**
      * Register a resolver projecting `data-*` attributes onto the root `<html>` tag.
@@ -522,6 +548,213 @@ class PackBridgeService
     }
 
     /**
+     * Register a provider object under any canonical contract name or interface
+     * (e.g. 'LaunchChecklistProvider', 'MaintenanceTaskProvider', 'ModuleDataSourceProvider',
+     * 'RuntimeOverrideProvider', or any Track 2 cross-pack interface).
+     */
+    public function registerProvider(string $contract, object $provider, ?string $packSlug = null): void
+    {
+        $normalised = trim($contract);
+        if ($normalised === '') {
+            return;
+        }
+
+        $key = $packSlug !== null ? strtolower(trim($packSlug)) : '';
+
+        if ($key !== '') {
+            $this->providers[$normalised][$key] = $provider;
+
+            return;
+        }
+
+        $this->providers[$normalised][] = $provider;
+    }
+
+    /**
+     * Return all provider objects registered for a given contract name.
+     *
+     * @return list<object>
+     */
+    public function getProviders(string $contract): array
+    {
+        $normalised = trim($contract);
+
+        return array_values($this->providers[$normalised] ?? []);
+    }
+
+    /**
+     * Register a web-group middleware class name or closure executed by RunPackMiddleware.
+     */
+    public function registerWebMiddleware(string|callable $middleware): void
+    {
+        if (is_string($middleware) && in_array($middleware, $this->webMiddleware, true)) {
+            return;
+        }
+
+        $this->webMiddleware[] = $middleware;
+    }
+
+    /**
+     * Return all package-registered web middleware entries.
+     *
+     * @return list<string|callable>
+     */
+    public function webMiddleware(): array
+    {
+        return $this->webMiddleware;
+    }
+
+    /**
+     * Record a non-fatal pack boot error caught by FeaturePackServiceProvider.
+     */
+    public function recordBootFailure(string $packSlug, string $message): void
+    {
+        $this->bootFailures[strtolower(trim($packSlug))] = $message;
+    }
+
+    /**
+     * Return all degraded pack boot failures captured during this request.
+     *
+     * @return array<string, string>
+     */
+    public function bootFailures(): array
+    {
+        return $this->bootFailures;
+    }
+
+    /**
+     * Return all installed packs cached as plain PHP arrays (Laravel 13 & Redis cache-safe).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function cachedInstalledPacks(): array
+    {
+        try {
+            $cached = Cache::rememberForever(InstalledPack::CACHE_KEY, static function (): array {
+                if (! Schema::hasTable('installed_packs')) {
+                    return [];
+                }
+
+                return InstalledPack::query()
+                    ->orderBy('pack_slug')
+                    ->get()
+                    ->toArray();
+            });
+
+            return is_array($cached) ? array_values($cached) : [];
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Determine whether a Feature Pack (and optional declared sub-pillar) is enabled.
+     * Honours MOWS_SAFE_MODE, optional RuntimeOverrideProvider (Track 3 demo_sandbox),
+     * the cached installed_packs registry, and pack.json sub_pillars config toggles.
+     */
+    public function isFeatureEnabled(string $packSlug, ?string $subPillar = null): bool
+    {
+        $slug = strtolower(trim($packSlug));
+        if ($slug === '' || filter_var(config('app.safe_mode', false), FILTER_VALIDATE_BOOLEAN)) {
+            return false;
+        }
+
+        // Optional session-scoped override seam (e.g. Track 3 DemoModeService Demo Slices)
+        foreach ($this->getProviders('RuntimeOverrideProvider') as $overrideProvider) {
+            if (method_exists($overrideProvider, 'overrideFeatureEnabled')) {
+                $override = $overrideProvider->overrideFeatureEnabled($slug, $subPillar);
+                if (is_bool($override)) {
+                    return $override;
+                }
+            }
+        }
+
+        $matchedPack = null;
+        foreach ($this->cachedInstalledPacks() as $pack) {
+            if (strtolower((string) ($pack['pack_slug'] ?? '')) === $slug) {
+                $matchedPack = $pack;
+                break;
+            }
+        }
+
+        if ($matchedPack === null || empty($matchedPack['is_enabled'])) {
+            return false;
+        }
+
+        if ($subPillar === null || trim($subPillar) === '') {
+            return true;
+        }
+
+        $manifest = is_string($matchedPack['manifest_json'] ?? null)
+            ? (json_decode($matchedPack['manifest_json'], true) ?: [])
+            : [];
+        $subPillars = is_array($manifest['sub_pillars'] ?? null) ? $manifest['sub_pillars'] : [];
+        $normalisedSub = strtolower(trim($subPillar));
+        $configKey = (string) ($subPillars[$normalisedSub] ?? '');
+
+        if ($configKey === '') {
+            return false;
+        }
+
+        return app(ConfigurationService::class)->isEnabled($configKey, true);
+    }
+
+    /**
+     * Collect all protected_user_attributes declared across active installed packs.
+     *
+     * @return list<string>
+     */
+    public function protectedUserAttributes(): array
+    {
+        $keys = [];
+
+        foreach ($this->cachedInstalledPacks() as $pack) {
+            if (empty($pack['is_enabled'])) {
+                continue;
+            }
+
+            $manifest = is_string($pack['manifest_json'] ?? null)
+                ? (json_decode($pack['manifest_json'], true) ?: [])
+                : [];
+
+            foreach ($manifest['protected_user_attributes'] ?? [] as $attrKey) {
+                $clean = strtolower(trim((string) $attrKey));
+                if ($clean !== '') {
+                    $keys[$clean] = true;
+                }
+            }
+        }
+
+        return array_keys($keys);
+    }
+
+    /**
+     * Collect all ephemeral_tables declared across active installed packs
+     * so DatabaseBackupService exports them as structure-only.
+     *
+     * @return list<string>
+     */
+    public function ephemeralTables(): array
+    {
+        $tables = [];
+
+        foreach ($this->cachedInstalledPacks() as $pack) {
+            $manifest = is_string($pack['manifest_json'] ?? null)
+                ? (json_decode($pack['manifest_json'], true) ?: [])
+                : [];
+
+            foreach ($manifest['ephemeral_tables'] ?? [] as $tableName) {
+                $clean = strtolower(trim((string) $tableName));
+                if ($clean !== '' && preg_match('/^[a-z0-9_]+$/', $clean) === 1) {
+                    $tables[$clean] = true;
+                }
+            }
+        }
+
+        return array_keys($tables);
+    }
+
+    /**
      * Clear all registered hooks (primarily for isolated automated test teardown).
      */
     public function flush(): void
@@ -533,6 +766,9 @@ class PackBridgeService
         $this->moduleHydrators = [];
         $this->footerSegmentResolvers = [];
         $this->mediaGovernanceProviders = [];
+        $this->providers = [];
+        $this->webMiddleware = [];
+        $this->bootFailures = [];
     }
 
     /**

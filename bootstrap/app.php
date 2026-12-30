@@ -5,9 +5,11 @@ declare(strict_types=1);
 use App\Http\Middleware\ApplySemanticLocale;
 use App\Http\Middleware\EnforceRouteAliasPolicy;
 use App\Http\Middleware\EnsureAdminAccess;
+use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureSystemInstalled;
 use App\Http\Middleware\RewriteAliasedRoute;
+use App\Http\Middleware\RunPackMiddleware;
 use App\Http\Middleware\SyncAdminDiagnosticsCookie;
 use App\Http\Middleware\TrackBookHits;
 use App\Http\Middleware\VerifySignedPayload;
@@ -48,10 +50,12 @@ return Application::configure(basePath: dirname(__DIR__))
             TrackBookHits::class,
             EnsurePasswordChanged::class,
             SyncAdminDiagnosticsCookie::class,
+            RunPackMiddleware::class,
         ]);
 
         $middleware->alias([
             'admin.access' => EnsureAdminAccess::class,
+            'feature' => EnsureFeatureEnabled::class,
             'signed.payload' => VerifySignedPayload::class,
         ]);
     })
