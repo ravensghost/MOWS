@@ -6,6 +6,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Models\Traits\HasNormalisedAttributes;
+use App\Services\PackBridgeService;
 use Carbon\Carbon;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -18,6 +19,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Cache;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Traits\HasRoles;
+use Throwable;
 
 #[Fillable([
     'name',
@@ -98,8 +100,12 @@ class User extends Authenticatable
 
     /**
      * Determine whether an attribute key is protected from UI/AJAX writes and GDPR exports.
-     * Enforces Core keys plus reserved `sys_` and `secret_` prefixes so Track 2 packages
-     * never need to edit User.php.
+     *
+     * Enforces:
+     * 1. Blank Core security, MFA, and moderation keys (`PROTECTED_ATTRIBUTE_KEYS`)
+     * 2. Reserved `sys_` and `secret_` prefixes
+     * 3. Active Feature Pack `protected_user_attributes` manifests and
+     *    `ProtectedUserAttributeProvider` registrations via `PackBridgeService`
      */
     public static function isProtectedAttributeKey(string $key): bool
     {
@@ -117,7 +123,35 @@ class User extends Authenticatable
             return true;
         }
 
-        // [FUTURE: Track 1 | PackBridgeService] Check pack.json `protected_user_attributes` via PackBridgeService here.
+        if (function_exists('app')) {
+            try {
+                $packBridge = app(PackBridgeService::class);
+
+                if (in_array($normalised, $packBridge->protectedUserAttributes(), true)) {
+                    return true;
+                }
+
+                foreach ($packBridge->getProviders('ProtectedUserAttributeProvider') as $provider) {
+                    if (! method_exists($provider, 'protectedUserAttributes')) {
+                        continue;
+                    }
+
+                    $providerKeys = $provider->protectedUserAttributes();
+                    if (! is_array($providerKeys)) {
+                        continue;
+                    }
+
+                    foreach ($providerKeys as $providerKey) {
+                        if (strtolower(trim((string) $providerKey)) === $normalised) {
+                            return true;
+                        }
+                    }
+                }
+            } catch (Throwable) {
+                // Gracefully ignore container lookup failures in isolated unit tests
+            }
+        }
+
         return false;
     }
 
@@ -336,7 +370,7 @@ class User extends Authenticatable
 
         try {
             return Carbon::parse($raw);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return null;
         }
     }
@@ -354,7 +388,7 @@ class User extends Authenticatable
 
         try {
             return Carbon::parse($raw);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return null;
         }
     }

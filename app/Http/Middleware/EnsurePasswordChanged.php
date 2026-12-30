@@ -23,6 +23,7 @@ class EnsurePasswordChanged
     private const ALLOWED_ROUTE_NAMES = [
         'dashboard',
         'password.update',
+        'profile.export',
         'logout',
         'auth.emergency.end',
     ];
@@ -30,7 +31,7 @@ class EnsurePasswordChanged
     /**
      * Handle an incoming request.
      *
-     * @param  Closure(Request): (Response)  $next
+     * @param Closure(Request): (Response) $next
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -40,7 +41,7 @@ class EnsurePasswordChanged
             return $next($request);
         }
 
-        if ($request->routeIs(...self::ALLOWED_ROUTE_NAMES) || $request->is('dashboard', 'password', 'logout', 'emergency-session/end')) {
+        if ($request->routeIs(...self::ALLOWED_ROUTE_NAMES) || $request->is('dashboard', 'password', 'profile/export', 'logout', 'emergency-session/end')) {
             return $next($request);
         }
 

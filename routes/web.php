@@ -30,6 +30,9 @@ Route::middleware('auth')->group(function (): void {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::patch('/profile/configurations', [ProfileController::class, 'updateConfigurations'])->name('profile.configurations.update');
+    Route::post('/profile/export', [ProfileController::class, 'exportData'])
+        ->middleware('throttle:5,1')
+        ->name('profile.export');
 
     // WebAuthn Passkeys Management (Pure-PHP lbuchs/webauthn)
     Route::post('/profile/passkeys/register/options', [PasskeyController::class, 'registerOptions'])

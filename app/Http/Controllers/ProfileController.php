@@ -7,13 +7,18 @@ namespace App\Http\Controllers;
 use App\Http\Requests\DeleteAccountRequest;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Requests\UpdateUserConfigurationsRequest;
+use App\Models\User;
 use App\Services\AccountErasureService;
 use App\Services\ConfigurationService;
 use App\Services\EmergencyAccessService;
+use App\Services\GdprExportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Manages authenticated member profile updates, normalised user_configurations
@@ -135,6 +140,60 @@ class ProfileController extends Controller
         }
 
         return back()->with('status', $message);
+    }
+
+    /**
+     * Compile and stream a self-service GDPR "Export My Data & Stories" ZIP archive
+     * for the authenticated member, deleting the temporary file immediately after send.
+     */
+    public function exportData(
+        Request $request,
+        GdprExportService $gdprExportService
+    ): BinaryFileResponse|JsonResponse|RedirectResponse {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return $this->jsonError(
+                    lexicon('msg_common_Error401Message', 'Your session has expired or you are not signed in.'),
+                    401,
+                    null,
+                    url('/login')
+                );
+            }
+
+            return redirect()->guest(route('login', absolute: false));
+        }
+
+        if (! $gdprExportService->isEnabled()) {
+            $errorMessage = lexicon(
+                'msg_UserConfig_GdprExportDemoDisabled',
+                'Self-service data export is disabled in Demo Mode.'
+            );
+
+            if ($request->expectsJson() || $request->ajax()) {
+                return $this->jsonError($errorMessage, 403);
+            }
+
+            return back()->with('error', $errorMessage);
+        }
+
+        try {
+            $archive = $gdprExportService->buildArchiveForUser($user, $request->ip());
+        } catch (RuntimeException $e) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return $this->jsonError($e->getMessage(), 422);
+            }
+
+            return back()->with('error', $e->getMessage());
+        }
+
+        return response()
+            ->download($archive['path'], $archive['filename'], [
+                'Content-Type' => 'application/zip',
+                'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
+                'Pragma' => 'no-cache',
+            ])
+            ->deleteFileAfterSend(true);
     }
 
     /**

@@ -71,6 +71,7 @@
     $packSettingsSections = $authUser
         ? app(\App\Services\PackBridgeService::class)->resolveUserSettingsSections($authUser)
         : [];
+    $gdprExportEnabled = app(\App\Services\GdprExportService::class)->isEnabled();
 @endphp
 
 @guest
@@ -343,45 +344,80 @@
                         </x-tab>
 
                         @if($canBypassShield)
-                            <x-tab type="sub" layout="row">
-                                <div class="stack-xs">
-                                    <span class="text-xs font-bold text-h">{{ lexicon('label_Profile_ContentShieldBypass', 'Auto-Bypass Mature Content Shield') }}</span>
-                                    <span class="text-xs text-muted">{{ lexicon('msg_Profile_ContentShieldHint', 'Automatically reveal mature content without clicking warning gates.') }}</span>
-                                </div>
-                                <x-metadata type="hidden" name="content_shield_bypass" value="0" />
-                                <x-metadata type="checkbox"
-                                    id="user_cfg_content_shield_bypass"
-                                    name="content_shield_bypass"
-                                    value="1"
-                                    :checked="$contentShieldBypass"
-                                    :tooltip="lexicon('tooltip_Profile_ContentShieldBypass', 'Toggle automatic bypass of mature content warning shields')" />
-                            </x-tab>
-                        @endif
-                    </div>
-                </x-tab>
-
-                {{-- [FUTURE: Track 1 | Sub-batch 3] Mount self-service GDPR "Export My Data & Stories" ZIP download action here. --}}
-
-                <x-slot:bottom>
-                    <x-button type="submit"
-                        variant="primary"
-                        icon="bi-save"
-                        :tooltip="lexicon('tooltip_UserConfig_SavePreferences', 'Save your personal preferences and accessibility settings')">
-                        {{ lexicon('btn_common_SaveChanges', 'Save Changes') }}
-                    </x-button>
-                </x-slot:bottom>
-            </x-meta>
-        </x-tab>
-
-        {{-- Package-Injected Preference Accordions (PackBridgeService::UserSettingsSectionProvider) --}}
-        @foreach($packSettingsSections as $section)
-            <x-tab type="accordion"
-                :title="$section['title']"
-                :icon="$section['icon']"
-                :open="(bool) ($section['open'] ?? false)"
-                :state-key="'user_config_pack:'.$section['id']">
-                @include($section['view'], $section['data'] ?? [])
+                        <x-tab type="sub" layout="row">
+                            <div class="stack-xs">
+                                <span class="text-xs font-bold text-h">{{ lexicon('label_Profile_ContentShieldBypass', 'Auto-Bypass Mature Content Shield') }}</span>
+                                <span class="text-xs text-muted">{{ lexicon('msg_Profile_ContentShieldHint', 'Automatically reveal mature content without clicking warning gates.') }}</span>
+                            </div>
+                            <x-metadata type="hidden" name="content_shield_bypass" value="0" />
+                            <x-metadata type="checkbox"
+                                id="user_cfg_content_shield_bypass"
+                                name="content_shield_bypass"
+                                value="1"
+                                :checked="$contentShieldBypass"
+                                :tooltip="lexicon('tooltip_Profile_ContentShieldBypass', 'Toggle automatic bypass of mature content warning shields')" />
+                        </x-tab>
+                    @endif
+                </div>
             </x-tab>
-        @endforeach
-    </div>
+
+            <x-slot:bottom>
+                <x-button type="submit"
+                    variant="primary"
+                    icon="bi-save"
+                    :tooltip="lexicon('tooltip_UserConfig_SavePreferences', 'Save your personal preferences and accessibility settings')">
+                    {{ lexicon('btn_common_SaveChanges', 'Save Changes') }}
+                </x-button>
+            </x-slot:bottom>
+        </x-meta>
+    </x-tab>
+
+    {{-- Self-Service GDPR Data Portability Export (ZIP) --}}
+    <x-tab type="accordion"
+        :title="lexicon('label_UserConfig_GdprExportTitle', 'Export My Data & Stories (GDPR Portability)')"
+        icon="bi-file-earmark-zip"
+        :open="false"
+        state-key="core_user_gdpr_export">
+        <div class="stack-md">
+            <span class="text-sm text-muted block">
+                {{ lexicon('msg_UserConfig_GdprExportDescription', 'Download a portable ZIP archive containing your account details, preferences, non-secret security summary, owned Personae, authored Folios, and data from active Feature Packs. Password hashes, TOTP secrets, backup codes, and passkey keys are never included.') }}
+            </span>
+
+            @if(! $gdprExportEnabled)
+                <x-alert type="warning"
+                    icon="bi-lock-fill"
+                    :lock-state="true"
+                    :title="lexicon('label_Security_DemoModeNoticeTitle', 'Disabled in Demo Mode')">
+                    {{ lexicon('msg_UserConfig_GdprExportDemoDisabled', 'Self-service data export is disabled in Demo Mode.') }}
+                </x-alert>
+            @else
+                <x-meta type="default"
+                    id="gdpr-export-form"
+                    :action="route('profile.export')"
+                    method="POST"
+                    :ajax="false">
+                    <x-slot:bottom>
+                        <x-button type="submit"
+                            variant="primary"
+                            icon="bi-download"
+                            :tooltip="lexicon('tooltip_UserConfig_DownloadGdprZip', 'Compile and download your personal data and stories as a ZIP archive')">
+                            {{ lexicon('btn_UserConfig_DownloadGdprZip', 'Export My Data & Stories (.zip)') }}
+                        </x-button>
+                    </x-slot:bottom>
+                </x-meta>
+            @endif
+        </div>
+    </x-tab>
+
+    {{-- Package-Injected Preference Accordions (PackBridgeService::UserSettingsSectionProvider) --}}
+    @foreach($packSettingsSections as $section)
+        <x-tab type="accordion"
+            :title="$section['title']"
+            :icon="$section['icon']"
+            :open="(bool) ($section['open'] ?? false)"
+            :state-key="'user_config_pack:'.$section['id']">
+            @include($section['view'], $section['data'] ?? [])
+        </x-tab>
+    @endforeach
+</div>
 @endguest

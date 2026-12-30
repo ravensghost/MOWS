@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Contracts\GdprExportProvider;
 use App\Contracts\MediaGovernanceProvider;
 use App\Models\InstalledPack;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
 
@@ -477,6 +479,140 @@ class PackBridgeService
         usort($sections, static fn (array $a, array $b): int => $a['priority'] <=> $b['priority']);
 
         return $sections;
+    }
+
+    /**
+     * Collect user-owned structured data and optional readable archive files
+     * contributed by active Track 2 / Track 4 packages via `GdprExportProvider`.
+     *
+     * Each provider's payload is namespaced by its sanitised `section_key`,
+     * wrapped in exception isolation so a degraded package never breaks statutory
+     * GDPR exports, and strictly path-validated against Zip Slip traversal.
+     *
+     * @return array<string, array{
+     *     data: array<string, mixed>,
+     *     files: array<string, string>
+     * }>
+     */
+    public function resolveGdprExportData(User $user): array
+    {
+        $resolved = [];
+        $seenObjectIds = [];
+
+        $candidates = array_merge(
+            $this->getProviders('GdprExportProvider'),
+            $this->getProviders(GdprExportProvider::class)
+        );
+
+        foreach ($candidates as $index => $provider) {
+            $objectId = spl_object_id($provider);
+            if (isset($seenObjectIds[$objectId])) {
+                continue;
+            }
+            $seenObjectIds[$objectId] = true;
+
+            if (! $provider instanceof GdprExportProvider && ! method_exists($provider, 'exportForUser')) {
+                continue;
+            }
+
+            $rawSectionKey = method_exists($provider, 'exportSectionKey')
+                ? (string) $provider->exportSectionKey()
+                : 'package_'.$index;
+
+            $sectionKey = trim(
+                (string) preg_replace('/[^a-z0-9_-]+/', '_', strtolower(trim($rawSectionKey))),
+                '_-'
+            );
+
+            if ($sectionKey === '') {
+                $sectionKey = 'package_'.$index;
+            }
+
+            try {
+                $payload = $provider->exportForUser($user);
+            } catch (Throwable $e) {
+                Log::warning('GdprExportProvider failed during GDPR self-service export.', [
+                    'section' => $sectionKey,
+                    'provider' => $provider::class,
+                    'error' => $e->getMessage(),
+                ]);
+
+                continue;
+            }
+
+            if (! is_array($payload)) {
+                continue;
+            }
+
+            $data = is_array($payload['data'] ?? null) ? $payload['data'] : [];
+            $files = [];
+
+            if (is_array($payload['files'] ?? null)) {
+                foreach ($payload['files'] as $rawPath => $content) {
+                    if (! is_string($content)) {
+                        continue;
+                    }
+
+                    $safeRelativePath = $this->sanitiseGdprRelativePath((string) $rawPath);
+                    if ($safeRelativePath === null) {
+                        continue;
+                    }
+
+                    $files[$safeRelativePath] = $content;
+                }
+            }
+
+            if ($data === [] && $files === []) {
+                continue;
+            }
+
+            if (! isset($resolved[$sectionKey])) {
+                $resolved[$sectionKey] = [
+                    'data' => $data,
+                    'files' => $files,
+                ];
+            } else {
+                $resolved[$sectionKey]['data'] = array_merge($resolved[$sectionKey]['data'], $data);
+                $resolved[$sectionKey]['files'] = array_merge($resolved[$sectionKey]['files'], $files);
+            }
+        }
+
+        ksort($resolved);
+
+        return $resolved;
+    }
+
+    /**
+     * Normalise and validate a provider-supplied relative file path for GDPR ZIP exports,
+     * rejecting null bytes, absolute paths, Windows drive prefixes, and traversal segments.
+     */
+    protected function sanitiseGdprRelativePath(string $rawPath): ?string
+    {
+        if ($rawPath === '' || str_contains($rawPath, "\0")) {
+            return null;
+        }
+
+        $normalised = str_replace('\\', '/', trim($rawPath));
+
+        if (
+            str_starts_with($normalised, '/')
+            || str_ends_with($normalised, '/')
+            || preg_match('/^[a-zA-Z]:/', $normalised) === 1
+        ) {
+            return null;
+        }
+
+        $segments = explode('/', $normalised);
+        $cleanSegments = [];
+
+        foreach ($segments as $segment) {
+            if ($segment === '' || $segment === '.' || $segment === '..') {
+                return null;
+            }
+            $cleanSegments[] = $segment;
+        }
+
+        return $cleanSegments !== [] ? implode('/', $cleanSegments) : null;
     }
 
     /**
