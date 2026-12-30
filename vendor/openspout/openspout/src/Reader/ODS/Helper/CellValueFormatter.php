@@ -20,74 +20,65 @@ final readonly class CellValueFormatter
     /**
      * Definition of all possible cell types.
      */
-    public const string CELL_TYPE_STRING = 'string';
-    public const string CELL_TYPE_FLOAT = 'float';
-    public const string CELL_TYPE_BOOLEAN = 'boolean';
-    public const string CELL_TYPE_DATE = 'date';
-    public const string CELL_TYPE_TIME = 'time';
-    public const string CELL_TYPE_CURRENCY = 'currency';
-    public const string CELL_TYPE_PERCENTAGE = 'percentage';
-    public const string CELL_TYPE_VOID = 'void';
+    public const CELL_TYPE_STRING = 'string';
+    public const CELL_TYPE_FLOAT = 'float';
+    public const CELL_TYPE_BOOLEAN = 'boolean';
+    public const CELL_TYPE_DATE = 'date';
+    public const CELL_TYPE_TIME = 'time';
+    public const CELL_TYPE_CURRENCY = 'currency';
+    public const CELL_TYPE_PERCENTAGE = 'percentage';
+    public const CELL_TYPE_VOID = 'void';
 
     /**
      * Definition of XML nodes names used to parse data.
      */
-    public const string XML_NODE_P = 'p';
-    public const string XML_NODE_TEXT_A = 'text:a';
-    public const string XML_NODE_TEXT_SPAN = 'text:span';
-    public const string XML_NODE_TEXT_S = 'text:s';
-    public const string XML_NODE_TEXT_TAB = 'text:tab';
-    public const string XML_NODE_TEXT_LINE_BREAK = 'text:line-break';
+    public const XML_NODE_P = 'p';
+    public const XML_NODE_TEXT_A = 'text:a';
+    public const XML_NODE_TEXT_SPAN = 'text:span';
+    public const XML_NODE_TEXT_S = 'text:s';
+    public const XML_NODE_TEXT_TAB = 'text:tab';
+    public const XML_NODE_TEXT_LINE_BREAK = 'text:line-break';
 
     /**
      * Definition of XML attributes used to parse data.
      */
-    public const string XML_ATTRIBUTE_TYPE = 'office:value-type';
-    public const string XML_ATTRIBUTE_VALUE = 'office:value';
-    public const string XML_ATTRIBUTE_BOOLEAN_VALUE = 'office:boolean-value';
-    public const string XML_ATTRIBUTE_DATE_VALUE = 'office:date-value';
-    public const string XML_ATTRIBUTE_TIME_VALUE = 'office:time-value';
-    public const string XML_ATTRIBUTE_CURRENCY = 'office:currency';
-    public const string XML_ATTRIBUTE_C = 'text:c';
+    public const XML_ATTRIBUTE_TYPE = 'office:value-type';
+    public const XML_ATTRIBUTE_VALUE = 'office:value';
+    public const XML_ATTRIBUTE_BOOLEAN_VALUE = 'office:boolean-value';
+    public const XML_ATTRIBUTE_DATE_VALUE = 'office:date-value';
+    public const XML_ATTRIBUTE_TIME_VALUE = 'office:time-value';
+    public const XML_ATTRIBUTE_CURRENCY = 'office:currency';
+    public const XML_ATTRIBUTE_C = 'text:c';
 
     /**
      * Maximum length of the text of a cell, in bytes. It is way more than the 32,767 characters that Excel allows.
      */
-    public const int MAX_BYTES_PER_CELL = 1024 * 1024;
-
-    /**
-     * List of XML nodes, other than whitespaces, whose text is a part of the text around them.
-     * The last ones are fields, which contain the text that they show.
-     */
-    private const array INLINE_XML_NODES = [
-        self::XML_NODE_TEXT_A => true,
-        self::XML_NODE_TEXT_SPAN => true,
-        'text:date' => true,
-        'text:time' => true,
-        'text:title' => true,
-        'text:sheet-name' => true,
-        'text:file-name' => true,
-        'text:page-number' => true,
-        'text:page-count' => true,
-    ];
+    public const MAX_BYTES_PER_CELL = 1024 * 1024;
 
     /**
      * List of XML nodes representing whitespaces and their corresponding value.
      */
-    private const array WHITESPACE_XML_NODES = [
+    private const WHITESPACE_XML_NODES = [
         self::XML_NODE_TEXT_S => ' ',
         self::XML_NODE_TEXT_TAB => "\t",
         self::XML_NODE_TEXT_LINE_BREAK => "\n",
     ];
 
+    /** @var bool Whether date/time values should be returned as PHP objects or be formatted as strings */
+    private bool $shouldFormatDates;
+
+    /** @var ODS Used to unescape XML data */
+    private ODS $escaper;
+
     /**
      * @param bool $shouldFormatDates Whether date/time values should be returned as PHP objects or be formatted as strings
      * @param ODS  $escaper           Used to unescape XML data
      */
-    public function __construct(
-        private bool $shouldFormatDates,
-        private ODS $escaper,
-    ) {}
+    public function __construct(bool $shouldFormatDates, ODS $escaper)
+    {
+        $this->shouldFormatDates = $shouldFormatDates;
+        $this->escaper = $escaper;
+    }
 
     /**
      * Returns the (unescaped) correctly marshalled, value of the cell which the given XML reader is positioned on.
@@ -107,7 +98,7 @@ final readonly class CellValueFormatter
      */
     public function extractAndFormatNodeValue(XMLReader $xmlReader, int &$numRepeatedSpacesLeft): bool|DateInterval|DateTimeImmutable|float|int|string
     {
-        $cellType = (string) $xmlReader->getAttribute(self::XML_ATTRIBUTE_TYPE);
+        $cellType = $xmlReader->getAttribute(self::XML_ATTRIBUTE_TYPE);
 
         return match ($cellType) {
             self::CELL_TYPE_STRING => $this->formatStringCellValue($xmlReader, $numRepeatedSpacesLeft),
@@ -130,21 +121,66 @@ final readonly class CellValueFormatter
      */
     private function formatStringCellValue(XMLReader $xmlReader, int &$numRepeatedSpacesLeft): string
     {
-        $cellDepth = $xmlReader->depth;
-        $cellValue = '';
-        $isFirstParagraph = true;
-
-        while ($this->readNextParagraph($xmlReader, $cellDepth)) {
-            if (!$isFirstParagraph) {
-                $cellValue .= "\n";
-            }
-            $isFirstParagraph = false;
-
-            $cellValue .= $this->readParagraphText($xmlReader, $numRepeatedSpacesLeft);
-            $this->checkTextLength($cellValue);
+        if ($xmlReader->isEmptyElement) {
+            return '';
         }
 
-        return $this->escaper->unescape($cellValue);
+        $cellDepth = $xmlReader->depth;
+        $paragraphs = [];
+        $numBytes = 0;
+
+        /** @var array<int, null|int> $paragraphIndexes Paragraph that the text of the current node's ancestors belongs to, by depth (NULL if ignored) */
+        $paragraphIndexes = [$cellDepth => null];
+
+        while ($xmlReader->read()) {
+            $depth = $xmlReader->depth;
+            if ($depth <= $cellDepth) {
+                return $this->escaper->unescape(implode("\n", $paragraphs));
+            }
+
+            $paragraphIndex = $paragraphIndexes[$depth - 1];
+            $text = '';
+
+            switch ($xmlReader->nodeType) {
+                case XMLReader::TEXT:
+                case XMLReader::CDATA:
+                case XMLReader::SIGNIFICANT_WHITESPACE:
+                    // NOTE: the value has all its XML entities decoded
+                    $text = $xmlReader->value;
+
+                    break;
+
+                case XMLReader::ELEMENT:
+                    $nodeName = $xmlReader->name;
+                    if (self::XML_NODE_P === $xmlReader->localName) {
+                        // A paragraph can be inside another one, for example in a drawing: it is added after it
+                        $paragraphIndexes[$depth] = \count($paragraphs);
+                        $paragraphs[] = '';
+                        ++$numBytes;
+                    } elseif (self::XML_NODE_TEXT_A === $nodeName || self::XML_NODE_TEXT_SPAN === $nodeName) {
+                        $paragraphIndexes[$depth] = $paragraphIndex;
+                    } else {
+                        $paragraphIndexes[$depth] = null;
+                        if (null !== $paragraphIndex && $this->isWhitespaceNode($nodeName)) {
+                            $text = $this->transformWhitespaceNode($xmlReader, $numRepeatedSpacesLeft);
+                        }
+                    }
+
+                    break;
+            }
+
+            if (null !== $paragraphIndex) {
+                $paragraphs[$paragraphIndex] .= $text;
+                $numBytes += \strlen($text);
+            }
+
+            // The first paragraph has no line feed before it
+            if ($numBytes - 1 > self::MAX_BYTES_PER_CELL) {
+                throw new XMLProcessingException('The text of a cell is too long');
+            }
+        }
+
+        throw new XMLProcessingException('Unexpected end of the XML document');
     }
 
     /**
@@ -154,7 +190,7 @@ final readonly class CellValueFormatter
      */
     private function formatFloatCellValue(XMLReader $xmlReader): float|int
     {
-        $nodeValue = (string) $xmlReader->getAttribute(self::XML_ATTRIBUTE_VALUE);
+        $nodeValue = $xmlReader->getAttribute(self::XML_ATTRIBUTE_VALUE);
 
         $nodeIntValue = (int) $nodeValue;
         $nodeFloatValue = (float) $nodeValue;
@@ -169,8 +205,7 @@ final readonly class CellValueFormatter
      */
     private function formatBooleanCellValue(XMLReader $xmlReader): bool
     {
-        // the attribute holds an xsd:boolean, so it can be "true", "false", "1" or "0"
-        return filter_var((string) $xmlReader->getAttribute(self::XML_ATTRIBUTE_BOOLEAN_VALUE), FILTER_VALIDATE_BOOLEAN);
+        return (bool) $xmlReader->getAttribute(self::XML_ATTRIBUTE_BOOLEAN_VALUE);
     }
 
     /**
@@ -224,55 +259,13 @@ final readonly class CellValueFormatter
             $nodeValue = (string) $xmlReader->getAttribute(self::XML_ATTRIBUTE_TIME_VALUE);
 
             try {
-                $cellValue = $this->createDateInterval($nodeValue);
+                $cellValue = new DateInterval($nodeValue);
             } catch (Exception $previous) {
                 throw new InvalidValueException($nodeValue, '', 0, $previous);
             }
         }
 
         return $cellValue;
-    }
-
-    /**
-     * Creates a DateInterval from an XML duration, which can have a leading minus sign
-     * and fractional seconds (e.g. "-PT26H00M00.25S"): the DateInterval constructor supports neither.
-     *
-     * @throws Exception If the duration is invalid
-     */
-    private function createDateInterval(string $duration): DateInterval
-    {
-        $isNegative = str_starts_with($duration, '-');
-        if ($isNegative) {
-            $duration = substr($duration, 1);
-        }
-
-        $microseconds = 0;
-        if (1 === preg_match('/^(.*\d)(\.\d+)S$/', $duration, $matches)) {
-            $duration = $matches[1].'S';
-            $microseconds = (int) round((float) $matches[2] * 1_000_000);
-        }
-
-        $interval = new DateInterval($duration);
-        $interval->invert = (int) $isNegative;
-
-        // Bubble up the rounding gain, as LibreOffice can write 26 hours as "PT25H59M59.999999997S"
-        if (1_000_000 === $microseconds) {
-            $microseconds = 0;
-            ++$interval->s;
-            if (60 === $interval->s) {
-                $interval->s = 0;
-                ++$interval->i;
-            }
-            if (60 === $interval->i) {
-                $interval->i = 0;
-                ++$interval->h;
-            }
-        }
-
-        // DateInterval truncates to whole microseconds: without the added half, 0.000249 would become 0.000248
-        $interval->f = ($microseconds + 0.5) / 1_000_000;
-
-        return $interval;
     }
 
     /**
@@ -300,112 +293,21 @@ final readonly class CellValueFormatter
     }
 
     /**
-     * Returns the text shown in the cell. This text is optional, so use the raw value of the attribute without it.
+     * Returns the text of the first paragraph of the cell, or the given attribute if there is none.
      */
     private function getFormattedText(XMLReader $xmlReader, string $valueAttribute): string
     {
         $value = (string) $xmlReader->getAttribute($valueAttribute);
+        $cellDepth = $xmlReader->depth;
+        $hasNodes = !$xmlReader->isEmptyElement;
 
-        return $this->readNextParagraph($xmlReader, $xmlReader->depth)
-            ? $xmlReader->readText(self::MAX_BYTES_PER_CELL)
-            : $value;
-    }
-
-    /**
-     * Moves to the next "p" node with the text of the cell.
-     * The cell can also contain a comment or a drawing, and their "p" nodes are not a part of its value:
-     * <table:table-cell office:value-type="string">
-     *   <office:annotation><text:p>The comment</text:p></office:annotation>
-     *   <text:p>The value</text:p>
-     * </table:table-cell>.
-     *
-     * @param XMLReader $xmlReader XMLReader object, positioned on the cell or on its previous paragraph
-     *
-     * @return bool TRUE if the reader is positioned on a paragraph, FALSE if there is none left in the cell
-     *
-     * @throws XMLProcessingException If the cell is malformed
-     */
-    private function readNextParagraph(XMLReader $xmlReader, int $cellDepth): bool
-    {
-        // A self-closing cell has no nodes
-        if ($xmlReader->isEmptyElement && $xmlReader->depth === $cellDepth) {
-            return false;
-        }
-
-        while ($xmlReader->readNextDescendantElement($cellDepth)) {
-            if ($cellDepth + 1 === $xmlReader->depth && self::XML_NODE_P === $xmlReader->localName) {
-                return true;
+        while ($hasNodes && $xmlReader->readNextDescendantElement($cellDepth)) {
+            if (self::XML_NODE_P === $xmlReader->localName) {
+                return $xmlReader->readText(self::MAX_BYTES_PER_CELL);
             }
         }
 
-        return false;
-    }
-
-    /**
-     * Returns the text of the paragraph which the given XML reader is positioned on.
-     * Once done, the XML reader is positioned on the end of that paragraph.
-     *
-     * @param int $numRepeatedSpacesLeft Number of repeated spaces the row can still expand to, updated accordingly
-     *
-     * @throws XMLProcessingException If the paragraph is malformed or too long
-     */
-    private function readParagraphText(XMLReader $xmlReader, int &$numRepeatedSpacesLeft): string
-    {
-        if ($xmlReader->isEmptyElement) {
-            return '';
-        }
-
-        $paragraphDepth = $xmlReader->depth;
-        $ignoredDepth = PHP_INT_MAX;
-        $text = '';
-
-        while ($xmlReader->read()) {
-            $depth = $xmlReader->depth;
-            if ($depth <= $paragraphDepth) {
-                return $text;
-            }
-
-            // Skip everything inside a node whose text is not a part of the text around it
-            if ($depth > $ignoredDepth) {
-                continue;
-            }
-            $ignoredDepth = PHP_INT_MAX;
-
-            switch ($xmlReader->nodeType) {
-                case XMLReader::TEXT:
-                case XMLReader::CDATA:
-                case XMLReader::SIGNIFICANT_WHITESPACE:
-                    // NOTE: the value has all its XML entities decoded
-                    $text .= $xmlReader->value;
-                    $this->checkTextLength($text);
-
-                    break;
-
-                case XMLReader::ELEMENT:
-                    $nodeName = $xmlReader->name;
-                    if ($this->isWhitespaceNode($nodeName)) {
-                        $text .= $this->transformWhitespaceNode($xmlReader, $numRepeatedSpacesLeft);
-                        $this->checkTextLength($text);
-                        $ignoredDepth = $depth;
-                    } elseif (!isset(self::INLINE_XML_NODES[$nodeName])) {
-                        $ignoredDepth = $depth;
-                    }
-
-                    break;
-            }
-        }
-
-        throw new XMLProcessingException('Unexpected end of the XML document');
-    }
-
-    /**
-     * @throws XMLProcessingException If the text is too long
-     */
-    private function checkTextLength(string $text): void
-    {
-        if (\strlen($text) > self::MAX_BYTES_PER_CELL) {
-            throw new XMLProcessingException('The text of a cell is too long');
-        }
+        return $value;
     }
 
     /**

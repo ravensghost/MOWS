@@ -11,14 +11,11 @@ use OpenSpout\Common\Entity\Style\Style;
  */
 abstract class AbstractStyleRegistry
 {
-    /** @var array<int, non-negative-int> [SERIALIZED_STYLE] => [STYLE_ID] mapping table, keeping track of the registered styles */
+    /** @var array<string, int> [SERIALIZED_STYLE] => [STYLE_ID] mapping table, keeping track of the registered styles */
     private array $serializedStyleToStyleIdMappingTable = [];
 
     /** @var array<int, Style> [STYLE_ID] => [STYLE] mapping table, keeping track of the registered styles */
     private array $styleIdToStyleMappingTable = [];
-
-    /** @var array<int, non-negative-int> [STYLE_ID] => [WRAP_TEXT_STYLE_ID] mapping table, keeping track of the styles registered for multiline cells */
-    private array $styleIdToWrapTextStyleIdMappingTable = [];
 
     public function __construct(Style $defaultStyle)
     {
@@ -32,50 +29,29 @@ abstract class AbstractStyleRegistry
      *
      * @param Style $style The style to be registered
      *
-     * @return non-negative-int
+     * @return Style the registered style, updated with an internal ID
      */
-    final public function registerStyle(Style $style): int
+    public function registerStyle(Style $style): Style
     {
-        $serializedStyle = spl_object_id($style);
-        if (\array_key_exists($serializedStyle, $this->serializedStyleToStyleIdMappingTable)) {
-            return $this->serializedStyleToStyleIdMappingTable[$serializedStyle];
+        $serializedStyle = $this->serialize($style);
+
+        if (!$this->hasSerializedStyleAlreadyBeenRegistered($serializedStyle)) {
+            $nextStyleId = \count($this->serializedStyleToStyleIdMappingTable);
+            $style->markAsRegistered($nextStyleId);
+
+            $this->serializedStyleToStyleIdMappingTable[$serializedStyle] = $nextStyleId;
+            $this->styleIdToStyleMappingTable[$nextStyleId] = $style;
         }
 
-        $nextStyleId = \count($this->serializedStyleToStyleIdMappingTable);
-        $this->serializedStyleToStyleIdMappingTable[$serializedStyle] = $nextStyleId;
-        $this->styleIdToStyleMappingTable[$nextStyleId] = $style;
-        $this->customRegisterStyle($nextStyleId, $style);
-
-        return $nextStyleId;
+        return $this->getStyleFromSerializedStyle($serializedStyle);
     }
 
     /**
-     * Returns the ID of the style to use for a multiline cell having the given style:
-     * the same style with "wrap text" enabled, unless the style sets "wrap text" explicitly.
-     * The wrapping style is registered only once per style.
-     *
-     * @param non-negative-int $styleId
-     *
-     * @return non-negative-int
-     */
-    final public function getWrapTextStyleId(int $styleId): int
-    {
-        if (!\array_key_exists($styleId, $this->styleIdToWrapTextStyleIdMappingTable)) {
-            $style = $this->styleIdToStyleMappingTable[$styleId];
-            $this->styleIdToWrapTextStyleIdMappingTable[$styleId] = null === $style->shouldWrapText
-                ? $this->registerStyle($style->withShouldWrapText(true))
-                : $styleId;
-        }
-
-        return $this->styleIdToWrapTextStyleIdMappingTable[$styleId];
-    }
-
-    /**
-     * @return array<int, Style> List of registered styles
+     * @return Style[] List of registered styles
      */
     final public function getRegisteredStyles(): array
     {
-        return $this->styleIdToStyleMappingTable;
+        return array_values($this->styleIdToStyleMappingTable);
     }
 
     final public function getStyleFromStyleId(int $styleId): Style
@@ -83,5 +59,38 @@ abstract class AbstractStyleRegistry
         return $this->styleIdToStyleMappingTable[$styleId];
     }
 
-    protected function customRegisterStyle(int $styleId, Style $style): void {}
+    /**
+     * Serializes the style for future comparison with other styles.
+     * The ID is excluded from the comparison, as we only care about
+     * actual style properties.
+     *
+     * @return string The serialized style
+     */
+    final public function serialize(Style $style): string
+    {
+        return serialize($style);
+    }
+
+    /**
+     * Returns whether the serialized style has already been registered.
+     *
+     * @param string $serializedStyle The serialized style
+     */
+    private function hasSerializedStyleAlreadyBeenRegistered(string $serializedStyle): bool
+    {
+        // Using isset here because it is way faster than array_key_exists...
+        return isset($this->serializedStyleToStyleIdMappingTable[$serializedStyle]);
+    }
+
+    /**
+     * Returns the registered style associated to the given serialization.
+     *
+     * @param string $serializedStyle The serialized style from which the actual style should be fetched from
+     */
+    private function getStyleFromSerializedStyle(string $serializedStyle): Style
+    {
+        $styleId = $this->serializedStyleToStyleIdMappingTable[$serializedStyle];
+
+        return $this->styleIdToStyleMappingTable[$styleId];
+    }
 }

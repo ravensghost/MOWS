@@ -6,7 +6,7 @@ namespace OpenSpout\Writer\XLSX\Manager;
 
 use OpenSpout\Writer\Common\Entity\Workbook;
 use OpenSpout\Writer\Common\Manager\AbstractWorkbookManager;
-use OpenSpout\Writer\Common\Manager\SheetManager;
+use OpenSpout\Writer\Common\Manager\Style\StyleMerger;
 use OpenSpout\Writer\XLSX\Helper\FileSystemHelper;
 use OpenSpout\Writer\XLSX\Manager\Style\StyleManager;
 use OpenSpout\Writer\XLSX\Options;
@@ -33,18 +33,16 @@ final class WorkbookManager extends AbstractWorkbookManager
         Options $options,
         WorksheetManager $worksheetManager,
         StyleManager $styleManager,
-        FileSystemHelper $fileSystemHelper,
-        SheetManager $sheetManager,
-        private readonly HyperlinkManager $hyperlinkManager,
-        private readonly ImageManager $imageManager,
+        StyleMerger $styleMerger,
+        FileSystemHelper $fileSystemHelper
     ) {
         parent::__construct(
             $workbook,
             $options,
             $worksheetManager,
             $styleManager,
-            $fileSystemHelper,
-            $sheetManager
+            $styleMerger,
+            $fileSystemHelper
         );
     }
 
@@ -74,14 +72,14 @@ final class WorkbookManager extends AbstractWorkbookManager
         $worksheets = $this->getWorksheets();
 
         $this->fileSystemHelper
-            ->createContentFiles($this->options, $worksheets, $this->hyperlinkManager, $this->imageManager)
-            ->createWorksheetRelsFiles($worksheets, $this->hyperlinkManager, $this->imageManager)
+            ->createContentFiles($this->options, $worksheets)
             ->deleteWorksheetTempFolder()
-            ->createContentTypesFile($worksheets, $this->imageManager)
+            ->createContentTypesFile($worksheets)
             ->createWorkbookFile($this->options, $worksheets)
             ->createWorkbookRelsFile($worksheets)
+            ->createWorksheetRelsFiles($worksheets)
             ->createStylesFile($this->styleManager)
-            ->zipRootFolderAndCopyToStream($finalFilePointer, $this->options->password)
+            ->zipRootFolderAndCopyToStream($finalFilePointer)
         ;
     }
 }

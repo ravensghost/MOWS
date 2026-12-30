@@ -12,22 +12,15 @@ use ZipArchive;
 /**
  * @internal
  */
-final readonly class ZipHelper
+final class ZipHelper
 {
-    public const string ZIP_EXTENSION = '.zip';
+    public const ZIP_EXTENSION = '.zip';
 
     /**
      * Controls what to do when trying to add an existing file.
      */
-    public const string EXISTING_FILES_SKIP = 'skip';
-    public const string EXISTING_FILES_OVERWRITE = 'overwrite';
-
-    /**
-     * @param null|int $compressionLevel Deflate level (0-9) for compressed files; null keeps libzip's default
-     */
-    public function __construct(
-        private ?int $compressionLevel = null,
-    ) {}
+    public const EXISTING_FILES_SKIP = 'skip';
+    public const EXISTING_FILES_OVERWRITE = 'overwrite';
 
     /**
      * Returns a new ZipArchive instance pointing at the given path.
@@ -122,10 +115,6 @@ final readonly class ZipHelper
 
             if ($itemInfo->isFile() && !$this->shouldSkipFile($zip, $itemLocalPath, $existingFileMode)) {
                 $zip->addFile($itemRealPath, $itemLocalPath);
-
-                if (null !== $this->compressionLevel) {
-                    $zip->setCompressionName($itemLocalPath, ZipArchive::CM_DEFLATE, $this->compressionLevel);
-                }
             }
         }
     }
@@ -165,11 +154,7 @@ final readonly class ZipHelper
             $normalizedFullFilePath = $this->getNormalizedRealPath($rootFolderPath.'/'.$normalizedLocalFilePath);
             $zip->addFile($normalizedFullFilePath, $normalizedLocalFilePath);
 
-            if (ZipArchive::CM_DEFAULT === $compressionMethod && null !== $this->compressionLevel) {
-                $zip->setCompressionName($normalizedLocalFilePath, ZipArchive::CM_DEFLATE, $this->compressionLevel);
-            } else {
-                $zip->setCompressionName($normalizedLocalFilePath, $compressionMethod);
-            }
+            $zip->setCompressionName($normalizedLocalFilePath, $compressionMethod);
         }
     }
 

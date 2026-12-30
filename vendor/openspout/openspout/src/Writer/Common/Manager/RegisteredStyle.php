@@ -13,10 +13,15 @@ use OpenSpout\Common\Entity\Style\Style;
  */
 final readonly class RegisteredStyle
 {
-    public function __construct(
-        private Style $style,
-        private bool $isMatchingRowStyle,
-    ) {}
+    private Style $style;
+
+    private bool $isMatchingRowStyle;
+
+    public function __construct(Style $style, bool $isMatchingRowStyle)
+    {
+        $this->style = $style;
+        $this->isMatchingRowStyle = $isMatchingRowStyle;
+    }
 
     public function getStyle(): Style
     {

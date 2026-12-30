@@ -7,12 +7,14 @@ namespace OpenSpout\Writer\Common\Manager;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Exception\InvalidArgumentException;
 use OpenSpout\Common\Exception\IOException;
+use OpenSpout\Common\Helper\StringHelper;
 use OpenSpout\Writer\Common\AbstractOptions;
 use OpenSpout\Writer\Common\Entity\Sheet;
 use OpenSpout\Writer\Common\Entity\Workbook;
 use OpenSpout\Writer\Common\Entity\Worksheet;
 use OpenSpout\Writer\Common\Helper\FileSystemWithRootFolderHelperInterface;
 use OpenSpout\Writer\Common\Manager\Style\StyleManagerInterface;
+use OpenSpout\Writer\Common\Manager\Style\StyleMerger;
 use OpenSpout\Writer\Exception\SheetNotFoundException;
 
 /**
@@ -33,7 +35,8 @@ abstract class AbstractWorkbookManager implements WorkbookManagerInterface
     /** @var Workbook The workbook to manage */
     private readonly Workbook $workbook;
 
-    private readonly SheetManager $sheetManager;
+    /** @var StyleMerger Helper to merge styles */
+    private readonly StyleMerger $styleMerger;
 
     /** @var Worksheet The worksheet where data will be written to */
     private Worksheet $currentWorksheet;
@@ -43,15 +46,15 @@ abstract class AbstractWorkbookManager implements WorkbookManagerInterface
         AbstractOptions $options,
         WorksheetManagerInterface $worksheetManager,
         StyleManagerInterface $styleManager,
-        FileSystemWithRootFolderHelperInterface $fileSystemHelper,
-        SheetManager $sheetManager
+        StyleMerger $styleMerger,
+        FileSystemWithRootFolderHelperInterface $fileSystemHelper
     ) {
         $this->workbook = $workbook;
         $this->options = $options;
         $this->worksheetManager = $worksheetManager;
         $this->styleManager = $styleManager;
+        $this->styleMerger = $styleMerger;
         $this->fileSystemHelper = $fileSystemHelper;
-        $this->sheetManager = $sheetManager;
     }
 
     /**
@@ -98,7 +101,7 @@ abstract class AbstractWorkbookManager implements WorkbookManagerInterface
     {
         $worksheet = $this->getWorksheetFromExternalSheet($sheet);
         if (null !== $worksheet) {
-            $this->setCurrentWorksheet($worksheet);
+            $this->currentWorksheet = $worksheet;
         } else {
             throw new SheetNotFoundException('The given sheet does not exist in the workbook.');
         }
@@ -195,7 +198,8 @@ abstract class AbstractWorkbookManager implements WorkbookManagerInterface
         $worksheets = $this->getWorksheets();
 
         $newSheetIndex = \count($worksheets);
-        $sheet = new Sheet($newSheetIndex, $this->workbook->getInternalId(), $this->sheetManager);
+        $sheetManager = new SheetManager(StringHelper::factory());
+        $sheet = new Sheet($newSheetIndex, $this->workbook->getInternalId(), $sheetManager);
 
         $worksheetFilePath = $this->getWorksheetFilePath($sheet);
         $worksheet = new Worksheet($worksheetFilePath, $sheet);
@@ -210,10 +214,6 @@ abstract class AbstractWorkbookManager implements WorkbookManagerInterface
 
     private function setCurrentWorksheet(Worksheet $worksheet): void
     {
-        if (isset($this->currentWorksheet) && $this->currentWorksheet !== $worksheet) {
-            $this->worksheetManager->suspendSheet($this->currentWorksheet);
-        }
-        $this->worksheetManager->resumeSheet($worksheet);
         $this->currentWorksheet = $worksheet;
     }
 
@@ -224,10 +224,17 @@ abstract class AbstractWorkbookManager implements WorkbookManagerInterface
      */
     private function getWorksheetFromExternalSheet(Sheet $sheet): ?Worksheet
     {
-        return array_find(
-            $this->getWorksheets(),
-            static fn (Worksheet $worksheet): bool => $worksheet->getExternalSheet() === $sheet,
-        );
+        $worksheetFound = null;
+
+        foreach ($this->getWorksheets() as $worksheet) {
+            if ($worksheet->getExternalSheet() === $sheet) {
+                $worksheetFound = $worksheet;
+
+                break;
+            }
+        }
+
+        return $worksheetFound;
     }
 
     /**
@@ -251,15 +258,22 @@ abstract class AbstractWorkbookManager implements WorkbookManagerInterface
      */
     private function addRowToWorksheet(Worksheet $worksheet, Row $row): void
     {
+        $this->applyDefaultRowStyle($row);
         $this->worksheetManager->addRow($worksheet, $row);
 
         // update max num columns for the worksheet
         $currentMaxNumColumns = $worksheet->getMaxNumColumns();
         $cellsCount = $row->getNumCells();
         $worksheet->setMaxNumColumns(max($currentMaxNumColumns, $cellsCount));
+    }
 
-        // update max row outline level for the worksheet
-        $worksheet->setMaxRowOutlineLevel(max($worksheet->getMaxRowOutlineLevel(), $row->outlineLevel));
+    private function applyDefaultRowStyle(Row $row): void
+    {
+        $mergedStyle = $this->styleMerger->merge(
+            $row->getStyle(),
+            $this->options->DEFAULT_ROW_STYLE
+        );
+        $row->setStyle($mergedStyle);
     }
 
     /**

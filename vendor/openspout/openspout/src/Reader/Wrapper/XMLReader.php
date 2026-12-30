@@ -15,7 +15,7 @@ final class XMLReader extends \XMLReader
 {
     use XMLInternalErrorsHelper;
 
-    public const string ZIP_WRAPPER = 'zip://';
+    public const ZIP_WRAPPER = 'zip://';
 
     /**
      * Opens the XML Reader to read a file located inside a ZIP file.
@@ -27,15 +27,16 @@ final class XMLReader extends \XMLReader
      */
     public function openFileInZip(string $zipFilePath, string $fileInsideZipPath): bool
     {
+        $wasOpenSuccessful = false;
         $realPathURI = $this->getRealPathURIForFileInZip($zipFilePath, $fileInsideZipPath);
 
         // We need to check first that the file we are trying to read really exist because:
         //  - PHP emits a warning when trying to open a file that does not exist.
         if ($this->fileExistsWithinZip($realPathURI)) {
-            return $this->open($realPathURI, null, LIBXML_NONET);
+            $wasOpenSuccessful = $this->open($realPathURI, null, LIBXML_NONET);
         }
 
-        return false;
+        return $wasOpenSuccessful;
     }
 
     /**

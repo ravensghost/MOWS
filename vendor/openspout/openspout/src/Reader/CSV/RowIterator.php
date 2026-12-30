@@ -18,7 +18,7 @@ final class RowIterator implements RowIteratorInterface
     /**
      * Value passed to fgetcsv. 0 means "unlimited" (slightly slower but accommodates for very long lines).
      */
-    public const int MAX_READ_BYTES_PER_LINE = 0;
+    public const MAX_READ_BYTES_PER_LINE = 0;
 
     /** @var null|resource Pointer to the CSV file to read */
     private $filePointer;
@@ -36,9 +36,6 @@ final class RowIterator implements RowIteratorInterface
 
     /** @var EncodingHelper Helper to work with different encodings */
     private readonly EncodingHelper $encodingHelper;
-
-    /** @var null|resource Stream filter converting the file to UTF-8 while it is read, if there is one */
-    private $conversionFilter;
 
     /**
      * @param resource $filePointer Pointer to the CSV file to read
@@ -120,17 +117,10 @@ final class RowIterator implements RowIteratorInterface
      */
     private function rewindAndSkipBom(): void
     {
-        if (null !== $this->conversionFilter) {
-            stream_filter_remove($this->conversionFilter);
-            $this->conversionFilter = null;
-        }
-
         $byteOffsetToSkipBom = $this->encodingHelper->getBytesOffsetToSkipBOM($this->filePointer, $this->options->ENCODING);
 
         // sets the cursor after the BOM (0 means no BOM, so rewind it)
         fseek($this->filePointer, $byteOffsetToSkipBom);
-
-        $this->conversionFilter = $this->encodingHelper->appendUTF8ConversionFilter($this->filePointer, $this->options->ENCODING);
     }
 
     /**
@@ -145,9 +135,9 @@ final class RowIterator implements RowIteratorInterface
         if (false !== $rowData) {
             // array_map will replace NULL values by empty strings
             $rowDataBufferAsArray = array_map('\strval', $rowData);
-            $this->rowBuffer = new Row(array_map(static function ($cellValue): Cell {
+            $this->rowBuffer = new Row(array_map(static function ($cellValue) {
                 return Cell::fromValue($cellValue);
-            }, $rowDataBufferAsArray));
+            }, $rowDataBufferAsArray), null);
             ++$this->numReadRows;
         } else {
             // If we reach this point, it means end of file was reached.
@@ -183,16 +173,12 @@ final class RowIterator implements RowIteratorInterface
      */
     private function getNextUTF8EncodedRow(): array|false
     {
-        if (null !== $this->conversionFilter) {
-            return $this->getNextRowFromConvertedStream();
-        }
-
         $encodedRowData = fgetcsv(
             $this->filePointer,
             self::MAX_READ_BYTES_PER_LINE,
             $this->options->FIELD_DELIMITER,
             $this->options->FIELD_ENCLOSURE,
-            $this->options->FIELD_ESCAPE,
+            ''
         );
         if (false === $encodedRowData) {
             return false;
@@ -219,40 +205,6 @@ final class RowIterator implements RowIteratorInterface
         }
 
         return $encodedRowData;
-    }
-
-    /**
-     * @return array<int, null|string>|false The row for the current file pointer, encoded in UTF-8 or FALSE if nothing to read
-     *
-     * @throws EncodingConversionException If unable to convert data to UTF-8
-     */
-    private function getNextRowFromConvertedStream(): array|false
-    {
-        $errorMessage = null;
-        // the stream filter reports the data it cannot convert with a warning
-        set_error_handler(static function ($nr, $message) use (&$errorMessage): bool {
-            $errorMessage = $message;
-
-            return true;
-        });
-
-        try {
-            $rowData = fgetcsv(
-                $this->filePointer,
-                self::MAX_READ_BYTES_PER_LINE,
-                $this->options->FIELD_DELIMITER,
-                $this->options->FIELD_ENCLOSURE,
-                $this->options->FIELD_ESCAPE,
-            );
-        } finally {
-            restore_error_handler();
-        }
-
-        if (null !== $errorMessage) {
-            throw new EncodingConversionException("The conversion from {$this->options->ENCODING} to UTF-8 failed: {$errorMessage}");
-        }
-
-        return $rowData;
     }
 
     /**

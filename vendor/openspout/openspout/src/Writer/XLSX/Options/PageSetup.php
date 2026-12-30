@@ -13,7 +13,6 @@ final readonly class PageSetup
         public ?PaperSize $paperSize,
         public ?int $fitToHeight = null,
         public ?int $fitToWidth = null,
-        public ?PageOrder $pageOrder = null,
     ) {
         $this->fitToPage = null !== $fitToHeight || null !== $fitToWidth;
     }

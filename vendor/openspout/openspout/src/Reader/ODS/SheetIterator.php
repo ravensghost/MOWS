@@ -18,21 +18,20 @@ use OpenSpout\Reader\Wrapper\XMLReader;
  */
 final class SheetIterator implements SheetIteratorInterface
 {
-    public const string CONTENT_XML_FILE_PATH = 'content.xml';
+    public const CONTENT_XML_FILE_PATH = 'content.xml';
 
-    public const string XML_STYLE_NAMESPACE = 'urn:oasis:names:tc:opendocument:xmlns:style:1.0';
+    public const XML_STYLE_NAMESPACE = 'urn:oasis:names:tc:opendocument:xmlns:style:1.0';
 
     /**
      * Definition of XML nodes name and attribute used to parse sheet data.
      */
-    public const string XML_NODE_AUTOMATIC_STYLES = 'office:automatic-styles';
-    public const string XML_NODE_BODY = 'office:body';
-    public const string XML_NODE_STYLE_TABLE_PROPERTIES = 'table-properties';
-    public const string XML_NODE_TABLE = 'table:table';
-    public const string XML_ATTRIBUTE_STYLE_NAME = 'style:name';
-    public const string XML_ATTRIBUTE_TABLE_NAME = 'table:name';
-    public const string XML_ATTRIBUTE_TABLE_STYLE_NAME = 'table:style-name';
-    public const string XML_ATTRIBUTE_TABLE_DISPLAY = 'table:display';
+    public const XML_NODE_AUTOMATIC_STYLES = 'office:automatic-styles';
+    public const XML_NODE_STYLE_TABLE_PROPERTIES = 'table-properties';
+    public const XML_NODE_TABLE = 'table:table';
+    public const XML_ATTRIBUTE_STYLE_NAME = 'style:name';
+    public const XML_ATTRIBUTE_TABLE_NAME = 'table:name';
+    public const XML_ATTRIBUTE_TABLE_STYLE_NAME = 'table:style-name';
+    public const XML_ATTRIBUTE_TABLE_DISPLAY = 'table:display';
 
     /** @var string Path of the file to be read */
     private readonly string $filePath;
@@ -91,7 +90,7 @@ final class SheetIterator implements SheetIteratorInterface
             $this->sheetsVisibility = $this->readSheetsVisibility();
             $this->hasFoundSheet = $this->xmlReader->readUntilNodeFound(self::XML_NODE_TABLE);
         } catch (XMLProcessingException $exception) {
-            throw new IOException("The content.xml file is invalid and cannot be read. [{$exception->getMessage()}]", previous: $exception);
+            throw new IOException("The content.xml file is invalid and cannot be read. [{$exception->getMessage()}]");
         }
 
         $this->currentSheetIndex = 0;
@@ -140,6 +139,7 @@ final class SheetIterator implements SheetIteratorInterface
         $isSheetActive = $this->isSheetActive($sheetName, $this->currentSheetIndex, $this->activeSheetName);
 
         $sheetStyleName = $this->xmlReader->getAttribute(self::XML_ATTRIBUTE_TABLE_STYLE_NAME);
+        \assert(null !== $sheetStyleName);
         $isSheetVisible = $this->isSheetVisible($sheetStyleName);
 
         return new Sheet(
@@ -169,16 +169,15 @@ final class SheetIterator implements SheetIteratorInterface
      * Extracts the visibility of the sheets.
      *
      * @return array<string, bool> Associative array [STYLE_NAME] => [IS_SHEET_VISIBLE]
+     *
+     * @throws XMLProcessingException If the styles are missing or malformed
      */
     private function readSheetsVisibility(): array
     {
         $sheetsVisibility = [];
 
-        // The automatic styles are optional. They come before the body, which contains the sheets.
-        while (!$this->xmlReader->isPositionedOnStartingNode(self::XML_NODE_AUTOMATIC_STYLES)) {
-            if (!$this->xmlReader->read() || $this->xmlReader->isPositionedOnStartingNode(self::XML_NODE_BODY)) {
-                return $sheetsVisibility;
-            }
+        if (!$this->xmlReader->readUntilNodeFound(self::XML_NODE_AUTOMATIC_STYLES)) {
+            throw new XMLProcessingException('The automatic styles are missing');
         }
 
         // The nodes are read one by one, instead of expanding the styles to a DOM element: there can be any number of them,
@@ -225,13 +224,13 @@ final class SheetIterator implements SheetIteratorInterface
     /**
      * Returns whether the current sheet is visible.
      *
-     * @param null|string $sheetStyleName Name of the sheet style or NULL if the sheet has none
+     * @param string $sheetStyleName Name of the sheet style
      *
      * @return bool Whether the current sheet is visible
      */
-    private function isSheetVisible(?string $sheetStyleName): bool
+    private function isSheetVisible(string $sheetStyleName): bool
     {
-        return null === $sheetStyleName
-            || ($this->sheetsVisibility[$sheetStyleName] ?? true);
+        return $this->sheetsVisibility[$sheetStyleName]
+            ?? true;
     }
 }

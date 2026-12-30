@@ -9,7 +9,7 @@ use DateInterval;
 /**
  * @internal
  */
-final readonly class DateIntervalHelper
+final class DateIntervalHelper
 {
     /**
      * Excel stores time durations as fractions of days:
@@ -23,14 +23,14 @@ final readonly class DateIntervalHelper
      */
     public static function toExcel(DateInterval $interval): float
     {
-        // An interval from DateTimeInterface::diff() knows its exact number of days. Any other interval
-        // only has years and months, so we can only use the respective average of days for those:
-        $days = false !== $interval->days
-            ? $interval->days
-            : $interval->y * 365.25 + $interval->m * 30.437 + $interval->d;
-        $days += $interval->h / 24
+        // For years and months we can only use the respective average of days here - this won't be accurate, but the
+        // DateInterval doesn't give us more details on those:
+        $days = $interval->y * 365.25
+            + $interval->m * 30.437
+            + $interval->d
+            + $interval->h / 24
             + $interval->i / 24 / 60
-            + ($interval->s + $interval->f) / 24 / 60 / 60;
+            + $interval->s / 24 / 60 / 60;
 
         if (1 === $interval->invert) {
             $days *= -1;

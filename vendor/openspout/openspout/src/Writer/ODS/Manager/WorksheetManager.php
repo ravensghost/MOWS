@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace OpenSpout\Writer\ODS\Manager;
 
+use DateTimeImmutable;
+use DateTimeInterface;
 use OpenSpout\Common\Entity\Cell;
 use OpenSpout\Common\Entity\Row;
+use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Common\Exception\InvalidArgumentException;
 use OpenSpout\Common\Exception\IOException;
-use OpenSpout\Common\Exception\UnsupportedTypeException;
 use OpenSpout\Common\Helper\Escaper\ODS as ODSEscaper;
 use OpenSpout\Writer\Common\Entity\Worksheet;
 use OpenSpout\Writer\Common\Helper\CellHelper;
+use OpenSpout\Writer\Common\Manager\RegisteredStyle;
+use OpenSpout\Writer\Common\Manager\Style\StyleMerger;
 use OpenSpout\Writer\Common\Manager\WorksheetManagerInterface;
 use OpenSpout\Writer\ODS\Manager\Style\StyleManager;
 
@@ -20,10 +24,27 @@ use OpenSpout\Writer\ODS\Manager\Style\StyleManager;
  */
 final readonly class WorksheetManager implements WorksheetManagerInterface
 {
+    /** @var ODSEscaper Strings escaper */
+    private ODSEscaper $stringsEscaper;
+
+    /** @var StyleManager Manages styles */
+    private StyleManager $styleManager;
+
+    /** @var StyleMerger Helper to merge styles together */
+    private StyleMerger $styleMerger;
+
+    /**
+     * WorksheetManager constructor.
+     */
     public function __construct(
-        private StyleManager $styleManager,
-        private ODSEscaper $stringsEscaper
-    ) {}
+        StyleManager $styleManager,
+        StyleMerger $styleMerger,
+        ODSEscaper $stringsEscaper
+    ) {
+        $this->styleManager = $styleManager;
+        $this->styleMerger = $styleMerger;
+        $this->stringsEscaper = $stringsEscaper;
+    }
 
     /**
      * Prepares the worksheet to accept data.
@@ -52,7 +73,7 @@ final readonly class WorksheetManager implements WorksheetManagerInterface
         $tableStyleName = 'ta'.($externalSheet->getIndex() + 1);
 
         $tableElement = '<table:table table:style-name="'.$tableStyleName.'" table:name="'.$escapedSheetName.'">';
-        $tableElement .= $this->styleManager->getStyledTableColumnXMLContent($worksheet->getMaxNumColumns(), $externalSheet);
+        $tableElement .= $this->styleManager->getStyledTableColumnXMLContent($worksheet->getMaxNumColumns());
 
         return $tableElement;
     }
@@ -63,16 +84,16 @@ final readonly class WorksheetManager implements WorksheetManagerInterface
     public function getTableDatabaseRangeElementAsString(Worksheet $worksheet): string
     {
         $externalSheet = $worksheet->getExternalSheet();
-        $quotedSheetName = $this->stringsEscaper->escape(CellHelper::quoteSheetName($externalSheet->getName()));
+        $escapedSheetName = $this->stringsEscaper->escape($externalSheet->getName());
         $databaseRange = '';
 
         if (null !== $autofilter = $externalSheet->getAutoFilter()) {
             $rangeAddress = \sprintf(
-                '%s.%s%s:%s.%s%s',
-                $quotedSheetName,
+                '\'%s\'.%s%s:\'%s\'.%s%s',
+                $escapedSheetName,
                 CellHelper::getColumnLettersFromColumnIndex($autofilter->fromColumnIndex),
                 $autofilter->fromRow,
-                $quotedSheetName,
+                $escapedSheetName,
                 CellHelper::getColumnLettersFromColumnIndex($autofilter->toColumnIndex),
                 $autofilter->toRow
             );
@@ -93,23 +114,29 @@ final readonly class WorksheetManager implements WorksheetManagerInterface
      */
     public function addRow(Worksheet $worksheet, Row $row): void
     {
-        $cells = $row->cells;
+        $cells = $row->getCells();
+        $rowStyle = $row->getStyle();
 
-        // ODS has no equivalent for a collapsed row on its own: collapsing is a state of the
-        // row groups, which are not written (yet), so only hidden rows are taken into account.
-        $data = '<table:table-row table:style-name="ro1"'.($row->hidden ? ' table:visibility="collapse"' : '').'>';
+        $data = '<table:table-row table:style-name="ro1">';
 
         $currentCellIndex = 0;
         $nextCellIndex = 1;
 
         for ($i = 0; $i < $row->getNumCells(); ++$i) {
+            /** @var Cell $cell */
             $cell = $cells[$currentCellIndex];
+
+            /** @var null|Cell $nextCell */
             $nextCell = $cells[$nextCellIndex] ?? null;
 
-            if (null === $nextCell || !$this->canBeRepeated($cell, $nextCell)) {
-                $styleId = $this->styleManager->registerCellStyle($cell);
+            if (null === $nextCell || $cell->getValue() !== $nextCell->getValue()) {
+                $registeredStyle = $this->applyStyleAndRegister($cell, $rowStyle);
+                $cellStyle = $registeredStyle->getStyle();
+                if ($registeredStyle->isMatchingRowStyle()) {
+                    $rowStyle = $cellStyle; // Replace actual rowStyle (possibly with null id) by registered style (with id)
+                }
 
-                $data .= $this->getCellXMLWithStyle($cell, $styleId, $currentCellIndex, $nextCellIndex);
+                $data .= $this->getCellXMLWithStyle($cell, $cellStyle, $currentCellIndex, $nextCellIndex);
                 $currentCellIndex = $nextCellIndex;
             }
 
@@ -133,77 +160,77 @@ final readonly class WorksheetManager implements WorksheetManagerInterface
      */
     public function close(Worksheet $worksheet): void
     {
-        $fp = $worksheet->getFilePointer();
-        if (null !== $fp) {
-            fclose($fp);
-            $worksheet->setFilePointer(null);
-        }
-    }
-
-    public function suspendSheet(Worksheet $worksheet): void
-    {
         fclose($worksheet->getFilePointer());
-        $worksheet->setFilePointer(null);
-    }
-
-    public function resumeSheet(Worksheet $worksheet): void
-    {
-        if (null !== $worksheet->getFilePointer()) {
-            return;
-        }
-
-        $sheetFilePointer = fopen($worksheet->getFilePath(), 'a');
-        \assert(false !== $sheetFilePointer);
-        $worksheet->setFilePointer($sheetFilePointer);
-    }
-
-    private function canBeRepeated(Cell $cell, Cell $nextCell): bool
-    {
-        // a formula cell writes its own formula and result
-        if ($cell instanceof Cell\FormulaCell || $nextCell instanceof Cell\FormulaCell) {
-            return false;
-        }
-
-        // the value of an error cell is always null, like the one of an empty cell: compare what is written instead
-        $value = $cell instanceof Cell\ErrorCell ? $cell->getRawValue() : $cell->getValue();
-        $nextValue = $nextCell instanceof Cell\ErrorCell ? $nextCell->getRawValue() : $nextCell->getValue();
-
-        return $cell::class === $nextCell::class && $value === $nextValue && $cell->style === $nextCell->style;
     }
 
     /**
-     * @param non-negative-int $styleId
+     * Applies styles to the given style, merging the cell's style with its row's style.
+     *
+     * @throws InvalidArgumentException If a cell value's type is not supported
      */
-    private function getCellXMLWithStyle(
-        Cell $cell,
-        int $styleId,
-        int $currentCellIndex,
-        int $nextCellIndex,
-    ): string {
+    private function applyStyleAndRegister(Cell $cell, Style $rowStyle): RegisteredStyle
+    {
+        $isMatchingRowStyle = false;
+        if ($cell->getStyle()->isEmpty()) {
+            $cell->setStyle($rowStyle);
+
+            $possiblyUpdatedStyle = $this->styleManager->applyExtraStylesIfNeeded($cell);
+
+            if ($possiblyUpdatedStyle->isUpdated()) {
+                $registeredStyle = $this->styleManager->registerStyle($possiblyUpdatedStyle->getStyle());
+            } else {
+                $registeredStyle = $this->styleManager->registerStyle($rowStyle);
+                $isMatchingRowStyle = true;
+            }
+        } else {
+            $mergedCellAndRowStyle = $this->styleMerger->merge($cell->getStyle(), $rowStyle);
+            $cell->setStyle($mergedCellAndRowStyle);
+
+            $possiblyUpdatedStyle = $this->styleManager->applyExtraStylesIfNeeded($cell);
+            if ($possiblyUpdatedStyle->isUpdated()) {
+                $newCellStyle = $possiblyUpdatedStyle->getStyle();
+            } else {
+                $newCellStyle = $mergedCellAndRowStyle;
+            }
+
+            $registeredStyle = $this->styleManager->registerStyle($newCellStyle);
+        }
+
+        return new RegisteredStyle($registeredStyle, $isMatchingRowStyle);
+    }
+
+    private function getCellXMLWithStyle(Cell $cell, Style $style, int $currentCellIndex, int $nextCellIndex): string
+    {
+        $styleIndex = $style->getId() + 1; // 1-based
+
         $numTimesValueRepeated = ($nextCellIndex - $currentCellIndex);
 
-        $data = '<table:table-cell table:style-name="ce'.(1 + $styleId).'"';
+        return $this->getCellXML($cell, $styleIndex, $numTimesValueRepeated);
+    }
+
+    /**
+     * Returns the cell XML content, given its value.
+     *
+     * @param Cell $cell                  The cell to be written
+     * @param int  $styleIndex            Index of the used style
+     * @param int  $numTimesValueRepeated Number of times the value is consecutively repeated
+     *
+     * @return string The cell XML content
+     *
+     * @throws InvalidArgumentException If a cell value's type is not supported
+     */
+    private function getCellXML(Cell $cell, int $styleIndex, int $numTimesValueRepeated): string
+    {
+        $data = '<table:table-cell table:style-name="ce'.$styleIndex.'"';
 
         if (1 !== $numTimesValueRepeated) {
             $data .= ' table:number-columns-repeated="'.$numTimesValueRepeated.'"';
         }
 
-        if ($cell instanceof Cell\FormulaCell) {
-            // the "msoxl" namespace is for formulas in the Excel syntax, the same one the XLSX writer uses
-            $data .= ' table:formula="msoxl:'.$this->stringsEscaper->escape($cell->getValue()).'"';
-
-            // the computed value, when given, is written like the value of any other cell
-            $computedValue = $cell->getComputedValue();
-            if (\is_float($computedValue) && !is_finite($computedValue)) {
-                $computedValue = null;
-            }
-            $cell = Cell::fromValue($computedValue, detectFormulas: false);
-        }
-
         if ($cell instanceof Cell\StringCell) {
             $data .= ' office:value-type="string" calcext:value-type="string">';
 
-            $cellValueLines = explode("\n", str_replace(["\r\n", "\r"], "\n", $cell->getValue()));
+            $cellValueLines = explode("\n", $cell->getValue());
             foreach ($cellValueLines as $cellValueLine) {
                 $data .= '<text:p>'.$this->stringsEscaper->escape($cellValueLine).'</text:p>';
             }
@@ -215,40 +242,30 @@ final readonly class WorksheetManager implements WorksheetManagerInterface
             $data .= '<text:p>'.$cell->getValue().'</text:p>';
             $data .= '</table:table-cell>';
         } elseif ($cell instanceof Cell\NumericCell) {
-            $cellValue = CellHelper::formatNumber($cell->getValue());
+            $cellValue = $cell->getValue();
             $data .= ' office:value-type="float" calcext:value-type="float" office:value="'.$cellValue.'">';
             $data .= '<text:p>'.$cellValue.'</text:p>';
             $data .= '</table:table-cell>';
         } elseif ($cell instanceof Cell\DateTimeCell) {
-            // spreadsheet applications ignore time zones: write the date and time as they are, like the XLSX writer does
-            $datevalue = $cell->getValue()->format('Y-m-d\TH:i:s');
-            $data .= ' office:value-type="date" calcext:value-type="date" office:date-value="'.$datevalue.'">';
-            $data .= '<text:p>'.$datevalue.'</text:p>';
+            $datevalue = substr((new DateTimeImmutable('@'.$cell->getValue()->getTimestamp()))->format(DateTimeInterface::W3C), 0, -6);
+            $data .= ' office:value-type="date" calcext:value-type="date" office:date-value="'.$datevalue.'Z">';
+            $data .= '<text:p>'.$datevalue.'Z</text:p>';
             $data .= '</table:table-cell>';
         } elseif ($cell instanceof Cell\DateIntervalCell) {
             // workaround for missing DateInterval::format('c'), see https://stackoverflow.com/a/61088115/53538
             static $f = ['M0S', 'H0M', 'DT0H', 'M0D', 'Y0M', 'P0Y', 'Y0M', 'P0M'];
             static $r = ['M', 'H', 'DT', 'M', 'Y0M', 'P', 'Y', 'P'];
-            $microseconds = (int) $cell->getValue()->format('%f');
-            $fraction = 0 < $microseconds ? rtrim(\sprintf('.%06d', $microseconds), '0') : '';
-            $value = rtrim(str_replace($f, $r, $cell->getValue()->format('P%yY%mM%dDT%hH%iM%s').$fraction.'S'), 'PT') ?: 'PT0S';
-            if (1 === $cell->getValue()->invert && 'PT0S' !== $value) {
-                $value = '-'.$value;
-            }
+            $value = rtrim(str_replace($f, $r, $cell->getValue()->format('P%yY%mM%dDT%hH%iM%sS')), 'PT') ?: 'PT0S';
             $data .= ' office:value-type="time" office:time-value="'.$value.'">';
             $data .= '<text:p>'.$value.'</text:p>';
             $data .= '</table:table-cell>';
         } elseif ($cell instanceof Cell\ErrorCell) {
             // only writes the error value if it's a string
             $data .= ' office:value-type="string" calcext:value-type="error" office:value="">';
-            $data .= '<text:p>'.$this->stringsEscaper->escape($cell->getRawValue()).'</text:p>';
+            $data .= '<text:p>'.$cell->getRawValue().'</text:p>';
             $data .= '</table:table-cell>';
         } elseif ($cell instanceof Cell\EmptyCell) {
             $data .= '/>';
-        } elseif ($cell instanceof Cell\ImageCell) {
-            throw new UnsupportedTypeException('ImageCell is not supported in ODS format.');
-        } elseif ($cell instanceof Cell\TextRunCell) {
-            throw new UnsupportedTypeException('TextRunCell is not supported in ODS format.');
         }
 
         return $data;

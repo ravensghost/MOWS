@@ -16,18 +16,18 @@ use function ltrim;
  */
 final class SheetMergeCellsReader
 {
-    public const string XML_NODE_MERGE_CELL = 'mergeCell';
-    public const string XML_ATTRIBUTE_REF = 'ref';
+    public const XML_NODE_MERGE_CELL = 'mergeCell';
+    public const XML_ATTRIBUTE_REF = 'ref';
 
     /**
      * Maximum number of merged cells in a file, all its sheets included.
      */
-    public const int MAX_MERGE_CELLS = 500000;
+    public const MAX_MERGE_CELLS = 500000;
 
     /**
      * Maximum length of the reference of merged cells, in bytes. The longest one is "XFD1048576:XFD1048576".
      */
-    public const int MAX_BYTES_PER_REF = 64;
+    public const MAX_BYTES_PER_REF = 64;
 
     /** @var list<string> Merged cells list */
     private array $mergeCells = [];

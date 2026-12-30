@@ -11,10 +11,14 @@ use OpenSpout\Common\Entity\Style\Style;
  */
 final readonly class PossiblyUpdatedStyle
 {
-    public function __construct(
-        private Style $style,
-        private bool $isUpdated,
-    ) {}
+    private Style $style;
+    private bool $isUpdated;
+
+    public function __construct(Style $style, bool $isUpdated)
+    {
+        $this->style = $style;
+        $this->isUpdated = $isUpdated;
+    }
 
     public function getStyle(): Style
     {

@@ -26,7 +26,7 @@ final readonly class WorkbookProtection
             'workbookPassword' => null !== $this->password ? PasswordHashHelper::make($this->password) : '',
             'lockStructure' => $this->lockStructure,
             'lockWindows' => $this->lockWindows,
-            'lockRevision' => $this->lockRevisions,
+            'lockRevisions' => $this->lockRevisions,
         ]);
     }
 

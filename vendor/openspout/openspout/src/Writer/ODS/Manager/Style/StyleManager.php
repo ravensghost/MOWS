@@ -10,8 +10,7 @@ use OpenSpout\Common\Entity\Style\CellAlignment;
 use OpenSpout\Common\Entity\Style\CellVerticalAlignment;
 use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Writer\Common\AbstractOptions;
-use OpenSpout\Writer\Common\ColumnAttributesResolver;
-use OpenSpout\Writer\Common\Entity\Sheet;
+use OpenSpout\Writer\Common\ColumnWidth;
 use OpenSpout\Writer\Common\Entity\Worksheet;
 use OpenSpout\Writer\Common\Manager\Style\AbstractStyleManager as CommonStyleManager;
 use OpenSpout\Writer\ODS\Helper\BorderHelper;
@@ -21,13 +20,14 @@ use OpenSpout\Writer\ODS\Helper\BorderHelper;
  *
  * @property StyleRegistry $styleRegistry
  */
-final readonly class StyleManager extends CommonStyleManager
+final class StyleManager extends CommonStyleManager
 {
-    public function __construct(
-        StyleRegistry $styleRegistry,
-        private AbstractOptions $options,
-    ) {
+    private readonly AbstractOptions $options;
+
+    public function __construct(StyleRegistry $styleRegistry, AbstractOptions $options)
+    {
         parent::__construct($styleRegistry);
+        $this->options = $options;
     }
 
     /**
@@ -77,8 +77,8 @@ final readonly class StyleManager extends CommonStyleManager
     {
         $content = '<office:automatic-styles>';
 
-        foreach ($this->styleRegistry->getRegisteredStyles() as $styleId => $style) {
-            $content .= $this->getStyleSectionContent($styleId, $style);
+        foreach ($this->styleRegistry->getRegisteredStyles() as $style) {
+            $content .= $this->getStyleSectionContent($style);
         }
 
         $useOptimalRowHeight = null === $this->options->DEFAULT_ROW_HEIGHT ? 'true' : 'false';
@@ -105,7 +105,11 @@ final readonly class StyleManager extends CommonStyleManager
                 EOD;
         }
 
-        $this->options->resolveIntervals();
+        // Sort column widths since ODS cares about order
+        $columnWidths = $this->options->getColumnWidths();
+        usort($columnWidths, static function (ColumnWidth $a, ColumnWidth $b): int {
+            return $a->start <=> $b->start;
+        });
         $content .= $this->getTableColumnStylesXMLContent();
 
         $content .= '</office:automatic-styles>';
@@ -131,80 +135,25 @@ final readonly class StyleManager extends CommonStyleManager
         return $content;
     }
 
-    public function getStyledTableColumnXMLContent(int $maxNumColumns, Sheet $sheet): string
+    public function getStyledTableColumnXMLContent(int $maxNumColumns): string
     {
-        $columnWidths = $this->options->getColumnWidths();
-        $collapsedColumns = self::buildCollapsedColumnMap($sheet);
-
-        if ([] === $columnWidths && [] === $collapsedColumns) {
+        if ([] === $this->options->getColumnWidths()) {
             return '';
         }
 
         $content = '';
-        $currentCol = 1;
-        foreach ($columnWidths as $styleIndex => $columnWidth) {
-            if ($currentCol < $columnWidth->start) {
-                $content .= self::renderTableColumns('"ce1"', 'default-column-style', $currentCol, $columnWidth->start - $currentCol, $collapsedColumns);
-            }
+        foreach ($this->options->getColumnWidths() as $styleIndex => $columnWidth) {
             $numCols = $columnWidth->end - $columnWidth->start + 1;
-            $content .= self::renderTableColumns("'Default'", 'co'.$styleIndex, $columnWidth->start, $numCols, $collapsedColumns);
-            $currentCol = $columnWidth->end + 1;
+            $content .= <<<EOD
+                <table:table-column table:default-cell-style-name='Default' table:style-name="co{$styleIndex}" table:number-columns-repeated="{$numCols}"/>
+                EOD;
         }
-
-        if ($currentCol <= $maxNumColumns) {
-            $content .= self::renderTableColumns('"ce1"', 'default-column-style', $currentCol, $maxNumColumns - $currentCol + 1, $collapsedColumns);
-        }
+        \assert(isset($columnWidth));
+        // Note: This assumes the column widths are contiguous and default width is
+        // only applied to columns after the last custom column with a custom width
+        $content .= '<table:table-column table:default-cell-style-name="ce1" table:style-name="default-column-style" table:number-columns-repeated="'.($maxNumColumns - $columnWidth->end).'"/>';
 
         return $content;
-    }
-
-    /**
-     * Splits a run of columns sharing a style into "<table:table-column>" elements,
-     * adding table:visibility="collapse" to the sub-runs that are hidden or collapsed.
-     *
-     * @param string                    $defaultCellStyle Quoted table:default-cell-style-name value (e.g. "'Default'")
-     * @param positive-int              $startCol
-     * @param array<positive-int, true> $collapsedColumns
-     */
-    private static function renderTableColumns(string $defaultCellStyle, string $styleName, int $startCol, int $count, array $collapsedColumns): string
-    {
-        $content = '';
-        $endCol = $startCol + $count - 1;
-        $runStart = $startCol;
-        for ($column = $startCol; $column <= $endCol; ++$column) {
-            $runEnds = $column === $endCol
-                || isset($collapsedColumns[$column]) !== isset($collapsedColumns[$column + 1]);
-            if (!$runEnds) {
-                continue;
-            }
-            $repeated = $column - $runStart + 1;
-            $visibility = isset($collapsedColumns[$runStart]) ? ' table:visibility="collapse"' : '';
-            $content .= '<table:table-column table:default-cell-style-name='.$defaultCellStyle.' table:style-name="'.$styleName.'"'.$visibility.' table:number-columns-repeated="'.$repeated.'"/>';
-            $runStart = $column + 1;
-        }
-
-        return $content;
-    }
-
-    /**
-     * Builds the set of columns that must be visually collapsed in ODS
-     * (hidden and collapsed both map to table:visibility="collapse").
-     *
-     * @return array<positive-int, true>
-     */
-    private static function buildCollapsedColumnMap(Sheet $sheet): array
-    {
-        $collapsedColumns = [];
-        foreach ((new ColumnAttributesResolver())->resolve($sheet) as $resolvedColumn) {
-            if (true !== $resolvedColumn->hidden && true !== $resolvedColumn->collapsed) {
-                continue;
-            }
-            for ($column = $resolvedColumn->start; $column <= $resolvedColumn->end; ++$column) {
-                $collapsedColumns[$column] = true;
-            }
-        }
-
-        return $collapsedColumns;
     }
 
     /**
@@ -221,9 +170,9 @@ final readonly class StyleManager extends CommonStyleManager
                 </number:number-style>
                 <style:style style:data-style-name="N0" style:family="table-cell" style:name="Default">
                     <style:table-cell-properties fo:background-color="transparent" style:vertical-align="automatic"/>
-                    <style:text-properties fo:color="#{$defaultStyle->fontColor}"
-                                           fo:font-size="{$defaultStyle->fontSize}pt" style:font-size-asian="{$defaultStyle->fontSize}pt" style:font-size-complex="{$defaultStyle->fontSize}pt"
-                                           style:font-name="{$defaultStyle->fontName}" style:font-name-asian="{$defaultStyle->fontName}" style:font-name-complex="{$defaultStyle->fontName}"/>
+                    <style:text-properties fo:color="#{$defaultStyle->getFontColor()}"
+                                           fo:font-size="{$defaultStyle->getFontSize()}pt" style:font-size-asian="{$defaultStyle->getFontSize()}pt" style:font-size-complex="{$defaultStyle->getFontSize()}pt"
+                                           style:font-name="{$defaultStyle->getFontName()}" style:font-name-asian="{$defaultStyle->getFontName()}" style:font-name-complex="{$defaultStyle->getFontName()}"/>
                 </style:style>
             </office:styles>
             EOD;
@@ -295,9 +244,9 @@ final readonly class StyleManager extends CommonStyleManager
     /**
      * Returns the contents of the "<style:style>" section, inside "<office:automatic-styles>" section.
      */
-    private function getStyleSectionContent(int $styleId, Style $style): string
+    private function getStyleSectionContent(Style $style): string
     {
-        $styleIndex = $styleId + 1; // 1-based
+        $styleIndex = $style->getId() + 1; // 1-based
 
         $content = '<style:style style:data-style-name="N0" style:family="table-cell" style:name="ce'.$styleIndex.'" style:parent-style-name="Default">';
 
@@ -315,7 +264,7 @@ final readonly class StyleManager extends CommonStyleManager
      */
     private function getTextPropertiesSectionContent(Style $style): string
     {
-        if (!$style->shouldApplyFont) {
+        if (!$style->shouldApplyFont()) {
             return '';
         }
 
@@ -332,31 +281,31 @@ final readonly class StyleManager extends CommonStyleManager
         $defaultStyle = $this->getDefaultStyle();
         $content = '';
 
-        $fontColor = $style->fontColor;
-        if ($fontColor !== $defaultStyle->fontColor) {
+        $fontColor = $style->getFontColor();
+        if ($fontColor !== $defaultStyle->getFontColor()) {
             $content .= ' fo:color="#'.$fontColor.'"';
         }
 
-        $fontName = $style->fontName;
-        if ($fontName !== $defaultStyle->fontName) {
+        $fontName = $style->getFontName();
+        if ($fontName !== $defaultStyle->getFontName()) {
             $content .= ' style:font-name="'.$fontName.'" style:font-name-asian="'.$fontName.'" style:font-name-complex="'.$fontName.'"';
         }
 
-        $fontSize = $style->fontSize;
-        if ($fontSize !== $defaultStyle->fontSize) {
+        $fontSize = $style->getFontSize();
+        if ($fontSize !== $defaultStyle->getFontSize()) {
             $content .= ' fo:font-size="'.$fontSize.'pt" style:font-size-asian="'.$fontSize.'pt" style:font-size-complex="'.$fontSize.'pt"';
         }
 
-        if ($style->fontBold) {
+        if ($style->isFontBold()) {
             $content .= ' fo:font-weight="bold" style:font-weight-asian="bold" style:font-weight-complex="bold"';
         }
-        if ($style->fontItalic) {
+        if ($style->isFontItalic()) {
             $content .= ' fo:font-style="italic" style:font-style-asian="italic" style:font-style-complex="italic"';
         }
-        if ($style->fontUnderline) {
+        if ($style->isFontUnderline()) {
             $content .= ' style:text-underline-style="solid" style:text-underline-type="single"';
         }
-        if ($style->fontStrikethrough) {
+        if ($style->isFontStrikethrough()) {
             $content .= ' style:text-line-through-style="solid"';
         }
 
@@ -368,12 +317,13 @@ final readonly class StyleManager extends CommonStyleManager
      */
     private function getParagraphPropertiesSectionContent(Style $style): string
     {
-        if (null === $style->cellAlignment) {
+        if (!$style->shouldApplyCellAlignment() && !$style->shouldApplyCellVerticalAlignment()) {
             return '';
         }
 
         return '<style:paragraph-properties '
             .$this->getCellAlignmentSectionContent($style)
+            .$this->getCellVerticalAlignmentSectionContent($style)
             .'/>';
     }
 
@@ -382,13 +332,13 @@ final readonly class StyleManager extends CommonStyleManager
      */
     private function getCellAlignmentSectionContent(Style $style): string
     {
-        if (null === $style->cellAlignment) {
+        if (!$style->hasSetCellAlignment()) {
             return '';
         }
 
         return \sprintf(
             ' fo:text-align="%s" ',
-            $this->transformCellAlignment($style->cellAlignment)
+            $this->transformCellAlignment($style->getCellAlignment())
         );
     }
 
@@ -397,13 +347,13 @@ final readonly class StyleManager extends CommonStyleManager
      */
     private function getCellVerticalAlignmentSectionContent(Style $style): string
     {
-        if (null === $style->cellVerticalAlignment) {
+        if (!$style->hasSetCellVerticalAlignment()) {
             return '';
         }
 
         return \sprintf(
-            ' style:vertical-align="%s" ',
-            $this->transformCellVerticalAlignment($style->cellVerticalAlignment)
+            ' fo:vertical-align="%s" ',
+            $this->transformCellVerticalAlignment($style->getCellVerticalAlignment())
         );
     }
 
@@ -412,12 +362,12 @@ final readonly class StyleManager extends CommonStyleManager
      * respectively as "start" and "end", using the recommended values increase compatibility
      * with software that will read the created ODS file.
      */
-    private function transformCellAlignment(CellAlignment $cellAlignment): string
+    private function transformCellAlignment(string $cellAlignment): string
     {
         return match ($cellAlignment) {
             CellAlignment::LEFT => 'start',
             CellAlignment::RIGHT => 'end',
-            default => $cellAlignment->value,
+            default => $cellAlignment,
         };
     }
 
@@ -425,11 +375,11 @@ final readonly class StyleManager extends CommonStyleManager
      * Spec uses 'middle' rather than 'center'
      * http://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part1.html#__RefHeading__1420236_253892949.
      */
-    private function transformCellVerticalAlignment(CellVerticalAlignment $cellVerticalAlignment): string
+    private function transformCellVerticalAlignment(string $cellVerticalAlignment): string
     {
         return (CellVerticalAlignment::CENTER === $cellVerticalAlignment)
             ? 'middle'
-            : $cellVerticalAlignment->value;
+            : $cellVerticalAlignment;
     }
 
     /**
@@ -439,19 +389,17 @@ final readonly class StyleManager extends CommonStyleManager
     {
         $content = '<style:table-cell-properties ';
 
-        if (null !== $style->shouldWrapText) {
-            $content .= $this->getWrapTextXMLContent($style->shouldWrapText, null === $style->cellVerticalAlignment);
+        if ($style->hasSetWrapText()) {
+            $content .= $this->getWrapTextXMLContent($style->shouldWrapText());
         }
 
-        if (null !== ($border = $style->border)) {
+        if (null !== ($border = $style->getBorder())) {
             $content .= $this->getBorderXMLContent($border);
         }
 
-        if (null !== ($bgColor = $style->backgroundColor)) {
+        if (null !== ($bgColor = $style->getBackgroundColor())) {
             $content .= $this->getBackgroundColorXMLContent($bgColor);
         }
-
-        $content .= $this->getCellVerticalAlignmentSectionContent($style);
 
         $content .= '/>';
 
@@ -461,14 +409,9 @@ final readonly class StyleManager extends CommonStyleManager
     /**
      * Returns the contents of the wrap text definition for the "<style:table-cell-properties>" section.
      */
-    private function getWrapTextXMLContent(bool $shouldWrapText, bool $withAutomaticVerticalAlignment): string
+    private function getWrapTextXMLContent(bool $shouldWrapText): string
     {
-        $content = ' fo:wrap-option="'.($shouldWrapText ? '' : 'no-').'wrap" ';
-        if ($withAutomaticVerticalAlignment) {
-            $content .= 'style:vertical-align="automatic" ';
-        }
-
-        return $content;
+        return ' fo:wrap-option="'.($shouldWrapText ? '' : 'no-').'wrap" style:vertical-align="automatic" ';
     }
 
     /**

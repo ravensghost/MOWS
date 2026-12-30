@@ -8,12 +8,11 @@ use Throwable;
 
 final class InvalidValueException extends ReaderException
 {
-    public function __construct(
-        private readonly string $invalidValue,
-        string $message = '',
-        int $code = 0,
-        ?Throwable $previous = null,
-    ) {
+    private readonly string $invalidValue;
+
+    public function __construct(string $invalidValue, string $message = '', int $code = 0, ?Throwable $previous = null)
+    {
+        $this->invalidValue = $invalidValue;
         parent::__construct($message, $code, $previous);
     }
 

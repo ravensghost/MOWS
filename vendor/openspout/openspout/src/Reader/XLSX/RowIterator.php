@@ -20,31 +20,31 @@ use OpenSpout\Reader\XLSX\Manager\SharedStringsManager;
 
 final class RowIterator implements RowIteratorInterface
 {
-    public const int MAX_COLUMNS_EXCEL = 16384;
-    public const int MAX_ROWS_EXCEL = 1048576;
+    public const MAX_COLUMNS_EXCEL = 16384;
+    public const MAX_ROWS_EXCEL = 1048576;
 
     /**
      * Maximum length of the texts of a cell (value, formula and inline string), in bytes.
      *
      * @see SharedStringsManager::MAX_BYTES_PER_SHARED_STRING
      */
-    public const int MAX_BYTES_PER_CELL = SharedStringsManager::MAX_BYTES_PER_SHARED_STRING;
+    public const MAX_BYTES_PER_CELL = SharedStringsManager::MAX_BYTES_PER_SHARED_STRING;
 
     /**
      * Definition of XML nodes names used to parse data.
      */
-    public const string XML_NODE_DIMENSION = 'dimension';
-    public const string XML_NODE_WORKSHEET = 'worksheet';
-    public const string XML_NODE_ROW = 'row';
-    public const string XML_NODE_CELL = 'c';
+    public const XML_NODE_DIMENSION = 'dimension';
+    public const XML_NODE_WORKSHEET = 'worksheet';
+    public const XML_NODE_ROW = 'row';
+    public const XML_NODE_CELL = 'c';
 
     /**
      * Definition of XML attributes used to parse data.
      */
-    public const string XML_ATTRIBUTE_REF = 'ref';
-    public const string XML_ATTRIBUTE_SPANS = 'spans';
-    public const string XML_ATTRIBUTE_ROW_INDEX = 'r';
-    public const string XML_ATTRIBUTE_CELL_INDEX = 'r';
+    public const XML_ATTRIBUTE_REF = 'ref';
+    public const XML_ATTRIBUTE_SPANS = 'spans';
+    public const XML_ATTRIBUTE_ROW_INDEX = 'r';
+    public const XML_ATTRIBUTE_CELL_INDEX = 'r';
 
     /** @var string Path of the XLSX file being read */
     private readonly string $filePath;
@@ -73,14 +73,6 @@ final class RowIterator implements RowIteratorInterface
 
     /** @var Row Contains the row currently processed */
     private Row $currentlyProcessedRow;
-
-    /**
-     * Cells of the row currently processed: the Row is built from them only once the row ends,
-     * as rebuilding it for every cell would make reading a row quadratic in its number of cells.
-     *
-     * @var array<int, Cell>
-     */
-    private array $currentlyProcessedCells = [];
 
     /** @var null|Row Buffer used to store the current row, while checking if there are more rows to read */
     private ?Row $rowBuffer = null;
@@ -213,7 +205,7 @@ final class RowIterator implements RowIteratorInterface
             if ($this->lastRowIndexProcessed !== $this->nextRowIndexToBeProcessed) {
                 // return empty row if mismatch between last processed row
                 // and the row that needs to be returned
-                $rowToBeProcessed = new Row([]);
+                $rowToBeProcessed = new Row([], null);
             }
         }
 
@@ -276,7 +268,7 @@ final class RowIterator implements RowIteratorInterface
      */
     private function readDataForNextRow(): void
     {
-        $this->currentlyProcessedRow = new Row([]);
+        $this->currentlyProcessedRow = new Row([], null);
 
         $wasStoppedByCallback = $this->xmlProcessor->readUntilStopped();
 
@@ -323,14 +315,15 @@ final class RowIterator implements RowIteratorInterface
         // Read spans info if present
         $numberOfColumnsForRow = $this->numColumns;
         $spans = $xmlReader->getAttribute(self::XML_ATTRIBUTE_SPANS); // returns '1:5' for instance
-        if (0 === $this->numColumns && null !== $spans && '' !== $spans) {
+        if (null !== $spans && '' !== $spans) {
             [, $numberOfColumnsForRow] = explode(':', $spans);
 
             // The spans come from the file and can't be trusted: a tiny file could otherwise exhaust the memory
             $numberOfColumnsForRow = max(0, min((int) $numberOfColumnsForRow, self::MAX_COLUMNS_EXCEL));
         }
 
-        $this->currentlyProcessedCells = array_fill(0, $numberOfColumnsForRow, Cell::fromValue(''));
+        $cells = array_fill(0, $numberOfColumnsForRow, Cell::fromValue(''));
+        $this->currentlyProcessedRow->setCells($cells);
 
         return XMLProcessor::PROCESSING_CONTINUE;
     }
@@ -351,7 +344,7 @@ final class RowIterator implements RowIteratorInterface
             $cell = $this->readCell($xmlReader);
         }
 
-        $this->currentlyProcessedCells[$currentColumnIndex] = $cell;
+        $this->currentlyProcessedRow->setCellAtIndex($cell, $currentColumnIndex);
         $this->lastColumnIndexProcessed = $currentColumnIndex;
 
         return XMLProcessor::PROCESSING_CONTINUE;
@@ -380,23 +373,15 @@ final class RowIterator implements RowIteratorInterface
         $inlineStrings = [];
         $numBytesLeft = self::MAX_BYTES_PER_CELL;
 
-        /** @var array<int, string> $tagNames Names of the current node's ancestors, by depth */
-        $tagNames = [$cellDepth => self::XML_NODE_CELL];
-
         while ($xmlReader->readNextDescendantElement($cellDepth)) {
-            $depth = $xmlReader->depth;
             $tagName = $xmlReader->getCurrentNodeName();
-            $tagNames[$depth] = $tagName;
 
             // Only the first value and the first formula count
             if (CellValueFormatter::XML_NODE_VALUE === $tagName && null === $value) {
                 $value = $text = $xmlReader->readText($numBytesLeft);
             } elseif (CellValueFormatter::XML_NODE_FORMULA === $tagName && null === $formula) {
                 $formula = $text = $xmlReader->readText($numBytesLeft);
-            } elseif ($isInlineString
-                && CellValueFormatter::XML_NODE_INLINE_STRING_VALUE === $tagName
-                && CellValueFormatter::isInlineStringParent($tagNames[$depth - 1])
-            ) {
+            } elseif ($isInlineString && CellValueFormatter::XML_NODE_INLINE_STRING_VALUE === $tagName) {
                 $text = $xmlReader->readText($numBytesLeft);
                 // There can be any number of empty texts
                 if ('' !== $text) {
@@ -417,8 +402,6 @@ final class RowIterator implements RowIteratorInterface
      */
     private function processRowEndingNode(): int
     {
-        $this->currentlyProcessedRow = $this->currentlyProcessedRow->withCells($this->currentlyProcessedCells);
-
         // if the fetched row is empty and we don't want to preserve it..,
         if (!$this->shouldPreserveEmptyRows && $this->currentlyProcessedRow->isEmpty()) {
             // ... skip it
@@ -427,9 +410,9 @@ final class RowIterator implements RowIteratorInterface
 
         ++$this->numReadRows;
 
-        // If needed, we fill the empty cells. The dimension comes from the file and can be too small.
-        if ($this->lastColumnIndexProcessed >= $this->numColumns) {
-            $this->currentlyProcessedRow = $this->rowManager->fillMissingIndexesWithEmptyCells($this->currentlyProcessedRow);
+        // If needed, we fill the empty cells
+        if (0 === $this->numColumns) {
+            $this->rowManager->fillMissingIndexesWithEmptyCells($this->currentlyProcessedRow);
         }
 
         // at this point, we have all the data we need for the row

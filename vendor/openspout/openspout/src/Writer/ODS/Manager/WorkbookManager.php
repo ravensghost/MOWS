@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace OpenSpout\Writer\ODS\Manager;
 
-use OpenSpout\Common\Exception\IOException;
 use OpenSpout\Writer\Common\Entity\Workbook;
 use OpenSpout\Writer\Common\Manager\AbstractWorkbookManager;
-use OpenSpout\Writer\Common\Manager\SheetManager;
+use OpenSpout\Writer\Common\Manager\Style\StyleMerger;
 use OpenSpout\Writer\ODS\Helper\FileSystemHelper;
 use OpenSpout\Writer\ODS\Manager\Style\StyleManager;
 use OpenSpout\Writer\ODS\Options;
@@ -15,10 +14,9 @@ use OpenSpout\Writer\ODS\Options;
 /**
  * @internal
  *
- * @property Options          $options
  * @property WorksheetManager $worksheetManager
- * @property StyleManager     $styleManager
  * @property FileSystemHelper $fileSystemHelper
+ * @property StyleManager     $styleManager
  */
 final class WorkbookManager extends AbstractWorkbookManager
 {
@@ -34,16 +32,16 @@ final class WorkbookManager extends AbstractWorkbookManager
         Options $options,
         WorksheetManager $worksheetManager,
         StyleManager $styleManager,
-        FileSystemHelper $fileSystemHelper,
-        SheetManager $sheetManager
+        StyleMerger $styleMerger,
+        FileSystemHelper $fileSystemHelper
     ) {
         parent::__construct(
             $workbook,
             $options,
             $worksheetManager,
             $styleManager,
-            $fileSystemHelper,
-            $sheetManager
+            $styleMerger,
+            $fileSystemHelper
         );
     }
 
@@ -59,8 +57,6 @@ final class WorkbookManager extends AbstractWorkbookManager
      * Writes all the necessary files to disk and zip them together to create the final file.
      *
      * @param resource $finalFilePointer Pointer to the spreadsheet that will be created
-     *
-     * @throws IOException
      */
     protected function writeAllFilesToDiskAndZipThem($finalFilePointer): void
     {
@@ -71,7 +67,6 @@ final class WorkbookManager extends AbstractWorkbookManager
             ->createContentFile($this->worksheetManager, $this->styleManager, $worksheets)
             ->deleteWorksheetTempFolder()
             ->createStylesFile($this->styleManager, $numWorksheets)
-            ->createSettingsFile($worksheets)
             ->zipRootFolderAndCopyToStream($finalFilePointer)
         ;
     }

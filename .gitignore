@@ -17,6 +17,7 @@
 /mysql
 /node_modules
 /public/hot
+/public/js/filament
 _ide_helper.php
 Homestead.json
 Homestead.yaml
@@ -25,3 +26,6 @@ Homestead.yaml
 /codebase
 /audit
 /fonts
+
+/public/css/filament
+/public/fonts/filament

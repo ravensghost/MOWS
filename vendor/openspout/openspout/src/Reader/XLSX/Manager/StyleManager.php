@@ -11,32 +11,33 @@ class StyleManager implements StyleManagerInterface
     /**
      * Nodes used to find relevant information in the styles XML file.
      */
-    final public const string XML_NODE_NUM_FMTS = 'numFmts';
-    final public const string XML_NODE_NUM_FMT = 'numFmt';
-    final public const string XML_NODE_CELL_XFS = 'cellXfs';
-    final public const string XML_NODE_XF = 'xf';
+    final public const XML_NODE_NUM_FMTS = 'numFmts';
+    final public const XML_NODE_NUM_FMT = 'numFmt';
+    final public const XML_NODE_CELL_XFS = 'cellXfs';
+    final public const XML_NODE_XF = 'xf';
 
     /**
      * Attributes used to find relevant information in the styles XML file.
      */
-    final public const string XML_ATTRIBUTE_NUM_FMT_ID = 'numFmtId';
-    final public const string XML_ATTRIBUTE_FORMAT_CODE = 'formatCode';
-    final public const string XML_ATTRIBUTE_APPLY_NUMBER_FORMAT = 'applyNumberFormat';
-    final public const string XML_ATTRIBUTE_COUNT = 'count';
+    final public const XML_ATTRIBUTE_NUM_FMT_ID = 'numFmtId';
+    final public const XML_ATTRIBUTE_FORMAT_CODE = 'formatCode';
+    final public const XML_ATTRIBUTE_APPLY_NUMBER_FORMAT = 'applyNumberFormat';
+    final public const XML_ATTRIBUTE_COUNT = 'count';
 
     /**
      * By convention, default style ID is 0.
      */
-    final public const int DEFAULT_STYLE_ID = 0;
+    final public const DEFAULT_STYLE_ID = 0;
 
-    final public const string NUMBER_FORMAT_GENERAL = 'General';
+    final public const NUMBER_FORMAT_GENERAL = 'General';
+    final public const NUMBER_FORMAT_SCIENTIFIC = '0.00E+00';
 
     /**
      * Mapping between built-in numFmtId and the associated format - for dates only.
      *
      * @see https://msdn.microsoft.com/en-us/library/ff529597(v=office.12).aspx
      */
-    private const array builtinNumFmtIdToNumFormatMapping = [
+    private const builtinNumFmtIdToNumFormatMapping = [
         14 => 'm/d/yyyy', // @NOTE: ECMA spec is 'mm-dd-yy'
         15 => 'd-mmm-yy',
         16 => 'd-mmm',
@@ -49,37 +50,6 @@ class StyleManager implements StyleManagerInterface
         45 => 'mm:ss',
         46 => '[h]:mm:ss',
         47 => 'mm:ss.0',  // @NOTE: ECMA spec is 'mmss.0',
-    ];
-
-    /**
-     * Date formats of the East Asian versions of Excel, which are used without being described in the file.
-     * Their codes depend on the language of Excel, which is not known here: 57 is [yyyy"年"m"月"] in Chinese
-     * and [ge.m.d] in Japanese, while 34, 35, 55 and 56 are times in Chinese and dates in Japanese,
-     * and 52 and 53 are times in Taiwan only.
-     * So these codes show everything that the original can show.
-     *
-     * @see ECMA-376 Part 1 §18.8.30 (numFmt), lists for "zh-tw", "zh-cn", "ja-jp" and "ko-kr"
-     */
-    private const array eastAsianNumFmtIdToNumFormatMapping = [
-        27 => 'yyyy/m/d',
-        28 => 'yyyy/m/d',
-        29 => 'yyyy/m/d',
-        30 => 'yyyy/m/d',
-        31 => 'yyyy/m/d',
-        32 => 'h:mm',
-        33 => 'h:mm:ss',
-        34 => 'yyyy/m/d h:mm:ss',
-        35 => 'yyyy/m/d h:mm:ss',
-        36 => 'yyyy/m/d',
-        50 => 'yyyy/m/d',
-        51 => 'yyyy/m/d',
-        52 => 'yyyy/m/d h:mm:ss',
-        53 => 'yyyy/m/d h:mm:ss',
-        54 => 'yyyy/m/d',
-        55 => 'yyyy/m/d h:mm:ss',
-        56 => 'yyyy/m/d h:mm:ss',
-        57 => 'yyyy/m/d',
-        58 => 'yyyy/m/d',
     ];
 
     /** @var string Path of the XLSX file being read */
@@ -148,10 +118,13 @@ class StyleManager implements StyleManagerInterface
         \assert(\is_int($numFmtId));
 
         if ($this->isNumFmtIdBuiltInDateFormat($numFmtId)) {
-            return self::builtinNumFmtIdToNumFormatMapping[$numFmtId];
+            $numberFormatCode = self::builtinNumFmtIdToNumFormatMapping[$numFmtId];
+        } else {
+            $customNumberFormats = $this->getCustomNumberFormats();
+            $numberFormatCode = $customNumberFormats[$numFmtId] ?? '';
         }
 
-        return $this->getFormatCodeForNumFmtId($numFmtId) ?? '';
+        return $numberFormatCode;
     }
 
     /**
@@ -303,7 +276,7 @@ class StyleManager implements StyleManagerInterface
         $customNumberFormats = $this->getCustomNumberFormats();
 
         // Using isset here because it is way faster than array_key_exists...
-        return $customNumberFormats[$numFmtId] ?? self::eastAsianNumFmtIdToNumFormatMapping[$numFmtId] ?? null;
+        return $customNumberFormats[$numFmtId] ?? null;
     }
 
     /**
@@ -332,6 +305,11 @@ class StyleManager implements StyleManagerInterface
      */
     private function isFormatCodeMatchingDateFormatPattern(string $formatCode): bool
     {
+        // Scientific notation format containts "E", and will therefore be incorrectly considered as a date
+        if (self::NUMBER_FORMAT_SCIENTIFIC === $formatCode) {
+            return false;
+        }
+
         // Remove extra formatting (what's between [ ], the brackets should not be preceded by a "\")
         $pattern = '((?<!\\\)\[.+?(?<!\\\)\])';
         $formatCode = preg_replace($pattern, '', $formatCode);
@@ -341,23 +319,10 @@ class StyleManager implements StyleManagerInterface
         $formatCode = preg_replace('/"[^"]+"/', '', $formatCode);
         \assert(null !== $formatCode);
 
-        // Remove "General" (e.g. in [General" kg"]) and the character after "_" (it leaves a space as wide as
-        // that character) or "*" (it repeats that character), as their letters are not date format characters
-        $formatCode = preg_replace('/General|(?<!\\\)[_*]./i', '', $formatCode);
-        \assert(null !== $formatCode);
-
-        // Scientific notation formats (e.g. "0.00E+00" or "0,00E+00") use an exponent code:
-        // "E" or "e", optionally followed by "+" or "-" and digit placeholders ("0", "#" or "?").
-        // Remove it, as it must not be mistaken for the "e" date format character (era year).
-        // @see ECMA-376 Part 1 §18.8.30 - "Currency, percentages, and scientific notation"
-        $formatCode = preg_replace('/(?<!\\\)[eE][+-]?[0#?]+/', '', $formatCode);
-        \assert(null !== $formatCode);
-
         // custom date formats contain specific characters to represent the date:
-        // e - yy - m - d - h - s - aaa
-        // and all of their variants (yyyy - mm - dd - aaaa...)
-        // "aaa" and "aaaa" are the day of the week; a shorter run of "a" is not a date code.
-        $dateFormatCharacters = ['e', 'yy', 'm', 'd', 'h', 's', 'aaa'];
+        // e - yy - m - d - h - s
+        // and all of their variants (yyyy - mm - dd...)
+        $dateFormatCharacters = ['e', 'yy', 'm', 'd', 'h', 's'];
 
         $hasFoundDateFormatCharacter = false;
         foreach ($dateFormatCharacters as $dateFormatCharacter) {

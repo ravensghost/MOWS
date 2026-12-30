@@ -21,12 +21,12 @@ final class Worksheet
     /** @var int Maximum number of columns among all the written rows */
     private int $maxNumColumns = 0;
 
-    /** @var int<0, 7> Maximum outline level among all the written rows */
-    private int $maxRowOutlineLevel = 0;
-
     /** @var int Index of the last written row */
     private int $lastWrittenRowIndex = 0;
 
+    /**
+     * Worksheet constructor.
+     */
     public function __construct(string $worksheetFilePath, Sheet $externalSheet)
     {
         $this->filePath = $worksheetFilePath;
@@ -39,15 +39,17 @@ final class Worksheet
     }
 
     /**
-     * @return null|resource
+     * @return resource
      */
     public function getFilePointer()
     {
+        \assert(null !== $this->filePointer);
+
         return $this->filePointer;
     }
 
     /**
-     * @param null|resource $filePointer
+     * @param resource $filePointer
      */
     public function setFilePointer($filePointer): void
     {
@@ -67,22 +69,6 @@ final class Worksheet
     public function setMaxNumColumns(int $maxNumColumns): void
     {
         $this->maxNumColumns = $maxNumColumns;
-    }
-
-    /**
-     * @return int<0, 7>
-     */
-    public function getMaxRowOutlineLevel(): int
-    {
-        return $this->maxRowOutlineLevel;
-    }
-
-    /**
-     * @param int<0, 7> $maxRowOutlineLevel
-     */
-    public function setMaxRowOutlineLevel(int $maxRowOutlineLevel): void
-    {
-        $this->maxRowOutlineLevel = $maxRowOutlineLevel;
     }
 
     public function getLastWrittenRowIndex(): int

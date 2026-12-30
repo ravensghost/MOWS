@@ -37,7 +37,7 @@ final readonly class CachingStrategyFactory implements CachingStrategyFactoryInt
      * This means that in order to store one shared string in memory, the memory amount needed is:
      *   => 20 * 600 ≈ 12KB
      */
-    public const int AMOUNT_MEMORY_NEEDED_PER_STRING_IN_KB = 12;
+    public const AMOUNT_MEMORY_NEEDED_PER_STRING_IN_KB = 12;
 
     /**
      * To avoid running out of memory when extracting a huge number of shared strings, they can be saved to temporary files
@@ -48,23 +48,23 @@ final readonly class CachingStrategyFactory implements CachingStrategyFactoryInt
      * best when the indexes of the shared strings are sorted in the sheet data.
      * 10,000 was chosen because it creates small files that are fast to be loaded in memory.
      */
-    public const int MAX_NUM_STRINGS_PER_TEMP_FILE = 10000;
+    public const MAX_NUM_STRINGS_PER_TEMP_FILE = 10000;
 
     /**
      * The number of strings says nothing about their length, which is chosen by the file: as the whole temporary file is
      * loaded in memory to access one of its strings, its size must be limited too.
      */
-    public const int MAX_BYTES_PER_TEMP_FILE = 1024 * 1024;
+    public const MAX_BYTES_PER_TEMP_FILE = 1024 * 1024;
 
     /**
      * Part of the memory limit that the strings kept in memory can take: the rest is left to the application.
      */
-    public const int MEMORY_LIMIT_DIVISOR = 8;
+    public const MEMORY_LIMIT_DIVISOR = 8;
 
     /**
      * Maximum length of the strings kept in memory when the memory limit is unknown or unlimited.
      */
-    public const int DEFAULT_MAX_BYTES_IN_MEMORY = 16 * 1024 * 1024;
+    public const DEFAULT_MAX_BYTES_IN_MEMORY = 16 * 1024 * 1024;
 
     public function __construct(
         private MemoryLimit $memoryLimit,

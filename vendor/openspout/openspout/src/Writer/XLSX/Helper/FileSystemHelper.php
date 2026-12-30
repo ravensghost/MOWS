@@ -5,48 +5,40 @@ declare(strict_types=1);
 namespace OpenSpout\Writer\XLSX\Helper;
 
 use DateTimeImmutable;
-use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Exception\IOException;
 use OpenSpout\Common\Helper\Escaper\XLSX;
 use OpenSpout\Common\Helper\FileSystemHelper as CommonFileSystemHelper;
-use OpenSpout\Writer\Common\ColumnAttributesResolver;
 use OpenSpout\Writer\Common\Entity\Sheet;
 use OpenSpout\Writer\Common\Entity\Worksheet;
 use OpenSpout\Writer\Common\Helper\CellHelper;
 use OpenSpout\Writer\Common\Helper\FileSystemWithRootFolderHelperInterface;
 use OpenSpout\Writer\Common\Helper\ZipHelper;
-use OpenSpout\Writer\XLSX\Encryption\PackageEncryptor;
-use OpenSpout\Writer\XLSX\Manager\HyperlinkManager;
-use OpenSpout\Writer\XLSX\Manager\ImageManager;
 use OpenSpout\Writer\XLSX\Manager\Style\StyleManager;
 use OpenSpout\Writer\XLSX\MergeCell;
 use OpenSpout\Writer\XLSX\Options;
 use OpenSpout\Writer\XLSX\Properties;
-use OpenSpout\Writer\XLSX\Validation\ValidationRule;
-use SensitiveParameter;
 
 /**
  * @internal
  */
 final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
 {
-    public const string RELS_FOLDER_NAME = '_rels';
-    public const string DRAWINGS_FOLDER_NAME = 'drawings';
-    public const string MEDIA_FOLDER_NAME = 'media';
-    public const string DOC_PROPS_FOLDER_NAME = 'docProps';
-    public const string XL_FOLDER_NAME = 'xl';
-    public const string WORKSHEETS_FOLDER_NAME = 'worksheets';
+    public const RELS_FOLDER_NAME = '_rels';
+    public const DRAWINGS_FOLDER_NAME = 'drawings';
+    public const DOC_PROPS_FOLDER_NAME = 'docProps';
+    public const XL_FOLDER_NAME = 'xl';
+    public const WORKSHEETS_FOLDER_NAME = 'worksheets';
 
-    public const string RELS_FILE_NAME = '.rels';
-    public const string APP_XML_FILE_NAME = 'app.xml';
-    public const string CORE_XML_FILE_NAME = 'core.xml';
-    public const string CUSTOM_XML_FILE_NAME = 'custom.xml';
-    public const string CONTENT_TYPES_XML_FILE_NAME = '[Content_Types].xml';
-    public const string WORKBOOK_XML_FILE_NAME = 'workbook.xml';
-    public const string WORKBOOK_RELS_XML_FILE_NAME = 'workbook.xml.rels';
-    public const string STYLES_XML_FILE_NAME = 'styles.xml';
+    public const RELS_FILE_NAME = '.rels';
+    public const APP_XML_FILE_NAME = 'app.xml';
+    public const CORE_XML_FILE_NAME = 'core.xml';
+    public const CUSTOM_XML_FILE_NAME = 'custom.xml';
+    public const CONTENT_TYPES_XML_FILE_NAME = '[Content_Types].xml';
+    public const WORKBOOK_XML_FILE_NAME = 'workbook.xml';
+    public const WORKBOOK_RELS_XML_FILE_NAME = 'workbook.xml.rels';
+    public const STYLES_XML_FILE_NAME = 'styles.xml';
 
-    private const string SHEET_XML_FILE_HEADER = <<<'EOD'
+    private const SHEET_XML_FILE_HEADER = <<<'EOD'
         <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
         <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
         EOD;
@@ -160,7 +152,7 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
      *
      * @param Worksheet[] $worksheets
      */
-    public function createContentTypesFile(array $worksheets, ImageManager $imageManager): self
+    public function createContentTypesFile(array $worksheets): self
     {
         $contentTypesXmlFileContents = <<<'EOD'
             <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -175,12 +167,6 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
         foreach ($worksheets as $worksheet) {
             $contentTypesXmlFileContents .= '<Override ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml" PartName="/xl/worksheets/sheet'.$worksheet->getId().'.xml"/>';
             $contentTypesXmlFileContents .= '<Override ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml" PartName="/xl/comments'.$worksheet->getId().'.xml" />';
-            if ($imageManager->hasImages($worksheet)) {
-                $contentTypesXmlFileContents .= '<Override ContentType="application/vnd.openxmlformats-officedocument.drawing+xml" PartName="/xl/drawings/drawing'.$worksheet->getId().'.xml"/>';
-            }
-        }
-        foreach ($imageManager->getMimeTypes() as $ext => $mime) {
-            $contentTypesXmlFileContents .= '<Default ContentType="'.$mime.'" Extension="'.$ext.'"/>';
         }
 
         $contentTypesXmlFileContents .= <<<'EOD'
@@ -217,8 +203,8 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
             <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
             EOD;
 
-        if (null !== $options->workbookProtection) {
-            $workbookXmlFileContents .= $options->workbookProtection->getXml();
+        if (null !== $options->getWorkbookProtection()) {
+            $workbookXmlFileContents .= $options->getWorkbookProtection()->getXml();
         }
 
         $workbookXmlFileContents .= <<<'EOD'
@@ -242,11 +228,11 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
         /** @var Worksheet $worksheet */
         foreach ($worksheets as $worksheet) {
             $sheet = $worksheet->getExternalSheet();
-            $quotedSheetName = $this->escaper->escape(CellHelper::quoteSheetName($sheet->getName()));
             if (null !== $autofilter = $sheet->getAutoFilter()) {
+                $worksheetName = $sheet->getName();
                 $name = \sprintf(
-                    '%s!$%s$%s:$%s$%s',
-                    $quotedSheetName,
+                    '\'%s\'!$%s$%s:$%s$%s',
+                    $this->escaper->escape($worksheetName),
                     CellHelper::getColumnLettersFromColumnIndex($autofilter->fromColumnIndex),
                     $autofilter->fromRow,
                     CellHelper::getColumnLettersFromColumnIndex($autofilter->toColumnIndex),
@@ -255,7 +241,7 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
                 $definedNames .= '<definedName function="false" hidden="true" localSheetId="'.$sheet->getIndex().'" name="_xlnm._FilterDatabase" vbProcedure="false">'.$name.'</definedName>';
             }
             if (null !== $printTitleRows = $sheet->getPrintTitleRows()) {
-                $definedNames .= '<definedName name="_xlnm.Print_Titles" localSheetId="'.$sheet->getIndex().'">'.$quotedSheetName.'!'.$printTitleRows.'</definedName>';
+                $definedNames .= '<definedName name="_xlnm.Print_Titles" localSheetId="'.$sheet->getIndex().'">'.$this->escaper->escape($sheet->getName()).'!'.$printTitleRows.'</definedName>';
             }
         }
         if ('' !== $definedNames) {
@@ -303,34 +289,22 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
      *
      * @param Worksheet[] $worksheets
      */
-    public function createWorksheetRelsFiles(array $worksheets, HyperlinkManager $hyperlinkManager, ImageManager $imageManager): self
+    public function createWorksheetRelsFiles(array $worksheets): self
     {
         $this->createFolder($this->getXlWorksheetsFolder(), self::RELS_FOLDER_NAME);
 
         foreach ($worksheets as $worksheet) {
             $worksheetId = $worksheet->getId();
-            $worksheetRelsContent = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'.PHP_EOL;
-            $worksheetRelsContent .= '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'.PHP_EOL;
-            $worksheetRelsContent .= '  <Relationship Id="rId_comments_vml1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/vmlDrawing" Target="../drawings/vmlDrawing'.$worksheetId.'.vml"/>'.PHP_EOL;
-            $worksheetRelsContent .= '  <Relationship Id="rId_comments1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments" Target="../comments'.$worksheetId.'.xml"/>'.PHP_EOL;
-
-            if ($imageManager->hasImages($worksheet)) {
-                $worksheetRelsContent .= '  <Relationship Id="rIdDrawing1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing'.$worksheetId.'.xml"/>'.PHP_EOL;
-            }
+            $worksheetRelsContent = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+              <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+                <Relationship Id="rId_comments_vml1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/vmlDrawing" Target="../drawings/vmlDrawing'.$worksheetId.'.vml"/>
+                <Relationship Id="rId_comments1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments" Target="../comments'.$worksheetId.'.xml"/>
+              </Relationships>';
 
             $folder = $this->getXlWorksheetsFolder().\DIRECTORY_SEPARATOR.'_rels';
             $filename = 'sheet'.$worksheetId.'.xml.rels';
 
-            $worksheetRelsFilePath = $this->createFileWithContents($folder, $filename, $worksheetRelsContent);
-            $worksheetRelsFilePointer = fopen($worksheetRelsFilePath, 'a');
-            \assert(false !== $worksheetRelsFilePointer);
-
-            if ($hyperlinkManager->hasHyperlinks($worksheet)) {
-                $this->copyFileContentsToTarget($hyperlinkManager->getRelationshipsFilePath($worksheet), $worksheetRelsFilePointer);
-            }
-
-            fwrite($worksheetRelsFilePointer, '</Relationships>');
-            fclose($worksheetRelsFilePointer);
+            $this->createFileWithContents($folder, $filename, $worksheetRelsContent);
         }
 
         return $this;
@@ -352,11 +326,10 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
      *
      * @param Worksheet[] $worksheets
      */
-    public function createContentFiles(Options $options, array $worksheets, HyperlinkManager $hyperlinkManager, ImageManager $imageManager): self
+    public function createContentFiles(Options $options, array $worksheets): self
     {
         $allMergeCells = $options->getMergeCells();
-        $allValidationRules = $options->getValidationRules();
-
+        $pageSetup = $options->getPageSetup();
         foreach ($worksheets as $worksheet) {
             $contentXmlFilePath = $this->getXlWorksheetsFolder().\DIRECTORY_SEPARATOR.basename($worksheet->getFilePath());
             $worksheetFilePointer = fopen($contentXmlFilePath, 'w');
@@ -365,8 +338,16 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
             $sheet = $worksheet->getExternalSheet();
             fwrite($worksheetFilePointer, self::SHEET_XML_FILE_HEADER);
 
-            $autofilter = $sheet->getAutoFilter();
-            fwrite($worksheetFilePointer, $this->getXMLFragmentForSheetProperties($options, $sheet, null !== $autofilter));
+            // AutoFilter tags
+            if (null !== $autofilter = $sheet->getAutoFilter()) {
+                if (isset($pageSetup) && $pageSetup->fitToPage) {
+                    fwrite($worksheetFilePointer, '<sheetPr filterMode="false"><pageSetUpPr fitToPage="true"/></sheetPr>');
+                } else {
+                    fwrite($worksheetFilePointer, '<sheetPr filterMode="false"><pageSetUpPr fitToPage="false"/></sheetPr>');
+                }
+            } elseif (isset($pageSetup) && $pageSetup->fitToPage) {
+                fwrite($worksheetFilePointer, '<sheetPr><pageSetUpPr fitToPage="true"/></sheetPr>');
+            }
             $sheetRange = \sprintf(
                 '%s%s:%s%s',
                 CellHelper::getColumnLettersFromColumnIndex(0),
@@ -378,7 +359,7 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
             if (null !== ($sheetView = $sheet->getSheetView())) {
                 fwrite($worksheetFilePointer, '<sheetViews>'.$sheetView->getXml().'</sheetViews>');
             }
-            fwrite($worksheetFilePointer, $this->getXMLFragmentForSheetFormatProperties($options, $worksheet));
+            fwrite($worksheetFilePointer, $this->getXMLFragmentForDefaultCellSizing($options));
             fwrite($worksheetFilePointer, $this->getXMLFragmentForColumnWidths($options, $sheet));
             fwrite($worksheetFilePointer, '<sheetData>');
 
@@ -422,63 +403,11 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
                 fwrite($worksheetFilePointer, $mergeCellString);
             }
 
-            // create nodes for data validations
-            $validationRules = array_filter(
-                $allValidationRules,
-                static fn (ValidationRule $v) => $v->sheetIndex === $worksheet->getExternalSheet()->getIndex(),
-            );
-            if ([] !== $validationRules) {
-                $validationString = '<dataValidations count="'.\count($validationRules).'">';
-                foreach ($validationRules as $validationRule) {
-                    $sqref = \sprintf(
-                        '%s%s:%s%s',
-                        CellHelper::getColumnLettersFromColumnIndex($validationRule->topLeftColumn),
-                        $validationRule->topLeftRow,
-                        CellHelper::getColumnLettersFromColumnIndex($validationRule->bottomRightColumn),
-                        $validationRule->bottomRightRow,
-                    );
-                    $validation_display = $validationRule->validation_display;
-                    $rule = $validationRule->rule;
-
-                    $serialized = $rule->serialize();
-
-                    $validationString .= \sprintf(
-                        '<dataValidation type="%s"%s allowBlank="%d" showInputMessage="%d" showErrorMessage="%d" errorStyle="%s"%s%s%s%s sqref="%s"><formula1>%s</formula1>%s</dataValidation>',
-                        $serialized->type,
-                        null !== $serialized->operator ? ' operator="'.$serialized->operator.'"' : '',
-                        (int) $validation_display->allowBlank,
-                        (int) $validation_display->showInputMessage,
-                        (int) $validation_display->showErrorMessage,
-                        $validation_display->errorStyle->value,
-                        null !== $validation_display->promptTitle ? ' promptTitle="'.self::escapeAttributeValue($validation_display->promptTitle).'"' : '',
-                        null !== $validation_display->prompt ? ' prompt="'.self::escapeAttributeValue($validation_display->prompt).'"' : '',
-                        null !== $validation_display->errorTitle ? ' errorTitle="'.self::escapeAttributeValue($validation_display->errorTitle).'"' : '',
-                        null !== $validation_display->error ? ' error="'.self::escapeAttributeValue($validation_display->error).'"' : '',
-                        self::escapeAttributeValue($sqref),
-                        $serialized->formula1,
-                        null !== $serialized->formula2 ? '<formula2>'.$serialized->formula2.'</formula2>' : '',
-                    );
-                }
-                $validationString .= '</dataValidations>';
-                fwrite($worksheetFilePointer, $validationString);
-            }
-
             $this->getXMLFragmentForPageMargin($worksheetFilePointer, $options);
 
             $this->getXMLFragmentForPageSetup($worksheetFilePointer, $options);
 
             $this->getXMLFragmentForHeaderFooter($worksheetFilePointer, $options);
-
-            if ($hyperlinkManager->hasHyperlinks($worksheet)) {
-                fwrite($worksheetFilePointer, '<hyperlinks>');
-                $this->copyFileContentsToTarget($hyperlinkManager->getHyperlinksFilePath($worksheet), $worksheetFilePointer);
-                fwrite($worksheetFilePointer, '</hyperlinks>');
-            }
-
-            if ($imageManager->hasImages($worksheet)) {
-                fwrite($worksheetFilePointer, '<drawing r:id="rIdDrawing1"/>');
-                $this->createDrawingFiles($worksheet, $imageManager);
-            }
 
             // Add the legacy drawing for comments
             fwrite($worksheetFilePointer, '<legacyDrawing r:id="rId_comments_vml1"/>');
@@ -503,10 +432,9 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
     /**
      * Zips the root folder and streams the contents of the zip into the given stream.
      *
-     * @param resource    $streamPointer Pointer to the stream to copy the zip
-     * @param null|string $password      Password that will be required to open the file, if any
+     * @param resource $streamPointer Pointer to the stream to copy the zip
      */
-    public function zipRootFolderAndCopyToStream($streamPointer, #[SensitiveParameter] ?string $password = null): void
+    public function zipRootFolderAndCopyToStream($streamPointer): void
     {
         $zip = $this->zipHelper->createZip($this->rootFolder);
 
@@ -520,13 +448,7 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
         $this->zipHelper->addFileToArchive($zip, $this->rootFolder, self::XL_FOLDER_NAME.\DIRECTORY_SEPARATOR.self::STYLES_XML_FILE_NAME);
 
         $this->zipHelper->addFolderToArchive($zip, $this->rootFolder, ZipHelper::EXISTING_FILES_SKIP);
-        if (null === $password) {
-            $this->zipHelper->closeArchiveAndCopyToStream($zip, $streamPointer);
-        } else {
-            // Password-protected files are not ZIP files, but containers of an encrypted ZIP file
-            $zip->close();
-            (new PackageEncryptor())->encrypt($zipFilePath, $password, $streamPointer);
-        }
+        $this->zipHelper->closeArchiveAndCopyToStream($zip, $streamPointer);
 
         // once the zip is copied, remove it
         $this->deleteFile($zipFilePath);
@@ -537,7 +459,7 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
      */
     private function getXMLFragmentForPageMargin($targetResource, Options $options): void
     {
-        $pageMargin = $options->pageMargin;
+        $pageMargin = $options->getPageMargin();
         if (null === $pageMargin) {
             return;
         }
@@ -550,7 +472,7 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
      */
     private function getXMLFragmentForHeaderFooter($targetResource, Options $options): void
     {
-        $headerFooter = $options->headerFooter;
+        $headerFooter = $options->getHeaderFooter();
         if (null === $headerFooter) {
             return;
         }
@@ -591,7 +513,7 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
      */
     private function getXMLFragmentForPageSetup($targetResource, Options $options): void
     {
-        $pageSetup = $options->pageSetup;
+        $pageSetup = $options->getPageSetup();
         if (null === $pageSetup) {
             return;
         }
@@ -604,10 +526,6 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
 
         if (null !== $pageSetup->paperSize) {
             $xml .= " paperSize=\"{$pageSetup->paperSize->value}\"";
-        }
-
-        if (null !== $pageSetup->pageOrder) {
-            $xml .= " pageOrder=\"{$pageSetup->pageOrder->value}\"";
         }
 
         if (null !== $pageSetup->fitToHeight) {
@@ -624,46 +542,10 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
     }
 
     /**
-     * Constructs sheet properties xml to inject into worksheet xml file.
-     */
-    private function getXMLFragmentForSheetProperties(Options $options, Sheet $sheet, bool $hasAutoFilter): string
-    {
-        $outlineAttributes = '';
-        if (null !== ($summaryRowsBelowDetail = $sheet->getSummaryRowsBelowDetail())) {
-            $outlineAttributes .= ' summaryBelow="'.($summaryRowsBelowDetail ? '1' : '0').'"';
-        }
-        if (null !== ($summaryColumnsRightOfDetail = $sheet->getSummaryColumnsRightOfDetail())) {
-            $outlineAttributes .= ' summaryRight="'.($summaryColumnsRightOfDetail ? '1' : '0').'"';
-        }
-
-        // the schema requires outlinePr to come before pageSetUpPr
-        $children = '' !== $outlineAttributes ? '<outlinePr'.$outlineAttributes.'/>' : '';
-        $fitToPage = true === $options->pageSetup?->fitToPage;
-        // fitToPage is always written along with an autofilter, even when false
-        if ($hasAutoFilter || $fitToPage) {
-            $children .= '<pageSetUpPr fitToPage="'.($fitToPage ? 'true' : 'false').'"/>';
-        }
-
-        if ('' === $children) {
-            return '';
-        }
-
-        return '<sheetPr'.($hasAutoFilter ? ' filterMode="false"' : '').'>'.$children.'</sheetPr>';
-    }
-
-    /**
      * Construct column width references xml to inject into worksheet xml file.
      */
     private function getXMLFragmentForColumnWidths(Options $options, Sheet $sheet): string
     {
-        $hasVisibilityAttributes = [] !== $sheet->getColumnHiddens()
-            || [] !== $sheet->getColumnCollapseds()
-            || [] !== $sheet->getColumnOutlineLevels();
-
-        if ($hasVisibilityAttributes) {
-            return $this->getXMLFragmentForResolvedColumns($sheet);
-        }
-
         if ([] !== $sheet->getColumnWidths()) {
             $widths = $sheet->getColumnWidths();
         } elseif ([] !== $options->getColumnWidths()) {
@@ -683,54 +565,19 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
     }
 
     /**
-     * Construct column xml combining width, hidden, collapsed and outline-level
-     * attributes into coalesced "<col>" ranges.
+     * Constructs default row height and width xml to inject into worksheet xml file.
      */
-    private function getXMLFragmentForResolvedColumns(Sheet $sheet): string
-    {
-        $resolvedColumns = (new ColumnAttributesResolver())->resolve($sheet);
-        if ([] === $resolvedColumns) {
-            return '';
-        }
-
-        $xml = '<cols>';
-        foreach ($resolvedColumns as $column) {
-            $xml .= '<col min="'.$column->start.'" max="'.$column->end.'"';
-            if (null !== $column->width) {
-                $xml .= ' width="'.$column->width.'" customWidth="true"';
-            }
-            if (true === $column->hidden) {
-                $xml .= ' hidden="true"';
-            }
-            if (true === $column->collapsed) {
-                $xml .= ' collapsed="true"';
-            }
-            if (null !== $column->outlineLevel && $column->outlineLevel > 0) {
-                $xml .= ' outlineLevel="'.$column->outlineLevel.'"';
-            }
-            $xml .= '/>';
-        }
-        $xml .= '</cols>';
-
-        return $xml;
-    }
-
-    /**
-     * Constructs default row height and width, as well as rows outline level, xml to inject into worksheet xml file.
-     */
-    private function getXMLFragmentForSheetFormatProperties(Options $options, Worksheet $worksheet): string
+    private function getXMLFragmentForDefaultCellSizing(Options $options): string
     {
         $rowHeightXml = null === $options->DEFAULT_ROW_HEIGHT ? '' : " defaultRowHeight=\"{$options->DEFAULT_ROW_HEIGHT}\"";
         $colWidthXml = null === $options->DEFAULT_COLUMN_WIDTH ? '' : " defaultColWidth=\"{$options->DEFAULT_COLUMN_WIDTH}\"";
-        $maxRowOutlineLevel = $worksheet->getMaxRowOutlineLevel();
-        $rowOutlineLevelXml = Row::DEFAULT_OUTLINE_LEVEL === $maxRowOutlineLevel ? '' : " outlineLevelRow=\"{$maxRowOutlineLevel}\"";
-        if ('' === $colWidthXml && '' === $rowHeightXml && '' === $rowOutlineLevelXml) {
+        if ('' === $colWidthXml && '' === $rowHeightXml) {
             return '';
         }
         // Ensure that the required defaultRowHeight is set
         $rowHeightXml = '' === $rowHeightXml ? ' defaultRowHeight="0"' : $rowHeightXml;
 
-        return "<sheetFormatPr{$colWidthXml}{$rowHeightXml}{$rowOutlineLevelXml}/>";
+        return "<sheetFormatPr{$colWidthXml}{$rowHeightXml}/>";
     }
 
     /**
@@ -891,7 +738,7 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
      */
     private function escapeProperty(int|string|null $value): string
     {
-        return $this->escaper->escapeExceptCarriageReturns((string) $value);
+        return $this->escaper->escape((string) $value);
     }
 
     /**
@@ -959,65 +806,6 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
     }
 
     /**
-     * Creates the drawing XML, drawing rels, and media files for a worksheet that contains images.
-     *
-     * @throws IOException
-     */
-    private function createDrawingFiles(Worksheet $worksheet, ImageManager $imageManager): void
-    {
-        $drawingsFolder = $this->xlFolder.\DIRECTORY_SEPARATOR.self::DRAWINGS_FOLDER_NAME;
-        $drawingsRelsFolder = $drawingsFolder.\DIRECTORY_SEPARATOR.self::RELS_FOLDER_NAME;
-        $mediaFolder = $this->xlFolder.\DIRECTORY_SEPARATOR.self::MEDIA_FOLDER_NAME;
-
-        if (!is_dir($drawingsRelsFolder)) {
-            $this->createFolder($drawingsFolder, self::RELS_FOLDER_NAME);
-        }
-        if (!is_dir($mediaFolder)) {
-            $this->createFolder($this->xlFolder, self::MEDIA_FOLDER_NAME);
-        }
-
-        $sheetId = $worksheet->getId();
-
-        // Copy each unique image into the media folder (only if not already copied
-        // by a previous worksheet) and build the drawing rels XML.
-        $drawingRelsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-            .'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
-
-        foreach ($imageManager->getImages($worksheet) as $path => ['relId' => $localRelId, 'extension' => $extension]) {
-            $isNew = !$imageManager->has($path);
-            $globalId = $imageManager->register($path);
-            $mediaName = 'image'.$globalId.'.'.$extension;
-
-            if ($isNew) {
-                $mediaTarget = $mediaFolder.\DIRECTORY_SEPARATOR.$mediaName;
-                if (!copy($path, $mediaTarget)) {
-                    throw new IOException('Unable to copy image from "'.$path.'" to "'.$mediaTarget.'".');
-                }
-            }
-
-            $drawingRelsXml .= '<Relationship Id="rId'.$localRelId.'"'
-                .' Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image"'
-                .' Target="../media/'.$mediaName.'"/>';
-        }
-
-        $drawingRelsXml .= '</Relationships>';
-
-        $drawingXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-            .'<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"'
-            .' xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
-            .' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">';
-
-        $drawingFilePath = $this->createFileWithContents($drawingsFolder, 'drawing'.$sheetId.'.xml', $drawingXml);
-        $drawingFilePointer = fopen($drawingFilePath, 'a');
-        \assert(false !== $drawingFilePointer);
-        $this->copyFileContentsToTarget($imageManager->getAnchorsFilePath($worksheet), $drawingFilePointer);
-        fwrite($drawingFilePointer, '</xdr:wsDr>');
-        fclose($drawingFilePointer);
-
-        $this->createFileWithContents($drawingsRelsFolder, 'drawing'.$sheetId.'.xml.rels', $drawingRelsXml);
-    }
-
-    /**
      * Streams the content of the file at the given path into the target resource.
      * Depending on which mode the target resource was created with, it will truncate then copy
      * or append the content to the target file.
@@ -1031,18 +819,5 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
         \assert(false !== $sourceHandle);
         stream_copy_to_stream($sourceHandle, $targetResource);
         fclose($sourceHandle);
-    }
-
-    /**
-     * Escapes a value to be written between the double quotes of an XML attribute.
-     * Line breaks and tabs are written as character references: otherwise the
-     * XML parser turns them into spaces. Characters not allowed in XML become U+FFFD.
-     */
-    private static function escapeAttributeValue(string $value): string
-    {
-        return strtr(
-            htmlspecialchars($value, ENT_XML1 | ENT_QUOTES | ENT_DISALLOWED | ENT_SUBSTITUTE, 'UTF-8'),
-            ["\n" => '&#10;', "\r" => '&#13;', "\t" => '&#9;'],
-        );
     }
 }

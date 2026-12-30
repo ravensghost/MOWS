@@ -17,22 +17,18 @@
         "test:js": "vitest run"
     },
     "devDependencies": {
+        "@tailwindcss/vite": "^4.3.5",
         "@tiptap/core": "^3.34.0",
         "@tiptap/starter-kit": "^3.34.0",
-        "alpinejs": "^3.17.4",
-        "autoprefixer": "^10.4.2",
         "concurrently": "^10.0.3",
         "fontaine": "^1.1.0",
         "jsdom": "^31.3.0",
         "laravel-vite-plugin": "^3.1",
-        "postcss": "^8.4.31",
+        "tailwindcss": "^4.3.5",
         "vite": "^8.0.0",
         "vitest": "^5.1.2"
     },
     "dependencies": {
-        "@alpinejs/collapse": "^3.17.6",
-        "@alpinejs/focus": "^3.17.6",
-        "@alpinejs/persist": "^3.17.6",
         "@codemirror/lang-css": "^6.3.1",
         "@panzoom/panzoom": "^4.6.2",
         "@svgdotjs/svg.js": "^3.2.13",
@@ -41,27 +37,19 @@
         "@tiptap/extension-text-align": "^3.34.0",
         "@tiptap/extension-text-style": "^3.34.0",
         "@tiptap/extension-underline": "^3.34.0",
-        "autosize": "^6.0.1",
         "chart.js": "^4.5.1",
-        "clipboard": "^2.0.11",
         "codemirror": "^6.0.2",
         "colord": "^2.14.1",
         "cytoscape": "^3.35.1",
         "diff": "^10.0.1",
         "dompurify": "^3.4.16",
-        "dropzone": "^6.3.5",
-        "flatpickr": "^4.6.13",
         "fuse.js": "^7.5.0",
         "glightbox": "^3.3.1",
         "imagetracerjs": "^1.2.6",
         "mammoth": "^1.13.1",
         "marked": "^18.4.1",
-        "modern-normalize": "^3.0.1",
-        "pare": "^1.0.0",
         "pdfjs-dist": "^6.5.438",
         "sortablejs": "^1.15.7",
-        "sweetalert2": "^11.26.25",
-        "tippy.js": "^6.3.7",
-        "tom-select": "^2.6.2"
+        "tippy.js": "^6.3.7"
     }
 }
