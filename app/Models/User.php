@@ -74,7 +74,7 @@ class User extends Authenticatable
     public const NORMALIZED_ATTRIBUTES = self::NORMALISED_ATTRIBUTES;
 
     /**
-     * Internal security and moderation attribute keys blocked from UI/AJAX attribute writers and GDPR exports.
+     * Internal security, MFA, and moderation attribute keys blocked from UI/AJAX attribute writers and GDPR exports.
      *
      * @var list<string>
      */
@@ -83,6 +83,12 @@ class User extends Authenticatable
         'force_password_change',
         'muted_until',
         'mute_reason',
+        'totp_secret_encrypted',
+        'totp_pending_secret_encrypted',
+        'totp_enabled',
+        'totp_confirmed_at',
+        'last_totp_timestep',
+        'totp_backup_codes_json',
     ];
 
     /**
@@ -137,6 +143,202 @@ class User extends Authenticatable
     public function clearForcePasswordChange(): void
     {
         $this->writeProtectedAttribute('force_password_change', '0');
+    }
+
+    /**
+     * Determine whether this account has a non-empty local password hash stored.
+     */
+    public function hasLocalPassword(): bool
+    {
+        return trim((string) ($this->password ?? '')) !== '';
+    }
+
+    // -------------------------------------------------------------------------
+    // TOTP Multi-Factor Authentication & Passkey Helpers (Protected Attributes)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Determine whether confirmed TOTP MFA is active on this account.
+     */
+    public function hasTotpEnabled(): bool
+    {
+        return filter_var($this->getAttr('totp_enabled', false), FILTER_VALIDATE_BOOLEAN)
+            && trim((string) ($this->getAttr('totp_secret_encrypted') ?? '')) !== '';
+    }
+
+    /**
+     * Determine whether this account has at least one registered WebAuthn passkey.
+     */
+    public function hasPasskeys(): bool
+    {
+        if ($this->relationLoaded('passkeys')) {
+            return $this->passkeys->isNotEmpty();
+        }
+
+        return $this->passkeys()->exists();
+    }
+
+    /**
+     * Determine whether either TOTP MFA or a WebAuthn passkey is enrolled on this account.
+     */
+    public function hasAnyMfaConfigured(): bool
+    {
+        return $this->hasTotpEnabled() || $this->hasPasskeys();
+    }
+
+    /**
+     * Return the encrypted active TOTP secret payload, or null if not set.
+     */
+    public function totpSecretEncrypted(): ?string
+    {
+        $raw = trim((string) ($this->getAttr('totp_secret_encrypted') ?? ''));
+
+        return $raw !== '' ? $raw : null;
+    }
+
+    /**
+     * Return the encrypted in-progress TOTP enrolment secret payload, or null if none.
+     */
+    public function pendingTotpSecretEncrypted(): ?string
+    {
+        $raw = trim((string) ($this->getAttr('totp_pending_secret_encrypted') ?? ''));
+
+        return $raw !== '' ? $raw : null;
+    }
+
+    /**
+     * Store a pending encrypted TOTP secret prior to initial code verification.
+     */
+    public function setPendingTotpSecret(string $encryptedSecret): void
+    {
+        $this->writeProtectedAttribute('totp_pending_secret_encrypted', trim($encryptedSecret));
+    }
+
+    /**
+     * Clear any unconfirmed pending TOTP enrolment secret.
+     */
+    public function clearPendingTotpSecret(): void
+    {
+        $this->writeProtectedAttribute('totp_pending_secret_encrypted', '');
+    }
+
+    /**
+     * Activate TOTP MFA with an encrypted secret, hashed backup codes, and optional initial timestep.
+     *
+     * @param  list<string>  $hashedBackupCodes
+     */
+    public function enableTotpMfa(
+        string $encryptedSecret,
+        array $hashedBackupCodes,
+        ?int $initialTimestep = null
+    ): void {
+        $this->writeProtectedAttribute('totp_secret_encrypted', trim($encryptedSecret));
+        $this->writeProtectedAttribute('totp_enabled', '1');
+        $this->writeProtectedAttribute('totp_confirmed_at', now()->toIso8601String());
+        $this->writeProtectedAttribute(
+            'totp_backup_codes_json',
+            (string) json_encode(array_values($hashedBackupCodes))
+        );
+        $this->writeProtectedAttribute('totp_pending_secret_encrypted', '');
+
+        if ($initialTimestep !== null) {
+            $this->writeProtectedAttribute('last_totp_timestep', (string) $initialTimestep);
+        }
+    }
+
+    /**
+     * Disable TOTP MFA and wipe all stored TOTP secrets, timesteps, and backup code hashes.
+     */
+    public function disableTotpMfa(): void
+    {
+        $this->writeProtectedAttribute('totp_secret_encrypted', '');
+        $this->writeProtectedAttribute('totp_pending_secret_encrypted', '');
+        $this->writeProtectedAttribute('totp_enabled', '0');
+        $this->writeProtectedAttribute('totp_confirmed_at', '');
+        $this->writeProtectedAttribute('last_totp_timestep', '');
+        $this->writeProtectedAttribute('totp_backup_codes_json', '');
+    }
+
+    /**
+     * Return the last accepted 30-second TOTP timestep for replay protection, or null.
+     */
+    public function lastTotpTimestep(): ?int
+    {
+        $raw = trim((string) ($this->getAttr('last_totp_timestep') ?? ''));
+
+        return ($raw !== '' && ctype_digit($raw)) ? (int) $raw : null;
+    }
+
+    /**
+     * Persist the most recently accepted 30-second TOTP timestep to block code reuse.
+     */
+    public function recordTotpTimestep(int $timestep): void
+    {
+        $this->writeProtectedAttribute('last_totp_timestep', (string) $timestep);
+    }
+
+    /**
+     * Return all remaining hashed single-use TOTP backup codes.
+     *
+     * @return list<string>
+     */
+    public function totpBackupCodeHashes(): array
+    {
+        $raw = trim((string) ($this->getAttr('totp_backup_codes_json') ?? ''));
+
+        if ($raw === '') {
+            return [];
+        }
+
+        $decoded = json_decode($raw, true);
+
+        if (! is_array($decoded)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            array_map(static fn (mixed $item): string => trim((string) $item), $decoded),
+            static fn (string $hash): bool => $hash !== ''
+        ));
+    }
+
+    /**
+     * Return the count of remaining unused TOTP backup codes.
+     */
+    public function remainingTotpBackupCodesCount(): int
+    {
+        return count($this->totpBackupCodeHashes());
+    }
+
+    /**
+     * Overwrite the stored single-use TOTP backup code hashes.
+     *
+     * @param  list<string>  $hashedBackupCodes
+     */
+    public function updateTotpBackupCodes(array $hashedBackupCodes): void
+    {
+        $this->writeProtectedAttribute(
+            'totp_backup_codes_json',
+            (string) json_encode(array_values($hashedBackupCodes))
+        );
+    }
+
+    /**
+     * Return the Carbon timestamp when TOTP MFA was confirmed, or null.
+     */
+    public function totpConfirmedAt(): ?Carbon
+    {
+        $raw = trim((string) ($this->getAttr('totp_confirmed_at') ?? ''));
+
+        if ($raw === '') {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($raw);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**
@@ -237,6 +439,11 @@ class User extends Authenticatable
                 }
             }
         });
+    }
+
+    public function passkeys(): HasMany
+    {
+        return $this->hasMany(UserPasskey::class, 'user_id');
     }
 
     public function personae(): HasMany

@@ -12,6 +12,8 @@ use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\MfaController;
+use App\Http\Controllers\PasskeyController;
 use App\Http\Middleware\CheckBannedIpOrEmail;
 use Illuminate\Support\Facades\Route;
 
@@ -41,6 +43,20 @@ Route::middleware('guest')->group(function (): void {
 
     Route::post('login', [AuthController::class, 'authenticate'])
         ->middleware([CheckBannedIpOrEmail::class, 'throttle:auth-login']);
+
+    // WebAuthn Passkey Sign-In (Pure-PHP lbuchs/webauthn)
+    Route::post('login/passkey/options', [PasskeyController::class, 'loginOptions'])
+        ->middleware([CheckBannedIpOrEmail::class, 'throttle:auth-login'])
+        ->name('login.passkey.options');
+
+    Route::post('login/passkey/verify', [PasskeyController::class, 'loginVerify'])
+        ->middleware([CheckBannedIpOrEmail::class, 'throttle:auth-login'])
+        ->name('login.passkey.verify');
+
+    // TOTP / Backup Code Challenge Verification (RFC 6238)
+    Route::post('login/mfa/verify', [MfaController::class, 'verifyChallenge'])
+        ->middleware([CheckBannedIpOrEmail::class, 'throttle:auth-login'])
+        ->name('login.mfa.verify');
 
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
         ->middleware([CheckBannedIpOrEmail::class, 'throttle:auth-register-reset', 'antibot'])

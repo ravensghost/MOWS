@@ -3,6 +3,7 @@ import Alpine from '../third-party/alpineHelper';
 
 // 1. Components
 import ajaxForm from './ajaxForm';
+import authModalSecurity from './authModalSecurity';
 import autoSave from './autoSave';
 import colourPicker from './colourPicker';
 import deleteAction from './deleteAction';
@@ -12,6 +13,7 @@ import volumeReview from './volumeReview';
 
 // 2. Managers
 import accessClearanceRoleManager from '../managers/accessClearanceRoleManager';
+import accountSecurityManager from '../managers/accountSecurityManager';
 import assetManager from '../managers/assetManager';
 import bookBuilderManager from '../managers/bookBuilderManager';
 import bulletinManager from '../managers/bulletinManager';
@@ -45,6 +47,7 @@ import tiptapHelper from '../third-party/tiptapHelper';
 
 // Register Components (1:1 with filename)
 Alpine.data('ajaxForm', ajaxForm);
+Alpine.data('authModalSecurity', authModalSecurity);
 Alpine.data('autoSave', autoSave);
 Alpine.data('colourPicker', colourPicker);
 Alpine.data('deleteAction', deleteAction);
@@ -54,6 +57,7 @@ Alpine.data('volumeReview', volumeReview);
 
 // Register Managers (1:1 with filename)
 Alpine.data('accessClearanceRoleManager', accessClearanceRoleManager);
+Alpine.data('accountSecurityManager', accountSecurityManager);
 Alpine.data('assetManager', assetManager);
 Alpine.data('bookBuilderManager', bookBuilderManager);
 Alpine.data('bulletinManager', bulletinManager);

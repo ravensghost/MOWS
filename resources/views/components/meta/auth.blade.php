@@ -2,7 +2,7 @@
 @php
     $antiBot = \App\Http\Middleware\VerifyAntiBotGuard::getFormContext();
     $isDemoMode = filter_var(config('app.demo_mode', env('APP_DEMO_MODE', false)), FILTER_VALIDATE_BOOLEAN);
-    $discordRecoveryEnabled = !$isDemoMode && in_array(
+    $discordRecoveryEnabled = ! $isDemoMode && in_array(
         strtolower(trim((string) ($globalSettings['discord_password_recovery_enabled'] ?? '0'))),
         ['1', 'true', 'yes', 'enabled', 'on'],
         true
@@ -12,59 +12,100 @@
         ['1', 'true', 'yes', 'enabled', 'on'],
         true
     );
+
+    $passkeysEnabled = app(\App\Services\PasskeyService::class)->isEnabled();
+    $totpEnabled = app(\App\Services\TotpMfaService::class)->isEnabled();
+
+    $authSecurityConfig = [
+        'passkeysEnabled' => $passkeysEnabled,
+        'totpEnabled' => $totpEnabled,
+        'isDemoMode' => $isDemoMode,
+        'i18n' => [
+            'errorTitle' => lexicon('label_common_Error', 'Error'),
+            'successTitle' => lexicon('label_common_Success', 'Success!'),
+            'passkeyUnsupported' => lexicon('msg_Security_PasskeyUnsupported', 'Your browser does not support WebAuthn passkeys in this context.'),
+            'passkeyCancelled' => lexicon('msg_Security_PasskeyLoginCancelled', 'Passkey sign-in was cancelled or timed out.'),
+            'passkeySuccess' => lexicon('msg_auth_PasskeyLoginSuccess', 'Signed in with your passkey.'),
+            'totpCodeRequired' => lexicon('msg_Security_TotpCodeRequired', 'Please enter the 6-digit code from your authenticator app or a backup code.'),
+            'totpPromptDefault' => lexicon('msg_Security_MfaChallengeRequired', 'Enter the 6-digit code from your authenticator app or a single-use backup code to finish signing in.'),
+        ],
+    ];
 @endphp
 
-<div {{ $attributes->merge(['class' => 'flex flex-col gap-md w-full']) }}>
-    {{-- 1. LOGIN FORM --}}
-    <form method="POST"
-          action="/login"
-          class="flex flex-col gap-md w-full"
-          x-show="view === 'login'"
-          x-data="ajaxForm"
-          @submit.prevent="submit">
-        @csrf
-        <x-metadata name="email"
-                    type="email"
-                    :label="lexicon('label_common_EmailAddress', 'Email Address')"
-                    :required="true"
-                    autocomplete="username" />
+<div x-data="authModalSecurity(@js($authSecurityConfig))"
+     {{ $attributes->merge(['class' => 'flex flex-col gap-md w-full']) }}>
+    {{-- 1. LOGIN FORM & OPTIONAL WEBAUTHN PASSKEY SIGN-IN --}}
+    <div class="flex flex-col gap-md w-full" x-show="view === 'login'">
+        <form method="POST"
+              action="/login"
+              class="flex flex-col gap-md w-full"
+              x-data="ajaxForm"
+              @submit.prevent="submit"
+              @ajax-success="handleLoginSuccess($event.detail)">
+            @csrf
+            <x-metadata name="email"
+                        type="email"
+                        :label="lexicon('label_common_EmailAddress', 'Email Address')"
+                        :required="true"
+                        autocomplete="username" />
 
-        <x-metadata name="password"
-                    type="password"
-                    :label="lexicon('label_common_Password', 'Password')"
-                    :required="true"
-                    autocomplete="current-password" />
+            <x-metadata name="password"
+                        type="password"
+                        :label="lexicon('label_common_Password', 'Password')"
+                        :required="true"
+                        autocomplete="current-password" />
 
-        <x-metadata name="remember"
-                    type="checkbox"
-                    id="auth_remember_me"
-                    :label="lexicon('label_auth_RememberMe', 'Remember me')" />
+            <x-metadata name="remember"
+                        type="checkbox"
+                        id="auth_remember_me"
+                        :label="lexicon('label_auth_RememberMe', 'Remember me')" />
 
-        <div class="border-t-actions pt-4 mt-2 flex flex-row flex-wrap gap-md items-center justify-between">
-            <x-button type="button"
-                      variant="ghost"
-                      size="sm"
-                      :tooltip="lexicon('tooltip_auth_ForgotPassword', 'Reset a forgotten password')"
-                      @click="view = 'forgot'">
-                {{ lexicon('btn_auth_ForgotPassword', 'Forgot password?') }}
-            </x-button>
-            <div class="flex flex-row flex-wrap gap-sm items-center">
-                @unless($registrationLocked)
-                    <x-button type="button"
-                              variant="secondary"
-                              :tooltip="lexicon('tooltip_auth_SwitchToRegister', 'Switch to account registration')"
-                              @click="view = 'register'">
-                        {{ lexicon('btn_common_Register', 'Register') }}
+            <div class="border-t-actions pt-4 mt-2 flex flex-row flex-wrap gap-md items-center justify-between">
+                <x-button type="button"
+                          variant="ghost"
+                          size="sm"
+                          :tooltip="lexicon('tooltip_auth_ForgotPassword', 'Reset a forgotten password')"
+                          @click="view = 'forgot'">
+                    {{ lexicon('btn_auth_ForgotPassword', 'Forgot password?') }}
+                </x-button>
+                <div class="flex flex-row flex-wrap gap-sm items-center">
+                    @unless($registrationLocked)
+                        <x-button type="button"
+                                  variant="secondary"
+                                  :tooltip="lexicon('tooltip_auth_SwitchToRegister', 'Switch to account registration')"
+                                  @click="view = 'register'">
+                            {{ lexicon('btn_common_Register', 'Register') }}
+                        </x-button>
+                    @endunless
+                    <x-button type="submit"
+                              variant="primary"
+                              :tooltip="lexicon('tooltip_auth_SubmitLogin', 'Sign in to your account')">
+                        {{ lexicon('btn_common_LogIn', 'Log In') }}
                     </x-button>
-                @endunless
-                <x-button type="submit"
-                          variant="primary"
-                          :tooltip="lexicon('tooltip_auth_SubmitLogin', 'Sign in to your account')">
-                    {{ lexicon('btn_common_LogIn', 'Log In') }}
+                </div>
+            </div>
+        </form>
+
+        @if($passkeysEnabled && ! $isDemoMode)
+            <div class="flex flex-col gap-sm w-full pt-4 border-t-panel"
+                 x-show="passkeysEnabled && !isDemoMode && webAuthnSupported"
+                 x-cloak>
+                <span class="text-xs text-muted block">
+                    {{ lexicon('msg_auth_PasskeyPrompt', 'Already registered a passkey on this device or security key? Sign in without a password.') }}
+                </span>
+                <x-button type="button"
+                          variant="secondary"
+                          icon="bi-fingerprint"
+                          class="w-full"
+                          :tooltip="lexicon('tooltip_auth_SignInPasskey', 'Sign in using Touch ID, Face ID, Windows Hello, or a hardware security key')"
+                          x-bind:disabled="isSigningInWithPasskey"
+                          @click="signInWithPasskey()">
+                    <span x-show="!isSigningInWithPasskey">{{ lexicon('btn_auth_SignInWithPasskey', 'Sign In with Passkey') }}</span>
+                    <span x-show="isSigningInWithPasskey" x-cloak>{{ lexicon('msg_Security_WaitingForDevice', 'Waiting for device...') }}</span>
                 </x-button>
             </div>
-        </div>
-    </form>
+        @endif
+    </div>
 
     {{-- 2. REGISTER FORM (OR LOCKED NOTICE) --}}
     @if($registrationLocked)
@@ -277,4 +318,47 @@
             </form>
         @endif
     </div>
+
+    {{-- 4. TOTP / SINGLE-USE BACKUP CODE LOGIN CHALLENGE --}}
+    <form method="POST"
+          action="{{ route('login.mfa.verify') }}"
+          class="flex flex-col gap-md w-full"
+          x-show="view === 'mfa'"
+          x-cloak
+          @submit.prevent="verifyMfaChallenge()">
+        @csrf
+
+        <span class="text-sm text-muted block" x-text="mfaPromptMessage || i18n.totpPromptDefault"></span>
+
+        <x-metadata name="code"
+                    type="text"
+                    id="auth_mfa_code"
+                    xModel="mfaCode"
+                    :label="lexicon('label_Security_MfaChallengeCode', 'Authenticator or Backup Code')"
+                    :placeholder="lexicon('placeholder_Security_MfaChallengeCode', '000000 or XXXX-XXXX')"
+                    :required="true"
+                    autocomplete="one-time-code" />
+
+        <span class="text-xs text-muted block">
+            {{ lexicon('msg_Security_MfaBackupHint', 'Lost access to your authenticator app? Enter one of your 8-character single-use backup codes instead.') }}
+        </span>
+
+        <div class="border-t-actions pt-4 mt-2 flex flex-row flex-wrap gap-md items-center justify-between">
+            <x-button type="button"
+                      variant="ghost"
+                      size="sm"
+                      :tooltip="lexicon('tooltip_auth_BackToLogin', 'Return to login form')"
+                      @click="backToLogin()">
+                &larr; {{ lexicon('btn_auth_BackToLogin', 'Back to Login') }}
+            </x-button>
+            <x-button type="submit"
+                      variant="primary"
+                      icon="bi-shield-check"
+                      :tooltip="lexicon('tooltip_auth_VerifyMfa', 'Verify your code and finish signing in')"
+                      x-bind:disabled="isVerifyingMfa">
+                <span x-show="!isVerifyingMfa">{{ lexicon('btn_auth_VerifyMfa', 'Verify & Sign In') }}</span>
+                <span x-show="isVerifyingMfa" x-cloak>{{ lexicon('msg_Security_VerifyingCode', 'Verifying...') }}</span>
+            </x-button>
+        </div>
+    </form>
 </div>

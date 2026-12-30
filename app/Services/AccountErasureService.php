@@ -60,7 +60,7 @@ class AccountErasureService
     }
 
     /**
-     * Permanently erase a member account, scrub PII and OAuth/attribute links,
+     * Permanently erase a member account, scrub PII, passkeys, MFA secrets, and OAuth/attribute links,
      * detach co-written content via nullOnDelete(), and transition active Personae to NPCs.
      *
      * @return array{
@@ -81,57 +81,64 @@ class AccountErasureService
             // 2. Route owned Personae through the departed/NPC lifecycle routine
             $transitionedPersonae = $this->transitionOwnedPersonae($userId);
 
-            // 3. Scrub user_attributes (social handles, discord_id, OAuth tokens/IDs, preferences, consent timestamps)
+            // 3. Scrub user_attributes (social handles, discord_id, TOTP MFA secrets/backup codes, preferences, consent timestamps)
             if (Schema::hasTable('user_attributes')) {
                 DB::table('user_attributes')
                     ->where('user_id', $userId)
                     ->delete();
             }
 
-            // 4. Scrub password reset tokens tied to the erased email address
+            // 4. Explicitly scrub registered WebAuthn passkeys before deleting the user row
+            if (Schema::hasTable('user_passkeys')) {
+                DB::table('user_passkeys')
+                    ->where('user_id', $userId)
+                    ->delete();
+            }
+
+            // 5. Scrub password reset tokens tied to the erased email address
             if ($userEmail !== '' && Schema::hasTable('password_reset_tokens')) {
                 DB::table('password_reset_tokens')
                     ->whereRaw('LOWER(email) = ?', [$userEmail])
                     ->delete();
             }
 
-            // 5. Remove private correspondence participant links (shared entries remain under [Deleted Member])
+            // 6. Remove private correspondence participant links (shared entries remain under [Deleted Member])
             if (Schema::hasTable('correspondence_participants')) {
                 DB::table('correspondence_participants')
                     ->where('user_id', $userId)
                     ->delete();
             }
 
-            // 6. Scrub AI conversation logs belonging to this member
+            // 7. Scrub AI conversation logs belonging to this member
             $this->scrubAgentConversations($userId);
 
-            // 7. Revoke Sanctum API tokens when installed
+            // 8. Revoke Sanctum API tokens when installed
             // [FUTURE: Track 1 | API Tokens & Sanctum] Remove method_exists guard once HasApiTokens is attached to User.
             if (method_exists($user, 'tokens')) {
                 $user->tokens()->delete();
             }
 
-            // [FUTURE: Track 1 | OAuthService] Delete rows from any dedicated social_accounts table here if added.
+            // [FUTURE: Track 1 | OAuthService] Delete rows from any dedicated user_oauth_identities table here once added.
             // [FUTURE: Track 2 | PackBridgeService] Dispatch registered AccountErasureProvider hooks here.
 
-            // 8. Clear Spatie roles and direct permissions before deleting the account
+            // 9. Clear Spatie roles and direct permissions before deleting the account
             $user->syncRoles([]);
             $user->syncPermissions([]);
 
-            // 9. Delete the core users row (triggers ON DELETE SET NULL on folios, author_ledgers,
-            //    correspondence_entries, bulletins, encyclopedia_codex, chronological_registers,
-            //    content_reports, and audit_logs)
+            // 10. Delete the core users row (triggers ON DELETE SET NULL on folios, author_ledgers,
+            // correspondence_entries, bulletins, encyclopedia_codex, chronological_registers,
+            // content_reports, and audit_logs)
             $user->delete();
         });
 
-        // 10. Flush roster caches if any Personae were transitioned
+        // 11. Flush roster caches if any Personae were transitioned
         if ($transitionedPersonae > 0) {
             Cache::forget('module_personae_table_divisions');
             Cache::forget('module_division_synopses_divisions');
             Cache::forget('roster_divisions');
         }
 
-        // 11. Record a zero-PII audit trail entry (no name, email, or handles stored)
+        // 12. Record a zero-PII audit trail entry (no name, email, or handles stored)
         $this->auditLogService->record(
             null,
             'user.gdpr_erased',

@@ -16,6 +16,8 @@ use App\Services\AuditLogService;
 use App\Services\DatabaseHealthService;
 use App\Services\EditLockService;
 use App\Services\MediaStorageService;
+use App\Services\PasskeyService;
+use App\Services\TotpMfaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
@@ -23,12 +25,14 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
+use Spatie\Permission\Models\Role;
 use Throwable;
 
 /**
  * Manages Global Configurations, declarative pack-ready configuration sections,
- * permission-gated registration locking, 3-mode AI hosting & R-S-V tool gating,
- * shared-hosting DB health caps, and mail transport diagnostics.
+ * permission-gated registration locking, WebAuthn Passkeys & TOTP MFA policy,
+ * 3-mode AI hosting & R-S-V tool gating, shared-hosting DB health caps, and
+ * mail transport diagnostics.
  */
 class ConfigurationController extends Controller
 {
@@ -389,7 +393,33 @@ class ConfigurationController extends Controller
             }
         }
 
-        // 4. Security, Diagnostics, Pruning, Notifications & Mail Normalisation
+        // 4. Security, MFA Roles, Diagnostics, Pruning, Notifications & Mail Normalisation
+        if (array_key_exists(TotpMfaService::CONFIG_REQUIRED_ROLES, $settings)) {
+            $rawRoles = trim((string) $settings[TotpMfaService::CONFIG_REQUIRED_ROLES]);
+            $requestedRoles = array_values(array_unique(array_filter(array_map(
+                static fn (string $role): string => strtolower(trim($role)),
+                preg_split('/[\r\n,]+/', $rawRoles) ?: []
+            ))));
+
+            if ($requestedRoles !== []) {
+                $knownRoles = $this->availableWebRoles();
+                if ($knownRoles !== []) {
+                    $unknownRoles = array_values(array_diff($requestedRoles, $knownRoles));
+                    if ($unknownRoles !== []) {
+                        return $this->jsonError(
+                            lexicon(
+                                'msg_Config_UnknownMfaRoles',
+                                'Unknown Spatie role name(s): '.implode(', ', $unknownRoles).'. Available roles: '.implode(', ', $knownRoles).'.'
+                            ),
+                            422
+                        );
+                    }
+                }
+            }
+
+            $settings[TotpMfaService::CONFIG_REQUIRED_ROLES] = implode(', ', $requestedRoles);
+        }
+
         if (array_key_exists('antibot_min_seconds', $settings)) {
             $settings['antibot_min_seconds'] = (string) max(1, min(30, (int) $settings['antibot_min_seconds']));
         }
@@ -415,6 +445,8 @@ class ConfigurationController extends Controller
 
         $booleanToggleTokens = [
             'registration_locked',
+            PasskeyService::CONFIG_ENABLED,
+            TotpMfaService::CONFIG_ENABLED,
             'discord_password_recovery_enabled',
             'critical_error_alerts_enabled',
             'client_error_reporting_enabled',
@@ -660,6 +692,8 @@ class ConfigurationController extends Controller
     ): array {
         $notConfiguredText = lexicon('msg_setting_NotConfigured', 'Not Configured');
         $canManageRegistrationLock = $actor instanceof User && $actor->can('manage_registration_lock');
+        $isDemoMode = filter_var(config('app.demo_mode', false), FILTER_VALIDATE_BOOLEAN);
+        $knownRoles = $this->availableWebRoles();
 
         $langOptions = [
             ['value' => 'auto', 'label' => lexicon('label_setting_OptLangAuto', 'Auto-Detect (Browser Default)')],
@@ -698,6 +732,31 @@ class ConfigurationController extends Controller
             ['value' => '0', 'label' => lexicon('option_common_Disabled', 'Disabled (0)')],
             ['value' => '1', 'label' => lexicon('option_common_Enabled', 'Enabled (1)')],
         ];
+
+        $passkeysActive = ! $isDemoMode && in_array(
+            strtolower(trim((string) ($settings[PasskeyService::CONFIG_ENABLED] ?? '1'))),
+            ['1', 'true', 'yes', 'enabled', 'on'],
+            true
+        );
+        $totpActive = ! $isDemoMode && in_array(
+            strtolower(trim((string) ($settings[TotpMfaService::CONFIG_ENABLED] ?? '1'))),
+            ['1', 'true', 'yes', 'enabled', 'on'],
+            true
+        );
+
+        $securityBadge = match (true) {
+            $isDemoMode => ['label' => lexicon('badge_Config_DemoModeOff', 'Demo Mode Off'), 'variant' => 'warning'],
+            $passkeysActive || $totpActive => ['label' => lexicon('badge_Config_MfaReady', 'Active'), 'variant' => 'success'],
+            default => ['label' => lexicon('label_common_Disabled', 'Disabled'), 'variant' => 'muted'],
+        };
+
+        $demoModeMfaNotice = $isDemoMode
+            ? lexicon('msg_Security_DemoModeMfaNotice', 'Passkeys, TOTP MFA, and mandatory role enforcement are unconditionally disabled while Demo Mode is active.')
+            : null;
+
+        $rolesListHint = $knownRoles !== []
+            ? ' '.lexicon('hint_setting_MfaAvailableRoles', 'Available roles:').' '.implode(', ', $knownRoles).'.'
+            : '';
 
         $activeAiMode = $this->normaliseAiMode((string) ($settings['ai_mode'] ?? 'off'));
         $activeLocalDriver = strtolower(trim((string) ($settings['ai_local_driver'] ?? 'lm_studio')));
@@ -833,6 +892,44 @@ class ConfigurationController extends Controller
                         'hint' => lexicon('hint_setting_AiPolicyRating', 'Community RPG AI Policy rating (Roleplay–Support–Visuals from rpgairating.org). Gates built-in MOWS AI tools and displays on the site badge even when AI Engine is off.'),
                         'input_type' => 'rsv_select',
                         'default' => '0-0-0',
+                    ],
+                ],
+            ],
+
+            [
+                'key' => 'security_mfa',
+                'title' => lexicon('heading_settings_SecurityMfa', 'Account Security, Passkeys & MFA'),
+                'icon' => 'bi-shield-lock',
+                'sort_order' => 15,
+                'is_open' => true,
+                'badge' => $securityBadge,
+                'items' => [
+                    [
+                        'token' => PasskeyService::CONFIG_ENABLED,
+                        'label' => lexicon('label_setting_PasskeysEnabled', 'Enable WebAuthn Passkeys'),
+                        'hint' => lexicon('hint_setting_PasskeysEnabled', 'Allow members to register platform biometrics (Touch ID, Face ID, Windows Hello) or hardware keys for passwordless sign-in.'),
+                        'input_type' => 'toggle',
+                        'default' => '1',
+                        'options' => $toggleOptions,
+                        'notice' => $demoModeMfaNotice,
+                    ],
+                    [
+                        'token' => TotpMfaService::CONFIG_ENABLED,
+                        'label' => lexicon('label_setting_TotpMfaEnabled', 'Enable Authenticator App (TOTP) MFA'),
+                        'hint' => lexicon('hint_setting_TotpMfaEnabled', 'Allow members to enrol RFC 6238 authenticator apps (Google Authenticator, Authy, 1Password) with single-use backup codes.'),
+                        'input_type' => 'toggle',
+                        'default' => '1',
+                        'options' => $toggleOptions,
+                        'notice' => $demoModeMfaNotice,
+                    ],
+                    [
+                        'token' => TotpMfaService::CONFIG_REQUIRED_ROLES,
+                        'label' => lexicon('label_setting_MfaRequiredRoles', 'Roles Requiring Mandatory MFA'),
+                        'hint' => lexicon('hint_setting_MfaRequiredRoles', 'Comma-separated Spatie role names required to enrol a Passkey or TOTP app before accessing other pages (unenrolled staff are guided to their Dashboard).').$rolesListHint,
+                        'input_type' => 'text',
+                        'default' => '',
+                        'placeholder' => 'webmaster, senior user',
+                        'notice' => $demoModeMfaNotice,
                     ],
                 ],
             ],
@@ -1303,6 +1400,27 @@ class ConfigurationController extends Controller
 
             return $section;
         }, $sections);
+    }
+
+    /**
+     * Retrieve sorted lowercase Spatie role names configured on the `web` guard.
+     *
+     * @return list<string>
+     */
+    protected function availableWebRoles(): array
+    {
+        try {
+            return Role::query()
+                ->where('guard_name', 'web')
+                ->orderBy('name')
+                ->pluck('name')
+                ->map(static fn (mixed $name): string => strtolower(trim((string) $name)))
+                ->filter(static fn (string $name): bool => $name !== '')
+                ->values()
+                ->all();
+        } catch (Throwable) {
+            return [];
+        }
     }
 
     /**

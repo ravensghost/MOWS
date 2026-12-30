@@ -4,7 +4,7 @@
     "src": "public/skins/default/images/site/banner.png"
   },
   "resources/css/app.css": {
-    "file": "assets/app-ChqLwtjM.css",
+    "file": "assets/app-DjynE2Uj.css",
     "name": "app",
     "names": [
       "app.css"
@@ -26,7 +26,7 @@
     "src": "resources/css/fonts/bootstrap-icons.woff2"
   },
   "resources/js/app.js": {
-    "file": "assets/app-CRYgPhkW.js",
+    "file": "assets/app-B1XmkC2m.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

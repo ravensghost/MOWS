@@ -8,6 +8,8 @@ use App\Http\Controllers\ContentReportSubmissionController;
 use App\Http\Controllers\CorrespondenceController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FolioAuthoringController;
+use App\Http\Controllers\MfaController;
+use App\Http\Controllers\PasskeyController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SecureMediaController;
@@ -26,8 +28,33 @@ Route::middleware('auth')->group(function (): void {
 
     // Profile & User Configurations Management
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::patch('/profile/configurations', [ProfileController::class, 'updateConfigurations'])->name('profile.configurations.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::patch('/profile/configurations', [ProfileController::class, 'updateConfigurations'])->name('profile.configurations.update');
+
+    // WebAuthn Passkeys Management (Pure-PHP lbuchs/webauthn)
+    Route::post('/profile/passkeys/register/options', [PasskeyController::class, 'registerOptions'])
+        ->middleware('throttle:15,1')
+        ->name('passkeys.register.options');
+    Route::post('/profile/passkeys/register/verify', [PasskeyController::class, 'registerVerify'])
+        ->middleware('throttle:15,1')
+        ->name('passkeys.register.verify');
+    Route::delete('/profile/passkeys/{passkey}', [PasskeyController::class, 'destroy'])
+        ->whereNumber('passkey')
+        ->name('passkeys.destroy');
+
+    // TOTP Multi-Factor Authentication Management (RFC 6238)
+    Route::post('/profile/mfa/totp/setup', [MfaController::class, 'setup'])
+        ->middleware('throttle:15,1')
+        ->name('mfa.totp.setup');
+    Route::post('/profile/mfa/totp/confirm', [MfaController::class, 'confirm'])
+        ->middleware('throttle:10,1')
+        ->name('mfa.totp.confirm');
+    Route::post('/profile/mfa/totp/backup-codes', [MfaController::class, 'regenerateBackupCodes'])
+        ->middleware('throttle:10,1')
+        ->name('mfa.totp.backup_codes');
+    Route::delete('/profile/mfa/totp', [MfaController::class, 'destroy'])
+        ->middleware('throttle:10,1')
+        ->name('mfa.totp.destroy');
 
     // Story Engine: Folio Authoring & Co-Writing Locks
     Route::get('/folios/create', [FolioAuthoringController::class, 'createFolio'])->name('folios.create');
