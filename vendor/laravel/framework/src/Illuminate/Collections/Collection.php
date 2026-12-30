@@ -19,11 +19,13 @@ use function array_slice;
 use function count;
 use function func_get_args;
 use function func_num_args;
+use function gettype;
 use function in_array;
 use function is_array;
 use function is_bool;
 use function is_callable;
 use function is_float;
+use function is_int;
 use function is_null;
 use function is_object;
 use function is_string;
@@ -137,7 +139,7 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
      * Get the mode of a given key.
      *
      * @param  string|array<array-key, string>|null  $key
-     * @return array<int, float|int>|null
+     * @return (TValue is float|int|null ? array<int, float|int> : array<int, float|int|string>)|null
      */
     public function mode($key = null)
     {
@@ -235,7 +237,7 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
      * Determine if an item exists, using strict comparison.
      *
      * @param  (callable(TValue): bool)|TValue|array-key  $key
-     * @param  TValue|null  $value
+     * @param  mixed  $value
      * @return bool
      */
     public function containsStrict($key, $value = null)
@@ -424,7 +426,7 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
     /**
      * Get all items except for those with the specified keys.
      *
-     * @param  \Illuminate\Support\Enumerable<array-key, TKey>|array<array-key, TKey>|string  $keys
+     * @param  \Illuminate\Support\Enumerable<array-key, (TKey is int ? int : string)>|array<array-key, (TKey is int ? int : string)>|string  $keys
      * @return static
      */
     public function except($keys)
@@ -512,7 +514,7 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
      *
      * @template TGetDefault
      *
-     * @param  TKey|null  $key
+     * @param  (TKey is int ? int : string)|null  $key
      * @param  TGetDefault|(\Closure(): TGetDefault)  $default
      * @return TValue|TGetDefault
      */
@@ -631,7 +633,7 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
     /**
      * Determine if an item exists in the collection by key.
      *
-     * @param  TKey|array<array-key, TKey>  $key
+     * @param  (TKey is int ? int : string)|array<array-key, (TKey is int ? int : string)>  $key
      * @return bool
      */
     public function has($key)
@@ -644,7 +646,7 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
     /**
      * Determine if any of the keys exist in the collection.
      *
-     * @param  TKey|array<array-key, TKey>  $key
+     * @param  (TKey is int ? int : string)|array<array-key, (TKey is int ? int : string)>  $key
      * @return bool
      */
     public function hasAny($key)
@@ -717,8 +719,8 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
     /**
      * Intersect the collection with the given items with additional index check, using the callback.
      *
-     * @param  \Illuminate\Contracts\Support\Arrayable<array-key, TValue>|iterable<array-key, TValue>  $items
-     * @param  callable(TValue, TValue): int  $callback
+     * @param  \Illuminate\Contracts\Support\Arrayable<TKey, TValue>|iterable<TKey, TValue>  $items
+     * @param  callable(TKey, TKey): int  $callback
      * @return static
      */
     public function intersectAssocUsing($items, callable $callback)
@@ -1003,7 +1005,7 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
     /**
      * Get the items with the specified keys.
      *
-     * @param  \Illuminate\Support\Enumerable<array-key, TKey>|array<array-key, TKey>|string|null  $keys
+     * @param  \Illuminate\Support\Enumerable<array-key, (TKey is int ? int : string)>|array<array-key, (TKey is int ? int : string)>|string|null  $keys
      * @return static
      */
     public function only($keys)
@@ -1888,16 +1890,42 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
         }
 
         if ($key === null && $strict === true) {
-            $canUseFastPath = true;
+            $stringsOnly = true;
+            $canUseLookup = true;
+
             foreach ($this->items as $item) {
-                if (! is_string($item)) {
-                    $canUseFastPath = false;
+                if (is_string($item)) {
+                    continue;
+                }
+
+                $stringsOnly = false;
+
+                if (! is_int($item) && ! is_null($item)) {
+                    $canUseLookup = false;
                     break;
                 }
             }
 
-            if ($canUseFastPath) {
+            if ($stringsOnly) {
                 return new static(array_unique($this->items, SORT_STRING));
+            }
+
+            // Subclasses may customize how values are retrieved for comparison...
+            if ($canUseLookup && static::class === self::class) {
+                $seen = [];
+
+                return $this->reject(function ($item) use (&$seen) {
+                    // Keep numeric strings distinct from integers, and null from an empty string...
+                    $type = gettype($item);
+
+                    if (isset($seen[$type][$item ?? ''])) {
+                        return true;
+                    }
+
+                    $seen[$type][$item ?? ''] = true;
+
+                    return false;
+                });
             }
         }
 

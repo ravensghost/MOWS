@@ -196,6 +196,10 @@ class Dispatcher implements DispatcherContract
      */
     public function hasWildcardListeners($eventName)
     {
+        if ($this->wildcards === []) {
+            return false;
+        }
+
         return array_any($this->wildcards, fn ($listeners, $key) => Str::is($key, $eventName));
     }
 
@@ -943,5 +947,25 @@ class Dispatcher implements DispatcherContract
     public function getRawListeners()
     {
         return $this->listeners;
+    }
+
+    /**
+     * Get the container instance used by the dispatcher.
+     */
+    public function getContainer(): ContainerContract
+    {
+        return $this->container;
+    }
+
+    /**
+     * Set the container instance used by the dispatcher.
+     *
+     * @return $this
+     */
+    public function setContainer(ContainerContract $container): static
+    {
+        $this->container = $container;
+
+        return $this;
     }
 }

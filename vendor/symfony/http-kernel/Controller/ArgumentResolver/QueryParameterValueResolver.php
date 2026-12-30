@@ -44,7 +44,8 @@ final class QueryParameterValueResolver implements ValueResolverInterface, Sourc
 
         if (!$request->query->has($name)) {
             if ($argument->isNullable() || $argument->hasDefaultValue()) {
-                return [];
+                // don't let the next resolvers look for a value elsewhere, as EntityValueResolver does with the "id" attribute
+                return self::isStaged($argument) ? [$argument->hasDefaultValue() ? $argument->getDefaultValue() : null] : [];
             }
 
             throw HttpException::fromStatusCode($validationFailedCode, \sprintf('Missing query parameter "%s".', $name));
@@ -85,13 +86,7 @@ final class QueryParameterValueResolver implements ValueResolverInterface, Sourc
             $type = 'uid';
         }
 
-        if (null === $uidType
-            && null !== $type
-            && !$argument->isVariadic()
-            && !\in_array($type, ['array', 'string', 'int', 'float', 'bool'], true)
-            && !is_subclass_of($type, \BackedEnum::class)
-            && (class_exists($type) || interface_exists($type))
-        ) {
+        if (self::isStaged($argument)) {
             if (\is_array($value)) {
                 throw HttpException::fromStatusCode($validationFailedCode, \sprintf('Invalid query parameter "%s".', $name));
             }
@@ -137,7 +132,7 @@ final class QueryParameterValueResolver implements ValueResolverInterface, Sourc
                 }
             };
 
-            $value = \is_array($value) ? array_map($enumFrom, $value) : $enumFrom($value);
+            $value = \is_array($value) ? \array_map($enumFrom, $value) : $enumFrom($value);
         }
 
         if (null !== $uidType && null !== $value) {
@@ -153,7 +148,7 @@ final class QueryParameterValueResolver implements ValueResolverInterface, Sourc
                 }
             };
 
-            $value = \is_array($value) ? array_map($uidFrom, $value) : $uidFrom($value);
+            $value = \is_array($value) ? \array_map($uidFrom, $value) : $uidFrom($value);
         }
 
         if (null === $value && !($attribute->flags & \FILTER_NULL_ON_FAILURE)) {
@@ -175,5 +170,20 @@ final class QueryParameterValueResolver implements ValueResolverInterface, Sourc
         }
 
         return $argument->isVariadic() ? $filtered : [$filtered];
+    }
+
+    /**
+     * Tells whether the value of the argument is left to the resolvers that follow.
+     */
+    private static function isStaged(ArgumentMetadata $argument): bool
+    {
+        $type = $argument->getType();
+
+        return null !== $type
+            && !$argument->isVariadic()
+            && !\in_array($type, ['array', 'string', 'int', 'float', 'bool'], true)
+            && !is_subclass_of($type, AbstractUid::class)
+            && !is_subclass_of($type, \BackedEnum::class)
+            && (class_exists($type) || interface_exists($type));
     }
 }

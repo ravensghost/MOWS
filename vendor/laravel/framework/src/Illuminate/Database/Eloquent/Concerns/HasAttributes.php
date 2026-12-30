@@ -177,6 +177,20 @@ trait HasAttributes
     protected static $mutatorCache = [];
 
     /**
+     * The cache of whether each class has a "get" mutator method for each attribute.
+     *
+     * @var array<class-string, array<string, bool>>
+     */
+    protected static $getMutatorCache = [];
+
+    /**
+     * The cache of whether each class has a "set" mutator method for each attribute.
+     *
+     * @var array<class-string, array<string, bool>>
+     */
+    protected static $setMutatorCache = [];
+
+    /**
      * The cache of the "Attribute" return type marked mutated attributes for each class.
      *
      * @var array
@@ -692,7 +706,7 @@ trait HasAttributes
      */
     public function hasGetMutator($key)
     {
-        return method_exists($this, 'get'.Str::studly($key).'Attribute');
+        return static::$getMutatorCache[$this::class][$key] ??= method_exists($this, 'get'.Str::studly($key).'Attribute');
     }
 
     /**
@@ -843,27 +857,23 @@ trait HasAttributes
     protected function ensureCastsAreStringValues($casts)
     {
         foreach ($casts as $attribute => $cast) {
-            $casts[$attribute] = match (true) {
-                is_object($cast) => value(function () use ($cast, $attribute): string {
-                    if ($cast instanceof Stringable) {
-                        return (string) $cast;
-                    }
-
+            if (is_object($cast)) {
+                if (! $cast instanceof Stringable) {
                     throw new InvalidArgumentException(
                         "The cast object for the {$attribute} attribute must implement Stringable."
                     );
-                }),
-                is_array($cast) => value(function () use ($cast) {
-                    if (count($cast) === 1) {
-                        return $cast[0];
-                    }
+                }
 
+                $casts[$attribute] = (string) $cast;
+            } elseif (is_array($cast)) {
+                if (count($cast) === 1) {
+                    $casts[$attribute] = $cast[0];
+                } else {
                     [$cast, $arguments] = [array_shift($cast), $cast];
 
-                    return $cast.':'.implode(',', $arguments);
-                }),
-                default => $cast,
-            };
+                    $casts[$attribute] = $cast.':'.implode(',', $arguments);
+                }
+            }
         }
 
         return $casts;
@@ -887,7 +897,7 @@ trait HasAttributes
         // If the key is one of the encrypted castable types, we'll first decrypt
         // the value and update the cast type so we may leverage the following
         // logic for casting this value to any additionally specified types.
-        if ($this->isEncryptedCastable($key)) {
+        if (str_starts_with($castType, 'encrypted') && $this->isEncryptedCastable($key)) {
             $value = $this->fromEncryptedString($value);
 
             $castType = Str::after($castType, 'encrypted:');
@@ -1174,7 +1184,7 @@ trait HasAttributes
      */
     public function hasSetMutator($key)
     {
-        return method_exists($this, 'set'.Str::studly($key).'Attribute');
+        return static::$setMutatorCache[$this::class][$key] ??= method_exists($this, 'set'.Str::studly($key).'Attribute');
     }
 
     /**
@@ -1762,6 +1772,10 @@ trait HasAttributes
 
         $keyName = $this->getKeyName();
         $keyType = $this->getKeyType();
+
+        if ($this->casts === []) {
+            return [$keyName => $keyType];
+        }
 
         $cached = (static::$mergedCastsCache ??= new WeakMap)[$this] ?? null;
 
@@ -2431,8 +2445,11 @@ trait HasAttributes
             return false;
         }
 
-        $attribute = Arr::get($this->attributes, $key);
-        $original = Arr::get($this->original, $key);
+        $attribute = array_key_exists($key, $this->attributes)
+            ? $this->attributes[$key]
+            : Arr::get($this->attributes, $key);
+
+        $original = $this->original[$key];
 
         if ($attribute === $original) {
             return true;

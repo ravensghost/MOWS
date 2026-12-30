@@ -27,7 +27,14 @@ class SQLiteProcessor extends Processor
             $isGenerated = in_array($result->extra, [2, 3]);
 
             $expression = $isGenerated && preg_match(
-                '/\b'.$safeName.'\b[^,]+\s+as\s+\(((?:[^()]+|\((?:[^()]+|\([^()]*\))*\))*)\)/i',
+                '/\b'.$safeName.'\b[^,]+\s+as\s+\((?x:(
+                    (?>
+                        [^()\'"`[\/-]++
+                        | \'[^\']*\' | "[^"]*" | `[^`]*` | \[[^]]*]
+                        | \/\*.*?\*\/ | --[^\n]* | [\/-]
+                        | \((?1)\)
+                    )*
+                ))\)/is',
                 $sql,
                 $matches
             ) === 1 ? $matches[1] : null;
@@ -75,7 +82,7 @@ class SQLiteProcessor extends Processor
         }, $results);
 
         if ($primaryCount > 1) {
-            $indexes = array_filter($indexes, fn ($index): bool => $index['name'] !== 'primary');
+            $indexes = array_filter($indexes, fn (array $index): bool => $index['name'] !== 'primary');
         }
 
         return $indexes;

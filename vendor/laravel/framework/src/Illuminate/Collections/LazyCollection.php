@@ -204,7 +204,7 @@ class LazyCollection implements CanBeEscapedWhenCastToString, Enumerable
      * Get the mode of a given key.
      *
      * @param  string|array<string>|null  $key
-     * @return array<int, float|int>|null
+     * @return (TValue is float|int|null ? array<int, float|int> : array<int, float|int|string>)|null
      */
     public function mode($key = null)
     {
@@ -283,7 +283,7 @@ class LazyCollection implements CanBeEscapedWhenCastToString, Enumerable
      * Determine if an item exists, using strict comparison.
      *
      * @param  (callable(TValue): bool)|TValue|array-key  $key
-     * @param  TValue|null  $value
+     * @param  mixed  $value
      * @return bool
      */
     public function containsStrict($key, $value = null)
@@ -543,7 +543,7 @@ class LazyCollection implements CanBeEscapedWhenCastToString, Enumerable
      *
      * @template TGetDefault
      *
-     * @param  TKey|null  $key
+     * @param  (TKey is int ? int : string)|null  $key
      * @param  TGetDefault|(\Closure(): TGetDefault)  $default
      * @return TValue|TGetDefault
      */
@@ -718,11 +718,13 @@ class LazyCollection implements CanBeEscapedWhenCastToString, Enumerable
     /**
      * Determine if the collection contains multiple items.
      *
+     * @param  (callable(TValue, TKey): bool)|null  $callback
+     *
      * @deprecated 12.50.0 Use the `hasMany()` method instead.
      */
-    public function containsManyItems(): bool
+    public function containsManyItems(?callable $callback = null): bool
     {
-        return $this->hasMany();
+        return $this->hasMany($callback);
     }
 
     /**
@@ -952,7 +954,7 @@ class LazyCollection implements CanBeEscapedWhenCastToString, Enumerable
     /**
      * Get the items with the specified keys.
      *
-     * @param  \Illuminate\Support\Enumerable<array-key, TKey>|array<array-key, TKey>|string|null  $keys
+     * @param  \Illuminate\Support\Enumerable<array-key, (TKey is int ? int : string)>|array<array-key, (TKey is int ? int : string)>|string|null  $keys
      * @return static
      */
     public function only($keys)

@@ -14,6 +14,7 @@ use Throwable;
 use function in_array;
 
 /**
+ * @method mixed set(string $key, mixed $value, 'EX'|'PX'|'EXAT'|'PXAT'|null $expireResolution = null, int|null $expireTTL = null, 'KEEPTTL'|'XX'|'NX'|'GET'|null $flag = null)
  * @method mixed pipeline(callable|null $callback = null)
  * @method mixed transaction(callable|null $callback = null)
  *
@@ -65,6 +66,7 @@ abstract class Connection
         'randomkey',
         'scard',
         'sdiff',
+        'setex',
         'sinter',
         'sismember',
         'smembers',

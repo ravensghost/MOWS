@@ -16,7 +16,9 @@ use function is_null;
  * @template TRelatedModel of \Illuminate\Database\Eloquent\Model
  * @template TDeclaringModel of \Illuminate\Database\Eloquent\Model
  *
- * @extends \Illuminate\Database\Eloquent\Relations\BelongsTo<TRelatedModel, TDeclaringModel>
+ * @template-covariant TResult of TRelatedModel|null = TRelatedModel|null
+ *
+ * @extends \Illuminate\Database\Eloquent\Relations\BelongsTo<TRelatedModel, TDeclaringModel, TResult>
  */
 class MorphTo extends BelongsTo
 {
@@ -190,7 +192,7 @@ class MorphTo extends BelongsTo
     {
         return $keyType !== 'string'
             ? array_keys($this->dictionary[$type])
-            : array_map(function ($modelId): string {
+            : array_map(function (int|string $modelId): string {
                 return (string) $modelId;
             }, array_filter(array_keys($this->dictionary[$type])));
     }

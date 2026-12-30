@@ -47,11 +47,11 @@ abstract class Kernel extends AbstractKernel implements KernelInterface, Reboota
     private bool $handlingHttpCache = false;
     private ?string $remoteAddrTrustedProxy = null;
 
-    public const VERSION = '8.2.2';
-    public const VERSION_ID = 80202;
+    public const VERSION = '8.2.3';
+    public const VERSION_ID = 80203;
     public const MAJOR_VERSION = 8;
     public const MINOR_VERSION = 2;
-    public const RELEASE_VERSION = 2;
+    public const RELEASE_VERSION = 3;
     public const EXTRA_VERSION = '';
 
     public const END_OF_MAINTENANCE = '07/2027';
@@ -299,7 +299,7 @@ abstract class Kernel extends AbstractKernel implements KernelInterface, Reboota
             $trustedHeaders = $container->getParameter('kernel.trusted_headers');
 
             if (\is_string($trustedHeaders)) {
-                $trustedHeaders = array_map('trim', explode(',', $trustedHeaders));
+                $trustedHeaders = \array_map('trim', explode(',', $trustedHeaders));
             }
 
             if (\is_array($trustedHeaders)) {
@@ -315,7 +315,7 @@ abstract class Kernel extends AbstractKernel implements KernelInterface, Reboota
                 $trustedHeaderSet = $trustedHeaders ?? (Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PORT | Request::HEADER_X_FORWARDED_PROTO);
             }
 
-            $trustedProxies = \is_array($trustedProxies) ? $trustedProxies : array_map('trim', explode(',', $trustedProxies));
+            $trustedProxies = \is_array($trustedProxies) ? $trustedProxies : \array_map('trim', explode(',', $trustedProxies));
 
             if (false !== $i = array_search('REMOTE_ADDR', $trustedProxies, true)) {
                 $trustedProxies[$i] = $this->remoteAddrTrustedProxy = (string) ($_SERVER['REMOTE_ADDR'] ?? '');

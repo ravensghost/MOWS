@@ -742,6 +742,10 @@ abstract class Model implements Arrayable, ArrayAccess, CanBeEscapedWhenCastToSt
      */
     public function fill(array $attributes)
     {
+        if ($attributes === []) {
+            return $this;
+        }
+
         $totallyGuarded = $this->totallyGuarded();
 
         $fillable = $this->fillableFromArray($attributes);
@@ -1582,9 +1586,9 @@ abstract class Model implements Arrayable, ArrayAccess, CanBeEscapedWhenCastToSt
         $dirty = $this->getDirtyForUpdate();
 
         if (count($dirty) > 0) {
-            $this->setKeysForSaveQuery($query)->update($dirty);
-
-            $this->refreshSavedAttributes();
+            if (! $this->updateAndRefresh($this->setKeysForSaveQuery($query), $dirty)) {
+                $this->refreshSavedAttributes();
+            }
 
             $this->syncChanges();
 
@@ -1764,7 +1768,7 @@ abstract class Model implements Arrayable, ArrayAccess, CanBeEscapedWhenCastToSt
     {
         $keyName = $this->getKeyName();
 
-        if ($this->refreshes === [] || ! $query->getQuery()->getGrammar()->supportsInsertReturning()) {
+        if ($this->refreshes === [] || $attributes === [] || ! $query->getQuery()->getGrammar()->supportsInsertReturning()) {
             $this->setAttribute($keyName, $query->insertGetId($attributes, $keyName));
 
             return false;
@@ -1777,6 +1781,34 @@ abstract class Model implements Arrayable, ArrayAccess, CanBeEscapedWhenCastToSt
         $this->setAttribute($keyName, is_numeric($id) ? (int) $id : $id);
 
         $this->setRawAttributes(array_replace($this->getAttributes(), Arr::except($result, $keyName)));
+
+        return true;
+    }
+
+    /**
+     * Update the given attributes in the database.
+     *
+     * Returns true when the refreshed attributes were also set from the update.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<static>  $query
+     * @param  array<string, mixed>  $attributes
+     * @return bool
+     */
+    protected function updateAndRefresh(Builder $query, array $attributes)
+    {
+        if ($this->refreshes === [] || ! $query->getQuery()->getGrammar()->supportsUpdateReturning()) {
+            $query->update($attributes);
+
+            return false;
+        }
+
+        $result = $query->toBase()->updateReturning($attributes, $this->refreshes)->first();
+
+        if ($result === null) {
+            return false;
+        }
+
+        $this->setRawAttributes(array_replace($this->getAttributes(), (array) $result));
 
         return true;
     }
@@ -2138,6 +2170,7 @@ abstract class Model implements Arrayable, ArrayAccess, CanBeEscapedWhenCastToSt
         return $this->withoutRecursion(
             fn () => array_merge($this->attributesToArray(), $this->relationsToArray()),
             fn () => $this->attributesToArray(),
+            __FUNCTION__,
         );
     }
 
@@ -2803,11 +2836,12 @@ abstract class Model implements Arrayable, ArrayAccess, CanBeEscapedWhenCastToSt
     protected static function resolveClassAttribute(string $attributeClass, ?string $property = null, ?string $class = null)
     {
         $class ??= static::class;
+        $property ??= '';
 
-        $cacheKey = $class.'@'.$attributeClass.'@'.$property;
+        $resolved = static::$classAttributes[$class][$attributeClass] ?? [];
 
-        if (array_key_exists($cacheKey, static::$classAttributes)) {
-            return static::$classAttributes[$cacheKey];
+        if (array_key_exists($property, $resolved)) {
+            return $resolved[$property];
         }
 
         try {
@@ -2819,7 +2853,7 @@ abstract class Model implements Arrayable, ArrayAccess, CanBeEscapedWhenCastToSt
                 if (count($attributes) > 0) {
                     $instance = $attributes[0]->newInstance();
 
-                    return static::$classAttributes[$cacheKey] = $property ? $instance->{$property} : $instance;
+                    return static::$classAttributes[$class][$attributeClass][$property] = $property ? $instance->{$property} : $instance;
                 }
 
                 foreach ($reflection->getTraits() as $trait) {
@@ -2828,7 +2862,7 @@ abstract class Model implements Arrayable, ArrayAccess, CanBeEscapedWhenCastToSt
                     if (count($attributes) > 0) {
                         $instance = $attributes[0]->newInstance();
 
-                        return static::$classAttributes[$cacheKey] = $property ? $instance->{$property} : $instance;
+                        return static::$classAttributes[$class][$attributeClass][$property] = $property ? $instance->{$property} : $instance;
                     }
                 }
             } while ($reflection = $reflection->getParentClass());
@@ -2836,7 +2870,7 @@ abstract class Model implements Arrayable, ArrayAccess, CanBeEscapedWhenCastToSt
             //
         }
 
-        return static::$classAttributes[$cacheKey] = null;
+        return static::$classAttributes[$class][$attributeClass][$property] = null;
     }
 
     /**

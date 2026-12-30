@@ -298,6 +298,16 @@ class Request
      */
     private static array $trustedHostsRegexps = [];
 
+    /**
+     * @var array<string, string[]>|null
+     */
+    private static ?array $indexedFormats = null;
+
+    /**
+     * @var array<string, string>
+     */
+    private static array $formatsByMimeType = [];
+
     private bool $isIisRewrite = false;
 
     private static bool $writingBags = false;
@@ -733,7 +743,7 @@ class Request
      */
     public static function setTrustedHosts(array $hostPatterns): void
     {
-        self::$trustedHostPatterns = array_map(static fn ($hostPattern) => \sprintf('{%s}i', $hostPattern), $hostPatterns);
+        self::$trustedHostPatterns = \array_map(static fn ($hostPattern) => \sprintf('{%s}i', $hostPattern), $hostPatterns);
         self::$trustedHostsLiterals = [];
         $regexpPatterns = [];
 
@@ -771,10 +781,24 @@ class Request
             return '';
         }
 
-        $qs = HeaderUtils::parseQuery($qs);
-        ksort($qs);
+        $params = HeaderUtils::parseQuery($qs);
 
-        return http_build_query($qs, '', '&', \PHP_QUERY_RFC3986);
+        // PHP reads names like "a.b", "a b" and "a_b" as the same parameter, so the order of such pairs matters
+        if (\count(array_unique(str_replace(['.', ' ', '['], '_', array_keys($params)))) < \count($params)) {
+            $pairs = [];
+
+            foreach (preg_split('/['.preg_quote(\ini_get('arg_separator.input'), '/').']/', $qs, -1, \PREG_SPLIT_NO_EMPTY) as $pair) {
+                foreach (HeaderUtils::parseQuery($pair, true) as $name => [$value]) {
+                    $pairs[] = rawurlencode($name).'='.rawurlencode($value);
+                }
+            }
+
+            return implode('&', $pairs);
+        }
+
+        ksort($params);
+
+        return http_build_query($params, '', '&', \PHP_QUERY_RFC3986);
     }
 
     /**
@@ -1414,18 +1438,18 @@ class Request
             static::initializeFormats();
         }
 
-        $exactFormat = null;
-        $canonicalFormat = null;
-
-        foreach (static::$formats as $format => $mimeTypes) {
-            $mimeTypes = array_map(self::lowercaseMediaType(...), $mimeTypes);
-            if (\in_array($mimeType, $mimeTypes, true)) {
-                $exactFormat = $format;
+        if (self::$indexedFormats !== static::$formats) {
+            self::$formatsByMimeType = [];
+            foreach (static::$formats as $format => $mimeTypes) {
+                foreach ($mimeTypes as $type) {
+                    self::$formatsByMimeType[self::lowercaseMediaType($type)] = $format;
+                }
             }
-            if (null !== $canonicalMimeType && \in_array($canonicalMimeType, $mimeTypes, true)) {
-                $canonicalFormat = $format;
-            }
+            self::$indexedFormats = static::$formats;
         }
+
+        $exactFormat = null !== $mimeType ? self::$formatsByMimeType[$mimeType] ?? null : null;
+        $canonicalFormat = null !== $canonicalMimeType ? self::$formatsByMimeType[$canonicalMimeType] ?? null : null;
 
         if ($format = $exactFormat ?? $canonicalFormat) {
             return $format;
@@ -1647,7 +1671,9 @@ class Request
             // Content passed in parameter (test)
             if (\is_string($this->content)) {
                 $resource = fopen('php://temp', 'r+');
-                fwrite($resource, $this->content);
+                if (\strlen($this->content) !== @fwrite($resource, $this->content)) {
+                    throw new \RuntimeException('Unable to write the request body to the temporary stream.');
+                }
                 rewind($resource);
 
                 return $resource;
@@ -1661,7 +1687,11 @@ class Request
         if (\is_resource($this->content)) {
             rewind($this->content);
 
-            return stream_get_contents($this->content);
+            if (false === ($content = stream_get_contents($this->content)) || !feof($this->content)) {
+                throw new \RuntimeException('Unable to read the request body stream.');
+            }
+
+            return $content;
         }
 
         if (null === $this->content || false === $this->content) {
@@ -1730,7 +1760,8 @@ class Request
      */
     public function getETags(): array
     {
-        return preg_split('/\s*,\s*/', $this->headers->get('If-None-Match', ''), -1, \PREG_SPLIT_NO_EMPTY);
+        // A comma inside an opaque tag is part of the tag (RFC 9110, section 8.8.3).
+        return preg_split('/"[^"]*+"(*SKIP)(*F)|\s*,\s*/', implode(',', $this->headers->all('If-None-Match')), -1, \PREG_SPLIT_NO_EMPTY);
     }
 
     public function isNoCache(): bool
@@ -1778,12 +1809,12 @@ class Request
             return $preferredLanguages[0] ?? null;
         }
 
-        $locales = array_map($this->formatLocale(...), array_values($locales));
+        $locales = \array_map($this->formatLocale(...), array_values($locales));
         if (!$preferredLanguages) {
             return $locales[0];
         }
 
-        $combinations = array_merge(...array_map($this->getLanguageCombinations(...), $preferredLanguages));
+        $combinations = array_merge(...\array_map($this->getLanguageCombinations(...), $preferredLanguages));
         foreach ($combinations as $combination) {
             foreach ($locales as $locale) {
                 if ($locale === $combination || str_starts_with($locale, $combination.'_')) {
@@ -1880,7 +1911,7 @@ class Request
     private static function getLanguageComponents(string $locale): array
     {
         $locale = str_replace('_', '-', strtolower($locale));
-        $pattern = '/^([a-zA-Z]{2,3}|i-[a-zA-Z]{5,})(?:-([a-zA-Z]{4}))?(?:-([a-zA-Z]{2}))?(?:-(.+))?$/';
+        $pattern = '/^([a-zA-Z]{2,3}|i-[a-zA-Z]{5,})(?:-([a-zA-Z]{4}))?(?:-([a-zA-Z]{2}|\d{3}))?(?:-(.+))?$/';
         if (!preg_match($pattern, $locale, $matches)) {
             return [$locale, null, null];
         }
@@ -1905,7 +1936,7 @@ class Request
      */
     public function getCharsets(): array
     {
-        return $this->charsets ??= array_map('strval', array_keys(array_filter(AcceptHeader::fromString($this->headers->get('Accept-Charset'))->all(), static fn (AcceptHeaderItem $item) => 0 < $item->getQuality())));
+        return $this->charsets ??= \array_map('strval', array_keys(array_filter(AcceptHeader::fromString($this->headers->get('Accept-Charset'))->all(), static fn (AcceptHeaderItem $item) => 0 < $item->getQuality())));
     }
 
     /**
@@ -1915,7 +1946,7 @@ class Request
      */
     public function getEncodings(): array
     {
-        return $this->encodings ??= array_map('strval', array_keys(array_filter(AcceptHeader::fromString($this->headers->get('Accept-Encoding'))->all(), static fn (AcceptHeaderItem $item) => 0 < $item->getQuality())));
+        return $this->encodings ??= \array_map('strval', array_keys(array_filter(AcceptHeader::fromString($this->headers->get('Accept-Encoding'))->all(), static fn (AcceptHeaderItem $item) => 0 < $item->getQuality())));
     }
 
     /**
@@ -1925,7 +1956,7 @@ class Request
      */
     public function getAcceptableContentTypes(): array
     {
-        return $this->acceptableContentTypes ??= array_map('strval', array_keys(array_filter(AcceptHeader::fromString($this->headers->get('Accept'))->all(), static fn (AcceptHeaderItem $item) => 0 < $item->getQuality())));
+        return $this->acceptableContentTypes ??= \array_map('strval', array_keys(array_filter(AcceptHeader::fromString($this->headers->get('Accept'))->all(), static fn (AcceptHeaderItem $item) => 0 < $item->getQuality())));
     }
 
     /**
@@ -2325,9 +2356,8 @@ class Request
         $isClientHidden = false;
 
         foreach ($clientIps as $key => $clientIp) {
-            if (str_starts_with($clientIp, '[')) {
+            if (str_starts_with($clientIp, '[') && false !== $i = strpos($clientIp, ']', 1)) {
                 // Strip brackets and :port from IPv6 addresses.
-                $i = strpos($clientIp, ']', 1);
                 $clientIps[$key] = $clientIp = substr($clientIp, 1, $i - 1);
             } elseif (strpos($clientIp, '.') && 1 === substr_count($clientIp, ':')) {
                 // Strip :port from IPv4 addresses. This is allowed in Forwarded
