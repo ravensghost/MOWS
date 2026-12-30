@@ -619,6 +619,311 @@ class MediaStorageService
     }
 
     /**
+     * Scan local public/images/general and storage/app/private/media for orphaned files
+     * not referenced in media_credit or PackBridgeService::protectedMediaPaths(),
+     * enforcing the mandatory 24-hour grace window for recent unsaved uploads.
+     *
+     * @return array{
+     *     orphans: list<array{path: string, size_bytes: int, modified_at: string}>,
+     *     skipped_recent: list<array{path: string, size_bytes: int, modified_at: string, reason: string}>,
+     *     orphan_count: int,
+     *     skipped_recent_count: int,
+     *     reclaimable_bytes: int
+     * }
+     */
+    public function scanOrphanedMedia(int $graceWindowHours = 24): array
+    {
+        $referenced = array_flip(array_merge(
+            MediaCredit::query()->pluck('media_uri')->map(static fn ($uri): string => ltrim(str_replace('\\', '/', (string) $uri), '/'))->all(), $this->packBridge->protectedMediaPaths()
+        ));
+
+        $cutoffTimestamp = now()->subHours(max(0, $graceWindowHours))->timestamp;
+        $orphans = [];
+        $skippedRecent = [];
+        $reclaimableBytes = 0;
+
+        $scanRoots = [
+            ['dir' => public_path('images/general'), 'prefix' => 'images/general/'],
+            ['dir' => storage_path('app/private/media'), 'prefix' => 'private/media/'],
+        ];
+
+        foreach ($scanRoots as $root) {
+            if (! is_dir($root['dir'])) {
+                continue;
+            }
+
+            $iterator = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($root['dir'], RecursiveDirectoryIterator::SKIP_DOTS)
+            );
+
+            foreach ($iterator as $fileInfo) {
+                if (! $fileInfo->isFile()) {
+                    continue;
+                }
+
+                $filename = $fileInfo->getFilename();
+                if (str_starts_with($filename, '.')) {
+                    continue;
+                }
+
+                $relativeToRoot = ltrim(
+                    str_replace('\\', '/', substr($fileInfo->getPathname(), strlen($root['dir']))),
+                    '/'
+                );
+                $canonicalUri = $root['prefix'].$relativeToRoot;
+
+                if (isset($referenced[$canonicalUri])) {
+                    continue;
+                }
+
+                $mtime = (int) $fileInfo->getMTime();
+                $size = (int) $fileInfo->getSize();
+                $entry = [
+                    'path' => $canonicalUri,
+                    'size_bytes' => $size,
+                    'modified_at' => now()->setTimestamp($mtime)->toIso8601String(),
+                ];
+
+                if ($graceWindowHours > 0 && $mtime > $cutoffTimestamp) {
+                    $entry['reason'] = lexicon('msg_Media_SkippedRecentlyUploaded', 'Skipped (recently uploaded)');
+                    $skippedRecent[] = $entry;
+
+                    continue;
+                }
+
+                $orphans[] = $entry;
+                $reclaimableBytes += $size;
+            }
+        }
+
+        return [
+            'orphans' => $orphans,
+            'skipped_recent' => $skippedRecent,
+            'orphan_count' => count($orphans),
+            'skipped_recent_count' => count($skippedRecent),
+            'reclaimable_bytes' => $reclaimableBytes,
+        ];
+    }
+
+    /**
+     * Prune orphaned local media files discovered outside the 24-hour grace window.
+     * Unconditionally disabled when config('app.demo_mode') is true.
+     *
+     * @return array{
+     *     pruned_count: int,
+     *     reclaimed_bytes: int,
+     *     skipped_recent_count: int
+     * }
+     */
+    public function pruneOrphanedMedia(?User $actor = null, int $graceWindowHours = 24): array
+    {
+        if (filter_var(config('app.demo_mode', false), FILTER_VALIDATE_BOOLEAN)) {
+            throw new RuntimeException(lexicon('msg_Media_DemoModeBlocked', 'Media maintenance mutations are disabled in Demo Mode.'));
+        }
+
+        $scan = $this->scanOrphanedMedia($graceWindowHours);
+        $prunedCount = 0;
+        $reclaimedBytes = 0;
+
+        foreach ($scan['orphans'] as $orphan) {
+            $uri = $orphan['path'];
+            $deleted = false;
+
+            if ($this->isPrivateMediaPath($uri)) {
+                $localKey = 'media/'.$this->stripPrivatePrefix($uri);
+                if (Storage::disk('local')->exists($localKey)) {
+                    $deleted = Storage::disk('local')->delete($localKey);
+                }
+            } else {
+                $absolute = public_path($uri);
+                if (is_file($absolute)) {
+                    $deleted = File::delete($absolute);
+                }
+            }
+
+            if ($deleted) {
+                $prunedCount++;
+                $reclaimedBytes += (int) $orphan['size_bytes'];
+            }
+        }
+
+        if ($actor !== null) {
+            $this->auditLogService->record($actor,
+                'media.orphans_pruned',
+                null,
+                "Pruned {$prunedCount} orphaned media file(s), reclaiming ".round($reclaimedBytes / 1024, 1).' KB.'
+            );
+        }
+
+        return [
+            'pruned_count' => $prunedCount,
+            'reclaimed_bytes' => $reclaimedBytes,
+            'skipped_recent_count' => $scan['skipped_recent_count'],
+        ];
+    }
+
+    /**
+     * Scan public/images, public/skins, and storage/app/private/media for legacy raster images
+     * (.jpg, .jpeg, .png, .gif, .bmp) eligible for WebP conversion, strictly excluding
+     * apple-touch-icon PNGs, favicons, and SVGs.
+     *
+     * @return array{
+     *     webp_supported: bool,
+     *     total_candidates: int,
+     *     total_bytes: int,
+     *     estimated_savings_bytes: int,
+     *     candidates: list<array{path: string, size_bytes: int}>
+     * }
+     */
+    public function scanLegacyRasterImages(): array
+    {
+        $legacyExtensions = ['jpg', 'jpeg', 'png', 'gif', 'bmp'];
+        $candidates = [];
+        $totalBytes = 0;
+
+        $scanRoots = [
+            ['dir' => public_path('images'), 'prefix' => 'images/'],
+            ['dir' => public_path('skins'), 'prefix' => 'skins/'],
+            ['dir' => storage_path('app/private/media'), 'prefix' => 'private/media/'],
+        ];
+
+        foreach ($scanRoots as $root) {
+            if (! is_dir($root['dir'])) {
+                continue;
+            }
+
+            $iterator = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($root['dir'], RecursiveDirectoryIterator::SKIP_DOTS)
+            );
+
+            foreach ($iterator as $fileInfo) {
+                if (! $fileInfo->isFile()) {
+                    continue;
+                }
+
+                $ext = strtolower($fileInfo->getExtension());
+                if (! in_array($ext, $legacyExtensions, true)) {
+                    continue;
+                }
+
+                $lowerName = strtolower($fileInfo->getFilename());
+                if (
+                    str_contains($lowerName, 'apple-touch-icon')
+                    || str_contains($lowerName, 'favicon')
+                ) {
+                    continue;
+                }
+
+                $relativeToRoot = ltrim(
+                    str_replace('\\', '/', substr($fileInfo->getPathname(), strlen($root['dir']))),
+                    '/'
+                );
+                $size = (int) $fileInfo->getSize();
+
+                $candidates[] = [
+                    'path' => $root['prefix'].$relativeToRoot,
+                    'size_bytes' => $size,
+                ];
+                $totalBytes += $size;
+            }
+        }
+
+        return [
+            'webp_supported' => $this->supportsWebp(),
+            'total_candidates' => count($candidates),
+            'total_bytes' => $totalBytes,
+            'estimated_savings_bytes' => (int) round($totalBytes * 0.45), 'candidates' => $candidates,
+        ];
+    }
+
+    /**
+     * Convert a paced batch of legacy raster images to <100 KB .webp, updating
+     * media_credit and PackBridgeService::rewriteMediaPathReferences().
+     * Unconditionally disabled when config('app.demo_mode') is true.
+     *
+     * @return array{
+     *     converted_count: int,
+     *     remaining_count: int,
+     *     saved_bytes: int,
+     *     rewritten_references: int,
+     *     converted: list<array{old_path: string, new_path: string, saved_bytes: int}>
+     * }
+     */
+    public function convertLegacyImagesBatch(
+        int $batchSize = 5,
+        bool $keepOriginals = true,
+        ?User $actor = null
+    ): array {
+        if (filter_var(config('app.demo_mode', false), FILTER_VALIDATE_BOOLEAN)) {
+            throw new RuntimeException(lexicon('msg_Media_DemoModeBlocked', 'Media maintenance mutations are disabled in Demo Mode.'));
+        }
+
+        if (! $this->supportsWebp()) {
+            throw new RuntimeException(lexicon('msg_Media_WebpUnsupported', 'This PHP runtime does not support WebP encoding (imagewebp unavailable).'));
+        }
+
+        $scan = $this->scanLegacyRasterImages();
+        $slice = array_slice($scan['candidates'], 0, max(1, min(20, $batchSize)));
+        $converted = [];
+        $savedBytes = 0;
+        $rewrittenReferences = 0;
+
+        foreach ($slice as $item) {
+            $oldUri = $item['path'];
+            $isPrivate = $this->isPrivateMediaPath($oldUri);
+            $sourceAbsolute = $isPrivate
+                ? storage_path('app/private/media/'.$this->stripPrivatePrefix($oldUri))
+                : public_path($oldUri);
+
+            if (! is_file($sourceAbsolute)) {
+                continue;
+            }
+
+            $newUri = (string) preg_replace('/\.[^.]+$/', '.webp', $oldUri);
+            $targetAbsolute = (string) preg_replace('/\.[^.]+$/', '.webp', $sourceAbsolute);
+
+            $rawBytes = (string) file_get_contents($sourceAbsolute);
+            $optimised = $this->optimiseRasterBytes($rawBytes);
+
+            File::put($targetAbsolute, $optimised['bytes']);
+
+            $delta = max(0, (int) $item['size_bytes'] - $optimised['size']);
+            $savedBytes += $delta;
+
+            MediaCredit::where('media_uri', $oldUri)->update(['media_uri' => $newUri]);
+            $rewrittenReferences += $this->packBridge->rewriteMediaPathReferences($oldUri, $newUri);
+
+            if (! $keepOriginals && $sourceAbsolute !== $targetAbsolute) {
+                File::delete($sourceAbsolute);
+            }
+
+            $converted[] = [
+                'old_path' => $oldUri,
+                'new_path' => $newUri,
+                'saved_bytes' => $delta,
+            ];
+        }
+
+        $remaining = max(0, $scan['total_candidates'] - count($converted));
+
+        if ($actor !== null && ! empty($converted)) {
+            $this->auditLogService->record($actor,
+                'media.webp_batch_converted',
+                null,
+                'Converted '.count($converted).' legacy raster image(s) to WebP (saved '.round($savedBytes / 1024, 1).' KB).'
+            );
+        }
+
+        return [
+            'converted_count' => count($converted),
+            'remaining_count' => $remaining,
+            'saved_bytes' => $savedBytes,
+            'rewritten_references' => $rewrittenReferences,
+            'converted' => $converted,
+        ];
+    }
+
+    /**
      * Persist validated binary bytes into the active Public or Private zone and log media_credit.
      *
      * @param  array<string, mixed>  $creditData

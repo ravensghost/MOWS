@@ -7,10 +7,13 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\DestroyAssetRequest;
 use App\Http\Requests\Admin\StoreAssetRequest;
+use App\Services\MediaStorageService;
 use App\Services\SvgSanitisationService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Manages listing, MIME-validated uploading, SVG sanitisation, and deletion
@@ -104,5 +107,88 @@ class AssetController extends Controller
             lexicon('msg_GeneralImage_NotFound', 'Asset file not found.'),
             404
         );
+    }
+
+    /**
+     * Scan for orphaned local media files (respecting the mandatory 24-hour grace window).
+     */
+    public function scanOrphans(MediaStorageService $mediaStorage): JsonResponse
+    {
+        $this->authoriseAccess(
+            ['manage_assets', 'manage_configurations', 'access_admin', 'access-admin'],
+            'msg_GeneralImage_Unauthorised',
+            'Unauthorised access to Asset Management.'
+        );
+
+        return $this->jsonSuccess(
+            lexicon('msg_Assets_OrphanScanComplete', 'Orphaned media scan completed.'),
+            $mediaStorage->scanOrphanedMedia()
+        );
+    }
+
+    /**
+     * Prune orphaned local media files outside the 24-hour grace window.
+     */
+    public function pruneOrphans(Request $request, MediaStorageService $mediaStorage): JsonResponse
+    {
+        $this->authoriseAccess(
+            ['manage_assets', 'manage_configurations', 'access_admin', 'access-admin'],
+            'msg_GeneralImage_Unauthorised',
+            'Unauthorised access to Asset Management.'
+        );
+
+        try {
+            $result = $mediaStorage->pruneOrphanedMedia($request->user());
+
+            return $this->jsonSuccess(
+                lexicon('msg_Assets_OrphansPruned', 'Orphaned media pruning completed.'),
+                $result
+            );
+        } catch (Throwable $e) {
+            return $this->jsonError($e->getMessage(), 422);
+        }
+    }
+
+    /**
+     * Dry-run scan for legacy raster images eligible for paced WebP conversion.
+     */
+    public function scanLegacyWebp(MediaStorageService $mediaStorage): JsonResponse
+    {
+        $this->authoriseAccess(
+            ['manage_assets', 'manage_configurations', 'access_admin', 'access-admin'],
+            'msg_GeneralImage_Unauthorised',
+            'Unauthorised access to Asset Management.'
+        );
+
+        return $this->jsonSuccess(
+            lexicon('msg_Assets_WebpScanComplete', 'Legacy raster image scan completed.'),
+            $mediaStorage->scanLegacyRasterImages()
+        );
+    }
+
+    /**
+     * Execute one paced AJAX batch of legacy raster-to-WebP conversions.
+     */
+    public function convertLegacyWebpBatch(Request $request, MediaStorageService $mediaStorage): JsonResponse
+    {
+        $this->authoriseAccess(
+            ['manage_assets', 'manage_configurations', 'access_admin', 'access-admin'],
+            'msg_GeneralImage_Unauthorised',
+            'Unauthorised access to Asset Management.'
+        );
+
+        $batchSize = max(1, min(20, (int) $request->input('batch_size', 5)));
+        $keepOriginals = $request->boolean('keep_originals', true);
+
+        try {
+            $result = $mediaStorage->convertLegacyImagesBatch($batchSize, $keepOriginals, $request->user());
+
+            return $this->jsonSuccess(
+                lexicon('msg_Assets_WebpBatchComplete', 'Legacy WebP conversion batch completed.'),
+                $result
+            );
+        } catch (Throwable $e) {
+            return $this->jsonError($e->getMessage(), 422);
+        }
     }
 }

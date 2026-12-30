@@ -10,6 +10,7 @@ use App\Models\Configuration;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\DatabaseHealthService;
+use App\Services\MediaStorageService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,7 +27,8 @@ class CommandCentreController extends Controller
     public function index(
         Request $request,
         AuditLogService $auditLogService,
-        DatabaseHealthService $databaseHealthService
+        DatabaseHealthService $databaseHealthService,
+        MediaStorageService $mediaStorageService
     ): View|JsonResponse {
         $this->authoriseAccess(
             ['access_admin', 'access-admin'],
@@ -158,6 +160,7 @@ class CommandCentreController extends Controller
         );
 
         $databaseHealth = $databaseHealthService->getHealthReport();
+        $mediaQuota = $mediaStorageService->getLocalQuotaSummary();
 
         $payload = [
             'systemBook' => $systemBook,
@@ -173,6 +176,7 @@ class CommandCentreController extends Controller
             'currentMonthMetrics' => $currentMonthMetrics,
             'openReportsCount' => (int) ($summaryCounts->open_reports ?? 0),
             'databaseHealth' => $databaseHealth,
+            'mediaQuota' => $mediaQuota,
         ];
 
         if ($request->wantsJson()) {

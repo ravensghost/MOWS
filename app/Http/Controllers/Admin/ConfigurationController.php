@@ -15,9 +15,11 @@ use App\Services\AiCore;
 use App\Services\AuditLogService;
 use App\Services\DatabaseHealthService;
 use App\Services\EditLockService;
+use App\Services\MediaStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
@@ -50,6 +52,7 @@ class ConfigurationController extends Controller
     private const SECRET_TOKENS = [
         'ai_api_key',
         'ai_local_api_key',
+        'media_s3_secret',
     ];
 
     public function index(Request $request, AiCore $aiCore): View
@@ -281,7 +284,20 @@ class ConfigurationController extends Controller
             } elseif ($rawSecret === '' || preg_match('/^[•\*]+$/u', $rawSecret)) {
                 // Preserve existing stored secret on blank or masked placeholder submissions
                 unset($settings[$secretToken]);
+            } elseif ($secretToken === 'media_s3_secret') {
+                $settings[$secretToken] = Crypt::encryptString($rawSecret);
             }
+        }
+
+        if (array_key_exists('media_storage_driver', $settings)) {
+            $driver = strtolower(trim((string) $settings['media_storage_driver']));
+            $settings['media_storage_driver'] = in_array($driver, [MediaStorageService::DRIVER_LOCAL, MediaStorageService::DRIVER_S3], true)
+                ? $driver
+                : MediaStorageService::DRIVER_LOCAL;
+        }
+
+        if (array_key_exists('media_local_quota_mb', $settings)) {
+            $settings['media_local_quota_mb'] = (string) max(50, min(102400, (int) $settings['media_local_quota_mb']));
         }
 
         // 3. AI Tool Toggles + R-S-V Pillar Enforcement & Hosting Mode Interlocks
@@ -406,6 +422,7 @@ class ConfigurationController extends Controller
             'notifications_email_enabled',
             'notifications_pm_enabled',
             'character_limit_enforced',
+            'media_s3_use_path_style',
         ];
         foreach ($booleanToggleTokens as $toggleToken) {
             if (array_key_exists($toggleToken, $settings)) {
@@ -591,6 +608,37 @@ class ConfigurationController extends Controller
             lexicon('msg_Configurations_TestEmailSent', "Diagnostic test email dispatched to {$recipient} via {$mailer}."),
             ['recipient' => $recipient, 'mailer' => $mailer]
         );
+    }
+
+    /**
+     * Test connectivity for the active Media Storage driver (local directories or S3/R2/B2 bucket).
+     */
+    public function testMediaStorageConnection(
+        Request $request,
+        MediaStorageService $mediaStorage,
+        AuditLogService $auditLogService
+    ): JsonResponse {
+        $this->authoriseAccess(
+            ['manage_configurations', 'manage_settings', 'access_admin', 'access-admin'],
+            'msg_Configurations_Unauthorised',
+            'Unauthorised access to Global Configurations.'
+        );
+
+        $result = $mediaStorage->testConnection();
+
+        $auditLogService->record(
+            $request->user(),
+            'configuration.media_storage_tested',
+            null,
+            "Tested media storage driver '{$result['driver']}': ".($result['ok'] ? 'OK' : 'FAILED').'.',
+            $request->ip()
+        );
+
+        if (! $result['ok']) {
+            return $this->jsonError($result['message'], 422, $result);
+        }
+
+        return $this->jsonSuccess($result['message'], $result);
     }
 
     /**
@@ -1100,6 +1148,86 @@ class ConfigurationController extends Controller
                         'hint' => lexicon('hint_setting_AgentConversationsRetentionDays', 'Days to retain stored AI conversation logs and messages before daily pruning (0 disables pruning).'),
                         'input_type' => 'number',
                         'default' => (string) DatabaseHealthService::DEFAULT_AGENT_CONVERSATIONS_DAYS,
+                    ],
+                ],
+            ],
+
+            [
+                'key' => 'media_storage',
+                'title' => lexicon('heading_settings_MediaStorage', 'Native Media Storage & Image Lock (Module 8)'),
+                'icon' => 'bi-hdd-network',
+                'sort_order' => 45,
+                'is_open' => true,
+                'items' => [
+                    [
+                        'token' => 'media_storage_driver',
+                        'label' => lexicon('label_setting_MediaStorageDriver', 'Media Storage Driver'),
+                        'hint' => lexicon('hint_setting_MediaStorageDriver', 'Store uploaded media locally on this host or offload to an S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2).'),
+                        'input_type' => 'select',
+                        'default' => MediaStorageService::DRIVER_LOCAL,
+                        'options' => [
+                            ['value' => MediaStorageService::DRIVER_LOCAL, 'label' => lexicon('opt_Config_MediaLocal', 'Local Shared Hosting (/public/images + private)')],
+                            ['value' => MediaStorageService::DRIVER_S3, 'label' => lexicon('opt_Config_MediaS3', 'S3-Compatible Object Storage (S3 / R2 / B2)')],
+                        ],
+                    ],
+                    [
+                        'token' => 'media_local_quota_mb',
+                        'label' => lexicon('label_setting_MediaLocalQuotaMb', 'Local Media Storage Quota (MB)'),
+                        'hint' => lexicon('hint_setting_MediaLocalQuotaMb', 'Soft disk space ceiling in megabytes tracked by the Command Centre quota gauge (80% warning, 90% critical).'),
+                        'input_type' => 'number',
+                        'default' => (string) MediaStorageService::DEFAULT_LOCAL_QUOTA_MB,
+                    ],
+                    [
+                        'token' => 'media_s3_key',
+                        'label' => lexicon('label_setting_MediaS3Key', 'S3 Access Key ID'),
+                        'hint' => lexicon('hint_setting_MediaS3Key', 'Access key ID for your S3, Cloudflare R2, or Backblaze B2 bucket.'),
+                        'input_type' => 'text',
+                        'visible_when' => ['token' => 'media_storage_driver', 'in' => [MediaStorageService::DRIVER_S3]],
+                    ],
+                    [
+                        'token' => 'media_s3_secret',
+                        'label' => lexicon('label_setting_MediaS3Secret', 'S3 Secret Access Key'),
+                        'hint' => lexicon('hint_setting_MediaS3Secret', 'Encrypted at rest via Laravel Crypt and never echoed back to the browser.'),
+                        'input_type' => 'secret',
+                        'visible_when' => ['token' => 'media_storage_driver', 'in' => [MediaStorageService::DRIVER_S3]],
+                    ],
+                    [
+                        'token' => 'media_s3_region',
+                        'label' => lexicon('label_setting_MediaS3Region', 'S3 Region'),
+                        'hint' => lexicon('hint_setting_MediaS3Region', 'Region identifier (e.g. eu-west-2, us-east-1, or auto for Cloudflare R2).'),
+                        'input_type' => 'text',
+                        'default' => 'auto',
+                        'visible_when' => ['token' => 'media_storage_driver', 'in' => [MediaStorageService::DRIVER_S3]],
+                    ],
+                    [
+                        'token' => 'media_s3_bucket',
+                        'label' => lexicon('label_setting_MediaS3Bucket', 'S3 Bucket Name'),
+                        'hint' => lexicon('hint_setting_MediaS3Bucket', 'Target object storage bucket name.'),
+                        'input_type' => 'text',
+                        'visible_when' => ['token' => 'media_storage_driver', 'in' => [MediaStorageService::DRIVER_S3]],
+                    ],
+                    [
+                        'token' => 'media_s3_endpoint',
+                        'label' => lexicon('label_setting_MediaS3Endpoint', 'Custom S3 Endpoint URL (R2 / B2 / MinIO)'),
+                        'hint' => lexicon('hint_setting_MediaS3Endpoint', 'Optional custom endpoint URL required for Cloudflare R2, Backblaze B2, or self-hosted S3.'),
+                        'input_type' => 'text',
+                        'visible_when' => ['token' => 'media_storage_driver', 'in' => [MediaStorageService::DRIVER_S3]],
+                    ],
+                    [
+                        'token' => 'media_s3_url',
+                        'label' => lexicon('label_setting_MediaS3PublicUrl', 'Public CDN / Bucket Base URL'),
+                        'hint' => lexicon('hint_setting_MediaS3PublicUrl', 'Optional public CDN domain used for non-private media URLs.'),
+                        'input_type' => 'text',
+                        'visible_when' => ['token' => 'media_storage_driver', 'in' => [MediaStorageService::DRIVER_S3]],
+                    ],
+                    [
+                        'token' => 'media_s3_use_path_style',
+                        'label' => lexicon('label_setting_MediaS3PathStyle', 'Use Path-Style S3 Endpoints'),
+                        'hint' => lexicon('hint_setting_MediaS3PathStyle', 'Enable for S3-compatible providers that require path-style bucket URLs.'),
+                        'input_type' => 'toggle',
+                        'default' => '0',
+                        'options' => $toggleOptions,
+                        'visible_when' => ['token' => 'media_storage_driver', 'in' => [MediaStorageService::DRIVER_S3]],
                     ],
                 ],
             ],
