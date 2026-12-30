@@ -384,6 +384,23 @@ export default function bookBuilderManager(
             window.Modal.close(this.modals, target);
         },
 
+        async cloneBook(bookId, bookTitle) {
+            const { ok, data } = await window.Fetch.post(
+                `/admin/books/${encodeURIComponent(bookId)}/clone`,
+                {},
+                {
+                    loading: true,
+                    loadingTitle: 'Cloning Book...',
+                    loadingHtml: `Duplicating ${bookTitle || 'book'} as a draft...`,
+                }
+            );
+
+            if (ok) {
+                window.Swal?.toast?.('success', data?.message || 'Book cloned successfully.');
+                await this.refreshDOM();
+            }
+        },
+
         async syncModules() {
             if (this.isSyncing) {
                 return;

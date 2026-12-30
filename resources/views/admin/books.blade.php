@@ -173,11 +173,20 @@
                                                 {{ lexicon('btn_common_Edit', 'Edit') }}
                                             </x-button>
 
-                                            <x-button type="button"
-                                                variant="danger"
-                                                size="sm"
-                                                icon="bi-trash"
-                                                :delete-url="route('admin.books.destroy', $bItem)"
+                                                    <x-button type="button"
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        icon="bi-copy"
+                                                        :tooltip="lexicon('tooltip_books_CloneBook', 'Clone this book and its module layout as a new draft')"
+                                                        @click="cloneBook({{ $bItem->id }}, '{{ addslashes($bItem->book_title) }}')">
+                                                        {{ lexicon('btn_books_Clone', 'Clone') }}
+                                                    </x-button>
+
+                                                    <x-button type="button"
+                                                        variant="danger"
+                                                        size="sm"
+                                                        icon="bi-trash"
+                                                        :delete-url="route('admin.books.destroy', $bItem)"
                                                 :delete-name="$bItem->book_title"
                                                 :tooltip="lexicon('tooltip_books_DeleteBook', 'Delete this book')">
                                                 {{ lexicon('btn_common_Delete', 'Delete') }}

@@ -359,6 +359,186 @@ class BookController extends Controller
     }
 
     /**
+     * Transactionally clone a Book (deep-copying book_attributes, book_modules,
+     * and book_module_attributes) onto a unique normalised URL while stripping
+     * locked Core system-book flags and pack_slug ownership.
+     */
+    public function cloneBook(Request $request, Book $book, AuditLogService $auditLogService): JsonResponse
+    {
+        $this->authoriseAccess(
+            ['manage_books', 'manage_pages', 'access_admin'],
+            'msg_Book_Unauthorised',
+            'Unauthorised access to Book Management.'
+        );
+
+        $book->load(['attributes', 'bookModules.attributes']);
+
+        $cloned = DB::transaction(function () use ($book): Book {
+            $baseSlug = trim((string) preg_replace('#^/+#', '', (string) $book->book_url));
+            $baseSlug = Str::slug(str_replace('/', '-', $baseSlug !== '' ? $baseSlug : $book->book_title));
+            if ($baseSlug === '') {
+                $baseSlug = 'book';
+            }
+
+            $candidateUrl = '/'.$baseSlug.'-copy';
+            $suffix = 2;
+            while (
+                Book::where('book_url', $candidateUrl)->exists()
+                || $this->isReservedBookUrl($candidateUrl)
+            ) {
+                $candidateUrl = '/'.$baseSlug.'-copy-'.$suffix;
+                $suffix++;
+            }
+
+            $newBook = Book::create([
+                'book_title' => $book->book_title.' (Copy)',
+                'book_url' => $candidateUrl,
+                'is_published' => false,
+                'grid_id' => $book->grid_id,
+                'pack_slug' => null,
+            ]);
+
+            $attrs = $book->getAttrsArray();
+            if ($attrs !== []) {
+                $newBook->setAttrs($attrs);
+            }
+
+            foreach ($book->bookModules as $sourcePivot) {
+                $newPivot = BookModule::create([
+                    'book_id' => $newBook->id,
+                    'module_id' => $sourcePivot->module_id,
+                    'grid_module_id' => $sourcePivot->grid_module_id,
+                    'module_sort_order' => $sourcePivot->module_sort_order,
+                    'is_visible' => $sourcePivot->is_visible,
+                ]);
+
+                $pivotAttrs = $sourcePivot->getAttrsArray();
+                if ($pivotAttrs !== []) {
+                    $newPivot->setAttrs($pivotAttrs);
+                }
+            }
+
+            return $newBook;
+        });
+
+        $auditLogService->record(
+            $request->user(),
+            'book.cloned',
+            $cloned,
+            "Cloned book '{$book->book_title}' ({$book->book_url}) -> '{$cloned->book_title}' ({$cloned->book_url})."
+        );
+
+        return $this->jsonSuccess(
+            lexicon('msg_Book_Cloned', 'Book cloned successfully as a draft.'),
+            $cloned->fresh()->load(['modules', 'attributes']),
+            null,
+            201
+        );
+    }
+
+    /**
+     * Create a new Book from one of 4 one-click Blank Core Book Blueprints,
+     * attaching an existing shared baseline Grid (preventing grids table bloat).
+     */
+    public function createFromBlueprint(Request $request, AuditLogService $auditLogService): JsonResponse
+    {
+        $this->authoriseAccess(
+            ['manage_books', 'manage_pages', 'access_admin'],
+            'msg_Book_Unauthorised',
+            'Unauthorised access to Book Management.'
+        );
+
+        $validated = $request->validate([
+            'blueprint' => ['required', 'string', 'in:full_width_showcase,two_column_sidebar,focused_boxed_reader,side_dock_workspace'],
+            'book_title' => ['required', 'string', 'max:255'],
+            'book_url' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $blueprints = [
+            'full_width_showcase' => [
+                'container_width' => 'w-full',
+                'nav_orientation' => 'horizontal',
+                'dock_edge' => 'left',
+                'mobile_nav_mode' => 'drawer',
+                'drawer_button_pos' => 'end',
+                'drawer_open_edge' => 'right',
+            ],
+            'two_column_sidebar' => [
+                'container_width' => 'max-w-container',
+                'nav_orientation' => 'vertical',
+                'dock_edge' => 'left',
+                'mobile_nav_mode' => 'drawer',
+                'drawer_button_pos' => 'start',
+                'drawer_open_edge' => 'left',
+            ],
+            'focused_boxed_reader' => [
+                'container_width' => 'max-w-container',
+                'nav_orientation' => 'horizontal',
+                'dock_edge' => 'left',
+                'mobile_nav_mode' => 'bottom_bar',
+                'drawer_button_pos' => 'end',
+                'drawer_open_edge' => 'right',
+            ],
+            'side_dock_workspace' => [
+                'container_width' => 'w-full',
+                'nav_orientation' => 'dock',
+                'dock_edge' => 'left',
+                'mobile_nav_mode' => 'bottom_bar',
+                'drawer_button_pos' => 'start',
+                'drawer_open_edge' => 'left',
+            ],
+        ];
+
+        $bookUrl = $this->normaliseBookUrl(
+            $request->filled('book_url') ? (string) $validated['book_url'] : (string) $validated['book_title']
+        );
+
+        if ($this->isReservedBookUrl($bookUrl)) {
+            return $this->jsonError(
+                lexicon('msg_BookBuilder_ReservedUrl', 'That URL collides with a reserved system route prefix and cannot be used for a custom Book.'),
+                422
+            );
+        }
+
+        if (Book::where('book_url', $bookUrl)->exists()) {
+            return $this->jsonError(
+                lexicon('msg_BookBuilder_UrlTaken', 'That URL is already taken.'),
+                422
+            );
+        }
+
+        $baselineGridId = Grid::where('grid_title', 'Full Width')->value('id')
+            ?? Grid::orderBy('id')->value('id');
+
+        $book = Book::create([
+            'book_title' => $validated['book_title'],
+            'book_url' => $bookUrl,
+            'is_published' => false,
+            'grid_id' => $baselineGridId,
+            'pack_slug' => null,
+        ]);
+
+        $book->setAttrs(array_merge(
+            $blueprints[$validated['blueprint']],
+            ['access_clearance' => 'public']
+        ));
+
+        $auditLogService->record(
+            $request->user(),
+            'book.created_from_blueprint',
+            $book,
+            "Created book '{$book->book_title}' ({$book->book_url}) from blueprint '{$validated['blueprint']}'."
+        );
+
+        return $this->jsonSuccess(
+            lexicon('msg_Book_BlueprintCreated', 'Book created from blueprint successfully.'),
+            $book->fresh()->load(['modules', 'attributes']),
+            null,
+            201
+        );
+    }
+
+    /**
      * Normalise a raw book path or title into a clean leading-slash URL slug.
      */
     private function normaliseBookUrl(string $rawUrl): string
