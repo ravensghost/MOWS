@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Illuminate\View\View;
 use Throwable;
 
 /**
@@ -22,15 +23,22 @@ use Throwable;
 class AssetController extends Controller
 {
     /**
-     * List all images available in /public/images/general/.
+     * Render the Assets management hub for browser visits, or return the
+     * JSON asset list for AJAX / Fetch requests.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): View|JsonResponse
     {
         $this->authoriseAccess(
-            ['manage_thematic_bindings', 'manage_books', 'manage_themes', 'manage_pages', 'access_admin', 'access-admin'],
+            ['manage_assets', 'manage_thematic_bindings', 'manage_books', 'manage_themes', 'manage_pages', 'access_admin', 'access-admin'],
             'msg_GeneralImage_Unauthorised',
             'Unauthorised access to Asset Management.'
         );
+
+        if (! $request->wantsJson() && ! $request->ajax()) {
+            $systemBook = $this->loadSystemBook('/admin/assets');
+
+            return view('admin.assets', compact('systemBook'));
+        }
 
         $path = public_path('images/general');
         if (! File::exists($path)) {

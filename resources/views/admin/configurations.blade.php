@@ -127,11 +127,27 @@
                                            :title="$section['title']"
                                            :icon="$section['icon'] ?? 'bi-sliders'"
                                            :is-open="(bool) ($section['is_open'] ?? false)">
-                                        @if(! empty($section['badge']))
+                                        @if(! empty($section['badge']) || ($section['key'] ?? '') === 'media_storage')
                                             <x-slot:top>
-                                                <x-badge type="pill" :variant="$section['badge']['variant'] ?? 'muted'">
-                                                    {{ $section['badge']['label'] }}
-                                                </x-badge>
+                                                <div class="cluster-xs" @click.stop>
+                                                    @if(! empty($section['badge']))
+                                                        <x-badge type="pill" :variant="$section['badge']['variant'] ?? 'muted'">
+                                                            {{ $section['badge']['label'] }}
+                                                        </x-badge>
+                                                    @endif
+                                                    @if(($section['key'] ?? '') === 'media_storage')
+                                                        <x-button type="button"
+                                                            variant="secondary"
+                                                            size="sm"
+                                                            icon="bi-plug"
+                                                            :tooltip="lexicon('tooltip_Config_TestMediaStorage', 'Verify write access to local media directories or your configured S3/R2/B2 bucket')"
+                                                            x-bind:disabled="isTestingMediaStorage"
+                                                            @click="testMediaStorage()">
+                                                            <span x-show="!isTestingMediaStorage">{{ lexicon('btn_Config_TestMediaStorage', 'Test Connection') }}</span>
+                                                            <span x-show="isTestingMediaStorage" x-cloak>{{ lexicon('msg_common_Testing', 'Testing...') }}</span>
+                                                        </x-button>
+                                                    @endif
+                                                </div>
                                             </x-slot:top>
                                         @endif
 

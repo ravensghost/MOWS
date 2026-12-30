@@ -119,12 +119,133 @@
                                         </div>
                                     </div>
                                 </div>
+                                </template>
+                            </div>
+                        </div>
+                    </x-tab>
+
+                    {{-- Module 8: Browser Orphaned Media Scanner & Pruner (24-Hour Grace Window) --}}
+                    <x-tab type="accordion"
+                        :title="lexicon('heading_Assets_OrphanPruner', 'Scan & Prune Orphaned Media (24-Hour Grace Window)')"
+                        icon="bi-trash2"
+                        :open="false">
+                        <div class="stack-md">
+                            <p class="text-xs text-muted m-0">
+                                {{ lexicon('desc_Assets_OrphanPruner', 'Scans local public and private media folders for files no longer referenced in media_credit or active packages. Files uploaded within the last 24 hours are automatically skipped to protect unsaved drafts.') }}
+                            </p>
+
+                            <div class="cluster-sm">
+                                <x-button type="button"
+                                    variant="secondary"
+                                    size="sm"
+                                    icon="bi-search"
+                                    :tooltip="lexicon('tooltip_Assets_ScanOrphans', 'Run a dry-run scan for orphaned media files')"
+                                    x-bind:disabled="orphanTool.isScanning || orphanTool.isPruning"
+                                    @click="scanOrphans()">
+                                    <span x-text="orphanTool.isScanning ? '{{ addslashes(lexicon('msg_common_Scanning', 'Scanning...')) }}' : '{{ addslashes(lexicon('btn_Assets_ScanOrphans', 'Scan for Orphans')) }}'"></span>
+                                </x-button>
+
+                                <x-button type="button"
+                                    variant="danger"
+                                    size="sm"
+                                    icon="bi-trash"
+                                    x-show="orphanTool.scanned && orphanTool.orphanCount > 0"
+                                    x-cloak
+                                    :tooltip="lexicon('tooltip_Assets_PruneOrphans', 'Permanently delete discovered orphaned media files')"
+                                    x-bind:disabled="orphanTool.isPruning"
+                                    @click="pruneOrphans()">
+                                    <span x-text="orphanTool.isPruning ? '{{ addslashes(lexicon('msg_common_Pruning', 'Pruning...')) }}' : '{{ addslashes(lexicon('btn_Assets_PruneOrphans', 'Prune Orphans')) }}'"></span>
+                                </x-button>
+                            </div>
+
+                            <template x-if="orphanTool.scanned">
+                                <x-tab type="sub" layout="row">
+                                    <div class="cluster-xs">
+                                        <x-badge type="pill" variant="warning">
+                                            <span x-text="orphanTool.orphanCount + ' {{ addslashes(lexicon('label_Assets_OrphansFound', 'orphans')) }}'"></span>
+                                        </x-badge>
+                                        <x-badge type="pill" variant="info">
+                                            <span x-text="orphanTool.skippedRecentCount + ' {{ addslashes(lexicon('label_Assets_SkippedRecent', 'skipped (recently uploaded)')) }}'"></span>
+                                        </x-badge>
+                                        <x-badge type="pill" variant="success">
+                                            <span x-text="(orphanTool.reclaimableBytes / 1024).toFixed(1) + ' KB {{ addslashes(lexicon('label_Assets_Reclaimable', 'reclaimable')) }}'"></span>
+                                        </x-badge>
+                                    </div>
+                                </x-tab>
                             </template>
                         </div>
-                    </div>
-                </x-tab>
-            </div>
-        </x-slot:content>
+                    </x-tab>
+
+                    {{-- Module 8: Paced AJAX Legacy Image-to-WebP Batch Converter --}}
+                    <x-tab type="accordion"
+                        :title="lexicon('heading_Assets_WebpConverter', 'Legacy Image-to-WebP Batch Converter')"
+                        icon="bi-file-earmark-image"
+                        :open="false">
+                        <div class="stack-md">
+                            <p class="text-xs text-muted m-0">
+                                {{ lexicon('desc_Assets_WebpConverter', 'Converts legacy JPG, PNG, GIF, and BMP images into <100 KB .webp assets in paced AJAX batches (excluding favicons, apple-touch-icons, and SVGs) and updates media_credit references automatically.') }}
+                            </p>
+
+                            <x-metadata type="checkbox"
+                                name="keep_originals"
+                                id="webp-keep-originals"
+                                xModel="webpTool.keepOriginals"
+                                :label="lexicon('label_Assets_KeepOriginals', 'Keep original legacy files until verified (recommended)')"
+                                :tooltip="lexicon('tooltip_Assets_KeepOriginals', 'Leave source files on disk after generating .webp copies')" />
+
+                            <div class="cluster-sm">
+                                <x-button type="button"
+                                    variant="secondary"
+                                    size="sm"
+                                    icon="bi-search"
+                                    :tooltip="lexicon('tooltip_Assets_ScanLegacyWebp', 'Preview how many legacy raster images can be converted to WebP')"
+                                    x-bind:disabled="webpTool.isScanning || webpTool.isConverting"
+                                    @click="scanLegacyWebp()">
+                                    <span x-text="webpTool.isScanning ? '{{ addslashes(lexicon('msg_common_Scanning', 'Scanning...')) }}' : '{{ addslashes(lexicon('btn_Assets_ScanLegacyWebp', 'Dry-Run Scan')) }}'"></span>
+                                </x-button>
+
+                                <x-button type="button"
+                                    variant="primary"
+                                    size="sm"
+                                    icon="bi-lightning-charge"
+                                    x-show="webpTool.scanned && webpTool.totalCandidates > 0 && webpTool.webpSupported"
+                                    x-cloak
+                                    :tooltip="lexicon('tooltip_Assets_RunWebpConverter', 'Run paced AJAX batches converting legacy images to WebP')"
+                                    x-bind:disabled="webpTool.isConverting"
+                                    @click="runLegacyWebpConversion()">
+                                    <span x-text="webpTool.isConverting ? '{{ addslashes(lexicon('msg_Assets_Converting', 'Converting...')) }}' : '{{ addslashes(lexicon('btn_Assets_RunWebpConverter', 'Convert to WebP')) }}'"></span>
+                                </x-button>
+                            </div>
+
+                            <template x-if="webpTool.scanned && !webpTool.webpSupported">
+                                <x-alert type="warning"
+                                    icon="bi-exclamation-triangle"
+                                    :title="lexicon('label_Assets_WebpUnavailable', 'PHP WebP Support Unavailable')">
+                                    {{ lexicon('msg_Assets_WebpUnavailable', 'This PHP runtime does not have imagewebp() or Imagick WebP support enabled.') }}
+                                </x-alert>
+                            </template>
+
+                            <template x-if="webpTool.scanned">
+                                <x-tab type="sub" layout="row">
+                                    <div class="cluster-xs">
+                                        <x-badge type="pill" variant="info">
+                                            <span x-text="webpTool.totalCandidates + ' {{ addslashes(lexicon('label_Assets_LegacyCandidates', 'eligible images')) }}'"></span>
+                                        </x-badge>
+                                        <x-badge type="pill" variant="success">
+                                            <span x-text="'~' + (webpTool.estimatedSavingsBytes / 1024).toFixed(1) + ' KB {{ addslashes(lexicon('label_Assets_EstimatedSavings', 'est. savings')) }}'"></span>
+                                        </x-badge>
+                                        <template x-if="webpTool.convertedTotal > 0">
+                                            <x-badge type="pill" variant="primary">
+                                                <span x-text="webpTool.convertedTotal + ' {{ addslashes(lexicon('label_Assets_ConvertedCount', 'converted')) }} (' + (webpTool.savedBytesTotal / 1024).toFixed(1) + ' KB)'"></span>
+                                            </x-badge>
+                                        </template>
+                                    </div>
+                                </x-tab>
+                            </template>
+                        </div>
+                    </x-tab>
+                </div>
+            </x-slot:content>
     </x-grid-wrapper>
 
     {{-- Upload Asset Modal --}}

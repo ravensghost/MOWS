@@ -324,16 +324,16 @@ class MediaStorageService
             return $trimmed;
         }
 
+        if (! $isLocked && str_starts_with($trimmed, '/') && ! str_starts_with($trimmed, '/private/media/')) {
+            return $trimmed;
+        }
+
         $normalised = ltrim(str_replace('\\', '/', $trimmed), '/');
 
         if ($isLocked || $this->isPrivateMediaPath($normalised)) {
             $privateKey = $this->stripPrivatePrefix($normalised);
 
             return url('/media/secure/'.$privateKey);
-        }
-
-        if (str_starts_with($trimmed, '/')) {
-            return $trimmed;
         }
 
         if ($this->activeDriver() === self::DRIVER_S3) {

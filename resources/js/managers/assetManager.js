@@ -31,6 +31,25 @@ export default function assetManager() {
         searchQuery: '',
         searchHelperInstance: null,
         filteredIds: null,
+        orphanTool: {
+            isScanning: false,
+            isPruning: false,
+            scanned: false,
+            orphanCount: 0,
+            skippedRecentCount: 0,
+            reclaimableBytes: 0,
+        },
+        webpTool: {
+            isScanning: false,
+            isConverting: false,
+            scanned: false,
+            webpSupported: true,
+            keepOriginals: true,
+            totalCandidates: 0,
+            estimatedSavingsBytes: 0,
+            convertedTotal: 0,
+            savedBytesTotal: 0,
+        },
 
         // 2. Lifecycle Hook
         init() {
@@ -146,6 +165,135 @@ export default function assetManager() {
                 }
             } catch {
                 // Network errors handled by window.Fetch
+            }
+        },
+
+        async scanOrphans() {
+            if (this.orphanTool.isScanning) {
+                return;
+            }
+            this.orphanTool.isScanning = true;
+
+            try {
+                const { ok, data } = await window.Fetch.get('/admin/assets/orphans/scan', {
+                    loading: false,
+                    showError: true,
+                });
+
+                if (ok && data?.data) {
+                    this.orphanTool.scanned = true;
+                    this.orphanTool.orphanCount = Number(data.data.orphan_count || 0);
+                    this.orphanTool.skippedRecentCount = Number(data.data.skipped_recent_count || 0);
+                    this.orphanTool.reclaimableBytes = Number(data.data.reclaimable_bytes || 0);
+                }
+            } finally {
+                this.orphanTool.isScanning = false;
+            }
+        },
+
+        async pruneOrphans() {
+            if (this.orphanTool.isPruning || this.orphanTool.orphanCount <= 0) {
+                return;
+            }
+
+            const confirmResult = await window.Swal.confirm(
+                'Prune Orphaned Media?',
+                `Permanently delete ${this.orphanTool.orphanCount} orphaned file(s)? Files uploaded in the last 24 hours remain protected.`,
+                'Prune Files'
+            );
+
+            if (!confirmResult.isConfirmed) {
+                return;
+            }
+
+            this.orphanTool.isPruning = true;
+
+            try {
+                const { ok, data } = await window.Fetch.post('/admin/assets/orphans/prune', {}, {
+                    loading: false,
+                    showError: true,
+                });
+
+                if (ok) {
+                    window.Swal?.toast?.('success', data?.message || 'Orphaned media pruned successfully.');
+                    await this.scanOrphans();
+                    await this.loadImages();
+                }
+            } finally {
+                this.orphanTool.isPruning = false;
+            }
+        },
+
+        async scanLegacyWebp() {
+            if (this.webpTool.isScanning) {
+                return;
+            }
+            this.webpTool.isScanning = true;
+
+            try {
+                const { ok, data } = await window.Fetch.get('/admin/assets/webp/scan', {
+                    loading: false,
+                    showError: true,
+                });
+
+                if (ok && data?.data) {
+                    this.webpTool.scanned = true;
+                    this.webpTool.webpSupported = Boolean(data.data.webp_supported);
+                    this.webpTool.totalCandidates = Number(data.data.total_candidates || 0);
+                    this.webpTool.estimatedSavingsBytes = Number(data.data.estimated_savings_bytes || 0);
+                }
+            } finally {
+                this.webpTool.isScanning = false;
+            }
+        },
+
+        async runLegacyWebpConversion() {
+            if (this.webpTool.isConverting || !this.webpTool.webpSupported) {
+                return;
+            }
+
+            this.webpTool.isConverting = true;
+            this.webpTool.convertedTotal = 0;
+            this.webpTool.savedBytesTotal = 0;
+
+            try {
+                let remaining = this.webpTool.totalCandidates;
+                let safetyLoops = 0;
+
+                while (remaining > 0 && safetyLoops < 100) {
+                    safetyLoops += 1;
+
+                    const { ok, data } = await window.Fetch.post(
+                        '/admin/assets/webp/convert',
+                        {
+                            batch_size: 5,
+                            keep_originals: this.webpTool.keepOriginals ? 1 : 0,
+                        },
+                        { loading: false, showError: true }
+                    );
+
+                    if (!ok || !data?.data) {
+                        break;
+                    }
+
+                    const convertedCount = Number(data.data.converted_count || 0);
+                    this.webpTool.convertedTotal += convertedCount;
+                    this.webpTool.savedBytesTotal += Number(data.data.saved_bytes || 0);
+                    remaining = Number(data.data.remaining_count || 0);
+
+                    if (convertedCount === 0) {
+                        break;
+                    }
+                }
+
+                window.Swal?.toast?.(
+                    'success',
+                    `Converted ${this.webpTool.convertedTotal} image(s) to WebP.`
+                );
+                await this.scanLegacyWebp();
+                await this.loadImages();
+            } finally {
+                this.webpTool.isConverting = false;
             }
         },
 

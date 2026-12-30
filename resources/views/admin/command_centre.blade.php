@@ -346,26 +346,87 @@
                         </x-tab>
 
                         @if($dbAvailable)
-                            <x-table type="admin"
-                                     :headers="[
-                                         lexicon('col_DbHealth_TableName', 'Table Name'),
-                                         lexicon('col_DbHealth_RowEstimate', 'Estimated Rows'),
-                                         lexicon('col_DbHealth_SizeMb', 'Size (MB)')
-                                     ]"
-                                     :emptyText="lexicon('msg_DbHealth_NoTables', 'No database tables reported.')">
-                                @foreach($dbHealth['top_tables'] ?? [] as $tableRow)
-                                    <x-table type="row">
-                                        <td class="font-mono text-xs text-accent">{{ $tableRow['table_name'] }}</td>
-                                        <td class="text-sm text-p">{{ number_format((int) ($tableRow['row_estimate'] ?? 0)) }}</td>
-                                        <td class="text-right font-mono text-xs text-h">{{ number_format((float) ($tableRow['size_mb'] ?? 0), 2) }} MB</td>
-                                    </x-table>
-                                @endforeach
-                            </x-table>
-                        @endif
-                    </div>
-                </x-tab>
-            </div>
-        </x-slot:bottom>
+                                <x-table type="admin"
+                                    :headers="[
+                                        lexicon('col_DbHealth_TableName', 'Table Name'),
+                                        lexicon('col_DbHealth_RowEstimate', 'Estimated Rows'),
+                                        lexicon('col_DbHealth_SizeMb', 'Size (MB)')
+                                    ]"
+                                    :emptyText="lexicon('msg_DbHealth_NoTables', 'No database tables reported.')">
+                                    @foreach($dbHealth['top_tables'] ?? [] as $tableRow)
+                                        <x-table type="row">
+                                            <td class="font-mono text-xs text-accent">{{ $tableRow['table_name'] }}</td>
+                                            <td class="text-sm text-p">{{ number_format((int) ($tableRow['row_estimate'] ?? 0)) }}</td>
+                                            <td class="text-right font-mono text-xs text-h">{{ number_format((float) ($tableRow['size_mb'] ?? 0), 2) }} MB</td>
+                                        </x-table>
+                                    @endforeach
+                                </x-table>
+                            @endif
+                        </div>
+                    </x-tab>
+
+                    {{-- PANEL 5: LOCAL MEDIA STORAGE QUOTA GAUGE (MODULE 8) --}}
+                    @php
+                        $quota = $mediaQuota ?? [];
+                        $quotaStatus = (string) ($quota['status'] ?? 'nominal');
+                        $quotaVariant = match ($quotaStatus) {
+                            'critical' => 'danger',
+                            'warning'  => 'warning',
+                            default    => 'success',
+                        };
+                        $quotaUsedMb = number_format((float) ($quota['used_mb'] ?? 0), 2);
+                        $quotaCapMb = (int) ($quota['quota_mb'] ?? 500);
+                        $quotaPercent = number_format((float) ($quota['percent_used'] ?? 0), 1);
+                        $quotaFiles = number_format((int) ($quota['file_count'] ?? 0));
+                    @endphp
+                    <x-tab type="accordion"
+                        :title="lexicon('label_AdminDashboard_MediaQuota', 'Local Media Storage Quota (Module 8)')"
+                        icon="bi-hdd-stack"
+                        :open="$quotaStatus !== 'nominal'">
+                        <x-slot:top>
+                            <x-badge type="pill" :variant="$quotaVariant" icon="bi-images">
+                                {{ $quotaUsedMb }} MB / {{ $quotaCapMb }} MB ({{ $quotaPercent }}%)
+                            </x-badge>
+                        </x-slot:top>
+
+                        <div class="stack-md">
+                            @if($quotaStatus === 'critical')
+                                <x-alert type="danger"
+                                    icon="bi-exclamation-octagon"
+                                    :title="lexicon('label_AdminDashboard_MediaCriticalTitle', 'Local Media Quota Critical (90%+ of Cap)')">
+                                    {{ lexicon('msg_AdminDashboard_MediaCriticalBody', 'Your local media directories have reached 90% or more of the configured MB quota. Prune orphaned media, convert legacy images to WebP in Assets, or switch to S3-compatible object storage in Global Configurations.') }}
+                                </x-alert>
+                            @elseif($quotaStatus === 'warning')
+                                <x-alert type="warning"
+                                    icon="bi-exclamation-triangle"
+                                    :title="lexicon('label_AdminDashboard_MediaWarningTitle', 'Local Media Quota Warning (80%+ of Cap)')">
+                                    {{ lexicon('msg_AdminDashboard_MediaWarningBody', 'Your local media directories have exceeded 80% of the configured MB quota. Consider pruning orphaned media or running the WebP batch converter in Assets.') }}
+                                </x-alert>
+                            @endif
+
+                            <x-tab type="sub" layout="row">
+                                <span class="text-xs font-bold text-muted uppercase text-wider">
+                                    {{ lexicon('label_AdminDashboard_MediaFootprint', 'Local Media Footprint') }}
+                                </span>
+                                <div class="cluster-xs">
+                                    <x-badge type="pill" variant="info" icon="bi-files">
+                                        {{ $quotaFiles }} {{ lexicon('label_AdminDashboard_MediaFiles', 'files') }}
+                                    </x-badge>
+                                    @canany(['manage_assets', 'access_admin'])
+                                        <x-button href="{{ route('admin.assets.index') }}"
+                                            variant="secondary"
+                                            size="sm"
+                                            icon="bi-tools"
+                                            :tooltip="lexicon('tooltip_AdminDashboard_OpenAssets', 'Open Assets Hub to prune orphans or convert legacy images to WebP')">
+                                            {{ lexicon('btn_AdminDashboard_ManageAssets', 'Manage Assets') }}
+                                        </x-button>
+                                    @endcanany
+                                </div>
+                            </x-tab>
+                        </div>
+                    </x-tab>
+                </div>
+            </x-slot:bottom>
     </x-grid-wrapper>
 
     {{-- MODAL: QUICK-ACTION LOA / ELOA UPDATE & EXTENSION MODAL --}}

@@ -78,6 +78,7 @@ export default function configurationManager(
         searchHelperInstance: null,
         filteredIds: null,
         isLoading: false,
+        isTestingMediaStorage: false,
 
         // 2. Lifecycle Hook
         init() {
@@ -254,6 +255,30 @@ export default function configurationManager(
 
         closeModal(target = null) {
             window.Modal.close(this.modals, target);
+        },
+
+        async testMediaStorage() {
+            if (this.isTestingMediaStorage) {
+                return;
+            }
+
+            this.isTestingMediaStorage = true;
+
+            try {
+                const { ok, data } = await window.Fetch.post(
+                    '/admin/configurations/test-media-storage',
+                    {},
+                    { loading: false, showError: false }
+                );
+
+                if (ok) {
+                    window.Swal?.toast?.('success', data?.message || 'Media storage connection succeeded.');
+                } else {
+                    window.Swal?.error?.('Media Storage Test Failed', data?.message || 'Unable to connect to the active media storage driver.');
+                }
+            } finally {
+                this.isTestingMediaStorage = false;
+            }
         },
 
         // 5. DOM Refresh Handler (sanitize = false)
