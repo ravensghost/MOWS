@@ -10,6 +10,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FolioAuthoringController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SecureMediaController;
 use App\Http\Middleware\CheckBannedIpOrEmail;
 use Illuminate\Support\Facades\Route;
 
@@ -85,6 +86,11 @@ Route::get('/bio/{persona}', [PortalController::class, 'showBio'])->name('bio.sh
 Route::post('/diagnostics/client-error', [ClientDiagnosticsController::class, 'store'])
     ->middleware('throttle:public-submissions')
     ->name('diagnostics.client_error');
+
+// Permission-Gated Dual-Zone Private Media Delivery (Module 8)
+Route::get('/media/secure/{path}', [SecureMediaController::class, 'show'])
+    ->where('path', '.*')
+    ->name('media.secure');
 
 // The Book Builder Catch-All (Must remain absolute last; explicitly excludes /setup)
 Route::get('/{bookUrl?}', [PortalController::class, 'showBook'])

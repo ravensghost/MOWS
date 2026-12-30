@@ -7,6 +7,7 @@ use App\Models\Configuration;
 use App\Models\Module;
 use App\Services\ConfigurationService;
 use App\Services\LexiconService;
+use App\Services\MediaStorageService;
 use App\Services\ModuleService;
 use App\Services\RouteAliasService;
 use Carbon\Carbon;
@@ -44,12 +45,10 @@ if (! function_exists('helper_url')) {
 
 if (! function_exists('helper_media_url')) {
     /**
-     * Resolve a stored media path into its public asset or media URL.
-     * Passes external http/https URLs and already-rooted paths through untouched.
-     *
-     * [FUTURE: Track 1 | MediaStorageService] Resolve S3/R2 object URLs and permission-gated /media/secure/* paths here.
+     * Resolve a stored media path into its public asset URL, S3/R2 object URL,
+     * or permission-gated /media/secure/* URL via MediaStorageService.
      */
-    function helper_media_url(?string $path): string
+    function helper_media_url(?string $path, bool $isLocked = false): string
     {
         $trimmed = trim((string) $path);
 
@@ -57,11 +56,19 @@ if (! function_exists('helper_media_url')) {
             return '';
         }
 
-        if (preg_match('#^https?://#i', $trimmed) || str_starts_with($trimmed, '/')) {
-            return $trimmed;
-        }
+        try {
+            return app(MediaStorageService::class)->url($trimmed, $isLocked);
+        } catch (Throwable) {
+            if ($isLocked) {
+                return url('/media/secure/'.ltrim($trimmed, '/'));
+            }
 
-        return asset(ltrim($trimmed, '/'));
+            if (preg_match('#^https?://#i', $trimmed) || str_starts_with($trimmed, '/')) {
+                return $trimmed;
+            }
+
+            return asset(ltrim($trimmed, '/'));
+        }
     }
 }
 
