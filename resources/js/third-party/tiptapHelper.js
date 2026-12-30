@@ -15,6 +15,32 @@ import { FontFamily } from '@tiptap/extension-font-family';
  */
 window.TiptapHelper = {
     instances: {},
+    registeredExtensions: {},
+
+    /**
+     * Register a custom TipTap extension from a Track 2 Editor Add-On
+     * so all newly created editors include it with zero Core edits.
+     *
+     * @param {string} name
+     * @param {Object} extension
+     */
+    registerExtension(name, extension) {
+        const key = String(name || '').trim();
+        if (!key || !extension) {
+            return;
+        }
+
+        this.registeredExtensions[key] = extension;
+    },
+
+    /**
+     * Return all package-registered TipTap extensions.
+     *
+     * @returns {Array<Object>}
+     */
+    getRegisteredExtensions() {
+        return Object.values(this.registeredExtensions);
+    },
 
     create(elementOrSelector, options = {}) {
         const el = typeof elementOrSelector === 'string'
@@ -54,10 +80,11 @@ window.TiptapHelper = {
                     types: ['heading', 'paragraph'],
                 }),
                 Placeholder.configure({
-                    placeholder: userPlaceholder || 'Write your content here...',
-                }),
-                ...(userExtensions || []),
-            ],
+                        placeholder: userPlaceholder || 'Write your content here...',
+                    }),
+                    ...this.getRegisteredExtensions(),
+                    ...(userExtensions || []),
+                ],
             content: userContent || '',
             ...restOptions,
             onUpdate: ({ editor }) => {

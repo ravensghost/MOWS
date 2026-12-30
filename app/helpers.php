@@ -459,3 +459,24 @@ if (! function_exists('calculate_spm')) {
         return round($wordCount / $wordsPerUnit, 2);
     }
 }
+
+if (! function_exists('format_reading_time')) {
+    /**
+     * Format an estimated human reading time label from a word count
+     * (defaulting to 200 words per minute with a "< 1 min read" floor).
+     */
+    function format_reading_time(int $wordCount, int $wordsPerMinute = 200): string
+    {
+        if ($wordCount <= 0 || $wordsPerMinute <= 0) {
+            return lexicon('label_common_UnderOneMinRead', '< 1 min read');
+        }
+
+        $minutes = (int) ceil($wordCount / $wordsPerMinute);
+
+        if ($minutes <= 1) {
+            return lexicon('label_common_OneMinRead', '1 min read');
+        }
+
+        return $minutes.' '.lexicon('label_common_MinReadSuffix', 'min read');
+    }
+}

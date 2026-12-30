@@ -23,6 +23,8 @@ import './utility/storageHelper';
 import './utility/fetchHelper';
 import './utility/modalHelper';
 import './utility/themeColourHelper';
+import './utility/voiceDictationHelper';
+import './utility/canvasOverlayHelper';
 
 // 3. Alpine Component & Manager Registry (Initialises Alpine)
 import './components/registry';

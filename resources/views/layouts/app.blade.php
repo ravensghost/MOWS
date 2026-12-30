@@ -2,6 +2,7 @@
 @php
     $resolvedSkin = $currentSkin ?? 'default';
     $resolvedSiteTitle = $siteTitle ?? config('app.name', 'MOWS Engine');
+    $runtimeFontsCssPath = public_path('fonts/fonts.css');
     $baseInsigniaCssPath = public_path('css/insignia.css');
     $baseDistinctionsCssPath = public_path('css/distinctions.css');
     $skinInsigniaCssPath = public_path('skins/' . $resolvedSkin . '/css/insignia.css');
@@ -28,6 +29,11 @@
         'resources/css/app.css',
         'resources/js/app.js',
     ])
+
+    {{-- Runtime-writable font stylesheet (allows font_pack & conlang_studio to append @font-face rules without Vite) --}}
+    @if(file_exists($runtimeFontsCssPath))
+        <link rel="stylesheet" href="{{ asset('fonts/fonts.css') }}?v={{ filemtime($runtimeFontsCssPath) }}">
+    @endif
 
     {{-- PackBridgeService::headAssets Socket --}}
     @foreach($headAssets ?? [] as $asset)
