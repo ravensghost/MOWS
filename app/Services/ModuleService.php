@@ -148,12 +148,6 @@ class ModuleService
             return null;
         }
 
-        // [FUTURE: Track 1 | PackBridgeService] Gate package-owned modules via PackBridgeService::isFeatureEnabled() here.
-        $viewName = $this->resolveViewName((string) $module->module_token);
-        if ($viewName === null) {
-            return null;
-        }
-
         $defaultSettings = $module instanceof Module
             ? $module->getAttrsArray()
             : $this->decodeSettings($module->module_default_settings ?? []);
@@ -165,6 +159,36 @@ class ModuleService
 
         $mergedSettings = array_merge($defaultSettings, $bookConfig);
         $canonicalToken = self::MODULE_ALIASES[(string) $module->module_token] ?? (string) $module->module_token;
+
+        // Lightweight Declarative Module Runtime Renderer (zero raw PHP/HTML)
+        if (($mergedSettings['render_mode'] ?? null) === 'declarative') {
+            $blueprint = $this->loadDeclarativeBlueprint($canonicalToken);
+            if ($blueprint === null) {
+                return null;
+            }
+
+            $requiredPack = isset($blueprint['pack_slug']) ? strtolower(trim((string) $blueprint['pack_slug'])) : '';
+            if ($requiredPack !== '' && ! app(PackBridgeService::class)->isFeatureEnabled($requiredPack)) {
+                return null;
+            }
+
+            $dataSourceRecords = $this->resolveDeclarativeDataSource($blueprint, $mergedSettings);
+
+            return [
+                'view' => 'modules.core._declarative_renderer',
+                'settings' => $mergedSettings,
+                'hydrated' => [
+                    'blueprint' => $blueprint,
+                    'records' => $dataSourceRecords,
+                ],
+            ];
+        }
+
+        $viewName = $this->resolveViewName((string) $module->module_token);
+        if ($viewName === null) {
+            return null;
+        }
+
         $hydrated = app(PackBridgeService::class)->hydrateModule($canonicalToken, $mergedSettings, $module);
 
         return [
@@ -236,9 +260,17 @@ class ModuleService
         $candidates = [
             'modules.core.'.$canonicalToken,
             'modules.custom.'.$canonicalToken,
-            // [FUTURE: Track 1 | PackBridgeService] Check active installed package folders `modules.{pack_slug}.{token}` here.
-            'modules.'.$canonicalToken,
         ];
+
+        $packBridge = app(PackBridgeService::class);
+        foreach ($packBridge->cachedInstalledPacks() as $pack) {
+            $slug = strtolower(trim((string) ($pack['pack_slug'] ?? '')));
+            if ($slug !== '' && $packBridge->isFeatureEnabled($slug)) {
+                $candidates[] = 'modules.'.$slug.'.'.$canonicalToken;
+            }
+        }
+
+        $candidates[] = 'modules.'.$canonicalToken;
 
         foreach ($candidates as $viewName) {
             if (view()->exists($viewName)) {
@@ -282,7 +314,14 @@ class ModuleService
             $basePath.DIRECTORY_SEPARATOR.'custom', $basePath,
         ];
 
-        // [FUTURE: Track 1 | PackBridgeService] Append active installed `{package_slug}` subdirectories here.
+        $packBridge = app(PackBridgeService::class);
+        foreach ($packBridge->cachedInstalledPacks() as $pack) {
+            $slug = strtolower(trim((string) ($pack['pack_slug'] ?? '')));
+            if ($slug !== '' && $packBridge->isFeatureEnabled($slug)) {
+                $scanDirectories[] = $basePath.DIRECTORY_SEPARATOR.$slug;
+            }
+        }
+
         foreach ($scanDirectories as $directory) {
             if (! is_dir($directory)) {
                 continue;
@@ -427,6 +466,70 @@ class ModuleService
         if (! empty($colSpec['index'])) {
             $column->index();
         }
+    }
+
+    /**
+     * Load and cache a schema-validated declarative module blueprint from
+     * `storage/app/module_blueprints/{token}.json` as a plain PHP array.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function loadDeclarativeBlueprint(string $moduleToken): ?array
+    {
+        $safeToken = strtolower(trim($moduleToken));
+        if ($safeToken === '' || preg_match('/^[a-z0-9_]+$/', $safeToken) !== 1) {
+            return null;
+        }
+
+        $cacheKey = 'module_blueprint_'.$safeToken;
+
+        $cached = Cache::rememberForever($cacheKey, static function () use ($safeToken): ?array {
+            $path = storage_path('app/module_blueprints/'.$safeToken.'.json');
+            if (! is_file($path)) {
+                return null;
+            }
+
+            $decoded = json_decode((string) File::get($path), true);
+            if (! is_array($decoded) || ! is_array($decoded['blocks'] ?? null)) {
+                return null;
+            }
+
+            return $decoded;
+        });
+
+        return is_array($cached) ? $cached : null;
+    }
+
+    /**
+     * Resolve whitelisted read-only records for a declarative blueprint via
+     * PackBridgeService::getProviders('ModuleDataSourceProvider').
+     *
+     * @param  array<string, mixed>  $blueprint
+     * @param  array<string, mixed>  $settings
+     * @return list<array<string, mixed>>
+     */
+    protected function resolveDeclarativeDataSource(array $blueprint, array $settings): array
+    {
+        $sourceKey = trim((string) ($blueprint['data_source'] ?? ''));
+        if ($sourceKey === '') {
+            return [];
+        }
+
+        $user = auth()->user();
+
+        foreach (app(PackBridgeService::class)->getProviders('ModuleDataSourceProvider') as $provider) {
+            if (! method_exists($provider, 'supportsDataSource') || ! method_exists($provider, 'fetchDataSource')) {
+                continue;
+            }
+
+            if ($provider->supportsDataSource($sourceKey)) {
+                $rows = $provider->fetchDataSource($sourceKey, $settings, $user);
+
+                return is_array($rows) ? array_values($rows) : [];
+            }
+        }
+
+        return [];
     }
 
     /**

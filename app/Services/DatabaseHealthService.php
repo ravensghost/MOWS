@@ -90,14 +90,15 @@ class DatabaseHealthService
         $agentStats = $this->pruneAgentConversations($settings['agent_conversations_retention_days']);
         $expiredCachePruned = $this->pruneDatabaseCache();
         $expiredSessionsPruned = $this->pruneDatabaseSessions();
-        // [FUTURE: Track 1 | PackBridgeService] Execute Package-registered cleanup tasks via MaintenanceTaskProvider here.
+        $packTasksExecuted = $this->runPackMaintenanceTasks();
 
         // Refresh the cached health readout if any rows were removed
         $totalRemoved = $folioRevisionsPruned
             + $agentStats['conversations']
             + $agentStats['messages']
             + $expiredCachePruned
-            + $expiredSessionsPruned;
+            + $expiredSessionsPruned
+            + $packTasksExecuted['rows_pruned'];
 
         if ($totalRemoved > 0) {
             $this->forgetHealthCache();
@@ -113,6 +114,39 @@ class DatabaseHealthService
             'database_sessions_pruned' => $expiredSessionsPruned,
             'skipped_database_cache' => ! $this->isDatabaseCacheDriver(),
             'skipped_database_sessions' => ! $this->isDatabaseSessionDriver(),
+            'pack_tasks_executed' => $packTasksExecuted['tasks_run'],
+            'pack_rows_pruned' => $packTasksExecuted['rows_pruned'],
+        ];
+    }
+
+    /**
+     * Execute registered Track 2/3/4 cleanup tasks via PackBridgeService::MaintenanceTaskProvider
+     * inside a crash-safe Throwable boundary.
+     *
+     * @return array{tasks_run: int, rows_pruned: int}
+     */
+    protected function runPackMaintenanceTasks(): array
+    {
+        $tasksRun = 0;
+        $rowsPruned = 0;
+
+        foreach (app(PackBridgeService::class)->getProviders('MaintenanceTaskProvider') as $provider) {
+            if (! method_exists($provider, 'runMaintenance')) {
+                continue;
+            }
+
+            try {
+                $pruned = (int) $provider->runMaintenance();
+                $rowsPruned += max(0, $pruned);
+                $tasksRun++;
+            } catch (Throwable) {
+                // Isolate failing pack maintenance tasks so Core pruning completes cleanly
+            }
+        }
+
+        return [
+            'tasks_run' => $tasksRun,
+            'rows_pruned' => $rowsPruned,
         ];
     }
 

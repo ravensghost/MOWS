@@ -23,6 +23,7 @@ Route::middleware(['auth', 'admin.access'])->prefix('admin')->name('admin.')->gr
     require __DIR__.'/admin/route_aliases.php';
     require __DIR__.'/admin/chronological_engines.php';
     require __DIR__.'/admin/assets.php';
+    require __DIR__.'/admin/feature_packs.php';
     require __DIR__.'/admin/lexicon_codex.php';
 
     if (is_file(__DIR__.'/admin/compendium.php')) {
