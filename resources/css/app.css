@@ -16,10 +16,3 @@
 @import 'glightbox/dist/css/glightbox.css' layer(base);
 @import url('bootstrap-icons.min.css') layer(base);
 @import url('fonts.css') layer(base);
-
-/* --------------------------------------------------------------------------
-   2. CORE ENGINE LAYERS (layout < visual < skin < utilities)
-   -------------------------------------------------------------------------- */
-
-@import url('layout.css') layer(layout);
-@import url('visual.css') layer(visual);
