@@ -18,6 +18,16 @@ class Element implements ElementInterface
     /** @var SiblingPositionCache|null */
     private $siblingPositions;
 
+    /** An attribute which no HTML has, as the names of those are always parsed as lowercase */
+    private const AROUND_BLOCK = 'aroundBlock';
+
+    /**
+     * The number of an item in a list with its own numbering, which no HTML has either
+     *
+     * @internal
+     */
+    public const LIST_NUMBER = 'listNumber';
+
     private const MAX_TEXTS = 200;
 
     /**
@@ -79,6 +89,20 @@ class Element implements ElementInterface
     public function getValue(): string
     {
         return $this->node->nodeValue ?? '';
+    }
+
+    /**
+     * @internal
+     *
+     * A processing instruction's value alone would lose the opening target, e.g. <?php.
+     */
+    public function getProcessingInstruction(): ?string
+    {
+        if ($this->node->nodeType !== XML_PI_NODE || $this->node->ownerDocument === null) {
+            return null;
+        }
+
+        return (string) $this->node->ownerDocument->saveHTML($this->node);
     }
 
     public function hasParent(): bool
@@ -355,6 +379,105 @@ class Element implements ElementInterface
         return $ret;
     }
 
+    /**
+     * Numbers the items of a list with a `reversed` or `value` attribute as browsers do. This has to be done before any
+     * of them are converted, as the others can't be looked at after that.
+     *
+     * @internal
+     */
+    public function numberListItems(): void
+    {
+        \assert($this->node instanceof \DOMElement);
+        $isReversed = $this->node->hasAttribute('reversed');
+        $hasNumbers = $isReversed;
+        $items      = [];
+        foreach ($this->node->childNodes as $child) {
+            if (! $child instanceof \DOMElement || $child->nodeName !== 'li') {
+                continue;
+            }
+
+            $items[]    = $child;
+            $hasNumbers = $hasNumbers || $child->hasAttribute('value');
+        }
+
+        if (! $hasNumbers) {
+            return;
+        }
+
+        $number  = self::parseInteger($this->node->getAttribute('start')) ?? ($isReversed ? \count($items) : 1);
+        $numbers = [];
+        foreach ($items as $item) {
+            $number = self::parseInteger($item->getAttribute('value')) ?? $number;
+            // Markdown has no marker for this, and numbering only some of the items would be misleading
+            if ($number < 0 || $number > 999999999) {
+                return;
+            }
+
+            $numbers[] = $number;
+            $number   += $isReversed ? -1 : 1;
+        }
+
+        foreach ($items as $i => $item) {
+            $item->setAttribute(self::LIST_NUMBER, (string) $numbers[$i]);
+        }
+    }
+
+    /**
+     * Browsers ignore anything after the digits, and any number which doesn't fit in 32 bits
+     */
+    private static function parseInteger(string $value): ?int
+    {
+        if (\preg_match('/^[ \t\n\f\r]*+([-+]?\d++)/', $value, $matches) !== 1) {
+            return null;
+        }
+
+        // Casting too many digits to an integer would give 0
+        $number = (float) $matches[1];
+
+        return $number >= -2147483648 && $number <= 2147483647 ? (int) $number : null;
+    }
+
+    /**
+     * Whether there's a block-level element anywhere inside of this one. It has to be marked for this to still be known
+     * once those have been converted.
+     *
+     * @internal
+     */
+    public function containsBlock(): bool
+    {
+        return self::isMarkedAsAroundBlock($this->node) || self::hasBlockInside($this->node);
+    }
+
+    /**
+     * @internal
+     */
+    public function markAsAroundBlock(bool $isAroundBlock): void
+    {
+        \assert($this->node instanceof \DOMElement);
+        if ($isAroundBlock) {
+            $this->node->setAttribute(self::AROUND_BLOCK, '');
+        } else {
+            $this->node->removeAttribute(self::AROUND_BLOCK);
+        }
+    }
+
+    private static function isMarkedAsAroundBlock(\DOMNode $node): bool
+    {
+        return $node instanceof \DOMElement && $node->hasAttribute(self::AROUND_BLOCK);
+    }
+
+    private static function hasBlockInside(\DOMNode $node): bool
+    {
+        for ($child = $node->firstChild; $child !== null; $child = $child->nextSibling) {
+            // None of the tags inside of code are output
+            if ($child->nodeType === XML_ELEMENT_NODE && $child->nodeName !== 'code' && (RawHtml::isBlockTag($child->nodeName) || self::hasBlockInside($child))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function getNext(): ?ElementInterface
     {
         if ($this->nextCached === null) {
@@ -391,7 +514,8 @@ class Element implements ElementInterface
      * @param string[] $withoutTagNames
      *
      * @return int How many levels up the outermost ancestor with one of the names is, out of those before any block,
-     *             or 0 if there is none, or if one of them has any of the other names
+     *             or 0 if there is none, or if one of them has any of the other names. Any marked as being around
+     *             a block don't count.
      */
     public function getLevelsInside(array $tagNames, array $withoutTagNames = []): int
     {
@@ -408,7 +532,7 @@ class Element implements ElementInterface
             }
 
             $level++;
-            if (isset($tagNames[$name])) {
+            if (isset($tagNames[$name]) && ! self::isMarkedAsAroundBlock($p)) {
                 $levels = $level;
             }
         }
@@ -453,6 +577,18 @@ class Element implements ElementInterface
         $this->detach();
     }
 
+    /**
+     * @internal
+     */
+    public function insertTextBefore(string $text): self
+    {
+        \assert($this->node->ownerDocument !== null && $this->node->parentNode !== null);
+        $node = $this->node->ownerDocument->createTextNode($text);
+        $this->node->parentNode->insertBefore($node, $this->node);
+
+        return new self($node);
+    }
+
     private function detach(): void
     {
         \assert($this->node->ownerDocument !== null);
@@ -471,7 +607,7 @@ class Element implements ElementInterface
         $document = new \DOMDocument();
         $document->appendChild($document->importNode($this->node, true));
 
-        return $document->C14N();
+        return self::canonicalize($document);
     }
 
     /**
@@ -484,7 +620,29 @@ class Element implements ElementInterface
         $document = new \DOMDocument();
         $document->appendChild($document->importNode($this->node, ! $this->node instanceof \DOMElement));
 
-        return $document->C14N();
+        return self::canonicalize($document);
+    }
+
+    /**
+     * Custom converters can use this on what's around the element they're converting, which could still be marked
+     */
+    private static function canonicalize(\DOMDocument $document): string
+    {
+        $html     = $document->C14N();
+        $isMarked = false;
+        foreach ([self::AROUND_BLOCK, self::LIST_NUMBER] as $name) {
+            if (\strpos($html, $name) === false) {
+                continue;
+            }
+
+            $isMarked = true;
+            foreach ((new \DOMXPath($document))->query('//*[@' . $name . ']') ?: [] as $element) {
+                \assert($element instanceof \DOMElement);
+                $element->removeAttribute($name);
+            }
+        }
+
+        return $isMarked ? $document->C14N() : $html;
     }
 
     public function getSiblingPosition(): int

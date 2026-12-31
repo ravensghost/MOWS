@@ -85,6 +85,12 @@ $markdown = $converter->convert($html); // $markdown now contains "Turnips!"
 
 Note that only the tags themselves are stripped, not the content they hold.
 
+Inside `<pre>` and `<code>`, the converter reads the text regardless of `strip_tags`.
+Syntax highlighting such as `<span>`, `<a>` and `<b>` contributes only its text.
+The contents of `<script>`, `<style>` and `<template>` are omitted.
+In preformatted code, `<br>` becomes a line break and block elements such as `<div>` start on their own lines.
+In inline code, these breaks become a space where they're all that separates the text around them, and are removed otherwise. Escape literal tags as HTML entities, e.g. `&lt;br&gt;` for `<br>`.
+
 To strip tags and their content, pass a space-separated list of tags in `remove_nodes`, like this:
 
 ```php
@@ -219,9 +225,29 @@ $html = "<table><tr><th>A</th></tr><tr><td>a</td></tr></table>";
 $markdown = $converter->convert($html);
 ```
 
+### Strikethrough support
+
+Strikethrough isn't part of the original Markdown syntax either, so `del`, `s` and `strike` tags are only converted when you add the converter explicitly:
+
+```php
+use League\HTMLToMarkdown\HtmlConverter;
+use League\HTMLToMarkdown\Converter\StrikethroughConverter;
+
+$converter = new HtmlConverter();
+$converter->getEnvironment()->addConverter(new StrikethroughConverter());
+
+$html = '<p>Was <del>$20</del>, now ~$15</p>';
+$markdown = $converter->convert($html); // $markdown now contains "Was ~~$20~~, now \~$15"
+```
+
+Tildes in text are escaped once it is added. A deletion around whole blocks, such as `<del><p>A</p><p>B</p></del>`, can't be written with `~~`, so it is kept as HTML, or replaced by its contents if you use `strip_tags`.
+
+Code right after the delimiters of a deletion, such as in `<del><code>a</code></del>`, and code with a tilde in it which is inside of a deletion or after one in the same paragraph, is output as `<code>` tags instead of backticks, as parsers disagree on what makes up strikethrough.
+
 ### Limitations
 
 - Markdown Extra, MultiMarkdown and other variants aren't supported – just Markdown.
+- The output is meant for parsers which follow the [CommonMark spec](https://spec.commonmark.org/), such as [league/commonmark](https://github.com/thephpleague/commonmark). Other parsers might show some of it differently, and we usually don't add workarounds for them. If the HTML is untrusted, always sanitize the final HTML after rendering the Markdown, whichever parser you use.
 
 ### Style notes
 
@@ -257,7 +283,10 @@ HTML To Markdown creates a DOMDocument from the supplied HTML, walks through the
 
 Use one of these great libraries:
 
- - [league/commonmark](https://github.com/thephpleague/commonmark) (recommended)
+ - [league/commonmark](https://github.com/thephpleague/commonmark) (recommended, follows the CommonMark spec)
+
+These don't fully follow the spec, so results aren't guaranteed:
+
  - [cebe/markdown](https://github.com/cebe/markdown)
  - [PHP Markdown](https://michelf.ca/projects/php-markdown/)
  - [Parsedown](https://github.com/erusev/parsedown) - Turn on its [safe mode](https://github.com/erusev/parsedown#security) for untrusted content. Any HTML tags will then be shown as text.

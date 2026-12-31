@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace League\HTMLToMarkdown;
 
+use League\HTMLToMarkdown\Converter\StrikethroughConverter;
+
 /**
  * Markdown isn't parsed inside of a block of raw HTML, so code can't be protected by Markdown delimiters there.
  *
@@ -210,6 +212,31 @@ final class RawHtml
     }
 
     /**
+     * Whether anything comes after a block on its line without a space of its own, which can also be after other
+     * stripped tags or emphasis around it
+     */
+    public static function isFollowedInline(ElementInterface $element, Configuration $config): bool
+    {
+        $node = $element;
+        while (($next = $node->getNextSibling()) === null) {
+            $node = $node->getParent();
+
+            // Another block takes care of what follows it
+            if ($node === null || self::isBlockTag($node->getTagName())) {
+                return false;
+            }
+
+            // A link would keep the space inside of it, unless only its text is output
+            if ($node->getTagName() === 'a' && ($node->getAttribute('href') !== '' || ! $config->getOption('strip_placeholder_links'))) {
+                return false;
+            }
+        }
+
+        // TextConverter can leave out text which is only spaces
+        return ! $next->isText() || \preg_match('/^\s++\S/u', $next->getValue()) !== 1;
+    }
+
+    /**
      * Whether Markdown parsers would recognize the tag, rather than taking all of it for text
      *
      * @see https://spec.commonmark.org/0.31.2/#tag-name
@@ -227,7 +254,7 @@ final class RawHtml
      *
      * @param bool $keepsComments Whether there can be comments in the output
      */
-    public static function fromElement(ElementInterface $element, bool $keepsComments = false): string
+    public static function fromElement(ElementInterface $element, bool $keepsComments = false, ?Configuration $config = null): string
     {
         if (\in_array($element->getTagName(), self::TEXT_ONLY_TAGS, true) && self::mightBeParsed($element->getValue(), $keepsComments, $element->isDescendantOf('a'))) {
             return '';
@@ -244,7 +271,7 @@ final class RawHtml
         }
 
         $html = self::getOwnHtml($element);
-        if (\preg_match('/^<([^ >\/!?=]++)/', $html, $matches) === 1 && ($attributes = self::filterAttributes($html)) !== null) {
+        if (\preg_match('/^<([^ >\/!?=]++)/', $html, $matches) === 1 && ($attributes = self::filterAttributes($html, $config)) !== null) {
             if (! self::isValidTagName($matches[1])) {
                 return $value;
             }
@@ -276,7 +303,7 @@ final class RawHtml
     /**
      * Returns the attributes of the tag which the HTML starts with, each after a space, or null if it doesn't start with one
      */
-    private static function filterAttributes(string $html): ?string
+    private static function filterAttributes(string $html, ?Configuration $config): ?string
     {
         // The attributes must stay encoded, otherwise their values could break out of their quotes.
         // Only a space comes before each one, while names can contain other whitespace, such as a vertical tab.
@@ -287,6 +314,10 @@ final class RawHtml
         // The others are matched as well, so that nothing inside of their values is taken for an attribute
         $attributes = \preg_replace('/( [A-Za-z_:][A-Za-z0-9_.:-]*+="[^"]*+")| [^ =>]++="[^"]*+"/', '$1', $matches[1]);
         \assert($attributes !== null);
+
+        if ($config !== null && $config->getOption(StrikethroughConverter::IS_ENABLED) === true) {
+            $attributes = \str_replace('~~', '&#126;&#126;', $attributes);
+        }
 
         // Some parsers don't recognize every tag, and would then take a link in one of these for an actual one
         return \strtr(Backticks::escapeText($attributes), ['[' => '&#91;', ']' => '&#93;']);
@@ -327,42 +358,12 @@ final class RawHtml
         return \preg_match('/<[A-Za-z\/!?]|\]\(|' . $isFence . '|' . $isDefinition . '|' . $endsDefinition . '|' . $isDelimiterRow . '/iu', $text) !== 0;
     }
 
-    public static function getCode(ElementInterface $element): string
-    {
-        // Inside a <pre>, the code ends up as part of its content, which leaves out any nested <pre> tags as well
-        $code = self::getContentWithoutTags($element, $element->isDescendantOf('pre') ? ['code', 'pre'] : ['code']);
-
-        // A carriage return alone also ends a line, and would be left out of any indentation added later
-        $code = \preg_replace('/\r\n?/', "\n", $code);
-        \assert($code !== null);
-
-        return $code;
-    }
-
-    /**
-     * Returns the element's contents as text, without the tags of any elements with the given names, its own included
-     *
-     * @param string[] $tagNames
-     */
-    public static function getContentWithoutTags(ElementInterface $element, array $tagNames): string
-    {
-        // Text is still escaped here, so only actual tags match, whose attributes are always written as name="value"
-        $html = \preg_replace(
-            '~</?(?:' . \implode('|', $tagNames) . ')(?:\s++[^\s=>]++="[^"]*+")*+\s*+>~',
-            '',
-            $element->getChildrenAsString()
-        );
-        \assert($html !== null);
-
-        return \html_entity_decode($html);
-    }
-
     /**
      * Returns the attributes which the element's tag can be kept with, each after a space
      */
-    public static function getAttributes(ElementInterface $element): string
+    public static function getAttributes(ElementInterface $element, ?Configuration $config = null): string
     {
-        return self::filterAttributes(self::getOwnHtml($element)) ?? '';
+        return self::filterAttributes(self::getOwnHtml($element), $config) ?? '';
     }
 
     /**
@@ -370,10 +371,10 @@ final class RawHtml
      *
      * @param string|null $codeAttributes Set if all of the contents were in a <code> with these attributes
      */
-    public static function fromCodeElement(ElementInterface $element, ?string $codeAttributes = null): string
+    public static function fromCodeElement(ElementInterface $element, ?string $codeAttributes = null, ?Configuration $config = null): string
     {
         $tag        = $element->getTagName();
-        $attributes = self::getAttributes($element);
+        $attributes = self::getAttributes($element, $config);
         $html       = self::fromCode($element->getValue(), $tag, $attributes);
         if ($html === '' || $codeAttributes === null) {
             return $html;
@@ -382,6 +383,17 @@ final class RawHtml
         $start = \strlen('<' . $tag . $attributes . '>');
 
         return (string) \substr($html, 0, $start) . '<code' . $codeAttributes . '>' . (string) \substr($html, $start, -\strlen('</' . $tag . '>')) . '</code></' . $tag . '>';
+    }
+
+    /**
+     * Puts inline code on one line, with a space where only the line break kept the text on either side of it apart
+     */
+    public static function joinLines(string $code): string
+    {
+        $code = \preg_replace(['/(?<=\S)[\r\n]++(?=\S)/', '/[\r\n]++/'], [' ', ''], $code);
+        \assert($code !== null);
+
+        return $code;
     }
 
     /**
@@ -395,7 +407,7 @@ final class RawHtml
         \assert($code !== null);
 
         // An actual line break could end the HTML block which this is in
-        $code = \preg_replace('/\r\n|\r|\n/', $tag === 'pre' ? '&#10;' : '', $code);
+        $code = $tag === 'pre' ? \preg_replace('/\r\n|\r|\n/', '&#10;', $code) : self::joinLines($code);
         \assert($code !== null);
 
         return $code === '' ? '' : '<' . $tag . $attributes . '>' . $code . '</' . $tag . '>';

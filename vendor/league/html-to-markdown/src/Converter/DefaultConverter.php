@@ -44,7 +44,7 @@ class DefaultConverter implements ConverterInterface, ConfigurationAwareInterfac
 
         if (\in_array($tag, ['code', 'pre'], true)) {
             if ($element->isDescendantOf(['code', 'pre'])) {
-                $this->codeAttributes = $tag === 'code' && $this->isOnlyContentOfPre($element) ? RawHtml::getAttributes($element) : null;
+                $this->codeAttributes = $tag === 'code' && $this->isOnlyContentOfPre($element) ? RawHtml::getAttributes($element, $this->config) : null;
 
                 // Whatever that's converted to takes care of all of its contents
                 return $element->getValue();
@@ -54,7 +54,7 @@ class DefaultConverter implements ConverterInterface, ConfigurationAwareInterfac
             $this->codeAttributes = null;
 
             if (! $isStripped) {
-                return RawHtml::fromCodeElement($element, $codeAttributes);
+                return RawHtml::fromCodeElement($element, $codeAttributes, $this->config);
             }
 
             // The code inside of it could already be a code block
@@ -76,10 +76,31 @@ class DefaultConverter implements ConverterInterface, ConfigurationAwareInterfac
                 return $this->convertWith(new TextConverter(), $element);
             }
 
-            return $element->getValue();
+            $markdown = $element->getValue();
+
+            // The text of a block would otherwise run into the text which follows it.
+            // Scripts and styles only start an HTML block, but don't break up the text around them.
+            if (RawHtml::isBlockTag($tag) && ! \in_array($tag, ['script', 'style'], true) && \trim($markdown) !== '') {
+                $trimmed = \rtrim($markdown);
+                if ($this->config->getOption(RawHtml::IS_INSIDE_INLINE_MARKDOWN)) {
+                    $newlines = \substr_count($markdown, "\n", \strlen($trimmed));
+                    if ($newlines === 0) {
+                        return $trimmed . ($trimmed !== $markdown || RawHtml::isFollowedInline($element, $this->config) ? ' ' : '');
+                    }
+
+                    // What comes next might need a line of its own, such as after code kept as HTML
+                    if ($newlines === 1) {
+                        return $markdown;
+                    }
+                }
+
+                return $trimmed . "\n\n";
+            }
+
+            return $markdown;
         }
 
-        $markdown = RawHtml::fromElement($element, (bool) $this->config->getOption('preserve_comments', false));
+        $markdown = RawHtml::fromElement($element, (bool) $this->config->getOption('preserve_comments', false), $this->config);
 
         // Tables are only handled here if TableConverter is not used
         if ($tag === 'table') {

@@ -41,8 +41,7 @@ class TextConverter implements ConverterInterface, ConfigurationAwareInterface
         $parent    = $element->getParent();
         $isEscaped = ! $this->isInsideKeptDiv($parent);
         if ($isEscaped) {
-            $markdown = \preg_replace('~([*_\\[\\]|\\\\])~u', '\\\\$1', $markdown);
-            \assert(\is_string($markdown));
+            $markdown = $this->escapeCharacters($element, $markdown);
 
             // After spaces, it would only make a heading at the start of a line
             $pattern  = \strpos($markdown, ' #') === 0 && $this->mightStartHeading($element) ? '~^(?: ++(?=#{1,6}(?: |\z))|(?=#))~' : '~^(?=#)~';
@@ -97,12 +96,20 @@ class TextConverter implements ConverterInterface, ConfigurationAwareInterface
 
         $markdown = Backticks::escapeText($markdown);
 
-        // These could start a code block, which any `~~~` inside of a <pre> would then end.
-        // Text split across nodes could still add up to a fence, which has to begin with one having nothing after its tildes
-        $markdown = \preg_replace_callback('/~{3,}+|^[^\p{L}~]*+\K~{1,2}+\z/u', static function (array $matches): string {
-            return \str_repeat('&#126;', \strlen($matches[0]));
-        }, $markdown);
-        \assert(\is_string($markdown));
+        if ($this->config !== null && $this->config->getOption(StrikethroughConverter::IS_ENABLED) === true) {
+            // Escaping one like in `/~user` would break up a URL. Anywhere else, or in a link, it could start a deletion.
+            $url      = $element->isDescendantOf('a') ? '' : '(?<![^\s(])(?:https?://|www\.)[a-z0-9-][^\s\~]*+(?:(?<=/)\~(?=[\p{L}\p{N}])[^\s\~]*+)*+(*SKIP)(*F)|';
+            $markdown = \preg_replace('~' . $url . '\~~iu', $isEscaped ? '\\\\~' : '&#126;', $markdown)
+                // A very long URL can run out of the limit for matching it
+                ?? \str_replace('~', $isEscaped ? '\\~' : '&#126;', $markdown);
+        } else {
+            // These could start a code block, which any `~~~` inside of a <pre> would then end.
+            // Text split across nodes could still add up to a fence, which has to begin with one having nothing after its tildes
+            $markdown = \preg_replace_callback('/~{3,}+|^[^\p{L}~]*+\K~{1,2}+\z/u', static function (array $matches): string {
+                return \str_repeat('&#126;', \strlen($matches[0]));
+            }, $markdown);
+            \assert(\is_string($markdown));
+        }
 
         // On a line of its own, such as `:-`, this would make a table out of the line before it, and any `|` in code after
         // it would then end the code. Text split across nodes could add up to one. As `- ` can't, it's left as a list marker.
@@ -125,6 +132,29 @@ class TextConverter implements ConverterInterface, ConfigurationAwareInterface
     public function getSupportedTags(): array
     {
         return ['#text'];
+    }
+
+    private function escapeCharacters(ElementInterface $element, string $text): string
+    {
+        if (\strpos($text, '_') === false || $element->isDescendantOf('a')) {
+            $text = \preg_replace('~[*_\\[\\]|\\\\]~u', '\\\\$0', $text);
+            \assert(\is_string($text));
+
+            return $text;
+        }
+
+        $text = \preg_replace_callback('~\S++~u', static function (array $matches): string {
+            // A backslash would break up a URL or email address where the parser makes a link of it. An underscore between
+            // letters isn't emphasis in CommonMark, but it's still escaped in other words for parsers where it can be.
+            $isLink = \preg_match('~(?:https?|ftp)://|www\.|[\p{L}\p{N}.+_-]@[\p{L}\p{N}_-]++\.~iu', $matches[0]) === 1;
+            $word   = \preg_replace(($isLink ? '~(?<=[\p{L}\p{N}])_++(?=[\p{L}\p{N}])(*SKIP)(*F)|' : '~') . '[*_\\[\\]|\\\\]~u', '\\\\$0', $matches[0]);
+            \assert(\is_string($word));
+
+            return $word;
+        }, $text);
+        \assert(\is_string($text));
+
+        return $text;
     }
 
     /**
@@ -174,7 +204,12 @@ class TextConverter implements ConverterInterface, ConfigurationAwareInterface
             return $markdown;
         }
 
-        $pattern = PrecedingMarkdown::getEndOfInlineContent($element) === ']' ? '~(?:^|\\\\\]) ?\K:~' : '~\\\\\] ?\K:~';
+        $end = PrecedingMarkdown::getEndOfInlineContent($element, 2);
+        if (\substr($end, -1) === ']') {
+            $pattern = '~(?:^|\\\\\]) ?\K:~';
+        } else {
+            $pattern = $end === '] ' ? '~(?:^|\\\\\] ?)\K:~' : '~\\\\\] ?\K:~';
+        }
 
         return \preg_replace($pattern, '&#58;', $markdown) ?? $markdown;
     }

@@ -6,6 +6,24 @@ Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) princi
 
 ## [Unreleased][unreleased]
 
+## [2.13.2] - 2026-12-31
+
+### Changed
+- Text that starts with `[^label]:` directly below a link reference definition is now a footnote definition, as on GitHub, which changes the output of some documents: `[text][^1]` with `[^1]: https://example.com` there is now a footnote instead of a link, a definition that nothing references is left out, and lines that follow can become part of the note. See the [upgrading guide](https://commonmark.thephpleague.com/2.x/upgrading/) (#1309)
+
+### Fixed
+- Fixed empty front matter (two `---` lines with nothing between them) not being recognized, so that a later `---` line was taken as the closing one, which threw `InvalidFrontMatterException` or, with ext-yaml, silently removed everything above it. A document that starts with two `---` lines as thematic breaks no longer renders them, and YAML below a doubled opening `---` is now rendered as Markdown (#1306)
+- Fixed footnote definitions not being recognized directly below a link reference definition, as in `[foo]: /url` with `[^1]: text` on the next line; a one-word note was dropped from the output (#1309)
+- Fixed the Embed extension not embedding a URL directly below a heading, thematic break, another embed, an HTML comment or a line of attributes, or after an indented code block, as it did before 2.3.4. If such a URL can't be embedded, the `fallback` now applies to it, so `remove` removes it (#1308)
+- Fixed the Embed extension changing how URLs inside lists, block quotes and other blocks are parsed. They're still not embedded, but the Autolink extension can now link them, and a line below one can continue its paragraph. Event listeners no longer see `Embed` nodes for them (#1308)
+
+## [2.13.1] - 2026-12-30
+
+### Fixed
+- Fixed front matter not being recognized after a UTF-8 byte order mark when `FrontMatterParser` is called directly, which left the YAML in `getContent()`; such a document is now read as it would be without the mark, as the Front Matter extension already did (#1300)
+- Fixed the Table of Contents extension adding no table of contents when `heading_permalink/insert` is `none` and `heading_permalink/apply_id_to_heading` is enabled; the headings have IDs to link to, so they're now listed. If you have these settings and this extension but don't want a table of contents, remove the extension (#1301)
+- Fixed the Attributes extension removing lines that look like attributes, such as `    {.foo}`, from indented code blocks and adding them to the block instead. Attributes indented by four or more spaces are now only recognized directly after a paragraph line (#1303)
+
 ## [2.13.0] - 2026-12-30
 
 ### Added
@@ -1147,7 +1165,9 @@ No changes were introduced since the previous release.
     - Alternative 1: Use `CommonMarkConverter` or `GithubFlavoredMarkdownConverter` if you don't need to customize the environment
     - Alternative 2: Instantiate a new `Environment` and add the necessary extensions yourself
 
-[unreleased]: https://github.com/thephpleague/commonmark/compare/2.13.0...HEAD
+[unreleased]: https://github.com/thephpleague/commonmark/compare/2.13.2...HEAD
+[2.13.2]: https://github.com/thephpleague/commonmark/compare/2.13.1...2.13.2
+[2.13.1]: https://github.com/thephpleague/commonmark/compare/2.13.0...2.13.1
 [2.13.0]: https://github.com/thephpleague/commonmark/compare/2.12.2...2.13.0
 [2.12.2]: https://github.com/thephpleague/commonmark/compare/2.12.1...2.12.2
 [2.12.1]: https://github.com/thephpleague/commonmark/compare/2.12.0...2.12.1

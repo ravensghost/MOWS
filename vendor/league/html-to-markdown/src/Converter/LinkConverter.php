@@ -24,19 +24,19 @@ class LinkConverter implements ConverterInterface, ConfigurationAwareInterface
     public function convert(ElementInterface $element): string
     {
         $href  = LinkSyntax::escapeDestination($element->getAttribute('href'));
-        $title = LinkSyntax::escapeText($element->getAttribute('title'));
+        $title = LinkSyntax::escapeText($element->getAttribute('title'), $this->config);
         $text  = \trim($element->getValue(), "\t\n\r\0\x0B");
         if ($href !== '') {
             $text = $this->keepInOneParagraph($element, $text);
         }
 
-        $destination = LinkSyntax::escapeEntities($href);
+        $destination = LinkSyntax::escapeEntities($href, $this->config);
 
         if ($title !== '') {
             $markdown = '[' . $text . '](' . $destination . ' "' . $title . '")';
         } elseif ($destination === $href && ($label = $this->getPlainText($text)) !== null && \strpos($label, '|') === false && $this->isSameUrl($href, $label) && $this->isValidAutolink($href)) {
             $markdown = '<' . $href . '>';
-        } elseif ($href === 'mailto:' . $text && $this->isValidEmail($text) && \strpbrk($text[0], '!?') === false && $this->canBeAutolink($text)) {
+        } elseif ($href === 'mailto:' . $text && $this->isValidEmail($text) && \strpbrk($text[0], '!?') === false && ! $this->containsDeletion($text) && $this->canBeAutolink($text)) {
             $markdown = '<' . $text . '>';
         } else {
             $markdown = '[' . $text . '](' . $destination . ')';
@@ -44,9 +44,9 @@ class LinkConverter implements ConverterInterface, ConfigurationAwareInterface
 
         if ($href === '') {
             if ($this->shouldStrip()) {
-                $markdown = LineStart::endsInDashes($element->getValue()) ? $text . "\n\n" : $text;
+                $markdown = $text . $this->getSeparator($element);
             } else {
-                $markdown = RawHtml::fromElement($element);
+                $markdown = RawHtml::fromElement($element, false, $this->config);
             }
         }
 
@@ -102,6 +102,33 @@ class LinkConverter implements ConverterInterface, ConfigurationAwareInterface
         return \implode('', $lines);
     }
 
+    /**
+     * What keeps the text of a stripped link apart from what follows, in place of the blank line after a block at its end
+     */
+    private function getSeparator(ElementInterface $element): string
+    {
+        $value   = $element->getValue();
+        $content = \rtrim($value);
+        if ($content === '' || \strpos($value, "\n\n", \strlen($content)) === false) {
+            return '';
+        }
+
+        if (LineStart::endsInDashes($value)) {
+            return "\n\n";
+        }
+
+        $next = $element->getNextSibling();
+        if ($next !== null && $next->getTagName() === 'br') {
+            return '';
+        }
+
+        if (! $this->config->getOption(RawHtml::IS_INSIDE_INLINE_MARKDOWN)) {
+            return "\n\n";
+        }
+
+        return RawHtml::isFollowedInline($element, $this->config) ? ' ' : '';
+    }
+
     private function isInsideAtxHeading(ElementInterface $element): bool
     {
         for ($parent = $element->getParent(); $parent !== null; $parent = $parent->getParent()) {
@@ -119,7 +146,7 @@ class LinkConverter implements ConverterInterface, ConfigurationAwareInterface
     private function getPlainText(string $markdown): ?string
     {
         // Text has all of these escaped, and its line breaks collapsed, so any others came from elements inside of the link
-        if (\preg_match('~^(?:\\\\[*_\[\]|\\\\#]|[^*_\[\]|\\\\`<>\n])*+\z~u', $markdown) !== 1) {
+        if (\preg_match('~^(?:\\\\[*_\[\]|\\\\#\~]|[^*_\[\]|\\\\`<>\n])*+\z~u', $markdown) !== 1 || $this->containsDeletion($markdown)) {
             return null;
         }
 
@@ -128,6 +155,15 @@ class LinkConverter implements ConverterInterface, ConfigurationAwareInterface
 
         // These were escaped last, so are undone first
         return \htmlspecialchars_decode(\str_replace(['&#96;', '&#94;', '&#91;', '&#93;'], ['`', '^', '[', ']'], $text), \ENT_NOQUOTES);
+    }
+
+    /**
+     * Along with strikethrough, text has its tildes escaped, so any others are delimiters which an autolink would show
+     */
+    private function containsDeletion(string $markdown): bool
+    {
+        return $this->config->getOption(StrikethroughConverter::IS_ENABLED) === true
+            && \preg_match('/(?<!\\\\)~/', $markdown) === 1;
     }
 
     private function isSameUrl(string $href, string $label): bool

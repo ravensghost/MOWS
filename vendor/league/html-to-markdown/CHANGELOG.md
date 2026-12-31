@@ -4,6 +4,38 @@ Updates should follow the [Keep a CHANGELOG](http://keepachangelog.com/) princip
 
 ## [Unreleased][unreleased]
 
+## [5.3.1] - 2026-12-31
+
+### Fixed
+
+- Fixed the `reversed` attribute of ordered lists and the `value` attribute of their items being ignored, so the numbers in the Markdown match the ones a browser shows, unless any of them is below 0 or above 999999999. Many Markdown parsers only use the first number of a list, and count up from there (#329)
+- Fixed text running into the text of a block element removed by `strip_tags` after it, such as `<li>Hello<div>World</div></li>` becoming `- HelloWorld` (#330)
+- Fixed the text of a list item becoming a heading when it's followed by a nested bullet list which starts with an empty item, such as in `<ul><li>Shopping<ul><li></li><li>Milk</li></ul></li></ul>`. There's now a blank line before such a list. (#331)
+- Fixed a `<div>` at the end of a heading breaking it with `strip_tags`, such as `<h1><div>Title</div></h1>`, which put blank lines between the title and its underline (#332)
+- Fixed text running together after a link removed by `strip_placeholder_links` which has a block at its end, such as `<a name="top"><p>Hello</p></a>World` becoming `HelloWorld` (#332)
+- Fixed `bin/html-to-markdown` not waiting for input from STDIN, which made it show its help or leave out the rest of the HTML when that arrived late (#332)
+- Fixed cells with `rowspan` or `colspan` in tables converted with `TableConverter` shifting the cells after them into the wrong columns. The columns they take up are now filled in with empty cells, up to a limit for documents which would otherwise become huge (#242, #296)
+
+## [5.3.0] - 2026-12-30
+
+### Added
+
+- Added a `StrikethroughConverter` which converts `<del>`, `<s>` and `<strike>` to `~~text~~`. Like `TableConverter`, it isn't used unless you add it to the environment (#91, #185, #256, #317)
+
+### Changed
+
+- The converter now reads the text inside `<pre>` and `<code>` without the highlighting tags, regardless of `strip_tags`. Line breaks from `<br>` and block elements become newlines in preformatted code, and a space in inline code where nothing else separates the text. The contents of `<script>`, `<style>` and `<template>` are omitted (#245, #311)
+- `remove_nodes` now also applies inside `<pre>` and `<code>`. Syntax highlighters often wrap code in `<span>` or `<div>`, so removing those can leave out some or all of the code (#311)
+
+### Fixed
+
+- Fixed tables converted with `TableConverter` being broken by another table inside of them, which added a second delimiter row, left columns out of the first one, or replaced or took the caption (#324, #326)
+- Fixed the delimiter row of a table in a cell of another table being output as text in that cell with `TableConverter`, such as `\|---\|` (#324)
+- Fixed text running together after block elements removed by `strip_tags`, such as adjacent table cells without `TableConverter`. Stripped blocks now separate their text from what follows with a blank line, or a space inside links and other inline Markdown (#297, #327)
+- Fixed text after a blank line not being escaped with `strip_tags` where it looks like a list marker, blockquote or thematic break, such as `<div>Hello</div>- item`, and being indented by the whitespace between nested blocks, which could make a code block of it (#297)
+- Fixed line breaks inside of inline code being removed without leaving a space, which ran the text around them together, such as `<code>git commit\n--amend</code>` becoming `` `git commit--amend` `` (#313)
+- Fixed underscores inside of words being escaped in plain-text URLs and email addresses, such as `https://example.com/report\_final.pdf`, which broke the links that some parsers make of them (#204, #328)
+
 ## [5.2.11] - 2026-12-29
 
 ### Security
@@ -591,7 +623,9 @@ not ideally set, so this releases fixes that. Moving forwards this should reduce
 ### Added
  - Initial release
 
-[unreleased]: https://github.com/thephpleague/html-to-markdown/compare/5.2.11...master
+[unreleased]: https://github.com/thephpleague/html-to-markdown/compare/5.3.1...master
+[5.3.1]: https://github.com/thephpleague/html-to-markdown/compare/5.3.0...5.3.1
+[5.3.0]: https://github.com/thephpleague/html-to-markdown/compare/5.2.11...5.3.0
 [5.2.11]: https://github.com/thephpleague/html-to-markdown/compare/5.2.10...5.2.11
 [5.2.10]: https://github.com/thephpleague/html-to-markdown/compare/5.2.9...5.2.10
 [5.2.9]: https://github.com/thephpleague/html-to-markdown/compare/5.2.8...5.2.9
