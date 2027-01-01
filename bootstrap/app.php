@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Exceptions\DomainHttpException;
 use App\Http\Middleware\ApplySemanticLocale;
 use App\Http\Middleware\EnforceRouteAliasPolicy;
 use App\Http\Middleware\EnsureAdminAccess;
@@ -66,6 +67,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (Throwable $e, Request $request) {
             if ($e instanceof HttpResponseException) {
                 return $e->getResponse();
+            }
+
+            if ($e instanceof DomainHttpException) {
+                return $e->render($request);
             }
 
             $isAjax = $request->expectsJson() || $request->ajax();
