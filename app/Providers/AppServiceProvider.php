@@ -13,6 +13,7 @@ use App\Services\EmergencyAccessService;
 use App\Services\LexiconService;
 use App\Services\PackBridgeService;
 use App\Services\RouteAliasService;
+use App\Support\LexiconTranslationLoader;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Middleware\TrustProxies;
@@ -23,6 +24,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Illuminate\Translation\Translator;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -32,6 +34,25 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(LexiconService::class);
         $this->app->singleton(RouteAliasService::class);
         $this->app->singleton(PackBridgeService::class);
+
+        // Register the database-backed Lexicon translation loader so standard __()
+        // merges static lang/{locale}/*.php files with cached lexicon_codex overrides.
+        $this->app->singleton('translation.loader', static function ($app): LexiconTranslationLoader {
+            return new LexiconTranslationLoader(
+                $app['files'],
+                $app['path.lang'] ?? base_path('lang'),
+            );
+        });
+
+        $this->app->singleton('translator', static function ($app): Translator {
+            $loader = $app['translation.loader'];
+            $locale = (string) $app['config']['app.locale'];
+
+            $translator = new Translator($loader, $locale);
+            $translator->setFallback((string) $app['config']['app.fallback_locale']);
+
+            return $translator;
+        });
     }
 
     public function boot(): void

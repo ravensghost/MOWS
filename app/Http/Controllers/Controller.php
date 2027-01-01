@@ -11,6 +11,8 @@ use DateTimeInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Http\Resources\Json\ResourceCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -181,7 +183,8 @@ abstract class Controller
     }
 
     /**
-     * Return a standardised 4-key AJAX JSON success response.
+     * Return a standardised 4-key AJAX JSON success response, unwrapping
+     * JsonResource / ResourceCollection payloads cleanly without double-wrapping.
      */
     protected function jsonSuccess(
         string $message,
@@ -189,10 +192,16 @@ abstract class Controller
         ?string $redirect = null,
         int $statusCode = 200
     ): JsonResponse {
+        $resolvedData = $data;
+
+        if ($data instanceof ResourceCollection || $data instanceof JsonResource) {
+            $resolvedData = $data->response()->getData(true);
+        }
+
         return response()->json([
             'status' => 'success',
             'message' => $message,
-            'data' => $data,
+            'data' => $resolvedData,
             'redirect' => $redirect,
         ], $statusCode);
     }
