@@ -1,9 +1,15 @@
 <?php
 
+use App\Providers\AppServiceProvider;
+use App\Providers\FeaturePackServiceProvider;
+use App\Providers\Filament\AdminPanelProvider;
+use App\Providers\InstallerServiceProvider;
+use App\Providers\ViewComposerServiceProvider;
+
 return [
-    App\Providers\AppServiceProvider::class,
-    App\Providers\FeaturePackServiceProvider::class,
-    App\Providers\Filament\AdminPanelProvider::class,
-    App\Providers\InstallerServiceProvider::class,
-    App\Providers\ViewComposerServiceProvider::class,
+    AppServiceProvider::class,
+    FeaturePackServiceProvider::class,
+    AdminPanelProvider::class,
+    InstallerServiceProvider::class,
+    ViewComposerServiceProvider::class,
 ];
