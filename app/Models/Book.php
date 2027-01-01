@@ -4,8 +4,19 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Models\Traits\HasNormalisedAttributes;
+use App\Enums\ContainerWidth;
+use App\Enums\DockEdge;
+use App\Enums\DrawerButtonPosition;
+use App\Enums\DrawerEdge;
+use App\Enums\MobileNavMode;
+use App\Enums\NavOrientation;
+use App\Models\Casts\NormalisedUrlCast;
+use App\Observers\BookObserver;
+use BackedEnum;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\AsArrayObject;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -17,29 +28,13 @@ use RuntimeException;
  *
  * Books with a NULL pack_slug belong to Pure Blank Core; package-owned Books
  * store their owning package slug so Core can gate them automatically.
- * Per-page layout flags and two-part access clearance live in `book_attributes`.
+ * Per-page layout flags live in explicit typed columns, whilst extensible
+ * metadata and two-part access clearance live in the native JSON `settings` column.
  */
+#[ObservedBy(BookObserver::class)]
 class Book extends Model
 {
-    use HasNormalisedAttributes;
-
     protected $table = 'books';
-
-    /**
-     * Canonical layout and access-clearance keys stored in `book_attributes`.
-     *
-     * @var list<string>
-     */
-    public const NORMALISED_ATTRIBUTES = [
-        'container_width',
-        'nav_orientation',
-        'dock_edge',
-        'mobile_nav_mode',
-        'drawer_button_pos',
-        'drawer_open_edge',
-        'access_clearance',
-        'required_permission',
-    ];
 
     /**
      * Universal 7-Slot Layout Architecture cell names (6 visual Grid slots + 1 non-visual code slot).
@@ -57,12 +52,12 @@ class Book extends Model
     ];
 
     /**
-     * Permitted values for all six per-page layout flags stored in `book_attributes`.
+     * Permitted values for all six typed per-page layout flags.
      *
      * @var array<string, list<string>>
      */
     public const LAYOUT_FLAG_RULES = [
-        'container_width' => ['w-full', 'max-w-container'],
+        'container_width' => ['default', 'full', 'boxed'],
         'nav_orientation' => ['horizontal', 'vertical', 'dock'],
         'dock_edge' => ['left', 'right'],
         'mobile_nav_mode' => ['drawer', 'bottom_bar'],
@@ -90,6 +85,13 @@ class Book extends Model
         'is_published',
         'grid_id',
         'pack_slug',
+        'settings',
+        'container_width',
+        'nav_orientation',
+        'dock_edge',
+        'mobile_nav_mode',
+        'drawer_button_pos',
+        'drawer_open_edge',
     ];
 
     /**
@@ -98,13 +100,21 @@ class Book extends Model
     protected function casts(): array
     {
         return [
+            'book_url' => NormalisedUrlCast::class,
             'is_published' => 'boolean',
             'grid_id' => 'integer',
+            'settings' => AsArrayObject::class,
+            'container_width' => ContainerWidth::class,
+            'nav_orientation' => NavOrientation::class,
+            'dock_edge' => DockEdge::class,
+            'mobile_nav_mode' => MobileNavMode::class,
+            'drawer_button_pos' => DrawerButtonPosition::class,
+            'drawer_open_edge' => DrawerEdge::class,
         ];
     }
 
     /**
-     * Normalise any book URL to MOWS canonical leading-slash format.
+     * Normalise any book URL to canonical leading-slash format.
      */
     public static function normaliseUrl(string $url): string
     {
@@ -118,11 +128,7 @@ class Book extends Model
     }
 
     /**
-     * Return canonical baseline layout flags for a Book URL following the Zone Layout Profiles:
-     * - Public Portal (`/`): full-width, horizontal nav, end drawer trigger, right drawer
-     * - Story Reader (`/folios*`): boxed container, vertical nav, end trigger, left drawer
-     * - Admin Command Centre (`/admin*`): full-width, vertical nav, start trigger, right drawer
-     * - Standard Public / Member Pages: boxed container, horizontal nav, end trigger, right drawer
+     * Return canonical baseline layout flags for a Book URL following the Zone Layout Profiles.
      *
      * @return array<string, string>
      */
@@ -132,53 +138,77 @@ class Book extends Model
 
         if ($normalised === '/admin' || str_starts_with($normalised, '/admin/')) {
             return [
-                'container_width' => 'w-full',
-                'nav_orientation' => 'vertical',
-                'dock_edge' => 'left',
-                'mobile_nav_mode' => 'drawer',
-                'drawer_button_pos' => 'start',
-                'drawer_open_edge' => 'right',
+                'container_width' => ContainerWidth::Full->value,
+                'nav_orientation' => NavOrientation::Vertical->value,
+                'dock_edge' => DockEdge::Left->value,
+                'mobile_nav_mode' => MobileNavMode::Drawer->value,
+                'drawer_button_pos' => DrawerButtonPosition::Start->value,
+                'drawer_open_edge' => DrawerEdge::Right->value,
             ];
         }
 
         if ($normalised === '/folios' || str_starts_with($normalised, '/folios/')) {
             return [
-                'container_width' => 'max-w-container',
-                'nav_orientation' => 'vertical',
-                'dock_edge' => 'left',
-                'mobile_nav_mode' => 'drawer',
-                'drawer_button_pos' => 'end',
-                'drawer_open_edge' => 'left',
+                'container_width' => ContainerWidth::Boxed->value,
+                'nav_orientation' => NavOrientation::Vertical->value,
+                'dock_edge' => DockEdge::Left->value,
+                'mobile_nav_mode' => MobileNavMode::Drawer->value,
+                'drawer_button_pos' => DrawerButtonPosition::End->value,
+                'drawer_open_edge' => DrawerEdge::Left->value,
             ];
         }
 
         if ($normalised === '/') {
             return [
-                'container_width' => 'w-full',
-                'nav_orientation' => 'horizontal',
-                'dock_edge' => 'left',
-                'mobile_nav_mode' => 'drawer',
-                'drawer_button_pos' => 'end',
-                'drawer_open_edge' => 'right',
+                'container_width' => ContainerWidth::Full->value,
+                'nav_orientation' => NavOrientation::Horizontal->value,
+                'dock_edge' => DockEdge::Left->value,
+                'mobile_nav_mode' => MobileNavMode::Drawer->value,
+                'drawer_button_pos' => DrawerButtonPosition::End->value,
+                'drawer_open_edge' => DrawerEdge::Right->value,
             ];
         }
 
         return [
-            'container_width' => 'max-w-container',
-            'nav_orientation' => 'horizontal',
-            'dock_edge' => 'left',
-            'mobile_nav_mode' => 'drawer',
-            'drawer_button_pos' => 'end',
-            'drawer_open_edge' => 'right',
+            'container_width' => ContainerWidth::Boxed->value,
+            'nav_orientation' => NavOrientation::Horizontal->value,
+            'dock_edge' => DockEdge::Left->value,
+            'mobile_nav_mode' => MobileNavMode::Drawer->value,
+            'drawer_button_pos' => DrawerButtonPosition::End->value,
+            'drawer_open_edge' => DrawerEdge::Right->value,
         ];
     }
 
     /**
-     * Resolve and validate all six per-page layout flags from `book_attributes`.
+     * Backwards-compatible helper used by Controller::loadSystemBook() to apply
+     * typed layout flags and JSON settings cleanly onto an in-memory Book instance.
      *
-     * When `$strict` is true (Strict No-Fallback Rule), missing flags throw a
-     * RuntimeException instead of falling back to Zone Layout Profile defaults.
-     * Invalid non-empty values always throw a RuntimeException.
+     * @param  array<string, mixed>  $attributes
+     */
+    public function setAttrs(array $attributes): void
+    {
+        $settings = $this->settings ? $this->settings->getArrayCopy() : [];
+
+        foreach ($attributes as $key => $value) {
+            if (array_key_exists($key, self::LAYOUT_FLAG_RULES)) {
+                $normalised = match ($value) {
+                    'w-full' => ContainerWidth::Full->value,
+                    'max-w-container' => ContainerWidth::Boxed->value,
+                    default => $value,
+                };
+                $this->setAttribute($key, $normalised);
+            } else {
+                $settings[$key] = $value;
+            }
+        }
+
+        if ($settings !== []) {
+            $this->settings = $settings;
+        }
+    }
+
+    /**
+     * Resolve and validate all six per-page layout flags from typed columns.
      *
      * @return array{
      *     container_width: string,
@@ -197,13 +227,15 @@ class Book extends Model
         $resolved = [];
 
         foreach (self::LAYOUT_FLAG_RULES as $flag => $permittedValues) {
-            $raw = $this->getAttr($flag);
-            $value = $raw !== null ? trim((string) $raw) : '';
+            $raw = $this->getAttribute($flag);
+            $value = $raw instanceof BackedEnum
+                ? (string) $raw->value
+                : ($raw !== null ? trim((string) $raw) : '');
 
             if ($value === '') {
                 if ($strict) {
                     throw new RuntimeException(
-                        "Book [{$this->book_url}] is missing required layout flag [{$flag}] in book_attributes."
+                        "Book [{$this->book_url}] is missing required layout flag [{$flag}]."
                     );
                 }
 
@@ -227,7 +259,8 @@ class Book extends Model
      */
     public function accessClearance(): string
     {
-        $raw = strtolower(trim((string) $this->getAttr('access_clearance', 'public')));
+        $settings = $this->settings ? $this->settings->getArrayCopy() : [];
+        $raw = strtolower(trim((string) ($settings['access_clearance'] ?? 'public')));
 
         return in_array($raw, self::ACCESS_CLEARANCE_MODES, true) ? $raw : 'public';
     }
@@ -237,7 +270,8 @@ class Book extends Model
      */
     public function requiredPermission(): ?string
     {
-        $perm = trim((string) ($this->getAttr('required_permission') ?? ''));
+        $settings = $this->settings ? $this->settings->getArrayCopy() : [];
+        $perm = trim((string) ($settings['required_permission'] ?? ''));
 
         return $perm !== '' ? $perm : null;
     }
@@ -277,32 +311,35 @@ class Book extends Model
     /**
      * Query a book by one or more URLs, automatically enforcing leading slashes.
      *
+     * @param  Builder<Book>  $query
      * @param  string|array<int, string>  $urls
      */
-    public function scopeForUrl(Builder $query, string|array $urls): Builder
+    #[Scope]
+    protected function forUrl(Builder $query, string|array $urls): void
     {
         if (is_array($urls)) {
             $normalised = array_map(static fn (string $u): string => self::normaliseUrl($u), $urls);
+            $query->whereIn('book_url', $normalised);
 
-            return $query->whereIn('book_url', $normalised);
+            return;
         }
 
-        return $query->where('book_url', self::normaliseUrl($urls));
+        $query->where('book_url', self::normaliseUrl($urls));
     }
 
     /**
-     * Scope to published books with eager-loaded grid blocks, book attributes,
-     * and visible ordered modules with their default attributes.
+     * Scope to published books with eager-loaded grid blocks and visible ordered modules.
+     *
+     * @param  Builder<Book>  $query
      */
-    public function scopePublishedWithLayout(Builder $query): Builder
+    #[Scope]
+    protected function publishedWithLayout(Builder $query): void
     {
         // [FUTURE: Track 1 | PackBridgeService] Filter out disabled package books via pack_slug once Feature Pack Loader lands.
-        return $query->where('is_published', true)->with([
-            'attributes',
+        $query->where('is_published', true)->with([
             'grid.gridModules',
-            'modules' => function ($moduleQuery): void {
-                $moduleQuery->with('attributes')
-                    ->wherePivot('is_visible', true)
+            'modules' => static function ($moduleQuery): void {
+                $moduleQuery->wherePivot('is_visible', true)
                     ->orderBy('book_modules.module_sort_order');
             },
         ]);
@@ -310,20 +347,19 @@ class Book extends Model
 
     /**
      * Scope to Blank Core books (pack_slug is NULL) or books owned by a specific package slug.
+     *
+     * @param  Builder<Book>  $query
      */
-    public function scopeForPack(Builder $query, ?string $packSlug): Builder
+    #[Scope]
+    protected function forPack(Builder $query, ?string $packSlug): void
     {
-        return $packSlug === null
-            ? $query->whereNull('pack_slug')
-            : $query->where('pack_slug', $packSlug);
-    }
+        if ($packSlug === null) {
+            $query->whereNull('pack_slug');
 
-    /**
-     * Normalised key-value layout and clearance attributes belonging to this Book.
-     */
-    public function attributes(): HasMany
-    {
-        return $this->hasMany(BookAttribute::class, 'book_id');
+            return;
+        }
+
+        $query->where('pack_slug', $packSlug);
     }
 
     /**
@@ -355,6 +391,7 @@ class Book extends Model
                 'grid_module_id',
                 'module_sort_order',
                 'is_visible',
+                'settings',
             ])
             ->orderByPivot('module_sort_order', 'asc')
             ->withTimestamps();

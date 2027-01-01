@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Casts\NormalisedUrlCast;
+use App\Observers\TableOfContentObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Cache;
 
 /**
  * Represents a navigation link entry in the primary bar or Context Drawer.
@@ -16,6 +19,7 @@ use Illuminate\Support\Facades\Cache;
  * Entries with a NULL pack_slug belong to Pure Blank Core; package-owned entries
  * store their owning package slug so Core can hide disabled package links automatically.
  */
+#[ObservedBy(TableOfContentObserver::class)]
 class TableOfContent extends Model
 {
     public const CACHE_KEY = 'table_of_contents_all_array';
@@ -47,21 +51,11 @@ class TableOfContent extends Model
     {
         return [
             'parent_entry_id' => 'integer',
+            'destination_url' => NormalisedUrlCast::class,
             'group_sort_order' => 'integer',
             'entry_sort_order' => 'integer',
             'is_visible' => 'boolean',
         ];
-    }
-
-    protected static function booted(): void
-    {
-        static::saved(static function (): void {
-            Cache::forget(self::CACHE_KEY);
-        });
-
-        static::deleted(static function (): void {
-            Cache::forget(self::CACHE_KEY);
-        });
     }
 
     /**
@@ -82,21 +76,32 @@ class TableOfContent extends Model
     }
 
     /**
-     * Scope to visible navigation entries.
+     * Opt-in local scope to visible navigation entries.
+     *
+     * @param  Builder<TableOfContent>  $query
      */
-    public function scopeVisible(Builder $query): Builder
+    #[Scope]
+    protected function visible(Builder $query): void
     {
-        return $query->where('is_visible', true);
+        $query->where('is_visible', true);
     }
 
     /**
-     * Scope to Blank Core navigation entries (pack_slug is NULL) or entries owned by a specific package slug.
+     * Opt-in local scope to Blank Core navigation entries (pack_slug is NULL)
+     * or entries owned by a specific package slug.
+     *
+     * @param  Builder<TableOfContent>  $query
      */
-    public function scopeForPack(Builder $query, ?string $packSlug): Builder
+    #[Scope]
+    protected function forPack(Builder $query, ?string $packSlug): void
     {
         // [FUTURE: Track 1 | PackBridgeService] Filter out disabled package entries in TableOfContentsService once Feature Pack Loader lands.
-        return $packSlug === null
-            ? $query->whereNull('pack_slug')
-            : $query->where('pack_slug', $packSlug);
+        if ($packSlug === null) {
+            $query->whereNull('pack_slug');
+
+            return;
+        }
+
+        $query->where('pack_slug', $packSlug);
     }
 }

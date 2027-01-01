@@ -4,28 +4,33 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
-use App\Models\Traits\HasNormalisedAttributes;
+use App\Observers\UserObserver;
 use App\Services\PackBridgeService;
 use Carbon\Carbon;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Casts\AsArrayObject;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Cache;
-use Spatie\Permission\Models\Role;
+use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 use Throwable;
 
+#[ObservedBy(UserObserver::class)]
 #[Fillable([
     'name',
     'email',
     'password',
     'role',
+    'preferences',
+    'force_password_change',
+    'muted_until',
     'is_on_loa',
     'loa_return_date',
     'last_login_at',
@@ -41,17 +46,17 @@ use Throwable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasNormalisedAttributes, HasRoles, Notifiable;
+    use HasApiTokens, HasFactory, HasRoles, Notifiable;
 
     /**
-     * Eager-load user_attributes and Spatie roles by default to prevent N+1 queries.
+     * Eager-load Spatie roles by default to prevent N+1 queries.
      *
      * @var array<int, string>
      */
-    protected $with = ['attributes', 'roles'];
+    protected $with = ['roles'];
 
     /**
-     * Keys stored in the relational `user_attributes` table rather than `users` columns.
+     * Canonical preference keys stored in the native JSON `users.preferences` column.
      *
      * @var list<string>
      */
@@ -76,7 +81,7 @@ class User extends Authenticatable
     public const NORMALIZED_ATTRIBUTES = self::NORMALISED_ATTRIBUTES;
 
     /**
-     * Internal security, MFA, and moderation attribute keys blocked from UI/AJAX attribute writers and GDPR exports.
+     * Internal security, MFA, and moderation keys blocked from UI/AJAX writers and GDPR exports.
      *
      * @var list<string>
      */
@@ -94,12 +99,23 @@ class User extends Authenticatable
     ];
 
     /**
-     * Pending Spatie role queued via legacy $user->role assignment or fill().
+     * Pending Spatie role queued via legacy `$user->role` assignment or fill().
      */
     protected ?string $pendingSpatieRole = null;
 
     /**
-     * Determine whether an attribute key is protected from UI/AJAX writes and GDPR exports.
+     * Consume and clear any queued Spatie role name (invoked by UserObserver::saved()).
+     */
+    public function consumePendingSpatieRole(): ?string
+    {
+        $role = $this->pendingSpatieRole;
+        $this->pendingSpatieRole = null;
+
+        return $role;
+    }
+
+    /**
+     * Determine whether a preference key is protected from UI/AJAX writes and GDPR exports.
      *
      * Enforces:
      * 1. Blank Core security, MFA, and moderation keys (`PROTECTED_ATTRIBUTE_KEYS`)
@@ -155,11 +171,88 @@ class User extends Authenticatable
         return false;
     }
 
+    // -------------------------------------------------------------------------
+    // Native JSON Preference Helpers (Backwards-Compatible with getAttr/setAttr)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Read a preference value from `users.preferences` JSON with an optional default.
+     */
+    public function getAttr(string $key, mixed $default = null): mixed
+    {
+        $prefs = $this->preferences ? $this->preferences->getArrayCopy() : [];
+
+        return array_key_exists($key, $prefs) ? $prefs[$key] : $default;
+    }
+
+    /**
+     * Return all stored preference key-value pairs as a plain PHP array.
+     *
+     * @return array<string, mixed>
+     */
+    public function getAttrsArray(): array
+    {
+        return $this->preferences ? $this->preferences->getArrayCopy() : [];
+    }
+
+    /**
+     * Write a non-protected preference into `users.preferences` JSON and persist if saved.
+     */
+    public function setAttr(string $key, mixed $value): void
+    {
+        if (self::isProtectedAttributeKey($key)) {
+            return;
+        }
+
+        $this->stagePreference($key, $value);
+
+        if ($this->exists) {
+            $this->save();
+        }
+    }
+
+    /**
+     * Write an internal protected security/MFA/moderation key into `users.preferences`
+     * and persist immediately when the model exists in the database.
+     */
+    public function writeProtectedAttribute(string $key, ?string $value): void
+    {
+        $this->stagePreference($key, $value);
+
+        if ($this->exists) {
+            $this->save();
+        }
+    }
+
+    /**
+     * Stage a key-value update on the in-memory `preferences` ArrayObject.
+     */
+    protected function stagePreference(string $key, mixed $value): void
+    {
+        $prefs = $this->preferences ? $this->preferences->getArrayCopy() : [];
+
+        if ($value === null || $value === '') {
+            unset($prefs[$key]);
+        } else {
+            $prefs[$key] = is_bool($value) ? ($value ? '1' : '0') : $value;
+        }
+
+        $this->preferences = $prefs;
+    }
+
+    // -------------------------------------------------------------------------
+    // Forced Password Change & Local Password Helpers
+    // -------------------------------------------------------------------------
+
     /**
      * Determine whether the member must change a staff-issued temporary password.
      */
     public function requiresPasswordChange(): bool
     {
+        if ($this->force_password_change) {
+            return true;
+        }
+
         return filter_var($this->getAttr('force_password_change', false), FILTER_VALIDATE_BOOLEAN);
     }
 
@@ -168,6 +261,7 @@ class User extends Authenticatable
      */
     public function markForcePasswordChange(): void
     {
+        $this->force_password_change = true;
         $this->writeProtectedAttribute('force_password_change', '1');
     }
 
@@ -176,6 +270,7 @@ class User extends Authenticatable
      */
     public function clearForcePasswordChange(): void
     {
+        $this->force_password_change = false;
         $this->writeProtectedAttribute('force_password_change', '0');
     }
 
@@ -188,7 +283,7 @@ class User extends Authenticatable
     }
 
     // -------------------------------------------------------------------------
-    // TOTP Multi-Factor Authentication & Passkey Helpers (Protected Attributes)
+    // TOTP Multi-Factor Authentication & Passkey Helpers (Protected Preferences)
     // -------------------------------------------------------------------------
 
     /**
@@ -266,17 +361,18 @@ class User extends Authenticatable
         array $hashedBackupCodes,
         ?int $initialTimestep = null
     ): void {
-        $this->writeProtectedAttribute('totp_secret_encrypted', trim($encryptedSecret));
-        $this->writeProtectedAttribute('totp_enabled', '1');
-        $this->writeProtectedAttribute('totp_confirmed_at', now()->toIso8601String());
-        $this->writeProtectedAttribute(
-            'totp_backup_codes_json',
-            (string) json_encode(array_values($hashedBackupCodes))
-        );
-        $this->writeProtectedAttribute('totp_pending_secret_encrypted', '');
+        $this->stagePreference('totp_secret_encrypted', trim($encryptedSecret));
+        $this->stagePreference('totp_enabled', '1');
+        $this->stagePreference('totp_confirmed_at', now()->toIso8601String());
+        $this->stagePreference('totp_backup_codes_json', (string) json_encode(array_values($hashedBackupCodes)));
+        $this->stagePreference('totp_pending_secret_encrypted', '');
 
         if ($initialTimestep !== null) {
-            $this->writeProtectedAttribute('last_totp_timestep', (string) $initialTimestep);
+            $this->stagePreference('last_totp_timestep', (string) $initialTimestep);
+        }
+
+        if ($this->exists) {
+            $this->save();
         }
     }
 
@@ -285,12 +381,16 @@ class User extends Authenticatable
      */
     public function disableTotpMfa(): void
     {
-        $this->writeProtectedAttribute('totp_secret_encrypted', '');
-        $this->writeProtectedAttribute('totp_pending_secret_encrypted', '');
-        $this->writeProtectedAttribute('totp_enabled', '0');
-        $this->writeProtectedAttribute('totp_confirmed_at', '');
-        $this->writeProtectedAttribute('last_totp_timestep', '');
-        $this->writeProtectedAttribute('totp_backup_codes_json', '');
+        $this->stagePreference('totp_secret_encrypted', '');
+        $this->stagePreference('totp_pending_secret_encrypted', '');
+        $this->stagePreference('totp_enabled', '0');
+        $this->stagePreference('totp_confirmed_at', '');
+        $this->stagePreference('last_totp_timestep', '');
+        $this->stagePreference('totp_backup_codes_json', '');
+
+        if ($this->exists) {
+            $this->save();
+        }
     }
 
     /**
@@ -375,11 +475,19 @@ class User extends Authenticatable
         }
     }
 
+    // -------------------------------------------------------------------------
+    // Temporary Mute (Read-Only Suspension) Helpers
+    // -------------------------------------------------------------------------
+
     /**
-     * Return the Carbon expiry timestamp of an active Temporary Mute (Read-Only Suspension), or null.
+     * Return the Carbon expiry timestamp of an active Temporary Mute, or null.
      */
     public function mutedUntil(): ?Carbon
     {
+        if ($this->muted_until instanceof Carbon) {
+            return $this->muted_until;
+        }
+
         $raw = trim((string) ($this->getAttr('muted_until') ?? ''));
 
         if ($raw === '') {
@@ -421,8 +529,13 @@ class User extends Authenticatable
         $clampedHours = max(1, min(720, $hours));
         $expiresAt = now()->addHours($clampedHours);
 
-        $this->writeProtectedAttribute('muted_until', $expiresAt->toIso8601String());
-        $this->writeProtectedAttribute('mute_reason', $reason !== null ? trim($reason) : '');
+        $this->muted_until = $expiresAt;
+        $this->stagePreference('muted_until', $expiresAt->toIso8601String());
+        $this->stagePreference('mute_reason', $reason !== null ? trim($reason) : '');
+
+        if ($this->exists) {
+            $this->save();
+        }
 
         return $expiresAt;
     }
@@ -432,8 +545,13 @@ class User extends Authenticatable
      */
     public function clearTemporaryMute(): void
     {
-        $this->writeProtectedAttribute('muted_until', '');
-        $this->writeProtectedAttribute('mute_reason', '');
+        $this->muted_until = null;
+        $this->stagePreference('muted_until', '');
+        $this->stagePreference('mute_reason', '');
+
+        if ($this->exists) {
+            $this->save();
+        }
     }
 
     /**
@@ -446,34 +564,15 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'preferences' => AsArrayObject::class,
+            'force_password_change' => 'boolean',
+            'muted_until' => 'datetime',
         ];
     }
 
-    /**
-     * Boot Spatie role sync hooks for legacy `$user->role` assignment or fill().
-     * Normalised `user_attributes` staging and flushing is handled by HasNormalisedAttributes.
-     */
-    protected static function booted(): void
-    {
-        static::saving(static function (User $user): void {
-            if (array_key_exists('role', $user->attributes)) {
-                $user->pendingSpatieRole = $user->attributes['role'];
-                unset($user->attributes['role']);
-            }
-        });
-
-        static::saved(static function (User $user): void {
-            if ($user->pendingSpatieRole !== null) {
-                $roleName = $user->pendingSpatieRole;
-                $user->pendingSpatieRole = null;
-
-                $existingRole = Role::where('name', $roleName)->where('guard_name', 'web')->first();
-                if ($existingRole) {
-                    $user->syncRoles([$existingRole]);
-                }
-            }
-        });
-    }
+    // -------------------------------------------------------------------------
+    // Relationships
+    // -------------------------------------------------------------------------
 
     public function passkeys(): HasMany
     {
@@ -520,13 +619,8 @@ class User extends Authenticatable
         return $this->councilEvaluations();
     }
 
-    public function attributes(): HasMany
-    {
-        return $this->hasMany(UserAttribute::class, 'user_id');
-    }
-
     // -------------------------------------------------------------------------
-    // Transparent Eloquent Accessors & Mutators for Normalised Attributes
+    // Transparent Eloquent Accessors & Mutators for JSON Preferences
     // -------------------------------------------------------------------------
 
     protected function twitterHandle(): Attribute
@@ -534,7 +628,7 @@ class User extends Authenticatable
         return Attribute::make(
             get: fn () => $this->getAttr('twitter_handle'),
             set: function ($value): array {
-                $this->stageNormalisedAttribute('twitter_handle', $value);
+                $this->stagePreference('twitter_handle', $value);
 
                 return [];
             }
@@ -546,7 +640,7 @@ class User extends Authenticatable
         return Attribute::make(
             get: fn () => $this->getAttr('facebook_handle'),
             set: function ($value): array {
-                $this->stageNormalisedAttribute('facebook_handle', $value);
+                $this->stagePreference('facebook_handle', $value);
 
                 return [];
             }
@@ -558,7 +652,7 @@ class User extends Authenticatable
         return Attribute::make(
             get: fn () => $this->getAttr('discord_id'),
             set: function ($value): array {
-                $this->stageNormalisedAttribute('discord_id', $value);
+                $this->stagePreference('discord_id', $value);
 
                 return [];
             }
@@ -570,7 +664,7 @@ class User extends Authenticatable
         return Attribute::make(
             get: fn () => $this->getAttr('selected_skin'),
             set: function ($value): array {
-                $this->stageNormalisedAttribute('selected_skin', $value);
+                $this->stagePreference('selected_skin', $value);
 
                 return [];
             }
@@ -582,7 +676,7 @@ class User extends Authenticatable
         return Attribute::make(
             get: fn () => $this->getAttr('lexicon_version'),
             set: function ($value): array {
-                $this->stageNormalisedAttribute('lexicon_version', $value);
+                $this->stagePreference('lexicon_version', $value);
 
                 return [];
             }
@@ -594,7 +688,7 @@ class User extends Authenticatable
         return Attribute::make(
             get: fn () => filter_var($this->getAttr('is_on_loa', false), FILTER_VALIDATE_BOOLEAN),
             set: function ($value): array {
-                $this->stageNormalisedAttribute('is_on_loa', $value ? '1' : '0');
+                $this->stagePreference('is_on_loa', $value ? '1' : '0');
 
                 return [];
             }
@@ -610,7 +704,7 @@ class User extends Authenticatable
                 return $val ? Carbon::parse($val) : null;
             },
             set: function ($value): array {
-                $this->stageNormalisedAttribute(
+                $this->stagePreference(
                     'loa_return_date',
                     $value instanceof Carbon
                         ? $value->toDateString()
@@ -627,7 +721,7 @@ class User extends Authenticatable
         return Attribute::make(
             get: fn () => $this->getAttr('app_status', 'pending'),
             set: function ($value): array {
-                $this->stageNormalisedAttribute('app_status', $value ?? 'pending');
+                $this->stagePreference('app_status', $value ?? 'pending');
 
                 return [];
             }
@@ -639,7 +733,7 @@ class User extends Authenticatable
         return Attribute::make(
             get: fn () => filter_var($this->getAttr('content_shield_bypass', false), FILTER_VALIDATE_BOOLEAN),
             set: function ($value): array {
-                $this->stageNormalisedAttribute('content_shield_bypass', $value ? '1' : '0');
+                $this->stagePreference('content_shield_bypass', $value ? '1' : '0');
 
                 return [];
             }
@@ -655,7 +749,7 @@ class User extends Authenticatable
                 return $val ? Carbon::parse($val) : null;
             },
             set: function ($value): array {
-                $this->stageNormalisedAttribute(
+                $this->stagePreference(
                     'last_login_at',
                     $value instanceof Carbon
                         ? $value->toDateTimeString()
@@ -668,7 +762,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Virtual `role` accessor/mutator backed by existing Spatie Roles.
+     * Virtual `role` accessor/mutator backed by Spatie Roles.
      */
     protected function role(): Attribute
     {
@@ -696,8 +790,12 @@ class User extends Authenticatable
     {
         $returnDate = ($isOnLoa && $returnDateString) ? Carbon::parse($returnDateString)->startOfDay() : null;
 
-        $this->setAttr('is_on_loa', $isOnLoa);
-        $this->setAttr('loa_return_date', $returnDate ? $returnDate->toDateString() : null);
+        $this->stagePreference('is_on_loa', $isOnLoa ? '1' : '0');
+        $this->stagePreference('loa_return_date', $returnDate ? $returnDate->toDateString() : null);
+
+        if ($this->exists) {
+            $this->save();
+        }
 
         // Automatically determine LOA vs ELOA based on return date (> 30 days = ELOA)
         $targetCharacterStatus = 'active';

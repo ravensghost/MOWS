@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Services\RouteAliasService;
+use App\Models\Casts\NormalisedUrlCast;
+use App\Observers\RouteAliasObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Cache;
 
 /**
  * Stores Webmaster-configurable static, prefix, and parameterised URL aliases
  * decoupling immutable canonical routes from thematic display URLs.
  */
+#[ObservedBy(RouteAliasObserver::class)]
 class RouteAlias extends Model
 {
     public const CACHE_KEY = 'route_aliases';
@@ -35,6 +37,8 @@ class RouteAlias extends Model
     protected function casts(): array
     {
         return [
+            'canonical_path' => NormalisedUrlCast::class,
+            'alias_path' => NormalisedUrlCast::class,
             'is_redirect_canonical' => 'boolean',
             'is_active' => 'boolean',
         ];
@@ -53,24 +57,5 @@ class RouteAlias extends Model
         $collapsed = (string) preg_replace('#/+#', '/', '/'.ltrim($trimmed, '/'));
 
         return rtrim($collapsed, '/') ?: '/';
-    }
-
-    protected static function booted(): void
-    {
-        static::saving(static function (self $alias): void {
-            $alias->canonical_path = self::normalisePath((string) $alias->canonical_path);
-            $alias->alias_path = self::normalisePath((string) $alias->alias_path);
-        });
-
-        $flush = static function (): void {
-            Cache::forget(self::CACHE_KEY);
-
-            if (app()->bound(RouteAliasService::class)) {
-                app(RouteAliasService::class)->resetMemory();
-            }
-        };
-
-        static::saved($flush);
-        static::deleted($flush);
     }
 }

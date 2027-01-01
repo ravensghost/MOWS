@@ -4,30 +4,26 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Models\Traits\HasNormalisedAttributes;
+use App\Policies\BookPolicy;
+use Illuminate\Database\Eloquent\Attributes\UsePolicy;
+use Illuminate\Database\Eloquent\Casts\AsArrayObject;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
 /**
  * First-class Eloquent Pivot model for `book_modules`, storing per-Book
- * module placement alongside normalised key-value settings and two-part
- * access clearance in `book_module_attributes`.
+ * module placement alongside native JSON `settings` and two-part access clearance.
  */
+#[UsePolicy(BookPolicy::class)]
 class BookModule extends Pivot
 {
-    use HasNormalisedAttributes;
-
-    /**
-     * `book_modules` uses an auto-incrementing `id` primary key referenced by `book_module_attributes`.
-     */
     public $incrementing = true;
 
     protected $table = 'book_modules';
 
     /**
-     * Reserved clearance metadata keys stored in `book_module_attributes`
+     * Reserved clearance metadata keys stored in `settings`
      * that are excluded from module display settings (`configAttributesArray()`).
      *
      * @var list<string>
@@ -46,6 +42,7 @@ class BookModule extends Pivot
         'grid_module_id',
         'module_sort_order',
         'is_visible',
+        'settings',
     ];
 
     /**
@@ -59,49 +56,33 @@ class BookModule extends Pivot
             'grid_module_id' => 'integer',
             'module_sort_order' => 'integer',
             'is_visible' => 'boolean',
+            'settings' => AsArrayObject::class,
         ];
     }
 
-    /**
-     * The Book this module instance is attached to.
-     */
     public function book(): BelongsTo
     {
         return $this->belongsTo(Book::class, 'book_id');
     }
 
-    /**
-     * The Module template attached by this pivot row.
-     */
     public function module(): BelongsTo
     {
         return $this->belongsTo(Module::class, 'module_id');
     }
 
-    /**
-     * The GridModule cell this module instance occupies.
-     */
     public function gridModule(): BelongsTo
     {
         return $this->belongsTo(GridModule::class, 'grid_module_id');
     }
 
     /**
-     * Normalised key-value attributes belonging to this BookModule placement.
-     */
-    public function attributes(): HasMany
-    {
-        return $this->hasMany(BookModuleAttribute::class, 'book_module_id');
-    }
-
-    /**
      * Return only display configuration attributes (excluding clearance metadata keys).
      *
-     * @return array<string, ?string>
+     * @return array<string, mixed>
      */
     public function configAttributesArray(): array
     {
-        $all = $this->getAttrsArray();
+        $all = $this->settings ? $this->settings->getArrayCopy() : [];
 
         foreach (self::CLEARANCE_ATTRIBUTE_KEYS as $reserved) {
             unset($all[$reserved]);
@@ -111,7 +92,7 @@ class BookModule extends Pivot
     }
 
     /**
-     * Transparent accessor exposing `book_module_attributes` config pairs via `$pivot->book_config`.
+     * Transparent accessor exposing display config pairs via `$pivot->book_config`.
      */
     protected function bookConfig(): Attribute
     {
@@ -126,7 +107,11 @@ class BookModule extends Pivot
     protected function accessClearance(): Attribute
     {
         return Attribute::make(
-            get: fn (): string => strtolower(trim((string) $this->getAttr('access_clearance', 'public'))) ?: 'public',
+            get: function (): string {
+                $all = $this->settings ? $this->settings->getArrayCopy() : [];
+
+                return strtolower(trim((string) ($all['access_clearance'] ?? 'public'))) ?: 'public';
+            },
         );
     }
 
@@ -137,7 +122,8 @@ class BookModule extends Pivot
     {
         return Attribute::make(
             get: function (): ?string {
-                $perm = trim((string) ($this->getAttr('required_permission') ?? ''));
+                $all = $this->settings ? $this->settings->getArrayCopy() : [];
+                $perm = trim((string) ($all['required_permission'] ?? ''));
 
                 return $perm !== '' ? $perm : null;
             },

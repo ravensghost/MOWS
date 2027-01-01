@@ -4,12 +4,18 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Observers\GridObserver;
+use App\Policies\GridPolicy;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Represents a structural cell (column/row span slot) within a Grid layout.
  */
+#[ObservedBy(GridObserver::class)]
+#[UsePolicy(GridPolicy::class)]
 class GridModule extends Model
 {
     protected $table = 'grid_modules';

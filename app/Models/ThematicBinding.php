@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Observers\ThematicBindingObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Casts\AsArrayObject;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Cache;
 
 /**
  * Represents an installed thematic skin package (ThematicBinding)
- * with directory resolution, global default flags, and custom head injection.
+ * with directory resolution, global default flags, typed per-skin header
+ * visibility toggles, native JSON settings, and custom head injection.
  */
+#[ObservedBy(ThematicBindingObserver::class)]
 class ThematicBinding extends Model
 {
     public const CACHE_KEY = 'skin_default';
@@ -27,6 +31,10 @@ class ThematicBinding extends Model
         'is_active',
         'is_global_default',
         'custom_head_injection',
+        'settings',
+        'header_show_banner',
+        'header_show_logo',
+        'header_show_title',
     ];
 
     /**
@@ -37,19 +45,10 @@ class ThematicBinding extends Model
         return [
             'is_active' => 'boolean',
             'is_global_default' => 'boolean',
+            'settings' => AsArrayObject::class,
+            'header_show_banner' => 'boolean',
+            'header_show_logo' => 'boolean',
+            'header_show_title' => 'boolean',
         ];
-    }
-
-    /**
-     * Automatically flush cached default skin payloads whenever a skin record changes.
-     */
-    protected static function booted(): void
-    {
-        $flushCache = static function (): void {
-            Cache::forget(self::CACHE_KEY);
-        };
-
-        static::saved($flushCache);
-        static::deleted($flushCache);
     }
 }
