@@ -352,15 +352,9 @@ class RouteAliasService
      */
     protected function applyPattern(string $sourcePattern, string $targetPattern, string $subjectPath): ?string
     {
-        $regex = preg_replace_callback(
-            '/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/',
-            static fn (array $m): string => '(?P<'.$m[1].'>[^/]+)',
-            preg_quote($sourcePattern, '#')
-        );
-
-        // Undo preg_quote escaping around our placeholder braces before substituting
         $escapedSegments = explode('/', trim($sourcePattern, '/'));
         $regexParts = [];
+
         foreach ($escapedSegments as $segment) {
             if (preg_match('/^\{([a-zA-Z_][a-zA-Z0-9_]*)\}$/', $segment, $m)) {
                 $regexParts[] = '(?P<'.$m[1].'>[^/]+)';

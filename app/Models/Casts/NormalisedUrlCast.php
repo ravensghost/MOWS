@@ -8,7 +8,8 @@ use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Enforces leading-slash URL normalisation for Books, RouteAliases, and TableOfContents.
+ * Enforces leading-slash, duplicate-slash-collapsed, trailing-slash-free URL
+ * normalisation for Books, RouteAliases, and TableOfContents.
  *
  * @implements CastsAttributes<string|null, string|null>
  */
@@ -43,7 +44,7 @@ final class NormalisedUrlCast implements CastsAttributes
     }
 
     /**
-     * Normalise internal paths to start with a single leading slash.
+     * Normalise internal paths to start with a single leading slash and no trailing slash (except '/').
      */
     private function normalise(string $raw): string
     {
@@ -64,6 +65,8 @@ final class NormalisedUrlCast implements CastsAttributes
             return $trimmed;
         }
 
-        return '/'.ltrim($trimmed, '/');
+        $collapsed = (string) preg_replace('#/+#', '/', '/'.ltrim($trimmed, '/'));
+
+        return rtrim($collapsed, '/') ?: '/';
     }
 }

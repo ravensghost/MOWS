@@ -100,7 +100,7 @@ class ThematicBindingService
         ?array $headerToggles = null
     ): ThematicBinding {
         if ($this->isDemoMode()) {
-            throw new DemoModeRestrictedException();
+            throw new DemoModeRestrictedException;
         }
 
         $updatePayload = [
@@ -151,7 +151,7 @@ class ThematicBindingService
     public function activateSkin(ThematicBinding $thematicBinding): ThematicBinding
     {
         if ($this->isDemoMode()) {
-            throw new DemoModeRestrictedException();
+            throw new DemoModeRestrictedException;
         }
 
         // Bulk query()->update() bypasses model events; updating the target model triggers ThematicBindingObserver.
@@ -170,10 +170,10 @@ class ThematicBindingService
     public function uploadSkinPackage(UploadedFile $file): ThematicBinding
     {
         if ($this->isDemoMode()) {
-            throw new DemoModeRestrictedException();
+            throw new DemoModeRestrictedException;
         }
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         if ($zip->open((string) $file->getRealPath()) !== true) {
             throw new RuntimeException(
                 lexicon('msg_ThematicBindings_ZipExtractError', 'Failed to extract the zip archive.')
@@ -241,7 +241,7 @@ class ThematicBindingService
         $zipFileName = $thematicBinding->directory_name.'_export.zip';
         $zipFilePath = storage_path('app/public/'.$zipFileName);
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         if ($zip->open($zipFilePath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             return null;
         }

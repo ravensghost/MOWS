@@ -276,26 +276,27 @@ abstract class TestCase extends BaseTestCase
             ];
 
             foreach ($books as $bookUrl => $bookTitle) {
+                $defaults = Book::defaultLayoutAttributesForUrl($bookUrl);
+
                 $book = Book::firstOrCreate(
                     ['book_url' => $bookUrl],
-                    [
+                    array_merge([
                         'book_title' => $bookTitle,
                         'is_published' => true,
                         'grid_id' => $grid->id,
-                    ]
+                    ], $defaults)
                 );
 
-                $existingFlags = $book->getAttrsArray();
-                $missingFlags = [];
-
-                foreach (Book::defaultLayoutAttributesForUrl($bookUrl) as $flagKey => $flagDefault) {
-                    if (! isset($existingFlags[$flagKey]) || trim((string) $existingFlags[$flagKey]) === '') {
-                        $missingFlags[$flagKey] = $flagDefault;
+                $dirty = false;
+                foreach ($defaults as $flagKey => $flagDefault) {
+                    if ($book->getAttribute($flagKey) === null) {
+                        $book->setAttribute($flagKey, $flagDefault);
+                        $dirty = true;
                     }
                 }
 
-                if ($missingFlags !== []) {
-                    $book->setAttrs($missingFlags);
+                if ($dirty) {
+                    $book->save();
                 }
             }
         });

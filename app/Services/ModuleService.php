@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Contracts\ModuleDataSourceProvider;
+use App\Enums\ModuleRenderMode;
 use App\Models\BookModule;
 use App\Models\Module;
 use Illuminate\Database\Schema\Blueprint;
@@ -18,7 +20,7 @@ use Symfony\Component\Finder\SplFileInfo;
  * Central Blank Core Site-to-Grid-Module interface.
  *
  * Handles owner-scoped @ModuleManifest discovery, allowlisted drop-in schema
- * synchronisation, two-part access_clearance gating, normalised $moduleSettings
+ * synchronisation, two-part access_clearance gating, native JSON $moduleSettings
  * merging, PackBridgeService moduleHydrators execution, and safe missing-view skipping.
  */
 class ModuleService
@@ -102,16 +104,15 @@ class ModuleService
                     }
                 }
 
-                $module = Module::updateOrCreate(
+                Module::updateOrCreate(
                     ['module_token' => $moduleToken],
                     [
                         'module_title' => $manifest['module_title']
                             ?? $manifest['name']
                             ?? Str::title(str_replace('_', ' ', $moduleToken)),
+                        'default_settings' => $defaultSettings,
                     ]
                 );
-
-                $module->syncAttrs($defaultSettings);
 
                 if (isset($manifest['schema']) && is_array($manifest['schema'])) {
                     $pendingSchemas[] = $manifest['schema'];
@@ -137,7 +138,7 @@ class ModuleService
 
     /**
      * Resolve a Book-attached Module for rendering inside <x-grid-wrapper>,
-     * enforcing two-part access clearance, view existence, merged key-value settings,
+     * enforcing two-part access clearance, view existence, merged JSON settings,
      * and PackBridgeService module hydration.
      *
      * @return array{view: string, settings: array<string, mixed>, hydrated: array<string, mixed>}|null
@@ -149,19 +150,22 @@ class ModuleService
         }
 
         $defaultSettings = $module instanceof Module
-            ? $module->getAttrsArray()
-            : $this->decodeSettings($module->module_default_settings ?? []);
+            ? ($module->default_settings ? $module->default_settings->getArrayCopy() : [])
+            : $this->decodeSettings($module->module_default_settings ?? $module->default_settings ?? []);
 
         $pivot = $module->pivot ?? null;
         $bookConfig = $pivot instanceof BookModule
             ? $pivot->configAttributesArray()
-            : $this->decodeSettings($pivot->book_config ?? []);
+            : $this->decodeSettings($pivot->book_config ?? $pivot->settings ?? []);
 
         $mergedSettings = array_merge($defaultSettings, $bookConfig);
         $canonicalToken = self::MODULE_ALIASES[(string) $module->module_token] ?? (string) $module->module_token;
 
+        $isDeclarative = ($module instanceof Module && $module->render_mode === ModuleRenderMode::Declarative)
+            || ($mergedSettings['render_mode'] ?? null) === ModuleRenderMode::Declarative->value;
+
         // Lightweight Declarative Module Runtime Renderer (zero raw PHP/HTML)
-        if (($mergedSettings['render_mode'] ?? null) === 'declarative') {
+        if ($isDeclarative) {
             $blueprint = $this->loadDeclarativeBlueprint($canonicalToken);
             if ($blueprint === null) {
                 return null;
@@ -310,8 +314,10 @@ class ModuleService
     protected function collectScannableModuleFiles(string $basePath): array
     {
         $files = [];
-        $scanDirectories = [$basePath.DIRECTORY_SEPARATOR.'core',
-            $basePath.DIRECTORY_SEPARATOR.'custom', $basePath,
+        $scanDirectories = [
+            $basePath.DIRECTORY_SEPARATOR.'core',
+            $basePath.DIRECTORY_SEPARATOR.'custom',
+            $basePath,
         ];
 
         $packBridge = app(PackBridgeService::class);
@@ -445,8 +451,10 @@ class ModuleService
             'json' => $table->json($colName),
             'timestamp' => $table->timestamp($colName),
             'date' => $table->date($colName),
-            'decimal' => $table->decimal($colName,
-                (int) ($colSpec['precision'] ?? 8), (int) ($colSpec['scale'] ?? 2)
+            'decimal' => $table->decimal(
+                $colName,
+                (int) ($colSpec['precision'] ?? 8),
+                (int) ($colSpec['scale'] ?? 2)
             ),
             default => $table->string($colName),
         };
@@ -518,14 +526,21 @@ class ModuleService
         $user = auth()->user();
 
         foreach (app(PackBridgeService::class)->getProviders('ModuleDataSourceProvider') as $provider) {
-            if (! method_exists($provider, 'supportsDataSource') || ! method_exists($provider, 'fetchDataSource')) {
-                continue;
+            if ($provider instanceof ModuleDataSourceProvider && $provider->sourceKey() === $sourceKey) {
+                $rows = $provider->resolveData([
+                    'settings' => $settings,
+                    'user' => $user,
+                ]);
+
+                return array_values($rows);
             }
 
-            if ($provider->supportsDataSource($sourceKey)) {
-                $rows = $provider->fetchDataSource($sourceKey, $settings, $user);
+            if (method_exists($provider, 'supportsDataSource') && method_exists($provider, 'fetchDataSource')) {
+                if ($provider->supportsDataSource($sourceKey)) {
+                    $rows = $provider->fetchDataSource($sourceKey, $settings, $user);
 
-                return is_array($rows) ? array_values($rows) : [];
+                    return is_array($rows) ? array_values($rows) : [];
+                }
             }
         }
 
