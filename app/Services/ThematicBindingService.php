@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\DemoModeRestrictedException;
+use App\Exceptions\UnsafeAssetException;
 use App\Models\ThematicBinding;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -17,7 +19,8 @@ use ZipArchive;
 /**
  * Orchestrates Blank Core Thematic Bindings (Skins): active skin resolution,
  * engine-built theme.css compilation with protected Custom Skin CSS preservation,
- * skin activation, SVG-sanitised ZIP import, and forward-slash normalised ZIP export.
+ * per-skin header visibility toggles, skin activation, SVG-sanitised ZIP import,
+ * and forward-slash normalised ZIP export.
  */
 class ThematicBindingService
 {
@@ -27,14 +30,24 @@ class ThematicBindingService
     ) {}
 
     /**
-     * Retrieve the cached global default skin as a plain object (Laravel 13 array-cache safe).
+     * Retrieve the cached global default skin as a plain object (Laravel 13 array-cache safe),
+     * always including typed per-skin header visibility booleans.
      */
     public function getDefaultSkin(): ?object
     {
         $activeSkinArray = Cache::rememberForever(ThematicBinding::CACHE_KEY, static function (): ?array {
             $skin = ThematicBinding::where('is_global_default', 1)->first();
 
-            return $skin ? $skin->toArray() : null;
+            if (! $skin) {
+                return null;
+            }
+
+            $payload = $skin->toArray();
+            $payload['header_show_banner'] = (bool) ($skin->header_show_banner ?? true);
+            $payload['header_show_logo'] = (bool) ($skin->header_show_logo ?? true);
+            $payload['header_show_title'] = (bool) ($skin->header_show_title ?? true);
+
+            return $payload;
         });
 
         return $activeSkinArray ? (object) $activeSkinArray : null;
@@ -72,20 +85,41 @@ class ThematicBindingService
     }
 
     /**
-     * Save custom head injection and recompile the engine-built theme.css file,
-     * preserving any protected Custom Skin CSS marker block inside `@layer skin`.
+     * Save custom head injection, optional per-skin header visibility toggles,
+     * and recompile the engine-built theme.css file, preserving any protected
+     * Custom Skin CSS marker block inside `@layer skin`.
      *
      * @param  array<string, mixed>  $themeVars
+     * @param  array<string, bool>|null  $headerToggles
      */
     public function saveActiveSkinCss(
         ThematicBinding $defaultSkin,
         array $themeVars,
         ?string $customHeadInjection,
-        ?string $customSkinCss = null
+        ?string $customSkinCss = null,
+        ?array $headerToggles = null
     ): ThematicBinding {
-        $defaultSkin->update([
+        if ($this->isDemoMode()) {
+            throw new DemoModeRestrictedException();
+        }
+
+        $updatePayload = [
             'custom_head_injection' => $customHeadInjection,
-        ]);
+        ];
+
+        if ($headerToggles !== null) {
+            if (array_key_exists('header_show_banner', $headerToggles)) {
+                $updatePayload['header_show_banner'] = (bool) $headerToggles['header_show_banner'];
+            }
+            if (array_key_exists('header_show_logo', $headerToggles)) {
+                $updatePayload['header_show_logo'] = (bool) $headerToggles['header_show_logo'];
+            }
+            if (array_key_exists('header_show_title', $headerToggles)) {
+                $updatePayload['header_show_title'] = (bool) $headerToggles['header_show_title'];
+            }
+        }
+
+        $defaultSkin->update($updatePayload);
 
         $cssPath = $this->skinCssPath((string) $defaultSkin->directory_name);
         $dir = dirname($cssPath);
@@ -105,7 +139,7 @@ class ThematicBindingService
 
         file_put_contents($cssPath, $cssContent);
 
-        // Advance updated_at so concurrent theme.css edits are detected even if custom_head_injection is unchanged.
+        // Advance updated_at so concurrent theme.css edits are detected even if DB columns are unchanged.
         $defaultSkin->touch();
 
         return $defaultSkin->fresh();
@@ -116,7 +150,11 @@ class ThematicBindingService
      */
     public function activateSkin(ThematicBinding $thematicBinding): ThematicBinding
     {
-        // Bulk query()->update() bypasses Eloquent model events, so update() on the target model fires booted() flush.
+        if ($this->isDemoMode()) {
+            throw new DemoModeRestrictedException();
+        }
+
+        // Bulk query()->update() bypasses model events; updating the target model triggers ThematicBindingObserver.
         ThematicBinding::query()->update(['is_global_default' => 0]);
         $thematicBinding->update(['is_global_default' => 1]);
 
@@ -124,13 +162,18 @@ class ThematicBindingService
     }
 
     /**
-     * Extract, SVG-sanitise, wrap imported theme.css in `@layer skin`, and register a Skin ZIP package.
+     * Extract, SVG-sanitise, wrap imported theme.css in `@layer skin`, read optional
+     * skin.json metadata/header toggles, and register a Skin ZIP package.
      *
-     * @throws ValidationException|RuntimeException
+     * @throws DemoModeRestrictedException|UnsafeAssetException|RuntimeException
      */
     public function uploadSkinPackage(UploadedFile $file): ThematicBinding
     {
-        $zip = new ZipArchive;
+        if ($this->isDemoMode()) {
+            throw new DemoModeRestrictedException();
+        }
+
+        $zip = new ZipArchive();
         if ($zip->open((string) $file->getRealPath()) !== true) {
             throw new RuntimeException(
                 lexicon('msg_ThematicBindings_ZipExtractError', 'Failed to extract the zip archive.')
@@ -148,7 +191,11 @@ class ThematicBindingService
         } catch (ValidationException $e) {
             File::deleteDirectory($extractPath);
 
-            throw $e;
+            throw new UnsafeAssetException(
+                message: $e->getMessage() ?: 'Skin package contains unsafe SVG markup.',
+                reason: 'svg_sanitisation_failed',
+                previous: $e,
+            );
         }
 
         // Re-wrap imported unlayered theme.css inside @layer skin so cascade order is preserved
@@ -162,20 +209,26 @@ class ThematicBindingService
             }
         }
 
+        // Read optional skin.json manifest for title, version, and header visibility defaults
+        $manifest = $this->readSkinManifest($extractPath);
+
         Cache::forget('fonts_manifest');
 
         return ThematicBinding::create([
-            'binding_title' => 'Imported Skin ('.date('M d, Y').')',
+            'binding_title' => (string) ($manifest['binding_title'] ?? ('Imported Skin ('.date('M d, Y').')')),
             'directory_name' => $directoryName,
-            'package_version' => '1.0',
+            'package_version' => (string) ($manifest['package_version'] ?? '1.0'),
             'is_active' => 1,
             'is_global_default' => 0,
+            'header_show_banner' => (bool) ($manifest['header_show_banner'] ?? true),
+            'header_show_logo' => (bool) ($manifest['header_show_logo'] ?? true),
+            'header_show_title' => (bool) ($manifest['header_show_title'] ?? true),
         ]);
     }
 
     /**
-     * Package a skin directory into a temporary ZIP archive with forward-slash
-     * normalised paths for Windows-to-Linux portability.
+     * Package a skin directory (including a fresh skin.json manifest with header
+     * visibility toggles) into a temporary ZIP archive with forward-slash paths.
      */
     public function exportSkinPackage(ThematicBinding $thematicBinding): ?string
     {
@@ -188,7 +241,7 @@ class ThematicBindingService
         $zipFileName = $thematicBinding->directory_name.'_export.zip';
         $zipFilePath = storage_path('app/public/'.$zipFileName);
 
-        $zip = new ZipArchive;
+        $zip = new ZipArchive();
         if ($zip->open($zipFilePath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             return null;
         }
@@ -203,8 +256,24 @@ class ThematicBindingService
                 $filePath = (string) $file->getRealPath();
                 $relativePath = substr($filePath, strlen($folderPath) + 1);
                 $normalisedPath = str_replace('\\', '/', $relativePath);
+                if (strtolower($normalisedPath) === 'skin.json') {
+                    continue;
+                }
                 $zip->addFile($filePath, $normalisedPath);
             }
+        }
+
+        $skinJson = json_encode([
+            'binding_title' => $thematicBinding->binding_title,
+            'directory_name' => $thematicBinding->directory_name,
+            'package_version' => $thematicBinding->package_version,
+            'header_show_banner' => (bool) ($thematicBinding->header_show_banner ?? true),
+            'header_show_logo' => (bool) ($thematicBinding->header_show_logo ?? true),
+            'header_show_title' => (bool) ($thematicBinding->header_show_title ?? true),
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+        if (is_string($skinJson)) {
+            $zip->addFromString('skin.json', $skinJson);
         }
 
         $zip->close();
@@ -218,5 +287,27 @@ class ThematicBindingService
     public function skinCssPath(string $directoryName): string
     {
         return public_path('skins/'.$directoryName.'/css/theme.css');
+    }
+
+    /**
+     * Read optional skin.json metadata from an extracted skin directory.
+     *
+     * @return array<string, mixed>
+     */
+    private function readSkinManifest(string $extractPath): array
+    {
+        $manifestPath = $extractPath.DIRECTORY_SEPARATOR.'skin.json';
+        if (! is_file($manifestPath)) {
+            return [];
+        }
+
+        $decoded = json_decode((string) file_get_contents($manifestPath), true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    private function isDemoMode(): bool
+    {
+        return filter_var(config('app.demo_mode', false), FILTER_VALIDATE_BOOLEAN);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\BookResource;
 use App\Models\Book;
 use App\Models\Bulletin;
 use App\Models\Folio;
@@ -30,7 +31,7 @@ class PortalController extends Controller
     ) {}
 
     /**
-     * Display a published Book by its URL slug.
+     * Display a published Book by its URL slug (or return BookResource JSON when requested).
      */
     public function showBook(Request $request, string $bookUrl = '/'): ViewContract|RedirectResponse|JsonResponse
     {
@@ -38,6 +39,13 @@ class PortalController extends Controller
 
         if ($resolved instanceof RedirectResponse || $resolved instanceof JsonResponse) {
             return $resolved;
+        }
+
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return $this->jsonSuccess(
+                __('Book retrieved successfully.'),
+                BookResource::make($resolved['book']),
+            );
         }
 
         return view('book', $resolved);
@@ -149,7 +157,7 @@ class PortalController extends Controller
         $bulletins = null;
         if (! empty(array_intersect(['bulletins', 'module_bulletins', 'news'], $moduleTokens))) {
             $bulletins = Bulletin::with([
-                'author' => static fn ($q) => $q->without(['attributes', 'roles'])->select('id', 'name'),
+                'author' => static fn ($q) => $q->without(['roles'])->select('id', 'name'),
             ])
                 ->orderBy('published_at', 'desc')
                 ->take(5)

@@ -40,10 +40,10 @@ class TableOfContentsService
         }
 
         return Cache::rememberForever(TableOfContent::CACHE_KEY, static function (): array {
-            return TableOfContent::orderBy('group_sort_order')
+            return TableOfContent::visible()
+                ->orderBy('group_sort_order')
                 ->orderBy('group_title')
                 ->orderBy('entry_sort_order')
-                ->where('is_visible', true)
                 ->get()
                 ->toArray();
         });
