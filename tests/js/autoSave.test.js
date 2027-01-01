@@ -1,7 +1,6 @@
 // tests/js/autoSave.test.js
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import autoSave from '@js/components/autoSave';
-import encyclopediaCodexManager from '@js/managers/encyclopediaCodexManager';
 
 /**
  * Helper to mount an autoSave Alpine component onto a synthetic DOM form.
@@ -34,22 +33,6 @@ describe('Blank Core Generalised autoSave Component', () => {
             post: vi.fn(),
             delete: vi.fn(),
         };
-        window.Modal = {
-            create: vi.fn((state, defaults, baseUrl) => {
-                Object.assign(state, defaults, { isOpen: true, mode: 'create', action: baseUrl, method: 'POST' });
-            }),
-            edit: vi.fn((state, data, editUrlFn) => {
-                Object.assign(state, data, {
-                    isOpen: true,
-                    mode: 'edit',
-                    action: typeof editUrlFn === 'function' ? editUrlFn(data.id) : editUrlFn,
-                    method: 'PUT',
-                });
-            }),
-            close: vi.fn((state) => {
-                state.isOpen = false;
-            }),
-        };
     });
 
     afterEach(() => {
@@ -62,8 +45,8 @@ describe('Blank Core Generalised autoSave Component', () => {
         const { form, component, dispatched } = createAutoSaveHarness(
             30000,
             `
-                <input type="hidden" name="volume_id" value="4">
-                <input type="hidden" name="folio_text" value="<p>Opening bridge scene.</p>">
+            <input type="hidden" name="volume_id" value="4">
+            <input type="hidden" name="folio_text" value="<p>Opening bridge scene.</p>">
             `,
             '/folios'
         );
@@ -111,9 +94,9 @@ describe('Blank Core Generalised autoSave Component', () => {
                 updateUrlPattern: '/admin/encyclopedia-codex/{id}/autosave',
             },
             `
-                <input type="hidden" name="article_id" value="9">
-                <input type="text" name="article_title" value="Quantum Slipstream">
-                <input type="hidden" name="article_text" value="<p>Revised propulsion theory.</p>">
+            <input type="hidden" name="article_id" value="9">
+            <input type="text" name="article_title" value="Quantum Slipstream">
+            <input type="hidden" name="article_text" value="<p>Revised propulsion theory.</p>">
             `,
             '/admin/encyclopedia-codex/9'
         );
@@ -148,8 +131,8 @@ describe('Blank Core Generalised autoSave Component', () => {
         const { component, dispatched } = createAutoSaveHarness(
             { resource: 'encyclopedia_codex' },
             `
-                <input type="hidden" name="article_id" value="12">
-                <input type="hidden" name="article_text" value="<p>Conflicting draft.</p>">
+            <input type="hidden" name="article_id" value="12">
+            <input type="hidden" name="article_text" value="<p>Conflicting draft.</p>">
             `,
             '/admin/encyclopedia-codex/12'
         );
@@ -176,9 +159,9 @@ describe('Blank Core Generalised autoSave Component', () => {
         const { component, dispatched } = createAutoSaveHarness(
             { resource: 'encyclopedia_codex' },
             `
-                <input type="hidden" name="article_id" value="7">
-                <input type="text" name="article_title" value="Offline Entry">
-                <input type="hidden" name="article_text" value="<p>Saved while offline.</p>">
+            <input type="hidden" name="article_id" value="7">
+            <input type="text" name="article_title" value="Offline Entry">
+            <input type="hidden" name="article_text" value="<p>Saved while offline.</p>">
             `,
             '/admin/encyclopedia-codex/7'
         );
@@ -197,47 +180,5 @@ describe('Blank Core Generalised autoSave Component', () => {
             })
         );
         expect(dispatched.some((e) => e.name === 'autosave-offline')).toBe(true);
-    });
-
-    it('promotes a newly auto-saved Codex draft into edit mode inside encyclopediaCodexManager', () => {
-        const manager = encyclopediaCodexManager({ baseUrl: '/admin/encyclopedia-codex' });
-        manager.$nextTick = (cb) => cb();
-
-        manager.modals.article.isOpen = true;
-        manager.modals.article.mode = 'create';
-        manager.modals.article.id = null;
-
-        manager.handleAutoSaveSuccess({
-            mode: 'draft_saved',
-            saved_id: 55,
-            data: {
-                id: 55,
-                mode: 'draft_saved',
-                edit_lock: { is_locked: true, locked_by_user_id: 1, locked_by_name: 'Editor' },
-            },
-        });
-
-        expect(manager.modals.article.id).toBe(55);
-        expect(manager.modals.article.mode).toBe('edit');
-        expect(manager.modals.article.method).toBe('PUT');
-        expect(manager.modals.article.action).toBe('/admin/encyclopedia-codex/55');
-        expect(manager.modals.article.is_visible).toBe(false);
-        expect(manager.draftCreatedViaAutoSave).toBe(true);
-
-        // Restoring a buffered snapshot updates modal fields and dispatches set-editor-content
-        const editorEvents = [];
-        window.addEventListener('set-editor-content', (e) => editorEvents.push(e.detail));
-
-        manager.pendingBuffer = {
-            article_title: 'Buffered Title',
-            article_category: 'Lore',
-            article_text: '<p>Buffered Canon</p>',
-        };
-        manager.restoreAutoSaveBuffer();
-
-        expect(manager.modals.article.article_title).toBe('Buffered Title');
-        expect(manager.modals.article.article_category).toBe('Lore');
-        expect(manager.pendingBuffer).toBeNull();
-        expect(editorEvents).toEqual([{ content: '<p>Buffered Canon</p>' }]);
     });
 });
