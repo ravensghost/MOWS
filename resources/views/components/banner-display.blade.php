@@ -1,33 +1,49 @@
-{{-- resources/views/components/link.blade.php --}}
+{{-- resources/views/components/banner-display.blade.php --}}
 @props([
-    'href' => '#',
-    'variant' => 'default',
-    'icon' => null,
+    'src' => null,
+    'title' => null,
+    'href' => '/',
     'tooltip' => null,
-    'external' => false,
+    'alt' => null,
+    'decorative' => false,
+    'showBanner' => true,
+    'showLogo' => true,
+    'showTitle' => true,
 ])
 
 @php
     $resolvedHref = function_exists('helper_url') ? helper_url((string) $href) : (string) $href;
-
-    $variantClasses = match ($variant) {
-        'nav' => 'text-text-muted text-input-muted hover:text-text-h transition-colors',
-        'muted' => 'text-text-muted text-muted hover:text-text-h transition-colors',
-        'accent' => 'text-accent hover:underline font-medium',
-        default => 'text-accent hover:underline',
-    };
+    $resolvedAlt = $decorative ? '' : (string) ($alt ?? $title ?? config('app.name', 'MOWS Engine'));
 @endphp
 
-<a href="{{ $resolvedHref }}"
-   @if($external) target="_blank" rel="noopener noreferrer" @endif
-   @if($tooltip)
-       title="{{ $tooltip }}"
-       aria-label="{{ $tooltip }}"
-       x-tooltip="'{{ addslashes($tooltip) }}'"
-   @endif
-   {{ $attributes->merge(['class' => 'inline-flex items-center gap-1.5 no-underline ' . $variantClasses]) }}>
-    @if($icon)
-        <i class="bi {{ $icon }}" aria-hidden="true"></i>
-    @endif
-    <span>{{ $slot }}</span>
-</a>
+@if($showBanner)
+    <header {{ $attributes->merge(['class' => 'bg-banner-image bg-panel-header border-b border-panel-border w-full']) }}>
+        <div class="w-full max-w-site mx-auto px-4 py-4 flex items-center gap-4">
+            <a href="{{ $resolvedHref }}"
+               @if($tooltip)
+                   title="{{ $tooltip }}"
+                   aria-label="{{ $tooltip }}"
+               @endif
+               class="inline-flex items-center gap-3 no-underline group focus:outline-none">
+                @if($showLogo && $src)
+                    <img src="{{ $src }}"
+                         alt="{{ $resolvedAlt }}"
+                         @if($decorative) aria-hidden="true" @endif
+                         class="h-12 w-auto object-contain shrink-0">
+                @endif
+
+                @if($showTitle && $title)
+                    <span class="text-xl sm:text-2xl font-bold tracking-tight text-text-h group-hover:text-accent transition-colors">
+                        {{ $title }}
+                    </span>
+                @endif
+            </a>
+
+            @if(! $slot->isEmpty())
+                <div class="ms-auto flex items-center gap-2">
+                    {{ $slot }}
+                </div>
+            @endif
+        </div>
+    </header>
+@endif

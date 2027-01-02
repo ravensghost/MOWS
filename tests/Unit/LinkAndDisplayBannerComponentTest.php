@@ -9,10 +9,11 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Zero-database unit tests verifying the 19th canonical Blade component (<x-link>)
- * and <x-display type="banner"> + the mandatory accessible :alt / :decorative contract.
+ * Zero-database unit tests verifying the direct <x-link> and <x-banner-display>
+ * Blade components, including accessible :alt / :decorative attributes and
+ * per-skin header visibility DOM omission.
  */
-class LinkAndDisplayBannerComponentTest extends TestCase
+final class LinkAndDisplayBannerComponentTest extends TestCase
 {
     protected bool $seedMowsEnvironment = false;
 
@@ -35,10 +36,10 @@ class LinkAndDisplayBannerComponentTest extends TestCase
     }
 
     #[Test]
-    public function display_banner_renders_header_branding_with_accessible_alt_and_decorative_support(): void
+    public function banner_display_renders_header_branding_with_accessible_alt_and_decorative_support(): void
     {
         $html = Blade::render(
-            '<x-display type="banner" :sandbox="false" src="/skins/default/images/site/logo.png" title="Station Alpha" href="/" tooltip="Return Home" />'
+            '<x-banner-display src="/skins/default/images/site/logo.png" title="Station Alpha" href="/" tooltip="Return Home" />'
         );
 
         $this->assertStringContainsString('<header', $html);
@@ -49,9 +50,30 @@ class LinkAndDisplayBannerComponentTest extends TestCase
         $this->assertStringContainsString('aria-label="Return Home"', $html);
 
         $decorativeHtml = Blade::render(
-            '<x-display type="image" src="/images/site/ornament.webp" :decorative="true" />'
+            '<x-banner-display src="/images/site/ornament.webp" title="Station Alpha" :decorative="true" />'
         );
         $this->assertStringContainsString('alt=""', $decorativeHtml);
         $this->assertStringContainsString('aria-hidden="true"', $decorativeHtml);
+    }
+
+    #[Test]
+    public function banner_display_omits_dom_nodes_when_visibility_toggles_are_false(): void
+    {
+        $hiddenBanner = trim(Blade::render(
+            '<x-banner-display src="/skins/default/images/site/logo.png" title="Station Alpha" :show-banner="false" />'
+        ));
+        $this->assertSame('', $hiddenBanner);
+
+        $noLogo = Blade::render(
+            '<x-banner-display src="/skins/default/images/site/logo.png" title="Station Alpha" :show-logo="false" />'
+        );
+        $this->assertStringNotContainsString('<img', $noLogo);
+        $this->assertStringContainsString('Station Alpha', $noLogo);
+
+        $noTitle = Blade::render(
+            '<x-banner-display src="/skins/default/images/site/logo.png" title="Station Alpha" :show-title="false" />'
+        );
+        $this->assertStringContainsString('<img', $noTitle);
+        $this->assertStringNotContainsString('<span', $noTitle);
     }
 }
