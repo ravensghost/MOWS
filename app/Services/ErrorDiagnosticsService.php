@@ -53,13 +53,7 @@ class ErrorDiagnosticsService
      */
     public function isDemoMode(): bool
     {
-        $configured = config('app.demo_mode');
-
-        if ($configured !== null) {
-            return filter_var($configured, FILTER_VALIDATE_BOOLEAN);
-        }
-
-        return filter_var(env('APP_DEMO_MODE', false), FILTER_VALIDATE_BOOLEAN);
+        return filter_var(config('app.demo_mode', false), FILTER_VALIDATE_BOOLEAN);
     }
 
     /**
@@ -71,7 +65,7 @@ class ErrorDiagnosticsService
             return false;
         }
 
-        if ($user->role === 'webmaster' || $user->hasRole('webmaster')) {
+        if ($user->hasRole('webmaster')) {
             return true;
         }
 

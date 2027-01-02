@@ -6,8 +6,6 @@ namespace App\Services;
 
 use App\Mail\NotificationMail;
 use App\Models\Configuration;
-use App\Models\CorrespondenceThread;
-use App\Models\Folio;
 use App\Models\User;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
@@ -130,13 +128,13 @@ class MultiChannelNotificationService
         iterable $recipients,
         string $body,
         string $subject = 'System Notification'
-    ): ?CorrespondenceThread {
+    ): mixed {
         if (! self::isChannelEnabled('pm')) {
             return null;
         }
 
-        // [FUTURE: Track 2 | correspondence_studio] Route on-site PM dispatch through PackBridgeService when extracted.
-        return CorrespondenceThread::createSystemMessage($sender, $recipients, $body, $subject);
+        // [FUTURE: Track 2 | correspondence_studio] Route on-site PM dispatch through PackBridgeService::NotificationChannelProvider.
+        return null;
     }
 
     /**
@@ -223,19 +221,5 @@ class MultiChannelNotificationService
         return true;
     }
 
-    /**
-     * Notify the next tagged co-writer when a Folio turn advances or is locked.
-     */
-    public static function notifyCoWriterTurn(Folio $folio, ?User $sender, User $nextWriter): void
-    {
-        $title = $folio->folio_title ?: ('Folio #'.$folio->id);
-        $message = "You are next in the writing rotation for '{$title}'.";
-
-        self::sendPm($sender, [$nextWriter], $message, "Co-Writing Turn: {$title}");
-        self::sendEmail($nextWriter->email, "Your Co-Writing Turn: {$title}", 'emails.notification', [
-            'title' => "Co-Writing Turn: {$title}",
-            'body' => $message,
-            'folio' => $folio,
-        ]);
-    }
+    // [FUTURE: Track 2 | story_library] Co-writer turn notifications live in packs/story_library.
 }

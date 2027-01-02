@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Configuration;
 use App\Models\User;
-use App\Models\UserAttribute;
 use App\Services\AuditLogService;
 use App\Services\EmergencyAccessService;
 use App\Services\MultiChannelNotificationService;
@@ -152,26 +151,21 @@ class PasswordResetLinkController extends Controller
     protected function resolveStaffDiscordMentions(): string
     {
         try {
-            $staffIds = User::query()
+            $staffUsers = User::query()
                 ->where(function ($query): void {
                     $query->whereHas('roles', fn ($q) => $q->where('name', 'webmaster'))
                         ->orWhereHas('permissions', fn ($q) => $q->where('name', 'manage_users'))
                         ->orWhereHas('roles.permissions', fn ($q) => $q->where('name', 'manage_users'));
                 })
-                ->pluck('id');
+                ->get(['id', 'preferences']);
 
-            $discordIds = $staffIds->isNotEmpty()
-                ? UserAttribute::whereIn('user_id', $staffIds)
-                    ->where('attribute_key', 'discord_id')
-                    ->whereNotNull('attribute_value')
-                    ->pluck('attribute_value')
-                    ->map(static fn ($id): string => trim((string) $id))
-                    ->filter(static fn (string $id): bool => $id !== '')
-                    ->unique()
-                    ->map(static fn (string $id): string => "<@{$id}>")
-                    ->values()
-                    ->all()
-                : [];
+            $discordIds = $staffUsers
+                ->map(static fn (User $staff): string => trim((string) ($staff->getAttr('discord_id') ?? '')))
+                ->filter(static fn (string $id): bool => $id !== '')
+                ->unique()
+                ->map(static fn (string $id): string => "<@{$id}>")
+                ->values()
+                ->all();
 
             if (! empty($discordIds)) {
                 return implode(' ', $discordIds);

@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\User;
-use App\Models\UserAttribute;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
  * Manages zero-SSH Break-Glass Webmaster recovery via a single-use,
- * database-only `user_attributes` flag and a 30-minute session-only bypass.
+ * database-only `users.preferences` flag and a 30-minute session-only bypass.
  */
 class EmergencyAccessService
 {
@@ -34,13 +34,7 @@ class EmergencyAccessService
      */
     public function isDemoMode(): bool
     {
-        $configured = config('app.demo_mode');
-
-        if ($configured !== null) {
-            return filter_var($configured, FILTER_VALIDATE_BOOLEAN);
-        }
-
-        return filter_var(env('APP_DEMO_MODE', false), FILTER_VALIDATE_BOOLEAN);
+        return filter_var(config('app.demo_mode', false), FILTER_VALIDATE_BOOLEAN);
     }
 
     /**
@@ -56,24 +50,31 @@ class EmergencyAccessService
             return false;
         }
 
-        // Atomic single-statement claim prevents double-claim race conditions
-        $affected = UserAttribute::query()
-            ->where('user_id', $user->id)
-            ->where('attribute_key', self::ATTRIBUTE_KEY)
-            ->where('attribute_value', '1')
-            ->update([
-                'attribute_value' => '0',
-                'updated_at' => now(),
-            ]);
+        // Atomic row-locked claim prevents double-claim race conditions
+        $claimed = DB::transaction(static function () use ($user): bool {
+            $lockedUser = User::query()
+                ->whereKey($user->id)
+                ->lockForUpdate()
+                ->first();
 
-        if ($affected < 1) {
+            if (! $lockedUser instanceof User) {
+                return false;
+            }
+
+            if ((string) ($lockedUser->getAttr(self::ATTRIBUTE_KEY) ?? '0') !== '1') {
+                return false;
+            }
+
+            $lockedUser->writeProtectedAttribute(self::ATTRIBUTE_KEY, '0');
+
+            return true;
+        });
+
+        if (! $claimed) {
             return false;
         }
 
-        // Refresh eager-loaded attributes so in-memory state reflects '0'
-        if ($user->relationLoaded('attributes')) {
-            $user->load('attributes');
-        }
+        $user->refresh();
 
         $expiresAt = now()->addMinutes(self::SESSION_TTL_MINUTES);
 
