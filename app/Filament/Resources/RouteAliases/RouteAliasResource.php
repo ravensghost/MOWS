@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\RouteAliases;
 
-use App\Filament\Resources\RouteAliases\Pages;
 use App\Filament\Resources\RouteAliases\Schemas\RouteAliasForm;
 use App\Filament\Resources\RouteAliases\Tables\RouteAliasesTable;
 use App\Models\RouteAlias;

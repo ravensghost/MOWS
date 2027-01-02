@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\TableOfContents;
 
-use App\Filament\Resources\TableOfContents\Pages;
 use App\Filament\Resources\TableOfContents\Schemas\TableOfContentForm;
 use App\Filament\Resources\TableOfContents\Tables\TableOfContentsTable;
 use App\Models\TableOfContent;

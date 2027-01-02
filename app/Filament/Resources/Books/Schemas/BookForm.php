@@ -36,7 +36,7 @@ final class BookForm
                         ->label(__('admin.fields.book_url'))
                         ->required()
                         ->unique(Book::class, 'book_url', ignoreRecord: true)
-                        ->rules([new SafeRouteSlug()])
+                        ->rules([new SafeRouteSlug])
                         ->maxLength(255),
 
                     Select::make('grid_id')

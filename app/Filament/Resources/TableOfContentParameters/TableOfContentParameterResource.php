@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\TableOfContentParameters;
 
-use App\Filament\Resources\TableOfContentParameters\Pages;
 use App\Filament\Resources\TableOfContentParameters\Schemas\TableOfContentParameterForm;
 use App\Filament\Resources\TableOfContentParameters\Tables\TableOfContentParametersTable;
 use App\Models\TableOfContentParameter;
