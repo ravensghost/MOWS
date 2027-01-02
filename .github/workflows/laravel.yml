@@ -50,7 +50,7 @@ jobs:
         run: php artisan package:discover --ansi
 
       - name: Run Static Analysis (Larastan)
-        run: php vendor/bin/phpstan analyse
+        run: php vendor/bin/phpstan analyse --memory-limit=1G
 
       - name: Check Code Style (Laravel Pint)
         run: php vendor/bin/pint --test

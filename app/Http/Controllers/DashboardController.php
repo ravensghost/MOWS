@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Models\CorrespondenceEntry;
-use App\Models\Folio;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 /**
@@ -25,49 +22,13 @@ class DashboardController extends Controller
     public function __invoke(): View
     {
         $user = auth()->user();
-        $userId = (int) ($user?->id ?? 0);
         $systemBook = $this->loadSystemBook('/dashboard');
-
-        $moduleTokens = ($systemBook->modules ?? collect())
-            ->pluck('module_token')
-            ->map(static fn ($token): string => strtolower((string) $token))
-            ->all();
 
         // [FUTURE: Track 2 | story_library] Hydrate draft folios via PackBridgeService::moduleHydrators.
         $draftChapters = collect();
-        if (
-            $userId > 0
-            && ! empty(array_intersect(['user_folio_drafts', 'user_drafts'], $moduleTokens))
-            && Schema::hasTable('folios')
-        ) {
-            $draftChapters = Folio::where('user_id', $userId)
-                ->where('folio_status', 'draft')
-                ->orderByDesc('updated_at')
-                ->get();
-        }
 
         // [FUTURE: Track 2 | correspondence_studio] Hydrate unread correspondence via PackBridgeService::moduleHydrators.
         $unreadMessages = collect();
-        if (
-            $userId > 0
-            && in_array('unread_correspondence', $moduleTokens, true)
-            && Schema::hasTable('correspondence_entries')
-            && Schema::hasTable('correspondence_participants')
-        ) {
-            $unreadMessages = CorrespondenceEntry::query()
-                ->where('user_id', '!=', $userId)
-                ->whereExists(static function ($query) use ($userId): void {
-                    $query->selectRaw('1')
-                        ->from('correspondence_participants')
-                        ->whereColumn('correspondence_participants.correspondence_thread_id', 'correspondence_entries.correspondence_thread_id')
-                        ->where('correspondence_participants.user_id', $userId)
-                        ->whereNull('correspondence_participants.deleted_at');
-                })
-                ->with('thread:id,thread_mode,thread_title')
-                ->orderByDesc('created_at')
-                ->take(10)
-                ->get();
-        }
 
         return view('dashboard', compact('draftChapters', 'unreadMessages', 'systemBook', 'user'));
     }

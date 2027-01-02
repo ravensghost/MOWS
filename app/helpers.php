@@ -2,15 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Models\ChronologicalEngine;
-use App\Models\Configuration;
 use App\Models\Module;
 use App\Services\ConfigurationService;
 use App\Services\LexiconService;
 use App\Services\MediaStorageService;
 use App\Services\ModuleService;
 use App\Services\RouteAliasService;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use League\CommonMark\GithubFlavoredMarkdownConverter;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
@@ -263,133 +260,15 @@ if (! function_exists('active_time_system')) {
     /**
      * Retrieve the active chronological engine configuration from cache (memoised per request).
      *
-     * [FUTURE: Track 2 | chronology_timelines] Delegate resolution to the installed chronology package when active; returns null safely in Pure Blank Core.
+     * [FUTURE: Track 2 | chronology_timelines] Delegate resolution to the installed chronology
+     * package via PackBridgeService when active; returns null safely in Pure Blank Core.
+     *
+     * @return array<string, mixed>|null
      */
+    /** @phpstan-ignore return.unusedType */
     function active_time_system(): ?array
     {
-        static $resolved = false;
-        static $cachedSystem = null;
-
-        if (app()->runningUnitTests()) {
-            $resolved = false;
-            $cachedSystem = null;
-        }
-
-        if ($resolved) {
-            return $cachedSystem;
-        }
-
-        $resolved = true;
-        $cachedSystem = Cache::remember('chronology_active', 3600, static function (): ?array {
-            try {
-                $activeId = Configuration::where('configuration_token', 'universe_time_system')
-                    ->pluck('configuration_payload')
-                    ->first();
-
-                if (! $activeId) {
-                    return null;
-                }
-
-                $engine = ChronologicalEngine::find($activeId);
-
-                return $engine ? $engine->toArray() : null;
-            } catch (Throwable) {
-                return null;
-            }
-        });
-
-        return $cachedSystem;
-    }
-}
-
-if (! function_exists('world_date')) {
-    /**
-     * Convert a real-world date into the active universe's primary chronological format.
-     */
-    function world_date(mixed $date = null, string $fallbackFormat = 'M d, Y H:i'): string
-    {
-        if (! $date) {
-            return '';
-        }
-
-        $carbonDate = Carbon::parse($date);
-        $system = active_time_system();
-
-        if (! $system || ($system['calculation_algorithm'] ?? 'real_world') === 'real_world') {
-            return $carbonDate->format($fallbackFormat);
-        }
-
-        $prefix = $system['date_prefix'] ?? '';
-        $suffix = $system['date_suffix'] ?? '';
-        $baseEarthYear = $system['base_earth_year'] ?? $carbonDate->year;
-        $baseSystemNum = $system['base_system_value'] ?? 0;
-        $multiplier = $system['temporal_multiplier'] ?? 1;
-        $engineType = $system['calculation_algorithm'] ?? 'real_world';
-
-        if ($engineType === 'fractional' || $engineType === 'stardate') {
-            $yearDiff = ($carbonDate->year - $baseEarthYear) * $multiplier;
-            $dayFraction = ($carbonDate->dayOfYear / max(1, $carbonDate->daysInYear)) * $multiplier;
-            $calculatedNum = $baseSystemNum + $yearDiff + $dayFraction;
-            $formattedPrefix = (str_ends_with((string) $prefix, ' ') || $prefix === '') ? $prefix : $prefix.' ';
-
-            return $formattedPrefix.number_format((float) $calculatedNum, 1, '.', '').$suffix;
-        }
-
-        if ($engineType === 'offset') {
-            $year = $carbonDate->year - $baseEarthYear + $baseSystemNum;
-            $output = $prefix.$year.$suffix;
-
-            return str_replace('{day}', (string) $carbonDate->dayOfYear, $output);
-        }
-
-        return $carbonDate->format($fallbackFormat);
-    }
-}
-
-if (! function_exists('real_date')) {
-    /**
-     * Convert an in-game world_date value into its corresponding lore-era human calendar date.
-     */
-    function real_date(mixed $worldDate, string $fallbackFormat = 'M d, Y'): string
-    {
-        if ($worldDate === '' || $worldDate === null) {
-            return '';
-        }
-
-        $numericFigure = (float) preg_replace('/[^0-9.]/', '', (string) $worldDate);
-        $system = active_time_system();
-
-        if (! $system || ($system['calculation_algorithm'] ?? 'real_world') === 'real_world') {
-            return Carbon::parse($worldDate)->format($fallbackFormat);
-        }
-
-        $baseEarthYear = (int) ($system['base_earth_year'] ?? 1983) + (int) ($system['base_earth_modifier'] ?? 0);
-        $baseSystemNum = (float) ($system['base_system_value'] ?? 0);
-        $multiplier = (float) ($system['temporal_multiplier'] ?? 1);
-        $engineType = $system['calculation_algorithm'] ?? 'real_world';
-
-        if ($engineType === 'fractional' || $engineType === 'stardate') {
-            $netFigure = $numericFigure - $baseSystemNum;
-            $safeMultiplier = ($multiplier != 0.0) ? $multiplier : 1.0;
-            $totalYears = $netFigure / $safeMultiplier;
-            $yearOffset = floor($totalYears);
-            $fraction = $totalYears - $yearOffset;
-            $targetYear = $baseEarthYear + (int) $yearOffset;
-
-            $dummyDate = Carbon::createFromDate($targetYear, 1, 1);
-            $daysInYear = $dummyDate->daysInYear;
-            $dayOfYear = max(1, min($daysInYear, (int) round($fraction * $daysInYear)));
-
-            return $dummyDate->addDays($dayOfYear - 1)->format($fallbackFormat);
-        }
-
-        if ($engineType === 'offset') {
-            $targetYear = $baseEarthYear - $baseSystemNum + $numericFigure;
-
-            return Carbon::createFromDate((int) $targetYear, 1, 1)->format($fallbackFormat);
-        }
-
-        return Carbon::parse($worldDate)->format($fallbackFormat);
+        return null;
     }
 }
 

@@ -9,7 +9,6 @@ parameters:
         - database/
         - routes/
 
-    # Level 5 baseline (0 = loosest, 10 = strictest)
     level: 5
-
+    treatPhpDocTypesAsCertain: false
     tmpDir: storage/framework/cache/phpstan

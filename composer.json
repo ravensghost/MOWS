@@ -67,7 +67,7 @@
     "scripts": {
         "check": [
             "Composer\\Config::disableProcessTimeout",
-            "@php vendor/bin/phpstan analyse",
+            "@php vendor/bin/phpstan analyse --memory-limit=1G",
             "@php vendor/bin/pint --test",
             "@php artisan config:clear --ansi",
             "@php artisan test",

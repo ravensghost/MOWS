@@ -11,6 +11,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Casts\ArrayObject;
 use Illuminate\Database\Eloquent\Casts\AsArrayObject;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -22,6 +23,11 @@ use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 use Throwable;
 
+/**
+ * @property ArrayObject<string, mixed>|null $preferences
+ * @property bool $force_password_change
+ * @property Carbon|null $muted_until
+ */
 #[ObservedBy(UserObserver::class)]
 #[Fillable([
     'name',
@@ -51,7 +57,7 @@ class User extends Authenticatable
     /**
      * Eager-load Spatie roles by default to prevent N+1 queries.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $with = ['roles'];
 
@@ -237,7 +243,7 @@ class User extends Authenticatable
             $prefs[$key] = is_bool($value) ? ($value ? '1' : '0') : $value;
         }
 
-        $this->preferences = $prefs;
+        $this->preferences = new ArrayObject($prefs);
     }
 
     // -------------------------------------------------------------------------
@@ -579,45 +585,9 @@ class User extends Authenticatable
         return $this->hasMany(UserPasskey::class, 'user_id');
     }
 
-    public function personae(): HasMany
-    {
-        return $this->hasMany(Persona::class, 'user_id');
-    }
-
-    public function characters(): HasMany
-    {
-        return $this->personae();
-    }
-
-    public function folios(): HasMany
-    {
-        return $this->hasMany(Folio::class, 'user_id');
-    }
-
-    public function posts(): HasMany
-    {
-        return $this->folios();
-    }
-
-    public function chronologicalRegisters(): HasMany
-    {
-        return $this->hasMany(ChronologicalRegister::class, 'user_id');
-    }
-
-    public function oocAwards(): HasMany
-    {
-        return $this->chronologicalRegisters();
-    }
-
-    public function councilEvaluations(): HasMany
-    {
-        return $this->hasMany(CouncilEvaluation::class, 'subject_user_id');
-    }
-
-    public function applicationVotes(): HasMany
-    {
-        return $this->councilEvaluations();
-    }
+    // [FUTURE: Track 2 | rpg_simming, story_library, chronology_timelines, petitions]
+    // Package-owned relationships (personae, folios, chronologicalRegisters, councilEvaluations)
+    // are attached by their respective packs when installed.
 
     // -------------------------------------------------------------------------
     // Transparent Eloquent Accessors & Mutators for JSON Preferences
@@ -767,12 +737,14 @@ class User extends Authenticatable
     protected function role(): Attribute
     {
         return Attribute::make(
-            get: function () {
+            get: function (): string {
                 if ($this->pendingSpatieRole !== null) {
                     return $this->pendingSpatieRole;
                 }
 
-                return $this->roles->first()?->name ?? 'user';
+                $firstRole = $this->roles->first();
+
+                return $firstRole !== null ? (string) $firstRole->getAttribute('name') : 'user';
             },
             set: function ($value): array {
                 $this->pendingSpatieRole = $value;
@@ -783,8 +755,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Synchronise user LOA status, automatically determine LOA vs ELOA by date (> 30 days),
-     * update living personae, and log entries in chronological_registers.
+     * Synchronise user LOA status and automatically determine LOA vs ELOA by date (> 30 days).
      */
     public function syncLoaStatus(bool $isOnLoa, ?string $returnDateString = null, ?string $reason = null, ?int $issuedById = null): string
     {
@@ -798,46 +769,20 @@ class User extends Authenticatable
         }
 
         // Automatically determine LOA vs ELOA based on return date (> 30 days = ELOA)
-        $targetCharacterStatus = 'active';
         $statusLabel = 'Active Duty';
 
         if ($isOnLoa && $returnDate) {
             $daysAway = now()->startOfDay()->diffInDays($returnDate, false);
-            if ($daysAway > 30) {
-                $targetCharacterStatus = 'eloa';
-                $statusLabel = 'Extended Leave of Absence (ELOA)';
-            } else {
-                $targetCharacterStatus = 'loa';
-                $statusLabel = 'Leave of Absence (LOA)';
-            }
+            $statusLabel = $daysAway > 30
+                ? 'Extended Leave of Absence (ELOA)'
+                : 'Leave of Absence (LOA)';
         } elseif ($isOnLoa) {
-            $targetCharacterStatus = 'loa';
             $statusLabel = 'Leave of Absence (LOA)';
         }
 
-        // Only auto-adjust living personae (exclude honoured_dead and memorial)
-        $livingCharacters = $this->personae()
-            ->whereIn('persona_status', ['active', 'loa', 'eloa'])
-            ->get();
-
-        $issuer = $issuedById ?? auth()->id() ?? $this->id;
-        $dateNote = $returnDate ? ' (Expected return: '.$returnDate->format('Y-m-d').')' : '';
-        $reasonNote = $reason ? ' Reason: '.$reason : '';
-
-        foreach ($livingCharacters as $character) {
-            if ($character->persona_status !== $targetCharacterStatus) {
-                $character->update(['persona_status' => $targetCharacterStatus]);
-
-                ChronologicalRegister::create([
-                    'user_id' => $this->id,
-                    'persona_id' => $character->id,
-                    'register_event_mode' => 'status_change',
-                    'chronicle_text' => "Status automatically updated to {$statusLabel}{$dateNote}.{$reasonNote}",
-                    'authorising_user_id' => $issuer,
-                    'scope_target' => 'BOTH',
-                ]);
-            }
-        }
+        // [FUTURE: Track 2 | rpg_simming & chronology_timelines]
+        // Dispatch LOA status synchronisation to active RPG/Chronology packs via PackBridgeService
+        // so living personae and chronological_registers update automatically when installed.
 
         Cache::forget('widget_roster_sections');
 

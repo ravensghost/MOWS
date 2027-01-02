@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Models\ChronologicalRegister;
-use App\Models\Persona;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +79,7 @@ class AccountErasureService
             // 2. Route owned Personae through the departed/NPC lifecycle routine
             $transitionedPersonae = $this->transitionOwnedPersonae($userId);
 
-            // 3. Scrub user_attributes (social handles, discord_id, TOTP MFA secrets/backup codes, preferences, consent timestamps)
+            // 3. Scrub legacy user_attributes table if still present
             if (Schema::hasTable('user_attributes')) {
                 DB::table('user_attributes')
                     ->where('user_id', $userId)
@@ -112,11 +110,8 @@ class AccountErasureService
             // 7. Scrub AI conversation logs belonging to this member
             $this->scrubAgentConversations($userId);
 
-            // 8. Revoke Sanctum API tokens when installed
-            // [FUTURE: Track 1 | API Tokens & Sanctum] Remove method_exists guard once HasApiTokens is attached to User.
-            if (method_exists($user, 'tokens')) {
-                $user->tokens()->delete();
-            }
+            // 8. Revoke Sanctum API tokens
+            $user->tokens()->delete();
 
             // [FUTURE: Track 1 | OAuthService] Delete rows from any dedicated user_oauth_identities table here once added.
             // [FUTURE: Track 2 | PackBridgeService] Dispatch registered AccountErasureProvider hooks here.
@@ -178,9 +173,10 @@ class AccountErasureService
     }
 
     /**
-     * Transition a departing member's Personae cleanly into unowned NPCs.
-     * Living Personae vacate their active assignments and receive a non-PII Chronological Register entry;
-     * honoured_dead and memorial Personae retain their memorial status with user_id detached.
+     * Transition a departing member's Personae cleanly into unowned NPCs via schema-safe DB queries.
+     *
+     * [FUTURE: Track 2 | rpg_simming & chronology_timelines] Delegate to AccountErasureProvider
+     * registered by the RPG Simming pack once mounted.
      */
     protected function transitionOwnedPersonae(int $userId): int
     {
@@ -188,37 +184,50 @@ class AccountErasureService
             return 0;
         }
 
-        $personae = Persona::where('user_id', $userId)->get();
+        $personae = DB::table('personae')
+            ->where('user_id', $userId)
+            ->select('id', 'persona_status')
+            ->get();
+
         $transitionedCount = 0;
         $hasChronologicalRegisters = Schema::hasTable('chronological_registers');
+        $now = now();
 
         foreach ($personae as $persona) {
-            $isLiving = in_array((string) $persona->persona_status, self::LIVING_PERSONA_STATUSES, true);
+            $isLiving = in_array((string) ($persona->persona_status ?? ''), self::LIVING_PERSONA_STATUSES, true);
 
             if ($isLiving) {
-                $persona->update([
-                    'user_id' => null,
-                    'persona_mode' => 'NPC',
-                    'persona_status' => 'active',
-                    'assignment_id' => null,
-                ]);
+                DB::table('personae')
+                    ->where('id', $persona->id)
+                    ->update([
+                        'user_id' => null,
+                        'persona_mode' => 'NPC',
+                        'persona_status' => 'active',
+                        'assignment_id' => null,
+                        'updated_at' => $now,
+                    ]);
 
                 if ($hasChronologicalRegisters) {
-                    ChronologicalRegister::create([
+                    DB::table('chronological_registers')->insert([
                         'user_id' => null,
                         'persona_id' => $persona->id,
                         'register_event_mode' => 'status_change',
                         'chronicle_text' => 'Controlling member departed; persona transitioned to unowned NPC and released from active assignment.',
                         'authorising_user_id' => null,
                         'scope_target' => 'BOTH',
+                        'created_at' => $now,
+                        'updated_at' => $now,
                     ]);
                 }
             } else {
                 // Preserve honoured_dead / memorial status while detaching ownership
-                $persona->update([
-                    'user_id' => null,
-                    'persona_mode' => 'NPC',
-                ]);
+                DB::table('personae')
+                    ->where('id', $persona->id)
+                    ->update([
+                        'user_id' => null,
+                        'persona_mode' => 'NPC',
+                        'updated_at' => $now,
+                    ]);
             }
 
             $transitionedCount++;

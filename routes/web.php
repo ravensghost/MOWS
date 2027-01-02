@@ -2,18 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\CandidatePetitionSubmissionController;
 use App\Http\Controllers\ClientDiagnosticsController;
 use App\Http\Controllers\ContentReportSubmissionController;
-use App\Http\Controllers\CorrespondenceController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\FolioAuthoringController;
 use App\Http\Controllers\MfaController;
 use App\Http\Controllers\PasskeyController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SecureMediaController;
-use App\Http\Middleware\CheckBannedIpOrEmail;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -59,31 +55,14 @@ Route::middleware('auth')->group(function (): void {
         ->middleware('throttle:10,1')
         ->name('mfa.totp.destroy');
 
-    // Story Engine: Folio Authoring & Co-Writing Locks
-    Route::get('/folios/create', [FolioAuthoringController::class, 'createFolio'])->name('folios.create');
-    Route::get('/folios/{folio}/edit', [FolioAuthoringController::class, 'editFolio'])->name('folios.edit');
-    Route::post('/folios', [FolioAuthoringController::class, 'storeFolio'])->name('folios.store');
-    Route::post('/folios/autosave', [FolioAuthoringController::class, 'autoSave'])->name('folios.autosave.new');
-    Route::post('/folios/{folio}/autosave', [FolioAuthoringController::class, 'autoSave'])->name('folios.autosave');
-    Route::post('/folios/{folio}/lock', [FolioAuthoringController::class, 'acquireLock'])->name('folios.lock');
-    Route::post('/folios/{folio}/ping', [FolioAuthoringController::class, 'pingLockWriter'])->name('folios.ping');
-    Route::post('/folios/{folio}/unlock', [FolioAuthoringController::class, 'releaseLock'])->name('folios.unlock');
-    Route::post('/folios/{folio}/force-unlock', [FolioAuthoringController::class, 'forceUnlock'])->name('folios.force_unlock');
-
-    // Correspondence Engine (Private Messaging)
-    Route::get('/correspondence/{threadId?}', [CorrespondenceController::class, 'index'])->name('correspondence.index');
-    Route::post('/correspondence/new', [CorrespondenceController::class, 'store'])->name('correspondence.store');
-    Route::post('/correspondence/{thread}/reply', [CorrespondenceController::class, 'reply'])->name('correspondence.reply');
+    // [FUTURE: Track 2 | story_library] Mount Folio authoring & co-writing lock routes via packs/story_library
+    // [FUTURE: Track 2 | correspondence_studio] Mount private messaging routes via packs/correspondence_studio
+    // [FUTURE: Track 2 | petitions] Mount authenticated candidate petition routes via packs/petitions
 
     // Persona Portrait & Gallery Management
     Route::post('/bio/{persona}/portrait', [PortalController::class, 'uploadPersonaPortrait'])->name('bio.portrait.upload');
     Route::post('/bio/{persona}/portrait/primary', [PortalController::class, 'setPrimaryPersonaPortrait'])->name('bio.portrait.primary');
     Route::delete('/bio/{persona}/portrait', [PortalController::class, 'deletePersonaPortrait'])->name('bio.portrait.delete');
-
-    // Explicit Candidate Petition Submission (inside auth group)
-    Route::post('/form/submit/{identifier}', [CandidatePetitionSubmissionController::class, 'submit'])
-        ->middleware([CheckBannedIpOrEmail::class, 'throttle:public-submissions', 'antibot'])
-        ->name('petition.submit.id');
 });
 
 /*
@@ -100,10 +79,7 @@ require __DIR__.'/auth.php';
 |--------------------------------------------------------------------------
 */
 
-// Dynamic Candidate Petition Forms (public section)
-Route::post('/form/{type}', [CandidatePetitionSubmissionController::class, 'submit'])
-    ->middleware([CheckBannedIpOrEmail::class, 'throttle:public-submissions', 'antibot'])
-    ->name('petition.submit');
+// [FUTURE: Track 2 | petitions] Mount public candidate petition submission route via packs/petitions
 
 // Player-Facing Content & Safety Reporting (Rate-Limited + Anti-Bot)
 Route::post('/reports', [ContentReportSubmissionController::class, 'store'])
