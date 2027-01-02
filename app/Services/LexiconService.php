@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\LexiconCodex;
-use App\Models\UserAttribute;
+use App\Models\User;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -103,11 +103,9 @@ class LexiconService
         try {
             if (auth()->check()) {
                 $user = auth()->user();
-                $userLocale = method_exists($user, 'getAttr')
+                $userLocale = $user instanceof User
                     ? $user->getAttr('lexicon_version')
-                    : UserAttribute::where('user_id', $user->id)
-                        ->where('attribute_key', 'lexicon_version')
-                        ->value('attribute_value');
+                    : null;
 
                 if (! empty($userLocale)) {
                     return (string) $userLocale;

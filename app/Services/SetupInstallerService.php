@@ -425,13 +425,21 @@ class SetupInstallerService
 
         $documentModule = Module::firstOrCreate(
             ['module_token' => 'document'],
-            ['module_title' => 'Rich Text Document']
+            [
+                'module_title' => 'Rich Text Document',
+                'default_settings' => [
+                    'title' => '',
+                    'content' => '<p>Start typing here...</p>',
+                ],
+            ]
         );
 
-        if ($documentModule->getAttrsArray() === []) {
-            $documentModule->setAttrs([
-                'title' => '',
-                'content' => '<p>Start typing here...</p>',
+        if (empty($documentModule->default_settings)) {
+            $documentModule->update([
+                'default_settings' => [
+                    'title' => '',
+                    'content' => '<p>Start typing here...</p>',
+                ],
             ]);
         }
 
@@ -452,18 +460,17 @@ class SetupInstallerService
         $hasLandingModule = BookModule::where('book_id', $landingBook->id)->exists();
 
         if (! $hasLandingModule) {
-            $landingModule = BookModule::create([
+            BookModule::create([
                 'book_id' => $landingBook->id,
                 'module_id' => $documentModule->id,
                 'grid_module_id' => $fullWidthContentSlot->id,
                 'module_sort_order' => 0,
                 'is_visible' => true,
-            ]);
-
-            $landingModule->setAttrs([
                 'access_clearance' => 'public',
-                'title' => $siteTitle,
-                'content' => '<h2>Welcome to '.e($siteTitle).'</h2><p>Your MOWS Engine installation is online. Open the navigation menu to access the Command Centre and customise your Books, Grids, and Thematic Bindings.</p>',
+                'settings' => [
+                    'title' => $siteTitle,
+                    'content' => '<h2>Welcome to '.e($siteTitle).'</h2><p>Your MOWS Engine installation is online. Open the navigation menu to access the Command Centre and customise your Books, Grids, and Thematic Bindings.</p>',
+                ],
             ]);
         }
 

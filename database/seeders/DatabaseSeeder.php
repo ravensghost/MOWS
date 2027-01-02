@@ -83,10 +83,7 @@ class DatabaseSeeder extends Seeder
         $admin->syncRoles([$webmasterRole]);
 
         // Seed protected DB-only break-glass key directly (setAttr() intentionally blocks protected keys)
-        $admin->attributes()->updateOrCreate(
-            ['attribute_key' => 'emergency_webmaster_bypass'],
-            ['attribute_value' => '0']
-        );
+        $admin->writeProtectedAttribute('emergency_webmaster_bypass', '0');
 
         $consentTimestamp = now()->toIso8601String();
         $admin->setAttr('age_confirmed_at', $consentTimestamp);

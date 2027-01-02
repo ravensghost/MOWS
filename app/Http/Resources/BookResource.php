@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Models\Book;
 use BackedEnum;
 use Illuminate\Http\Request;
 
 /**
  * Canonical snake_case JSON payload for Book records with ISO-8601 timestamps,
  * normalised book_url, and typed layout flags.
+ *
+ * @mixin Book
  */
 final class BookResource extends BaseResource
 {

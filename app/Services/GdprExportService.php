@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Models\UserPasskey;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
@@ -172,20 +173,27 @@ class GdprExportService
             'id' => (int) $user->id,
             'name' => (string) $user->name,
             'email' => (string) $user->email,
-            'email_verified_at' => $user->email_verified_at?->toIso8601String(),
+            'email_verified_at' => $user->email_verified_at instanceof CarbonInterface
+                ? $user->email_verified_at->toIso8601String()
+                : (is_string($user->email_verified_at) ? $user->email_verified_at : null),
             'roles' => $user->roles->pluck('name')->values()->all(),
             'created_at' => $user->created_at?->toIso8601String(),
             'updated_at' => $user->updated_at?->toIso8601String(),
         ]);
 
         // 3. Normalised User Preferences & Attributes (strictly excluding protected security/moderation keys)
-        $entries['core/preferences_and_attributes.json'] = $this->encodeJson(
-            $user->getAttrsArray(excludeProtected: true)
+        $safePreferences = array_filter(
+            $user->getAttrsArray(),
+            static fn (string $key): bool => ! User::isProtectedAttributeKey($key),
+            ARRAY_FILTER_USE_KEY
         );
+        $entries['core/preferences_and_attributes.json'] = $this->encodeJson($safePreferences);
 
         // 4. Non-Secret Security Posture Summary (no private keys, secrets, or backup codes)
         $entries['core/security_summary.json'] = $this->encodeJson(
-            $this->collectSecuritySummary($user)
+            $user->passkeys
+                ->map(static fn (mixed $passkey): array => $passkey instanceof UserPasskey ? $passkey->toSummaryArray() : [])
+                ->filter(static fn (array $row): bool => $row !== [])
         );
 
         // 5. Submitted Content Reports (member-submitted only; staff internal notes stripped)

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Models\ThematicBinding;
 use Illuminate\Http\Request;
 
 /**
  * Canonical JSON payload for ThematicBinding records including per-skin
  * header visibility booleans and ISO-8601 timestamps.
+ *
+ * @mixin ThematicBinding
  */
 final class ThematicBindingResource extends BaseResource
 {
