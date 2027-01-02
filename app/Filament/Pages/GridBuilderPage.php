@@ -25,6 +25,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Interactive 12-column Book & Grid Module layout builder managing
  * book_modules slot placements, sort order, visibility, and JSON settings.
+ *
+ * @property Schema $form
  */
 final class GridBuilderPage extends Page implements HasSchemas
 {
@@ -48,7 +50,7 @@ final class GridBuilderPage extends Page implements HasSchemas
         return $user !== null && ($user->can('manage_books') || $user->can('manage_pages'));
     }
 
-    public static function getNavigationGroup(): ?string
+    public static function getNavigationGroup(): string
     {
         return __('admin.nav.site_builder');
     }

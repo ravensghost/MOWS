@@ -22,7 +22,7 @@ final class ModuleResource extends Resource
 
     protected static ?int $navigationSort = 30;
 
-    public static function getNavigationGroup(): ?string
+    public static function getNavigationGroup(): string
     {
         return __('admin.nav.site_builder');
     }

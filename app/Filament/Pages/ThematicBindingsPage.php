@@ -26,6 +26,8 @@ use Filament\Schemas\Schema;
  * edit --theme-* tokens (auto-building theme.css via ThematicBindingService),
  * toggle per-skin header visibility booleans, and edit Custom Skin CSS via
  * Filament's native CodeEditor.
+ *
+ * @property Schema $form
  */
 final class ThematicBindingsPage extends Page implements HasSchemas
 {
@@ -49,7 +51,7 @@ final class ThematicBindingsPage extends Page implements HasSchemas
         return $user !== null && ($user->can('manage_thematic_bindings') || $user->can('manage_themes'));
     }
 
-    public static function getNavigationGroup(): ?string
+    public static function getNavigationGroup(): string
     {
         return __('admin.nav.site_builder');
     }
