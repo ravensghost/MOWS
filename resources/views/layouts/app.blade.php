@@ -7,6 +7,14 @@
     $baseDistinctionsCssPath = public_path('css/distinctions.css');
     $skinInsigniaCssPath = public_path('skins/' . $resolvedSkin . '/css/insignia.css');
     $skinDistinctionsCssPath = public_path('skins/' . $resolvedSkin . '/css/distinctions.css');
+    $skinThemeCssPath = public_path('skins/' . $resolvedSkin . '/css/theme.css');
+
+    // Resolve bidirectional locale direction and reading mode
+    $resolvedTextDirection = isset($activeTextDirection) && $activeTextDirection instanceof \App\Enums\TextDirection
+        ? $activeTextDirection->value
+        : \App\Enums\TextDirection::Ltr->value;
+
+    $resolvedReadingWritingMode = (string) ($readingWritingMode ?? 'horizontal-tb');
 
     // Project per-user display & low-vision accessibility preferences onto <html> (zero extra SQL queries, zero inline styles)
     $resolvedHtmlAttributes = is_array($htmlAttributes ?? null) ? $htmlAttributes : [];
@@ -39,13 +47,22 @@
         if (in_array($shellColourMode, ['light', 'dark'], true)) {
             $resolvedHtmlAttributes['data-shell-colour-mode'] = $shellColourMode;
         }
+
+        $userWritingMode = strtolower(trim((string) $authUser->getAttr('reading_writing_mode', '')));
+        if (in_array($userWritingMode, ['horizontal-tb', 'vertical-rl'], true)) {
+            $resolvedReadingWritingMode = $userWritingMode;
+        }
     }
+
+    $label = static fn (string $key, string $fallback): string => trans()->has($key) ? __($key) : $fallback;
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
-    @foreach($resolvedHtmlAttributes as $attrName => $attrValue)
-        {{ $attrName }}="{{ $attrValue }}"
-    @endforeach>
+      dir="{{ $resolvedTextDirection }}"
+      data-reading-writing-mode="{{ $resolvedReadingWritingMode }}"
+      @foreach($resolvedHtmlAttributes as $attrName => $attrValue)
+          {{ $attrName }}="{{ $attrValue }}"
+      @endforeach>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -57,16 +74,23 @@
 
     <link rel="icon" type="image/png" href="{{ asset('skins/' . $resolvedSkin . '/images/site/favicon.png') }}">
 
-    {{-- Vite handles 3rd-party vendor styles & core CSS/JS --}}
+    {{-- Runtime-writable font stylesheet (allows Starter Packs & conlang_studio to append @font-face rules without Vite) --}}
+    @if(file_exists($runtimeFontsCssPath))
+        <link rel="stylesheet" href="{{ asset('fonts/fonts.css') }}?v={{ filemtime($runtimeFontsCssPath) }}">
+    @endif
+
+    {{-- Auto-built Skin Variables (@layer skin — never hand-coded) --}}
+    @if(file_exists($skinThemeCssPath))
+        <link rel="stylesheet" href="{{ asset('skins/' . $resolvedSkin . '/css/theme.css') }}?v={{ filemtime($skinThemeCssPath) }}">
+    @endif
+
+    {{-- Vite handles Tailwind CSS v4, Flux Free, and core JS --}}
     @vite([
         'resources/css/app.css',
         'resources/js/app.js',
     ])
 
-    {{-- Runtime-writable font stylesheet (allows font_pack & conlang_studio to append @font-face rules without Vite) --}}
-    @if(file_exists($runtimeFontsCssPath))
-        <link rel="stylesheet" href="{{ asset('fonts/fonts.css') }}?v={{ filemtime($runtimeFontsCssPath) }}">
-    @endif
+    @livewireStyles
 
     {{-- PackBridgeService::headAssets Socket --}}
     @foreach($headAssets ?? [] as $asset)
@@ -95,15 +119,14 @@
         {!! $activeSkin->custom_head_injection !!}
     @endif
 </head>
-<body class="bg-body text-p font-base min-h-screen flex flex-col"
-    data-swal-success="{{ lexicon('label_common_Success', 'Success!') }}"
-    data-i18n-success="{{ lexicon('label_common_Success', 'Success!') }}"
-    data-i18n-error="{{ lexicon('label_common_Error', 'Error') }}"
-    data-i18n-confirm="{{ lexicon('btn_common_Confirm', 'Yes, proceed') }}"
-    data-i18n-cancel="{{ lexicon('btn_common_Cancel', 'Cancel') }}"
-    data-i18n-network-error="{{ lexicon('msg_common_NetworkError', 'An unexpected network error occurred.') }}"
-    data-i18n-please-wait="{{ lexicon('msg_common_PleaseWait', 'Please wait...') }}"
-    data-client-error-reporting="{{ in_array(strtolower(trim((string) ($globalSettings['client_error_reporting_enabled'] ?? '0'))), ['1', 'true', 'yes', 'enabled', 'on'], true) ? '1' : '0' }}">
+<body class="bg-body text-text-p font-sans min-h-screen flex flex-col"
+      data-i18n-success="{{ $label('common.success', 'Success!') }}"
+      data-i18n-error="{{ $label('common.error', 'Error') }}"
+      data-i18n-confirm="{{ $label('common.confirm', 'Yes, proceed') }}"
+      data-i18n-cancel="{{ $label('common.cancel', 'Cancel') }}"
+      data-i18n-network-error="{{ $label('common.network_error', 'An unexpected network error occurred.') }}"
+      data-i18n-please-wait="{{ $label('common.please_wait', 'Please wait...') }}"
+      data-client-error-reporting="{{ in_array(strtolower(trim((string) ($globalSettings['client_error_reporting_enabled'] ?? '0'))), ['1', 'true', 'yes', 'enabled', 'on'], true) ? '1' : '0' }}">
 
     @auth
         @php
@@ -116,82 +139,78 @@
         @endphp
 
         @if(! empty($emergencySessionActive))
-            <div class="w-full max-w-container mx-auto px-container pt-4">
-                <x-alert type="warning"
+            <div class="w-full max-w-site mx-auto px-4 pt-4">
+                <x-warning-alert
                     icon="bi-shield-exclamation"
-                    :lock-state="true"
-                    :title="lexicon('label_Security_EmergencySessionActive', 'Break-Glass Emergency Webmaster Session Active')">
-                    {{ lexicon('msg_Security_EmergencySessionBanner', 'Temporary Webmaster privileges are active for this session only.') }}
-                    ({{ $emergencySessionRemainingMinutes ?? 30 }} {{ lexicon('label_common_MinutesRemaining', 'min remaining') }})
+                    :title="$label('auth.emergency_session_active', 'Break-Glass Emergency Webmaster Session Active')">
+                    {{ $label('auth.emergency_session_banner', 'Temporary Webmaster privileges are active for this session only.') }}
+                    ({{ $emergencySessionRemainingMinutes ?? 30 }} {{ $label('common.minutes_remaining', 'min remaining') }})
 
                     <x-slot:actions>
-                        <x-button href="{{ route('admin.users.index') }}"
-                            variant="secondary"
-                            size="sm"
-                            icon="bi-people"
-                            :tooltip="lexicon('tooltip_Security_OpenUserManagement', 'Open User Management to restore Webmaster roles')">
-                            {{ lexicon('admin_label_Users', 'User Management') }}
+                        <x-button href="/admin/users"
+                                  variant="secondary"
+                                  size="sm"
+                                  icon="bi-people"
+                                  :tooltip="$label('auth.open_user_management', 'Open User Management to restore Webmaster roles')">
+                            {{ $label('admin.users', 'User Management') }}
                         </x-button>
 
-                        <x-meta :action="route('auth.emergency.end')"
-                            method="POST"
-                            class="w-auto">
+                        <form action="{{ route('auth.emergency.end') }}" method="POST" class="inline-block">
+                            @csrf
                             <x-button type="submit"
-                                variant="danger"
-                                size="sm"
-                                icon="bi-shield-x"
-                                :tooltip="lexicon('tooltip_Security_EndEmergencySession', 'Immediately revoke temporary emergency Webmaster privileges')">
-                                {{ lexicon('btn_Security_EndEmergencySession', 'End Emergency Session') }}
+                                      variant="danger"
+                                      size="sm"
+                                      icon="bi-shield-x"
+                                      :tooltip="$label('auth.end_emergency_session_tooltip', 'Immediately revoke temporary emergency Webmaster privileges')">
+                                {{ $label('auth.end_emergency_session', 'End Emergency Session') }}
                             </x-button>
-                        </x-meta>
+                        </form>
                     </x-slot:actions>
-                </x-alert>
+                </x-warning-alert>
             </div>
         @endif
 
         @if($requiresPasswordChange)
-            <div class="w-full max-w-container mx-auto px-container pt-4">
-                <x-alert type="warning"
+            <div class="w-full max-w-site mx-auto px-4 pt-4">
+                <x-warning-alert
                     icon="bi-key-fill"
-                    :lock-state="true"
-                    :title="lexicon('label_Security_PasswordChangeRequired', 'Temporary Password Active — Update Required')">
-                    {{ lexicon('msg_Security_ForcePasswordChangeBanner', 'An administrator issued a temporary password for your account. Please set a new private password on your Dashboard before navigating elsewhere.') }}
+                    :title="$label('auth.password_change_required', 'Temporary Password Active — Update Required')">
+                    {{ $label('auth.force_password_change_banner', 'An administrator issued a temporary password for your account. Please set a new private password on your Dashboard before navigating elsewhere.') }}
 
                     @unless(request()->routeIs('dashboard'))
                         <x-slot:actions>
                             <x-button href="{{ route('dashboard') }}"
-                                variant="primary"
-                                size="sm"
-                                icon="bi-person-lock"
-                                :tooltip="lexicon('tooltip_Security_GoToDashboardPassword', 'Open your Dashboard to update your password')">
-                                {{ lexicon('btn_Security_UpdatePasswordNow', 'Update Password') }}
+                                      variant="primary"
+                                      size="sm"
+                                      icon="bi-person-lock"
+                                      :tooltip="$label('auth.go_to_dashboard_password', 'Open your Dashboard to update your password')">
+                                {{ $label('auth.update_password_now', 'Update Password') }}
                             </x-button>
                         </x-slot:actions>
                     @endunless
-                </x-alert>
+                </x-warning-alert>
             </div>
         @endif
 
         @if($requiresMfaEnrolment)
-            <div class="w-full max-w-container mx-auto px-container pt-4">
-                <x-alert type="danger"
+            <div class="w-full max-w-site mx-auto px-4 pt-4">
+                <x-danger-alert
                     icon="bi-shield-exclamation"
-                    :lock-state="true"
-                    :title="lexicon('label_Security_MfaRequiredBannerTitle', 'Multi-Factor Authentication Required')">
-                    {{ lexicon('msg_Security_MfaEnrolmentRequired', 'Your role requires Multi-Factor Authentication. Please enrol an authenticator app (TOTP) or a WebAuthn passkey on your Dashboard before continuing.') }}
+                    :title="$label('auth.mfa_required_title', 'Multi-Factor Authentication Required')">
+                    {{ $label('auth.mfa_enrolment_required', 'Your role requires Multi-Factor Authentication. Please enrol an authenticator app (TOTP) or a WebAuthn passkey on your Dashboard before continuing.') }}
 
                     @unless(request()->routeIs('dashboard'))
                         <x-slot:actions>
                             <x-button href="{{ route('dashboard') }}"
-                                variant="primary"
-                                size="sm"
-                                icon="bi-shield-lock"
-                                :tooltip="lexicon('tooltip_Security_GoToDashboardMfa', 'Open your Dashboard to set up a passkey or authenticator app')">
-                                {{ lexicon('btn_Security_SetupMfaNow', 'Set Up MFA') }}
+                                      variant="primary"
+                                      size="sm"
+                                      icon="bi-shield-lock"
+                                      :tooltip="$label('auth.go_to_dashboard_mfa', 'Open your Dashboard to set up a passkey or authenticator app')">
+                                {{ $label('auth.setup_mfa_now', 'Set Up MFA') }}
                             </x-button>
                         </x-slot:actions>
                     @endunless
-                </x-alert>
+                </x-danger-alert>
             </div>
         @endif
     @endauth
@@ -209,24 +228,10 @@
         @endif
     @endforeach
 
-    {{-- [FUTURE: Track 2 | correspondence_studio & writing_studio] Move correspondence and folio modals into PackBridgeService::globalOverlays upon physical extraction. --}}
-    @auth
-        <x-modal type="correspondence"
-            :myCharacters="$myCharacters ?? collect()"
-            :users="$users ?? collect()"
-            :characters="$characters ?? collect()"
-            :threads="$threads ?? collect()" />
-
-        <x-modal type="folio"
-            :activeBooks="$activeBooks ?? collect()"
-            :allCharacters="$allCharacters ?? collect()"
-            :languageRatings="$languageRatings ?? collect()"
-            :sexRatings="$sexRatings ?? collect()"
-            :violenceRatings="$violenceRatings ?? collect()" />
-    @endauth
+    {{-- [FUTURE: Track 2 | correspondence_studio & writing_studio] Mount correspondence and folio modals via PackBridgeService::globalOverlays upon physical extraction. --}}
 
     @guest
-        <x-modal type="auth" />
+        <x-auth-modal />
 
         @if(session('open_auth_modal'))
             @php
@@ -235,10 +240,11 @@
                     : 'login';
             @endphp
             <div x-data
-                x-init="$nextTick(() => $dispatch('open-auth', { view: '{{ $requestedAuthView }}' }))"></div>
+                 x-init="$nextTick(() => $dispatch('open-auth', { view: '{{ $requestedAuthView }}' }))"></div>
         @endif
     @endguest
 
+    @livewireScripts
     @stack('scripts')
 </body>
 </html>

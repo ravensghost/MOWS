@@ -30,6 +30,7 @@
     },
     "dependencies": {
         "@codemirror/lang-css": "^6.3.1",
+        "@formkit/auto-animate": "^0.11.0",
         "@panzoom/panzoom": "^4.6.2",
         "@svgdotjs/svg.js": "^3.2.13",
         "@tiptap/extension-font-family": "^3.34.0",

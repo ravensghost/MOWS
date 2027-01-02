@@ -1,5 +1,5 @@
 /* ==========================================================================
-   MASTER STYLESHEET ENTRY (Tailwind CSS v4 + Auto-Built Skin Variables)
+   MASTER STYLESHEET ENTRY (Tailwind CSS v4 + Flux Free + Auto-Built Skins)
    ========================================================================== */
 
 /* 1. Installed Third-Party Library Styles (Loaded in base layer) */
@@ -7,14 +7,15 @@
 @import 'tippy.js/dist/tippy.css' layer(base);
 @import 'glightbox/dist/css/glightbox.css' layer(base);
 
-/* 2. Tailwind CSS v4 Engine */
+/* 2. Tailwind CSS v4 Engine & Livewire Flux (Free Edition) */
 @import 'tailwindcss';
+@import '../../vendor/livewire/flux/dist/flux.css';
 
 /* 3. Semantic @theme Tokens Mapped to Auto-Built public/skins/{slug}/css/theme.css
       (theme.css is NEVER hand-coded — managed via ThematicBindingService) */
 @theme {
-   /* Typography (Tailwind v4 applies --font-sans to <html> automatically) */
-   --font-sans: var(--theme-font, 'Inter', ui-sans-serif, system-ui, sans-serif);
+   /* Typography (OS CJK fallback stack; Tailwind v4 applies --font-sans to <html> automatically) */
+   --font-sans: var(--theme-font, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK JP', ui-sans-serif, system-ui, sans-serif);
    --font-mono: var(--theme-font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
 
    /* Core Surfaces & Panels */
@@ -31,6 +32,8 @@
    --color-text-p: var(--theme-text-p, #f3f4f6ff);
    --color-text-muted: var(--theme-text-muted, #9ca3afff);
    --color-accent: var(--theme-text-accent, #3b82f6ff);
+   --color-accent-content: var(--theme-text-accent, #3b82f6ff);
+   --color-accent-foreground: var(--theme-text-h, #ffffffff);
 
    /* Semantic Actions & Statuses */
    --color-primary: var(--theme-bg-primary, var(--theme-bg-primary-colour, #3b82f6ff));
@@ -49,7 +52,7 @@
    --container-site: var(--theme-width-container-max, 1200px);
 }
 
-/* 4. Base Layer: Cross-OS Parity, Accessibility, Ergonomics & Print */
+/* 4. Base Layer: Cross-OS Parity, Accessibility, Ergonomics, Vertical-RL Reader & Print */
 @layer base {
    :root {
       color-scheme: var(--theme-color-scheme, dark);
@@ -121,6 +124,23 @@
       animation: none;
    }
 
+   /* Scoped Vertical-RL prose reader mode (never applied to html, body, forms, or editors) */
+   html[data-reading-writing-mode='vertical-rl'] .prose-readable {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      max-block-size: min(75dvh, 46rem);
+      overflow-x: auto;
+      overflow-y: hidden;
+   }
+
+   html[data-reading-writing-mode='vertical-rl'] .prose-readable .tcy {
+      text-combine-upright: digits 2;
+   }
+
+   html[data-reading-writing-mode='vertical-rl'] .prose-readable :is(table, pre, code, img, figure, .comms-block, [data-roll-id]) {
+      writing-mode: horizontal-tb;
+   }
+
    /* Preserve native browser spellcheck & selection inside TipTap ProseMirror */
    .ProseMirror {
       user-select: text;
@@ -158,6 +178,12 @@
       .mobile-drawer-fab,
       [data-print-hide] {
          display: none !important;
+      }
+
+      .prose-readable {
+         writing-mode: horizontal-tb !important;
+         max-block-size: none !important;
+         overflow: visible !important;
       }
 
       body {

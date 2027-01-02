@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
+use App\Enums\ModuleRenderMode;
 use App\Events\SiteBuilderStructureChanged;
 use App\Models\Book;
 use App\Models\BookModule;
 use App\Models\GridModule;
+use App\Models\InstalledPack;
 use App\Models\Module;
 use BackedEnum;
 use Filament\Forms\Components\KeyValue;
@@ -21,13 +23,16 @@ use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema as DbSchema;
+use Illuminate\Support\Str;
 
 /**
- * Interactive 12-column Book & Grid Module layout builder managing
- * book_modules slot placements, sort order, visibility, and JSON settings.
- *
- * @property Schema $form
- */
+* Interactive 12-column Book & Grid Module layout builder managing
+* book_modules slot placements, sort order, visibility, and JSON settings.
+*
+* @property Schema $form
+*/
 final class GridBuilderPage extends Page implements HasSchemas
 {
     use InteractsWithSchemas;
@@ -103,10 +108,7 @@ final class GridBuilderPage extends Page implements HasSchemas
                             ->schema([
                                 Select::make('module_id')
                                     ->label(__('admin.fields.module'))
-                                    ->options(static fn (): array => Module::query()
-                                        ->orderBy('module_title')
-                                        ->pluck('module_title', 'id')
-                                        ->all())
+                                    ->options(static fn (): array => self::groupedModuleOptions())
                                     ->searchable()
                                     ->required(),
 
@@ -138,6 +140,93 @@ final class GridBuilderPage extends Page implements HasSchemas
                             ]),
                     ]),
             ]);
+    }
+
+    /**
+     * Group available Grid Modules into Core, Packages (sub-grouped by Package name,
+     * auto-hidden when empty), and Custom / Declarative Blueprints.
+     *
+     * @return array<string, array<int, string>>
+     */
+    public static function groupedModuleOptions(): array
+    {
+        $modules = Module::query()
+            ->orderBy('module_title')
+            ->get(['id', 'module_title', 'module_token', 'render_mode', 'default_settings']);
+
+        $packTitles = [];
+        if (DbSchema::hasTable('installed_packs')) {
+            /** @var array<string, string> $packTitles */
+            $packTitles = InstalledPack::query()
+                ->where('is_enabled', true)
+                ->pluck('pack_title', 'pack_slug')
+                ->all();
+        }
+
+        $coreGroup = [];
+        /** @var array<string, array<int, string>> $packageGroups */
+        $packageGroups = [];
+        $customGroup = [];
+
+        foreach ($modules as $module) {
+            $moduleId = (int) $module->id;
+            $title = (string) $module->module_title;
+            $token = trim((string) $module->module_token);
+            $defaults = $module->default_settings ? $module->default_settings->getArrayCopy() : [];
+
+            if ($module->render_mode === ModuleRenderMode::Declarative) {
+                $customGroup[$moduleId] = $title;
+
+                continue;
+            }
+
+            // Detect package ownership via explicit metadata or on-disk packs/{slug}/resources/views/modules/
+            $packSlug = is_string($defaults['pack_slug'] ?? null) ? trim($defaults['pack_slug']) : '';
+            if ($packSlug === '' && $token !== '') {
+                foreach (array_keys($packTitles) as $slug) {
+                    if (File::exists(base_path("packs/{$slug}/resources/views/modules/{$token}.blade.php"))) {
+                        $packSlug = (string) $slug;
+                        break;
+                    }
+                }
+            }
+
+            if ($packSlug !== '') {
+                $packLabel = $packTitles[$packSlug] ?? Str::headline($packSlug);
+                $groupKey = 'Packages — '.$packLabel;
+                $packageGroups[$groupKey][$moduleId] = $title;
+
+                continue;
+            }
+
+            if ($token !== '' && File::exists(resource_path("views/modules/core/{$token}.blade.php"))) {
+                $coreGroup[$moduleId] = $title;
+
+                continue;
+            }
+
+            $customGroup[$moduleId] = $title;
+        }
+
+        ksort($packageGroups, SORT_NATURAL | SORT_FLAG_CASE);
+
+        $grouped = [];
+
+        if ($coreGroup !== []) {
+            $grouped['Core'] = $coreGroup;
+        }
+
+        foreach ($packageGroups as $groupLabel => $options) {
+            if ($options !== []) {
+                $grouped[$groupLabel] = $options;
+            }
+        }
+
+        if ($customGroup !== []) {
+            $grouped['Custom / Declarative Blueprints'] = $customGroup;
+        }
+
+        return $grouped;
     }
 
     public function loadBookModules(?int $bookId): void

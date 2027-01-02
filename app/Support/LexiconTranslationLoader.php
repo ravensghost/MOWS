@@ -108,7 +108,8 @@ final class LexiconTranslationLoader implements Loader
     }
 
     /**
-     * Load plain-array overrides from lexicon_codex for the given locale.
+     * Load plain-array overrides from `lexicon_codex` (`semantic_token`,
+     * `default_lexicon_string`, and JSON `translation_payloads`) for the given locale.
      *
      * @return array<string, string>
      */
@@ -128,14 +129,32 @@ final class LexiconTranslationLoader implements Loader
                 }
 
                 $rows = DB::table('lexicon_codex')
-                    ->where('locale', $normalisedLocale)
-                    ->pluck('translation_value', 'lexicon_key')
-                    ->all();
+                    ->select(['semantic_token', 'default_lexicon_string', 'translation_payloads'])
+                    ->get();
 
                 $plain = [];
-                foreach ($rows as $key => $value) {
-                    if (is_string($key) && $key !== '' && is_scalar($value)) {
-                        $plain[$key] = (string) $value;
+                foreach ($rows as $row) {
+                    $token = is_string($row->semantic_token ?? null) ? trim($row->semantic_token) : '';
+                    if ($token === '') {
+                        continue;
+                    }
+
+                    $payloads = [];
+                    if (is_string($row->translation_payloads ?? null) && $row->translation_payloads !== '') {
+                        $decoded = json_decode($row->translation_payloads, true);
+                        if (is_array($decoded)) {
+                            $payloads = array_change_key_case($decoded, CASE_LOWER);
+                        }
+                    }
+
+                    $resolved = $payloads[$normalisedLocale]
+                        ?? ($normalisedLocale === 'en' ? ($payloads['gb'] ?? null) : null)
+                        ?? $payloads['gb']
+                        ?? $row->default_lexicon_string
+                        ?? null;
+
+                    if (is_scalar($resolved) && (string) $resolved !== '') {
+                        $plain[$token] = (string) $resolved;
                     }
                 }
 

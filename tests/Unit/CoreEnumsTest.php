@@ -4,19 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use App\Enums\AiChannelMode;
 use App\Enums\ContainerWidth;
 use App\Enums\DockEdge;
 use App\Enums\DrawerButtonPosition;
 use App\Enums\DrawerEdge;
-use App\Enums\FolioStatus;
 use App\Enums\MediaCreditStatus;
 use App\Enums\MobileNavMode;
 use App\Enums\ModerationAction;
 use App\Enums\ModuleRenderMode;
 use App\Enums\NavOrientation;
-use App\Enums\PersonaMode;
 use App\Enums\TabDefaultState;
+use App\Enums\TextDirection;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use PHPUnit\Framework\Attributes\Test;
@@ -38,20 +36,20 @@ final class CoreEnumsTest extends TestCase
         $this->assertSame(['left', 'right', 'top', 'bottom'], array_column(DrawerEdge::cases(), 'value'));
         $this->assertSame(['drawer', 'bottom_bar'], array_column(MobileNavMode::cases(), 'value'));
         $this->assertSame(['default', 'full', 'boxed'], array_column(ContainerWidth::cases(), 'value'));
-        $this->assertSame(['off', 'local', 'cloud'], array_column(AiChannelMode::cases(), 'value'));
-        $this->assertSame(['draft', 'pending_approval', 'published'], array_column(FolioStatus::cases(), 'value'));
-        $this->assertSame(['PC', 'SC', 'NPC'], array_column(PersonaMode::cases(), 'value'));
         $this->assertSame(['blade', 'declarative'], array_column(ModuleRenderMode::cases(), 'value'));
+        $this->assertSame(['ltr', 'rtl'], array_column(TextDirection::cases(), 'value'));
+        $this->assertTrue(TextDirection::Rtl->isRtl());
+        $this->assertFalse(TextDirection::Ltr->isRtl());
     }
 
     #[Test]
     public function laravel_enum_validation_rule_accepts_valid_and_rejects_invalid_values(): void
     {
-        $valid = Validator::make(['status' => 'published'], [
-            'status' => [Rule::enum(FolioStatus::class)],
+        $valid = Validator::make(['render_mode' => 'declarative'], [
+            'render_mode' => [Rule::enum(ModuleRenderMode::class)],
         ]);
-        $invalid = Validator::make(['status' => 'archived_unknown'], [
-            'status' => [Rule::enum(FolioStatus::class)],
+        $invalid = Validator::make(['render_mode' => 'legacy_unknown'], [
+            'render_mode' => [Rule::enum(ModuleRenderMode::class)],
         ]);
 
         $this->assertTrue($valid->passes());
