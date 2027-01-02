@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Models\Configuration;
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,10 +37,12 @@ class CheckBannedIpOrEmail
         }
 
         $clientIp = (string) ($request->ip() ?? '');
+        $authUser = $request->user();
+        $userEmail = $authUser instanceof User ? $authUser->email : null;
         $submittedEmail = strtolower(trim((string) (
             $request->input('email')
             ?? $request->input('applicant_email')
-            ?? $request->user()?->email
+            ?? $userEmail
             ?? ''
         )));
 

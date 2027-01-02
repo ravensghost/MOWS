@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\ModuleRenderMode;
 use App\Observers\ModuleObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Casts\ArrayObject;
 use Illuminate\Database\Eloquent\Casts\AsArrayObject;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,6 +17,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 /**
  * Represents a reusable CMS module template attached to Books via `book_modules`,
  * with default settings stored in the native JSON `default_settings` column.
+ *
+ * @property ArrayObject<string, mixed>|null $default_settings
+ * @property ModuleRenderMode|null $render_mode
  */
 #[ObservedBy(ModuleObserver::class)]
 class Module extends Model

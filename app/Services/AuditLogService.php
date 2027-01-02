@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
@@ -88,13 +89,16 @@ class AuditLogService
             ->chunkById(200, static function ($chunk) use (&$lines, &$archivedIds): void {
                 foreach ($chunk as $entry) {
                     $archivedIds[] = $entry->id;
-                    $actorLabel = $entry->user
-                        ? "{$entry->user->name} (#{$entry->user->id})"
+                    $actorUser = $entry->user;
+                    $actorLabel = $actorUser instanceof User
+                        ? "{$actorUser->name} (#{$actorUser->id})"
                         : ($entry->user_id ? "User #{$entry->user_id}" : 'System');
                     $targetLabel = $entry->target_type
                         ? "{$entry->target_type}#{$entry->target_id}"
                         : '—';
-                    $timestamp = $entry->created_at ? $entry->created_at->toIso8601String() : '—';
+                    $timestamp = $entry->created_at instanceof CarbonInterface
+                        ? $entry->created_at->toIso8601String()
+                        : (is_string($entry->created_at) && $entry->created_at !== '' ? $entry->created_at : '—');
                     $ipLabel = $entry->ip_address ?: '—';
                     $flatSummary = preg_replace('/\s+/', ' ', (string) $entry->summary);
 

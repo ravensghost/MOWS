@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Policies\BookPolicy;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
+use Illuminate\Database\Eloquent\Casts\ArrayObject;
 use Illuminate\Database\Eloquent\Casts\AsArrayObject;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,6 +15,11 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
 /**
  * First-class Eloquent Pivot model for `book_modules`, storing per-Book
  * module placement alongside native JSON `settings` and two-part access clearance.
+ *
+ * @property ArrayObject<string, mixed>|null $settings
+ * @property-read string $access_clearance
+ * @property-read string|null $required_permission
+ * @property-read array<string, mixed> $book_config
  */
 #[UsePolicy(BookPolicy::class)]
 class BookModule extends Pivot

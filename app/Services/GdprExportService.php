@@ -169,13 +169,15 @@ class GdprExportService
         $entries['README.txt'] = $this->buildReadmeText($user);
 
         // 2. Core Account Identity (strictly excluding password hash & remember_token)
+        $emailVerifiedAt = $user->email_verified_at instanceof CarbonInterface
+            ? $user->email_verified_at->toIso8601String()
+            : (is_string($user->email_verified_at) ? $user->email_verified_at : null);
+
         $entries['core/account.json'] = $this->encodeJson([
             'id' => (int) $user->id,
             'name' => (string) $user->name,
             'email' => (string) $user->email,
-            'email_verified_at' => $user->email_verified_at instanceof CarbonInterface
-                ? $user->email_verified_at->toIso8601String()
-                : (is_string($user->email_verified_at) ? $user->email_verified_at : null),
+            'email_verified_at' => $emailVerifiedAt,
             'roles' => $user->roles->pluck('name')->values()->all(),
             'created_at' => $user->created_at?->toIso8601String(),
             'updated_at' => $user->updated_at?->toIso8601String(),
@@ -191,9 +193,7 @@ class GdprExportService
 
         // 4. Non-Secret Security Posture Summary (no private keys, secrets, or backup codes)
         $entries['core/security_summary.json'] = $this->encodeJson(
-            $user->passkeys
-                ->map(static fn (mixed $passkey): array => $passkey instanceof UserPasskey ? $passkey->toSummaryArray() : [])
-                ->filter(static fn (array $row): bool => $row !== [])
+            $this->collectSecuritySummary($user)
         );
 
         // 5. Submitted Content Reports (member-submitted only; staff internal notes stripped)
@@ -254,7 +254,8 @@ class GdprExportService
             $passkeys = $user->passkeys()
                 ->orderByDesc('created_at')
                 ->get()
-                ->map(static fn (UserPasskey $passkey): array => $passkey->toSummaryArray())
+                ->map(static fn (mixed $passkey): array => $passkey instanceof UserPasskey ? $passkey->toSummaryArray() : [])
+                ->filter(static fn (array $row): bool => $row !== [])
                 ->values()
                 ->all();
         }
@@ -442,14 +443,14 @@ class GdprExportService
             'Display Name: '.$user->name,
             '',
             'Contents:',
-            '- manifest.json                         : Archive metadata and per-file SHA-256 checksums.',
-            '- core/account.json                     : Core account identity and assigned roles.',
-            '- core/preferences_and_attributes.json  : Non-secret member preferences and profile attributes.',
-            '- core/security_summary.json            : Non-secret passkey and MFA status summary.',
-            '- core/content_reports.json             : Reports you submitted (when present).',
-            '- core/media_credits.json               : Media attribution records you uploaded (when present).',
-            '- packages/<pack_slug>/                 : Additional records exported by active Feature Packs.',
-            '- stories_and_personae/                 : Owned Personae and authored Folios (when present).',
+            '- manifest.json : Archive metadata and per-file SHA-256 checksums.',
+            '- core/account.json : Core account identity and assigned roles.',
+            '- core/preferences_and_attributes.json : Non-secret member preferences and profile attributes.',
+            '- core/security_summary.json : Non-secret passkey and MFA status summary.',
+            '- core/content_reports.json : Reports you submitted (when present).',
+            '- core/media_credits.json : Media attribution records you uploaded (when present).',
+            '- packages/<pack_slug>/ : Additional records exported by active Feature Packs.',
+            '- stories_and_personae/ : Owned Personae and authored Folios (when present).',
             '',
             'Security Notice:',
             'Password hashes, TOTP authenticator secrets, single-use backup codes, passkey',

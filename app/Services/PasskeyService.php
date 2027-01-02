@@ -187,6 +187,7 @@ class PasskeyService
             $aaguid = strlen($data->AAGUID) === 16 ? bin2hex($data->AAGUID) : substr($data->AAGUID, 0, 64);
         }
 
+        /** @var UserPasskey $passkey */
         $passkey = $user->passkeys()->create([
             'passkey_label' => mb_substr($label, 0, 100),
             'credential_id' => $encodedCredentialId,

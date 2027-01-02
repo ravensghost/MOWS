@@ -16,6 +16,7 @@ use BackedEnum;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\ArrayObject;
 use Illuminate\Database\Eloquent\Casts\AsArrayObject;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -30,6 +31,9 @@ use RuntimeException;
  * store their owning package slug so Core can gate them automatically.
  * Per-page layout flags live in explicit typed columns, whilst extensible
  * metadata and two-part access clearance live in the native JSON `settings` column.
+ *
+ * @property bool $is_published
+ * @property ArrayObject<string, mixed>|null $settings
  */
 #[ObservedBy(BookObserver::class)]
 class Book extends Model
@@ -203,7 +207,7 @@ class Book extends Model
         }
 
         if ($settings !== []) {
-            $this->settings = $settings;
+            $this->settings = new ArrayObject($settings);
         }
     }
 

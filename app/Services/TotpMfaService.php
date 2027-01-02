@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\User;
+use chillerlan\QRCode\Output\QRMarkupSVG;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 use Illuminate\Http\Request;
@@ -86,8 +87,7 @@ class TotpMfaService
         $parts = preg_split('/[\r\n,]+/', $raw) ?: [];
 
         return array_values(array_unique(array_filter(array_map(
-            static fn (string $role): string => strtolower(trim($role)),
-            $parts
+            static fn (string $role): string => strtolower(trim($role)), $parts
         ))));
     }
 
@@ -168,7 +168,6 @@ class TotpMfaService
         $secret = $this->decryptSecret($pendingEncrypted);
         $cleanCode = $this->normaliseTotpCode($code);
 
-        // CHANGED: pass 0 (not null) so google2fa returns the integer 30s timestep instead of bool(true)
         $acceptedTimestep = $this->google2fa->verifyKeyNewer($secret, $cleanCode, 0, 1);
         if ($acceptedTimestep === false) {
             throw new RuntimeException(
@@ -181,12 +180,10 @@ class TotpMfaService
         $user->enableTotpMfa(
             encryptedSecret: Crypt::encryptString($secret),
             hashedBackupCodes: $hashedCodes,
-            // CHANGED: fall back to the current 30s timestep rather than null
             initialTimestep: is_int($acceptedTimestep) ? $acceptedTimestep : (int) floor(time() / 30)
         );
 
-        $this->auditLogService->record(
-            $user,
+        $this->auditLogService->record($user,
             'security.totp_enabled',
             null,
             'Enabled TOTP multi-factor authentication and generated backup codes.',
@@ -225,11 +222,9 @@ class TotpMfaService
         // 1. Try 6-digit TOTP code with strict newer-timestep replay protection
         if (strlen($cleanDigits) === 6 && ctype_digit($cleanDigits)) {
             $secret = $this->decryptSecret($encryptedSecret);
-            // CHANGED: default null to 0 so google2fa always returns an integer 30s timestep
             $lastTimestep = $user->lastTotpTimestep() ?? 0;
             $acceptedTimestep = $this->google2fa->verifyKeyNewer($secret, $cleanDigits, $lastTimestep, 1);
 
-            // CHANGED: require an integer timestep strictly newer than the last accepted one
             if (is_int($acceptedTimestep) && $acceptedTimestep > $lastTimestep) {
                 $user->recordTotpTimestep($acceptedTimestep);
 
@@ -240,6 +235,7 @@ class TotpMfaService
                 ];
             }
         }
+
         // 2. Fall back to single-use hashed backup codes (delete hash immediately on match)
         $normalisedBackup = $this->normaliseBackupCode($rawCode);
         if ($normalisedBackup !== '') {
@@ -251,12 +247,10 @@ class TotpMfaService
                     $remainingHashes = array_values($hashes);
                     $user->updateTotpBackupCodes($remainingHashes);
 
-                    $this->auditLogService->record(
-                        $user,
+                    $this->auditLogService->record($user,
                         'security.totp_backup_code_used',
                         null,
-                        'Consumed a single-use TOTP backup code ('.count($remainingHashes).' remaining).',
-                        $ipAddress
+                        'Consumed a single-use TOTP backup code ('.count($remainingHashes).' remaining).', $ipAddress
                     );
 
                     return [
@@ -293,8 +287,7 @@ class TotpMfaService
         [$plainCodes, $hashedCodes] = $this->generateBackupCodeSet();
         $user->updateTotpBackupCodes($hashedCodes);
 
-        $this->auditLogService->record(
-            $user,
+        $this->auditLogService->record($user,
             'security.totp_backup_codes_regenerated',
             null,
             'Regenerated 8 single-use TOTP backup codes.',
@@ -311,8 +304,7 @@ class TotpMfaService
     {
         $user->disableTotpMfa();
 
-        $this->auditLogService->record(
-            $user,
+        $this->auditLogService->record($user,
             'security.totp_disabled',
             null,
             'Disabled TOTP multi-factor authentication.',
@@ -343,8 +335,7 @@ class TotpMfaService
 
         if (
             ! is_array($state)
-            || (int) ($state['user_id'] ?? 0) <= 0
-            || (int) ($state['expires_at'] ?? 0) < now()->timestamp
+            || (int) ($state['user_id'] ?? 0) <= 0 || (int) ($state['expires_at'] ?? 0) < now()->timestamp
         ) {
             $request->session()->forget(self::SESSION_LOGIN_CHALLENGE_KEY);
 
@@ -378,28 +369,19 @@ class TotpMfaService
     protected function renderQrSvg(string $otpauthUri): string
     {
         try {
-            $options = new QROptions;
+            $optionConfig = [
+                'outputBase64' => false,
+                'addQuietzone' => true,
+                'drawLightModules' => false,
+            ];
 
-            if (property_exists($options, 'outputInterface') && class_exists(QRMarkupSVG::class)) {
-                $options->outputInterface = QRMarkupSVG::class;
-            } elseif (property_exists($options, 'outputType')) {
-                $options->outputType = 'svg';
+            if (class_exists(QRMarkupSVG::class)) {
+                $optionConfig['outputInterface'] = QRMarkupSVG::class;
+            } else {
+                $optionConfig['outputType'] = 'svg';
             }
 
-            if (property_exists($options, 'outputBase64')) {
-                $options->outputBase64 = false;
-            } elseif (property_exists($options, 'imageBase64')) {
-                $options->imageBase64 = false;
-            }
-
-            if (property_exists($options, 'addQuietzone')) {
-                $options->addQuietzone = true;
-            }
-
-            if (property_exists($options, 'drawLightModules')) {
-                $options->drawLightModules = false;
-            }
-
+            $options = new QROptions($optionConfig);
             $rendered = (string) (new QRCode($options))->render($otpauthUri);
 
             // If the installed version still emits a base64 SVG data URI, decode it to raw inline <svg>

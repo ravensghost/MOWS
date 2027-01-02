@@ -57,8 +57,7 @@ class EnforceRouteAliasPolicy
         if ($isAdminPath) {
             $user = $request->user();
             $isWebmaster = $user instanceof User && (
-                $user->role === 'webmaster'
-                || $user->hasRole('webmaster')
+                $user->hasRole('webmaster')
                 || $this->emergencyAccessService->hasActiveSession($request, $user)
             );
 

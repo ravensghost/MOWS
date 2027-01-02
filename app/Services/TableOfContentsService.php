@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 /**
  * Central Blank Core navigation service.
@@ -76,8 +77,8 @@ class TableOfContentsService
      * @param  array<string, string>|null  $preloadedGroupLabels
      * @return array{
      *     tocGroupLabelMap: array<string, string>,
-     *     primaryNav: Collection<int, object>,
-     *     drawerNav: Collection<int, object>,
+     *     primaryNav: Collection<int, stdClass>,
+     *     drawerNav: Collection<int, stdClass>,
      *     navActions: array<int, array<string, mixed>>,
      *     emergencySessionActive: bool,
      *     emergencySessionRemainingMinutes: int
@@ -91,7 +92,7 @@ class TableOfContentsService
         $linksArray = $this->getCachedVisibleLinks($preloadedLinks);
         $tocGroupLabelMap = $this->getCachedGroupLabelMap($preloadedGroupLabels);
 
-        $allLinks = collect(array_map(static fn (array $item): object => (object) $item, $linksArray));
+        $allLinks = collect(array_map(static fn (array $item): stdClass => (object) $item, $linksArray));
 
         $isAuthed = $user instanceof User;
         $emergencySessionActive = $isAuthed && $this->emergencyAccessService->hasActiveSession(null, $user);
@@ -100,16 +101,14 @@ class TableOfContentsService
             : 0;
 
         $isAdmin = $isAuthed && ($emergencySessionActive || $user->can('access_admin'));
-        $isSuperAdmin = $isAuthed && (
-            $emergencySessionActive
-            || $user->role === 'webmaster'
+        $isSuperAdmin = $isAuthed && ($emergencySessionActive
             || $user->hasRole('webmaster')
         );
 
         $routeAliasService = $this->routeAliasService ?? app(RouteAliasService::class);
 
         $visibleLinks = $allLinks
-            ->filter(static function (object $link) use ($user, $isAuthed, $isAdmin, $isSuperAdmin): bool {
+            ->filter(static function (stdClass $link) use ($user, $isAuthed, $isAdmin, $isSuperAdmin): bool {
                 // [FUTURE: Track 1 | PackBridgeService] Filter out disabled package entries via $link->pack_slug here.
                 if (! empty($link->required_permission)) {
                     return $isAuthed && $user->can((string) $link->required_permission);
@@ -126,7 +125,7 @@ class TableOfContentsService
                     default => false,
                 };
             })
-            ->map(static function (object $link) use ($routeAliasService): object {
+            ->map(static function (stdClass $link) use ($routeAliasService): stdClass {
                 $canonicalUrl = (string) ($link->destination_url ?? '/');
                 $link->canonical_url = $canonicalUrl;
                 $link->destination_url = $routeAliasService->resolveOutbound($canonicalUrl);
@@ -140,10 +139,10 @@ class TableOfContentsService
         return [
             'tocGroupLabelMap' => $tocGroupLabelMap,
             'primaryNav' => $visibleLinks->filter(
-                static fn (object $link): bool => strtolower(trim((string) ($link->display_location ?? ''))) === 'primary'
+                static fn (stdClass $link): bool => strtolower(trim((string) ($link->display_location ?? ''))) === 'primary'
             ),
             'drawerNav' => $visibleLinks->filter(
-                static fn (object $link): bool => strtolower(trim((string) ($link->display_location ?? ''))) === 'drawer'
+                static fn (stdClass $link): bool => strtolower(trim((string) ($link->display_location ?? ''))) === 'drawer'
             ),
             'navActions' => $navActions,
             'emergencySessionActive' => $emergencySessionActive,
