@@ -1,53 +1,37 @@
-{{-- resources/views/components/alert/warning.blade.php --}}
+{{-- resources/views/components/warning-alert.blade.php --}}
 @props([
     'title' => null,
-    'icon' => null,
+    'icon' => 'bi-exclamation-triangle-fill',
     'dismissible' => false,
-    'persistKey' => null,
 ])
 
-@php
-    $persistKeyValue = is_string($persistKey) && trim($persistKey) !== ''
-        ? trim($persistKey)
-        : null;
-@endphp
+<div role="alert" {{ $attributes->merge(['class' => 'relative rounded-lg border border-warning/30 bg-warning/10 p-4 text-text-p']) }}>
+    <div class="flex items-start gap-3">
+        <div class="shrink-0 text-warning mt-0.5">
+            <i class="bi {{ $icon }} text-lg" aria-hidden="true"></i>
+        </div>
 
-<div role="alert"
-    @if($dismissible)
-        @if($persistKeyValue !== null)
-            x-data="{ dismissed: $persist(false).as('{{ addslashes($persistKeyValue) }}') }"
-        @else
-            x-data="{ dismissed: false }"
-        @endif
-        x-show="!dismissed"
-        x-cloak
-    @endif
-    {{ $attributes->merge(['class' => 'bg-badge-warning border-warning border-rounded p-4 flex flex-row flex-wrap items-start justify-between gap-md w-full']) }}>
-    <div class="flex flex-row items-start gap-sm flex-grow">
-        <i class="bi {{ $icon ?? 'bi-exclamation-triangle' }} text-warning text-lg flex-shrink-0" aria-hidden="true"></i>
-        <div class="flex flex-col gap-xs flex-grow">
+        <div class="flex-1 min-w-0 text-sm leading-relaxed text-start">
             @if($title)
-                <span class="font-bold text-sm text-warning">{{ $title }}</span>
+                <h5 class="font-semibold text-text-h mb-1">{{ $title }}</h5>
             @endif
-            @if($slot->isNotEmpty())
-                <div class="text-sm text-p">{{ $slot }}</div>
-            @endif
-        </div>
-    </div>
 
-    @if(isset($actions) || $dismissible)
-        <div class="flex flex-row flex-wrap items-center gap-sm flex-shrink-0">
-            @if(isset($actions))
-                {{ $actions }}
-            @endif
-            @if($dismissible)
-                <x-button type="button"
-                    variant="ghost"
-                    size="sm"
-                    icon="bi-x-lg"
-                    :tooltip="lexicon('tooltip_common_DismissAlert', 'Dismiss notice')"
-                    @click="dismissed = true" />
+            <div>{{ $slot }}</div>
+
+            @if(isset($actions) && ! $actions->isEmpty())
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                    {{ $actions }}
+                </div>
             @endif
         </div>
-    @endif
+
+        @if($dismissible)
+            <button type="button"
+                    @click="$el.closest('[role=alert]').remove()"
+                    class="shrink-0 text-text-muted hover:text-text-h focus:outline-none"
+                    aria-label="{{ trans()->has('common.dismiss') ? __('common.dismiss') : 'Dismiss' }}">
+                <i class="bi bi-x-lg text-sm" aria-hidden="true"></i>
+            </button>
+        @endif
+    </div>
 </div>

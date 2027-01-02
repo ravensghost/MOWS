@@ -28,11 +28,11 @@ use Illuminate\Support\Facades\Schema as DbSchema;
 use Illuminate\Support\Str;
 
 /**
-* Interactive 12-column Book & Grid Module layout builder managing
-* book_modules slot placements, sort order, visibility, and JSON settings.
-*
-* @property Schema $form
-*/
+ * Interactive 12-column Book & Grid Module layout builder managing
+ * book_modules slot placements, sort order, visibility, and JSON settings.
+ *
+ * @property Schema $form
+ */
 final class GridBuilderPage extends Page implements HasSchemas
 {
     use InteractsWithSchemas;
