@@ -46,9 +46,13 @@ class BoostServiceProvider extends ServiceProvider
 
         $this->app->singleton(BoostManager::class, fn (): BoostManager => new BoostManager);
 
-        $this->app->singleton(ProjectManager::class, fn (): ProjectManager => is_testbench_cli()
-            ? new TestbenchProjectManager
-            : new ProjectManager);
+        $this->app->singletonIf(ProjectManager::class, fn (): ProjectManager => new ProjectManager);
+
+        // Roster binds its own ProjectManager, and its provider may register after Boost's. Extending
+        // the binding, rather than replacing it, keeps scanning the package whichever registers last.
+        if (is_testbench_cli()) {
+            $this->app->extend(ProjectManager::class, fn (): ProjectManager => new TestbenchProjectManager);
+        }
 
         $this->app->singleton(GuidelineConfig::class, function (): GuidelineConfig {
             $config = new GuidelineConfig;
@@ -124,7 +128,7 @@ class BoostServiceProvider extends ServiceProvider
 
             /**
              *  @var array{
-             *      type: 'error'|'warn'|'info'|'log'|'table'|'window_error'|'uncaught_error'|'unhandled_rejection',
+             *      type: 'error'|'warn'|'warning'|'info'|'log'|'debug'|'table'|'window_error'|'uncaught_error'|'unhandled_rejection',
              *      timestamp: string,
              *      data: array,
              *      url:string,
@@ -133,10 +137,10 @@ class BoostServiceProvider extends ServiceProvider
             foreach ($logs as $log) {
                 $logger->write(
                     level: match ($log['type']) {
-                        'warn' => 'warning',
-                        'log', 'table' => 'debug',
-                        'window_error', 'uncaught_error', 'unhandled_rejection' => 'error',
-                        default => $log['type']
+                        'warn', 'warning' => 'warning',
+                        'log', 'table', 'debug' => 'debug',
+                        'error', 'window_error', 'uncaught_error', 'unhandled_rejection' => 'error',
+                        default => 'info',
                     },
                     message: self::buildLogMessageFromData($log['data']),
                     context: [

@@ -207,6 +207,7 @@ class HtmlConverter implements HtmlConverterInterface
                 'use_autolinks' => true, // Set to true to use simple link syntax if possible. Will always use []() if set to false
                 'table_pipe_escape' => '\|', // Replacement string for pipe characters inside markdown table cells
                 'table_caption_side' => 'top', // Set to 'top' or 'bottom' to show <caption> content before or after table, null to suppress
+                'table_preserve_line_breaks' => false, // Set to true to keep <br> as HTML inside markdown table cells, instead of turning it into spaces
             ];
 
             $this->environment = Environment::createDefaultEnvironment($defaults);
@@ -257,6 +258,11 @@ class HtmlConverter implements HtmlConverterInterface
         // Work on the entire DOM tree (including head and body)
         if (! ($root = $document->getElementsByTagName('html')->item(0))) {
             throw new \InvalidArgumentException('Invalid HTML was provided');
+        }
+
+        // Any other converter for a <br> could have output of its own, which belongs where the <br> is
+        if ($this->environment->getConverterByTag('a') instanceof LinkConverter && \get_class($this->environment->getConverterByTag('br')) === HardBreakConverter::class) {
+            LinkLineBreaks::moveOutOfLinks($document, \explode(' ', Coerce::toString($this->getConfig()->getOption('remove_nodes') ?? '')));
         }
 
         // A converter could convert other HTML with this same instance partway through an element
@@ -428,13 +434,13 @@ class HtmlConverter implements HtmlConverterInterface
 
     private function parseHtml(\DOMDocument $document, string $html, bool $ignoresDeclaredEncoding = false): void
     {
-        $options = 0;
+        // Without any option, even one which makes no difference, versions before 2.9.5 leave out the space in `<mark>a</mark> <b>b</b>`
+        $options = \LIBXML_VERSION < 20905 ? \LIBXML_NONET : 0;
 
         // Valid UTF-8 could only be garbled or cut off by a declaration of anything else, which older versions of libxml
         // would otherwise go by. Some encodings only use ASCII though, such as ISO-2022-JP.
         if ($ignoresDeclaredEncoding || \preg_match('/[^\x00-\x7F]/u', $html) === 1) {
-            // Before 2.9.5, passing any option turns off this one, which is on by default there
-            $options = self::HTML_PARSE_IGNORE_ENC | (\LIBXML_VERSION < 20905 ? \LIBXML_NOBLANKS : 0);
+            $options |= self::HTML_PARSE_IGNORE_ENC;
         }
 
         $document->loadHTML(self::ENCODING_HINT . $html, $options);
@@ -754,6 +760,7 @@ class HtmlConverter implements HtmlConverterInterface
 
         // This has to be worked out first, since it depends on what came before the element
         $leadingBlankLine = $this->getLeadingBlankLine($element, $converter);
+        $canStartList     = ($tag === 'ol' || $tag === 'ul') && ! $this->cannotStartLine($element);
         $startsHtmlBlock  = $this->isKeptAsHtml($element, $converter) && $this->canStartHtmlBlock($element);
 
         if ($startsHtmlBlock) {
@@ -1033,7 +1040,15 @@ class HtmlConverter implements HtmlConverterInterface
             $this->isAfterRawHtml = $wasAfterRawHtml;
         }
 
-        if ($leadingBlankLine === '' && ! $isInsideInlineMarkdown && ! $converter instanceof DefaultConverter && $this->needsBlankLineToStartList($element, $markdown)) {
+        if ($isInsideInlineMarkdown && \trim($markdown) === '') {
+            $leadingBlankLine = '';
+            $canStartList     = false;
+        } elseif ($isInsideInlineMarkdown && $leadingBlankLine !== '') {
+            // In a list which comes first in an item, the lines after that are already indented further than its contents
+            $markdown = \ltrim($markdown, " \n");
+        }
+
+        if ($leadingBlankLine === '' && $canStartList && ! $converter instanceof DefaultConverter && $this->needsBlankLineToStartList($element, $markdown)) {
             $leadingBlankLine = $this->getMissingBlankLine($element);
             if ($leadingBlankLine !== '' && \strpos($markdown, "\n") === 0) {
                 // The first item of a nested list already ends the line before it
@@ -1161,7 +1176,7 @@ class HtmlConverter implements HtmlConverterInterface
      */
     private function withoutLoneBreaks(Element $element, string $markdown): string
     {
-        if (\strpos($markdown, '<br>') === false || $element->getLevelsInside(StrikethroughConverter::addTags(self::EMPHASIS, $this->getConfig())) > 0 || HeaderConverter::getHeadingAround($element) !== null) {
+        if (\strpos($markdown, '<br>') === false || $element->getLevelsInside(StrikethroughConverter::addTags(self::EMPHASIS, $this->getConfig())) > 0 || HeaderConverter::getHeadingAround($element) !== null || HardBreakConverter::isPreservedInCell($element, $this->getConfig())) {
             return $markdown;
         }
 
@@ -1394,6 +1409,21 @@ class HtmlConverter implements HtmlConverterInterface
         return $this->isInsideInlineMarkdown;
     }
 
+    /**
+     * Code could gain spaces in a fence in a list which comes first in an item, and anything after raw HTML decides how the
+     * code after it is output, so only other blocks can start a line there
+     */
+    private function cannotStartLine(ElementInterface $element): bool
+    {
+        return $this->isInsideInlineMarkdown && (
+            $element->getTagName() === 'pre'
+            || $this->isAfterRawHtml
+            || $this->isAfterUnknownTag
+            || $this->isInsideDelimiters($element)
+            || RawHtml::isInsideInlineMarkdown($element, $this->getConfig()->getOption(RawHtml::FLATTENS_TABLE_CELLS) === true, false)
+        );
+    }
+
     private function isKeptAsHtml(ElementInterface $element, ConverterInterface $converter): bool
     {
         $tag = $element->getTagName();
@@ -1527,7 +1557,7 @@ class HtmlConverter implements HtmlConverterInterface
             return '';
         }
 
-        if ($converter instanceof DefaultConverter || $this->isInsideInlineMarkdown() || $this->followsBlankLine($element)) {
+        if ($converter instanceof DefaultConverter || $this->cannotStartLine($element) || $this->followsBlankLine($element)) {
             return '';
         }
 
