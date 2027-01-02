@@ -60,9 +60,8 @@ Route::middleware('auth')->group(function (): void {
     // [FUTURE: Track 2 | petitions] Mount authenticated candidate petition routes via packs/petitions
 
     // Persona Portrait & Gallery Management
-    Route::post('/bio/{persona}/portrait', [PortalController::class, 'uploadPersonaPortrait'])->name('bio.portrait.upload');
-    Route::post('/bio/{persona}/portrait/primary', [PortalController::class, 'setPrimaryPersonaPortrait'])->name('bio.portrait.primary');
-    Route::delete('/bio/{persona}/portrait', [PortalController::class, 'deletePersonaPortrait'])->name('bio.portrait.delete');
+    // [FUTURE: Track 2 | rpg_simming]
+
 });
 
 /*

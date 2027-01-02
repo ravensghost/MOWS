@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\ContentReport;
-use App\Models\CorrespondenceEntry;
-use App\Models\CorrespondenceParticipant;
-use App\Models\CorrespondenceThread;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,7 +30,7 @@ class ContentReportSubmissionController extends Controller
             return $this->respondError(
                 $request,
                 lexicon('msg_Reports_UnsupportedTarget', 'The selected item type cannot be reported.'),
-                422
+                422,
             );
         }
 
@@ -42,30 +39,15 @@ class ContentReportSubmissionController extends Controller
             return $this->respondError(
                 $request,
                 lexicon('msg_Reports_TargetNotFound', 'The reported item could not be found.'),
-                404
+                404,
             );
         }
 
         $userId = (int) auth()->id();
 
-        // Privacy guard: only verified participants may report a private correspondence entry or thread
-        if ($target instanceof CorrespondenceEntry || $target instanceof CorrespondenceThread) {
-            $threadId = $target instanceof CorrespondenceEntry
-                ? (int) $target->correspondence_thread_id
-                : (int) $target->id;
-
-            $isParticipant = CorrespondenceParticipant::where('correspondence_thread_id', $threadId)
-                ->where('user_id', $userId)
-                ->exists();
-
-            if (! $isParticipant) {
-                return $this->respondError(
-                    $request,
-                    lexicon('msg_Reports_CorrespondenceUnauthorised', 'You may only report correspondence threads you participate in.'),
-                    403
-                );
-            }
-        }
+        // [FUTURE: Track 2 | correspondence_studio & PackBridgeService]
+        // Enforce package-level reporter privacy guards (e.g. CorrespondenceParticipant check)
+        // via ReportableContentProvider::canReportTarget($target, $userId).
 
         // Prevent duplicate open/reviewing reports by the same reporter on the same item
         $alreadyOpen = ContentReport::query()
@@ -79,7 +61,7 @@ class ContentReportSubmissionController extends Controller
             return $this->respondError(
                 $request,
                 lexicon('msg_Reports_DuplicateOpen', 'You already have an open report pending review for this item.'),
-                422
+                422,
             );
         }
 

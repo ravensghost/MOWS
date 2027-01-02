@@ -26,17 +26,12 @@ class ContentReport extends Model
     /**
      * Canonical short target tokens mapped to their Eloquent model classes.
      *
-     * // [FUTURE: Track 2 | PackBridgeService] Merge Package-registered reportable models via ReportableContentProvider.
+     * [FUTURE: Track 2 | PackBridgeService] Merge package-registered reportable
+     * models (Folio, Persona, Correspondence, EncyclopediaCodex) via ReportableContentProvider.
      *
      * @var array<string, class-string<Model>>
      */
-    public const REPORTABLE_MAP = [
-        'folio' => Folio::class,
-        'persona' => Persona::class,
-        'correspondence_entry' => CorrespondenceEntry::class,
-        'correspondence_thread' => CorrespondenceThread::class,
-        'encyclopedia_codex' => EncyclopediaCodex::class,
-    ];
+    public const REPORTABLE_MAP = [];
 
     /**
      * Standardised moderation reason categories.
@@ -99,12 +94,18 @@ class ContentReport extends Model
     {
         $normalised = strtolower(trim($type));
 
-        if (isset(self::REPORTABLE_MAP[$normalised])) {
-            return self::REPORTABLE_MAP[$normalised];
+        /** @var array<string, class-string<Model>> $map */
+        $map = self::REPORTABLE_MAP;
+
+        // [FUTURE: Track 2 | PackBridgeService] Merge ReportableContentProvider maps from active packs here.
+        if (isset($map[$normalised])) {
+            return $map[$normalised];
         }
 
-        if (in_array($type, self::REPORTABLE_MAP, true)) {
-            return $type;
+        foreach ($map as $modelClass) {
+            if ($modelClass === $type) {
+                return $modelClass;
+            }
         }
 
         return null;
@@ -118,92 +119,11 @@ class ContentReport extends Model
      */
     public static function captureEvidenceSnapshot(Model $target): array
     {
-        $capturedAt = now()->toIso8601String();
-
-        if ($target instanceof CorrespondenceEntry) {
-            $target->loadMissing(['user:id,name', 'persona:id,persona_name', 'thread:id,thread_mode,thread_title']);
-
-            return [
-                'scope' => 'reported_correspondence_entry',
-                'captured_at' => $capturedAt,
-                'target_id' => $target->getKey(),
-                'thread_title' => $target->thread?->thread_title ?: 'Direct Message',
-                'thread_mode' => $target->thread?->thread_mode ?? 'OOC',
-                'author_user_id' => $target->user_id,
-                'author_name' => $target->persona?->persona_name ?? $target->user?->name ?? 'Unknown',
-                'excerpt' => (string) $target->correspondence_text,
-                'sent_at' => $target->created_at?->toIso8601String(),
-            ];
-        }
-
-        if ($target instanceof CorrespondenceThread) {
-            $target->loadMissing(['entries.user:id,name', 'entries.persona:id,persona_name']);
-
-            return [
-                'scope' => 'reported_correspondence_thread',
-                'captured_at' => $capturedAt,
-                'target_id' => $target->getKey(),
-                'thread_title' => $target->thread_title ?: 'Direct Message',
-                'thread_mode' => $target->thread_mode ?? 'OOC',
-                'entries' => $target->entries->map(static fn (CorrespondenceEntry $entry): array => [
-                    'id' => $entry->id,
-                    'author_user_id' => $entry->user_id,
-                    'author_name' => $entry->persona?->persona_name ?? $entry->user?->name ?? 'Unknown',
-                    'text' => (string) $entry->correspondence_text,
-                    'sent_at' => $entry->created_at?->toIso8601String(),
-                ])->values()->all(),
-            ];
-        }
-
-        if ($target instanceof Folio) {
-            $target->loadMissing(['author:id,name', 'activePersona:id,persona_name']);
-
-            return [
-                'scope' => 'folio',
-                'captured_at' => $capturedAt,
-                'target_id' => $target->getKey(),
-                'title' => $target->folio_title ?: ($target->scene_location ?: "Folio #{$target->id}"),
-                'status' => $target->folio_status,
-                'author_user_id' => $target->user_id,
-                'author_name' => $target->activePersona?->persona_name ?? $target->author?->name ?? 'Unknown',
-                'excerpt' => strip_tags((string) $target->folio_text),
-                'raw_html' => (string) $target->folio_text,
-            ];
-        }
-
-        if ($target instanceof Persona) {
-            $target->loadMissing(['user:id,name']);
-
-            return [
-                'scope' => 'persona',
-                'captured_at' => $capturedAt,
-                'target_id' => $target->getKey(),
-                'title' => $target->persona_name,
-                'status' => $target->persona_status,
-                'owner_user_id' => $target->user_id,
-                'owner_name' => $target->user?->name ?? 'Unassigned',
-            ];
-        }
-
-        if ($target instanceof EncyclopediaCodex) {
-            $target->loadMissing('author:id,name');
-
-            return [
-                'scope' => 'encyclopedia_codex',
-                'captured_at' => $capturedAt,
-                'target_id' => $target->getKey(),
-                'title' => $target->article_title,
-                'status' => $target->is_visible ? 'published' : 'hidden',
-                'author_user_id' => $target->created_by_user_id,
-                'author_name' => $target->author?->name ?? 'Staff',
-                'excerpt' => strip_tags((string) $target->article_text),
-                'raw_html' => (string) $target->article_text,
-            ];
-        }
-
+        // [FUTURE: Track 2 | PackBridgeService] Delegate domain-specific evidence capture
+        // to ReportableContentProvider::captureEvidenceSnapshot($target) when installed.
         return [
             'scope' => strtolower(class_basename($target)),
-            'captured_at' => $capturedAt,
+            'captured_at' => now()->toIso8601String(),
             'target_id' => $target->getKey(),
         ];
     }
@@ -221,9 +141,9 @@ class ContentReport extends Model
      */
     public function isCorrespondenceTarget(): bool
     {
-        return in_array($this->reportable_type, [
-            CorrespondenceEntry::class,
-            CorrespondenceThread::class,
+        return in_array(class_basename((string) $this->reportable_type), [
+            'CorrespondenceEntry',
+            'CorrespondenceThread',
         ], true);
     }
 
@@ -232,13 +152,13 @@ class ContentReport extends Model
      */
     public function targetTypeLabel(): string
     {
-        return match ($this->reportable_type) {
-            Folio::class => 'Folio',
-            Persona::class => 'Persona',
-            CorrespondenceEntry::class => 'Private Message',
-            CorrespondenceThread::class => 'Correspondence Thread',
-            EncyclopediaCodex::class => 'Encyclopedia Codex',
-            default => class_basename($this->reportable_type),
+        return match (class_basename((string) $this->reportable_type)) {
+            'Folio' => 'Folio',
+            'Persona' => 'Persona',
+            'CorrespondenceEntry' => 'Private Message',
+            'CorrespondenceThread' => 'Correspondence Thread',
+            'EncyclopediaCodex' => 'Encyclopedia Codex',
+            default => class_basename((string) $this->reportable_type),
         };
     }
 
@@ -251,7 +171,7 @@ class ContentReport extends Model
     }
 
     /**
-     * The flagged domain record (Folio, Persona, CorrespondenceEntry, CorrespondenceThread, or EncyclopediaCodex).
+     * The flagged domain record.
      */
     public function reportable(): MorphTo
     {

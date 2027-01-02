@@ -5,15 +5,10 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\ContentReport;
-use App\Models\CorrespondenceEntry;
-use App\Models\CorrespondenceThread;
-use App\Models\EncyclopediaCodex;
-use App\Models\Folio;
-use App\Models\Persona;
-use App\Models\PersonaMetadata;
 use App\Models\User;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 /**
  * Orchestrates privacy-preserving ContentReport inspection, Frozen Evidence
@@ -34,88 +29,10 @@ class ContentModerationService
      */
     public function buildScopedPreview(ContentReport $contentReport, ?User $actor): ?array
     {
-        $contentReport->loadMissing(['reporter:id,name', 'resolver:id,name', 'reportable']);
-        $target = $contentReport->reportable;
+        $contentReport->loadMissing(['reporter:id,name', 'resolver:id,name']);
 
-        if ($target instanceof CorrespondenceEntry) {
-            $target->loadMissing(['user:id,name', 'persona:id,persona_name', 'thread:id,thread_mode,thread_title']);
-
-            $this->auditLogService->record(
-                $actor,
-                'content_report.correspondence_viewed',
-                $contentReport,
-                "Viewed flagged CorrespondenceEntry #{$target->id} via ContentReport #{$contentReport->id}."
-            );
-
-            return [
-                'scope' => 'reported_correspondence_entry',
-                'thread_title' => $target->thread?->thread_title ?: 'Direct Message',
-                'thread_mode' => $target->thread?->thread_mode ?? 'OOC',
-                'author_name' => $target->persona?->persona_name ?? $target->user?->name ?? 'Unknown',
-                'excerpt' => (string) $target->correspondence_text,
-                'sent_at' => $target->created_at?->toIso8601String(),
-            ];
-        }
-
-        if ($target instanceof CorrespondenceThread) {
-            $target->loadMissing(['entries.user:id,name', 'entries.persona:id,persona_name']);
-
-            $this->auditLogService->record(
-                $actor,
-                'content_report.correspondence_viewed',
-                $contentReport,
-                "Viewed flagged CorrespondenceThread #{$target->id} via ContentReport #{$contentReport->id}."
-            );
-
-            return [
-                'scope' => 'reported_correspondence_thread',
-                'thread_title' => $target->thread_title ?: 'Direct Message',
-                'thread_mode' => $target->thread_mode ?? 'OOC',
-                'entries' => $target->entries->map(static fn (CorrespondenceEntry $entry): array => [
-                    'id' => $entry->id,
-                    'author_name' => $entry->persona?->persona_name ?? $entry->user?->name ?? 'Unknown',
-                    'text' => (string) $entry->correspondence_text,
-                    'sent_at' => $entry->created_at?->toIso8601String(),
-                ])->values()->all(),
-            ];
-        }
-
-        if ($target instanceof Folio) {
-            $target->loadMissing(['author:id,name', 'activePersona:id,persona_name']);
-
-            return [
-                'scope' => 'folio',
-                'title' => $target->folio_title ?: ($target->scene_location ?: "Folio #{$target->id}"),
-                'status' => $target->folio_status,
-                'author_name' => $target->activePersona?->persona_name ?? $target->author?->name ?? 'Unknown',
-                'excerpt' => strip_tags((string) $target->folio_text),
-            ];
-        }
-
-        if ($target instanceof Persona) {
-            $target->loadMissing(['user:id,name', 'attributes']);
-            $isLocked = $target->attributes->firstWhere('attribute_key', 'moderation_locked')?->attribute_value === '1';
-
-            return [
-                'scope' => 'persona',
-                'title' => $target->persona_name,
-                'status' => $isLocked ? 'locked' : $target->persona_status,
-                'owner_name' => $target->user?->name ?? 'Unassigned',
-            ];
-        }
-
-        if ($target instanceof EncyclopediaCodex) {
-            $target->loadMissing('author:id,name');
-
-            return [
-                'scope' => 'encyclopedia_codex',
-                'title' => $target->article_title,
-                'status' => $target->is_visible ? 'published' : 'hidden',
-                'author_name' => $target->author?->name ?? 'Staff',
-                'excerpt' => strip_tags((string) $target->article_text),
-            ];
-        }
-
+        // [FUTURE: Track 2 | PackBridgeService] Delegate live target preview hydration
+        // (Folio, Persona, Correspondence, EncyclopediaCodex) to ReportableContentProvider.
         if ($contentReport->hasEvidenceSnapshot()) {
             if ($contentReport->isCorrespondenceTarget()) {
                 $this->auditLogService->record(
@@ -126,10 +43,11 @@ class ContentModerationService
                 );
             }
 
-            return array_merge(
-                (array) $contentReport->evidence_snapshot,
-                ['from_frozen_snapshot' => true]
-            );
+            /** @var array<string, mixed> $snapshot */
+            $snapshot = (array) $contentReport->evidence_snapshot;
+            $snapshot['from_frozen_snapshot'] = true;
+
+            return $snapshot;
         }
 
         return null;
@@ -171,7 +89,7 @@ class ContentModerationService
                 return ['status' => 422, 'message' => lexicon($msgKey, $fallback)];
             }
 
-            if ($offendingUser->role === 'webmaster' || (method_exists($offendingUser, 'hasRole') && $offendingUser->hasRole('webmaster'))) {
+            if ($offendingUser->hasRole('webmaster')) {
                 $msgKey = $action === 'mute_user'
                     ? 'msg_Reports_CannotMuteWebmaster'
                     : 'msg_Reports_CannotSuspendWebmaster';
@@ -185,31 +103,19 @@ class ContentModerationService
             return null;
         }
 
-        if (! $target) {
+        if (! $target instanceof Model) {
             return [
                 'status' => 404,
                 'message' => lexicon('msg_Reports_TargetAlreadyRemoved', 'The flagged target no longer exists.'),
             ];
         }
 
-        if ($action === 'quarantine' && ! ($target instanceof Folio || $target instanceof EncyclopediaCodex)) {
+        // [FUTURE: Track 2 | PackBridgeService] Delegate target-type checks for quarantine,
+        // delete_content, and lock_persona to ReportableContentProvider.
+        if (in_array($action, ['quarantine', 'lock_persona'], true)) {
             return [
                 'status' => 422,
-                'message' => lexicon('msg_Reports_QuarantineUnsupported', 'Only Folios and Encyclopedia Codex entries can be quarantined.'),
-            ];
-        }
-
-        if ($action === 'delete_content' && ! ($target instanceof Folio || $target instanceof EncyclopediaCodex || $target instanceof CorrespondenceEntry)) {
-            return [
-                'status' => 422,
-                'message' => lexicon('msg_Reports_DeleteUnsupported', 'This target type cannot be deleted via one-click moderation.'),
-            ];
-        }
-
-        if ($action === 'lock_persona' && ! ($target instanceof Persona)) {
-            return [
-                'status' => 422,
-                'message' => lexicon('msg_Reports_LockPersonaOnly', 'Persona lock applies only to flagged Personae.'),
+                'message' => lexicon('msg_Reports_ActionRequiresPack', 'This moderation action requires the owning feature pack to be installed.'),
             ];
         }
 
@@ -228,8 +134,9 @@ class ContentModerationService
         bool $notifyReporter,
         ?User $staffUser
     ): ContentReport {
-        $contentReport->loadMissing('reportable');
-        $target = $contentReport->reportable;
+        $target = class_exists((string) $contentReport->reportable_type)
+            ? $contentReport->loadMissing('reportable')->reportable
+            : null;
 
         $outcomeSummary = DB::transaction(function () use (
             $action,
@@ -243,11 +150,11 @@ class ContentModerationService
             $detail = match ($action) {
                 'mark_reviewing' => $this->applyStatusOnly($contentReport, ContentReport::STATUS_REVIEWING, 'mark_reviewing', $notes, $staffUser),
                 'dismiss' => $this->applyStatusOnly($contentReport, ContentReport::STATUS_DISMISSED, 'dismiss', $notes, $staffUser, false),
-                'quarantine' => $this->applyQuarantine($contentReport, $target, $notes, $staffUser),
                 'delete_content' => $this->applyDeleteContent($contentReport, $target, $notes, $staffUser),
-                'lock_persona' => $this->applyLockPersona($contentReport, $target, $notes, $staffUser),
                 'mute_user' => $this->applyMuteUser($contentReport, $target, $muteHours, $notes, $staffUser),
                 'suspend_user' => $this->applySuspendUser($contentReport, $target, $notes, $staffUser),
+                // [FUTURE: Track 2 | PackBridgeService] Route quarantine & lock_persona via ReportableContentProvider.
+                default => throw new InvalidArgumentException("Unsupported moderation action: {$action}"),
             };
 
             if ($notifyReporter && in_array($contentReport->report_status, [ContentReport::STATUS_RESOLVED, ContentReport::STATUS_DISMISSED], true)) {
@@ -286,30 +193,12 @@ class ContentModerationService
         return "Updated ContentReport #{$report->id} status to '{$status}'.";
     }
 
-    protected function applyQuarantine(ContentReport $report, mixed $target, ?string $notes, ?User $staffUser): string
-    {
-        if ($target instanceof Folio) {
-            $target->update(['folio_status' => 'draft']);
-            $targetDesc = "Quarantined Folio #{$target->id} back to draft.";
-        } else {
-            /** @var EncyclopediaCodex $target */
-            $target->update(['is_visible' => false]);
-            $targetDesc = "Quarantined EncyclopediaCodex #{$target->id} (hidden from public view).";
-        }
-
-        $report->update([
-            'report_status' => ContentReport::STATUS_RESOLVED,
-            'resolved_by_user_id' => $staffUser?->id,
-            'resolution_action' => 'quarantine',
-            'resolution_notes' => $notes,
-            'resolved_at' => now(),
-        ]);
-
-        return "{$targetDesc} (ContentReport #{$report->id}).";
-    }
-
     protected function applyDeleteContent(ContentReport $report, mixed $target, ?string $notes, ?User $staffUser): string
     {
+        if (! $target instanceof Model) {
+            throw new InvalidArgumentException('Cannot delete a missing moderation target.');
+        }
+
         $targetLabel = class_basename($target).' #'.$target->getKey();
         $target->delete();
 
@@ -322,29 +211,6 @@ class ContentModerationService
         ]);
 
         return "Deleted flagged {$targetLabel} (ContentReport #{$report->id}).";
-    }
-
-    protected function applyLockPersona(ContentReport $report, Persona $persona, ?string $notes, ?User $staffUser): string
-    {
-        $persona->update(['assignment_id' => null]);
-
-        PersonaMetadata::updateOrCreate(
-            ['persona_id' => $persona->id, 'attribute_key' => 'moderation_locked'],
-            ['attribute_value' => '1']
-        );
-
-        Cache::forget('module_personae_table_divisions');
-        Cache::forget('module_division_synopses_divisions');
-
-        $report->update([
-            'report_status' => ContentReport::STATUS_RESOLVED,
-            'resolved_by_user_id' => $staffUser?->id,
-            'resolution_action' => 'lock_persona',
-            'resolution_notes' => $notes,
-            'resolved_at' => now(),
-        ]);
-
-        return "Locked and hid Persona #{$persona->id} ('{$persona->persona_name}') via ContentReport #{$report->id}.";
     }
 
     protected function applyMuteUser(
@@ -394,15 +260,14 @@ class ContentModerationService
 
     public function resolveOffendingUser(mixed $target, ?ContentReport $report = null): ?User
     {
-        $userId = match (true) {
-            $target instanceof Folio => $target->user_id,
-            $target instanceof Persona => $target->user_id,
-            $target instanceof CorrespondenceEntry => $target->user_id,
-            $target instanceof EncyclopediaCodex => $target->created_by_user_id,
-            default => null,
-        };
+        $userId = null;
+
+        if ($target instanceof Model) {
+            $userId = $target->getAttribute('user_id') ?? $target->getAttribute('created_by_user_id');
+        }
 
         if (! $userId && $report?->hasEvidenceSnapshot()) {
+            /** @var array<string, mixed> $snapshot */
             $snapshot = (array) $report->evidence_snapshot;
             $userId = $snapshot['author_user_id'] ?? $snapshot['owner_user_id'] ?? null;
         }
@@ -416,7 +281,7 @@ class ContentModerationService
     protected function notifyReporterSafely(ContentReport $report): void
     {
         $reporter = $report->reporter;
-        if (! $reporter || $report->reporter_notified) {
+        if (! $reporter instanceof User || $report->reporter_notified) {
             return;
         }
 

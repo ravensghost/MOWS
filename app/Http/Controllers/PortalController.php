@@ -6,9 +6,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\BookResource;
 use App\Models\Book;
-use App\Models\Bulletin;
-use App\Models\Folio;
-use App\Models\Persona;
 use App\Models\User;
 use App\Services\ModuleService;
 use Illuminate\Http\JsonResponse;
@@ -16,13 +13,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Illuminate\View\View as ViewContract;
 
 /**
- * Resolves and renders published CMS Books and public Persona biography pages
- * with server-side two-part Book and Module Access Clearance enforcement.
+ * Resolves and renders published CMS Books with server-side two-part
+ * Book and Module Access Clearance enforcement.
  */
 class PortalController extends Controller
 {
@@ -51,53 +47,7 @@ class PortalController extends Controller
         return view('book', $resolved);
     }
 
-    /**
-     * Display a Persona biography within the '/bio' Book layout.
-     */
-    public function showBio(Request $request, Persona $persona): ViewContract|RedirectResponse|JsonResponse
-    {
-        $resolved = $this->resolvePublishedBook($request, '/bio', 'public_label_Bio');
-
-        if ($resolved instanceof RedirectResponse || $resolved instanceof JsonResponse) {
-            return $resolved;
-        }
-
-        $persona->load([
-            'user',
-            'lineageCatalogue',
-            'insignia' => static function ($query): void {
-                $query->where('is_visible', true)->with([
-                    'insigniaCatalogue' => static function ($q): void {
-                        $q->where('is_visible', true);
-                    },
-                ]);
-            },
-            'assignment' => static function ($query): void {
-                $query->where('is_visible', true)->with([
-                    'division' => static function ($q): void {
-                        $q->where('is_visible', true);
-                    },
-                ]);
-            },
-            'candidatePetition.entries.metadata',
-            'chronologicalRegisters.distinction',
-            'chronologicalRegisters.authorisingUser',
-            'attributes',
-        ]);
-
-        $isModerationLocked = $persona->attributes
-            ->firstWhere('attribute_key', 'moderation_locked')
-            ?->attribute_value === '1';
-
-        if ($isModerationLocked && ! (auth()->check() && auth()->user()->can('manage_content_reports'))) {
-            abort(403, lexicon('msg_Persona_ModerationLocked', 'This persona profile is currently locked pending moderation review.'));
-        }
-
-        View::share('persona', $persona);
-        $resolved['persona'] = $persona;
-
-        return view('book', $resolved);
-    }
+    // [FUTURE: Track 2 | rpg_simming] Public Persona biography and portrait routes live in packs/rpg_simming.
 
     /**
      * Resolve a published Book, enforce two-part Book & Module Access Clearance,
@@ -152,35 +102,15 @@ class PortalController extends Controller
         $defaultKey = $fallbackBookKey ?? ('public_label_'.($book->book_url === '/' ? 'Landing' : Str::studly(basename($book->book_url))));
         $bookKey = $navKey ?: $defaultKey;
 
-        $moduleTokens = $filteredModules->pluck('module_token')->toArray();
-
-        $bulletins = null;
-        if (! empty(array_intersect(['bulletins', 'module_bulletins', 'news'], $moduleTokens))) {
-            $bulletins = Bulletin::with([
-                'author' => static fn ($q) => $q->without(['roles'])->select('id', 'name'),
-            ])
-                ->orderBy('published_at', 'desc')
-                ->take(5)
-                ->get();
-        }
-
-        $folios = null;
-        if (! empty(array_intersect(['folios', 'module_folios', 'folio', 'posts'], $moduleTokens))) {
-            $folios = Folio::with('activePersona:id,persona_name,primary_portrait_url')
-                ->where('folio_status', 'published')
-                ->orderBy('created_at', 'desc')
-                ->take(5)
-                ->get();
-        }
-
+        // [FUTURE: Track 2 | correspondence_studio & story_library] Hydrate bulletins and folios via PackBridgeService::moduleHydrators.
         return [
             'book' => $book,
             'navKey' => $navKey,
             'bookKey' => $bookKey,
-            'bulletins' => $bulletins,
-            'newsItems' => $bulletins,
-            'folios' => $folios,
-            'storyPosts' => $folios,
+            'bulletins' => null,
+            'newsItems' => null,
+            'folios' => null,
+            'storyPosts' => null,
         ];
     }
 
