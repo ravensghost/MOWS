@@ -1,0 +1,15 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - vendor/nesbot/carbon/extension.neon
+
+parameters:
+    paths:
+        - app/
+        - config/
+        - database/
+        - routes/
+
+    # Level 5 baseline (0 = loosest, 10 = strictest)
+    level: 5
+
+    tmpDir: storage/framework/cache/phpstan
