@@ -35,6 +35,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(RouteAliasService::class);
         $this->app->singleton(PackBridgeService::class);
 
+        $this->app->extend('translation.loader', static function ($loader, $app): LexiconTranslationLoader {
+            return new LexiconTranslationLoader($app['files'], $app['path.lang']);
+        });
+
         // Register the database-backed Lexicon translation loader so standard __()
         // merges static lang/{locale}/*.php files with cached lexicon_codex overrides.
         $this->app->singleton('translation.loader', static function ($app): LexiconTranslationLoader {
